@@ -15,6 +15,7 @@ const panel = require('../src/services/pterodactyl');
 const originalFetch = globalThis.fetch;
 const requests = [];
 let noFreeAllocation = false;
+let pelicanUser = null;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -26,7 +27,17 @@ globalThis.fetch = async (input, options = {}) => {
   assert.equal(options.headers.Authorization, 'Bearer pelican-test-key');
   assert.equal(options.headers.Accept, 'application/json');
   requests.push({ method: options.method, path: url.pathname, query: url.searchParams, body: options.body && JSON.parse(options.body) });
-  if (url.pathname === '/api/application/users') return json({ data: [], meta: { pagination: { total: 0 } } });
+  if (url.pathname === '/api/application/users' && options.method === 'GET') return json({ data: [], meta: { pagination: { total: 0 } } });
+  if (url.pathname === '/api/application/users' && options.method === 'POST') {
+    pelicanUser = { id: 2, ...JSON.parse(options.body) };
+    return json({ attributes: pelicanUser }, 201);
+  }
+  if (url.pathname === '/api/application/users/external/123') return pelicanUser ? json({ attributes: pelicanUser }) : json({ errors: [{ detail: 'Not found' }] }, 404);
+  if (url.pathname === '/api/application/users/2' && options.method === 'GET') return json({ attributes: pelicanUser || { id: 2, email: 'member@example.test', username: '123', external_id: '123' } });
+  if (url.pathname === '/api/application/users/2' && options.method === 'PATCH') {
+    pelicanUser = { ...(pelicanUser || { id: 2 }), ...JSON.parse(options.body) };
+    return json({ attributes: pelicanUser });
+  }
   if (url.pathname === '/api/application/eggs') return json({ data: [{
     attributes: { id: 31, name: 'Minecraft', docker_images: { Java: 'ghcr.io/example/java:21' }, startup: 'java -jar server.jar' },
     relationships: { variables: { data: [{ attributes: { env_variable: 'SERVER_JARFILE', default_value: 'server.jar' } }] } },
@@ -51,6 +62,27 @@ test('Pelican uses its own credentials and lists Eggs without Nests', async () =
   assert.equal(result.eggs[0].environment.SERVER_JARFILE, 'server.jar');
   assert.equal(requests.find((entry) => entry.path.endsWith('/eggs')).query.get('include'), 'variables');
   assert.equal(requests.some((entry) => entry.path.includes('/nests')), false);
+});
+
+test('Pelican provisions and resets accounts without Pterodactyl-only name fields', async () => {
+  requests.length = 0;
+  pelicanUser = null;
+  const user = { discord_id: '123', discord_name: 'Member', email: 'member@example.test' };
+  const created = await panel.ensurePanelUser(user);
+  assert.equal(created.id, 2);
+  assert.ok(created.initialPassword);
+  const post = requests.find((entry) => entry.method === 'POST' && entry.path.endsWith('/users'));
+  for (const field of ['first_name', 'last_name', 'root_admin']) assert.equal(post.body[field], undefined);
+
+  requests.length = 0;
+  await panel.ensurePanelUser(user);
+  assert.equal(requests.some((entry) => entry.method === 'PATCH'), false);
+
+  await panel.resetPassword(2, 'new-test-password');
+  const patch = requests.find((entry) => entry.method === 'PATCH');
+  assert.equal(patch.body.password, 'new-test-password');
+  assert.equal(patch.body.first_name, undefined);
+  assert.equal(patch.body.last_name, undefined);
 });
 
 test('Pelican creates on the selected node using a free allocation', async () => {

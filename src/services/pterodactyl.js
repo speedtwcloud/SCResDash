@@ -220,10 +220,11 @@ function mergeServerOwner(server, owner) {
 }
 
 async function hydrateServerOwners(servers) {
+  const needsOwner = (server) => !server.owner_email || !server.owner_username || (env.panelProvider === 'pterodactyl' && !server.owner_last_name);
   const missingOwnerIds = [
     ...new Set(
       servers
-        .filter((server) => server.owner_panel_id && (!server.owner_last_name || !server.owner_email || !server.owner_username))
+        .filter((server) => server.owner_panel_id && needsOwner(server))
         .map((server) => server.owner_panel_id)
     ),
   ];
@@ -251,7 +252,7 @@ async function listServers() {
 async function getServer(serverId) {
   const payload = await request('GET', `/servers/${serverId}`, null, { include: 'user,node' });
   const server = normalizeServer(attrs(payload));
-  if (!server.owner_panel_id || (server.owner_last_name && server.owner_email && server.owner_username)) return server;
+  if (!server.owner_panel_id || (server.owner_email && server.owner_username && (env.panelProvider === 'pelican' || server.owner_last_name))) return server;
   try {
     return mergeServerOwner(server, await getUser(server.owner_panel_id));
   } catch {
@@ -294,10 +295,8 @@ async function createUser(user) {
   const payload = await request('POST', '/users', {
     email: user.email,
     username: user.discord_id,
-    first_name: env.branding.name,
-    last_name: user.discord_name,
+    ...(env.panelProvider === 'pterodactyl' ? { first_name: env.branding.name, last_name: user.discord_name, root_admin: false } : {}),
     external_id: user.discord_id,
-    root_admin: false,
     language: 'en',
     password,
   });
@@ -309,8 +308,7 @@ async function updateUser(panelId, user) {
   const payload = await request('PATCH', `/users/${panelId}`, {
     email: user.email || current.email,
     username: user.discord_id || current.username,
-    first_name: env.branding.name,
-    last_name: user.discord_name || current.last_name,
+    ...(env.panelProvider === 'pterodactyl' ? { first_name: env.branding.name, last_name: user.discord_name || current.last_name } : {}),
     external_id: user.discord_id || current.external_id,
     language: current.language || 'en',
   });
@@ -333,8 +331,7 @@ function needsUserUpdate(panelUser, user) {
     panelUser.email !== user.email ||
     panelUser.username !== user.discord_id ||
     panelUser.external_id !== user.discord_id ||
-    panelUser.first_name !== env.branding.name ||
-    panelUser.last_name !== user.discord_name
+    (env.panelProvider === 'pterodactyl' && (panelUser.first_name !== env.branding.name || panelUser.last_name !== user.discord_name))
   );
 }
 
@@ -367,8 +364,7 @@ async function resetPassword(panelId, password) {
   const payload = await request('PATCH', `/users/${panelId}`, {
     email: current.email,
     username: current.username,
-    first_name: current.first_name,
-    last_name: current.last_name,
+    ...(env.panelProvider === 'pterodactyl' ? { first_name: current.first_name, last_name: current.last_name } : {}),
     external_id: current.external_id,
     language: current.language || 'en',
     password,
