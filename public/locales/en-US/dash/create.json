@@ -1,0 +1,22 @@
+{
+  "create.allocation": "Allocation ID (optional)",
+  "create.backups": "Backups",
+  "create.createFee": "Creation fee",
+  "create.createFeeFree": "Creating servers is currently free.",
+  "create.createFeeHelp": "Calculated from the resources entered here at {percent}% of the configured prices.",
+  "create.cpu": "CPU (%)",
+  "create.disk": "Disk (MiB)",
+  "create.egg": "Type",
+  "create.extraPorts": "Extra ports",
+  "create.memory": "Memory (MiB)",
+  "create.name": "Server name",
+  "create.noEggs": "No available types",
+  "create.noNodes": "No available nodes",
+  "create.node": "Node",
+  "create.submit": "Create server",
+  "create.subtitle": "Choose a name, type, and resources to create a new server.",
+  "create.success": "Server created",
+  "create.title": "Create Server",
+  "create.type": "Type",
+  "create.uncategorized": "Uncategorized"
+}

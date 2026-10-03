@@ -1,0 +1,17 @@
+{
+  "admin.logs.actor": "User",
+  "admin.logs.clear": "Clear",
+  "admin.logs.description": "Details",
+  "admin.logs.filter": "Filter",
+  "admin.logs.from": "Start Time",
+  "admin.logs.keyword": "Keyword",
+  "admin.logs.keywordPlaceholder": "Operation or details",
+  "admin.logs.operation": "Operation",
+  "admin.logs.subtitle": "Review account and service activity.",
+  "admin.logs.time": "Time",
+  "admin.logs.title": "Panel Logs",
+  "admin.logs.type": "Operation Type",
+  "admin.logs.typePlaceholder": "e.g. login / redeem",
+  "admin.logs.until": "End Time",
+  "admin.logs.userPlaceholder": "Name, email, or Discord ID"
+}

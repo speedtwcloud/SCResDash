@@ -1,0 +1,22 @@
+{
+  "create.allocation": "Allocation ID（可留空）",
+  "create.backups": "備份",
+  "create.createFee": "建立費用",
+  "create.createFeeFree": "目前建立伺服器不會收取代幣。",
+  "create.createFeeHelp": "依目前填寫的資源，以定價的 {percent}% 計算。",
+  "create.cpu": "CPU (%)",
+  "create.disk": "硬碟 (MiB)",
+  "create.egg": "類型",
+  "create.extraPorts": "額外端口",
+  "create.memory": "記憶體 (MiB)",
+  "create.name": "伺服器名稱",
+  "create.noEggs": "目前沒有可用類型",
+  "create.noNodes": "目前沒有可用節點",
+  "create.node": "節點",
+  "create.submit": "創建伺服器",
+  "create.subtitle": "依序填寫名稱、類型與資源，建立新的伺服器。",
+  "create.success": "伺服器已建立",
+  "create.title": "創建伺服器",
+  "create.type": "類型",
+  "create.uncategorized": "未分類"
+}

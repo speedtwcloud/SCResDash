@@ -1,0 +1,21 @@
+{
+  "admin.locked": "Your account does not have admin access.",
+  "admin.metrics.servers.label": "Total servers",
+  "admin.metrics.servers.unit": "servers",
+  "admin.metrics.today": "+{count} {unit} today",
+  "admin.metrics.users.label": "Total users",
+  "admin.metrics.users.unit": "users",
+  "admin.options.codes.description": "Review redeem codes and usage status.",
+  "admin.options.codes.title": "Code Management",
+  "admin.options.logs.description": "Review all account and service activity records.",
+  "admin.options.logs.title": "Panel Logs",
+  "admin.options.servers.description": "Review server status, filters, and unclaimed items.",
+  "admin.options.servers.title": "Server Management",
+  "admin.options.settings.description": "Panel connection and dashboard defaults.",
+  "admin.options.settings.title": "Settings",
+  "admin.options.title": "Management",
+  "admin.options.users.description": "Review users and admin status.",
+  "admin.options.users.title": "User Management",
+  "admin.subtitle": "Review dashboard status and open settings, users, redeem codes, and logs.",
+  "admin.title": "Admin Console"
+}

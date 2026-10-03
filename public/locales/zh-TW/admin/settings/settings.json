@@ -1,0 +1,10 @@
+{
+  "admin.settings.dashboard.description": "站點資訊、預設資源與代幣價格。",
+  "admin.settings.dashboard.title": "Dashboard 設定",
+  "admin.settings.discord.description": "OAuth2、Bot Token 與 Bot API 連線狀態。",
+  "admin.settings.discord.title": "Discord 設定",
+  "admin.settings.pterodactyl.description": "Panel URL、API 狀態、節點與 Nests/Eggs。",
+  "admin.settings.pterodactyl.title": "Pterodactyl 設定",
+  "admin.settings.subtitle": "管理 Discord、Pterodactyl 與 Dashboard 預設值。",
+  "admin.settings.title": "面板設定"
+}

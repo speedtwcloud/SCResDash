@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" role="img" aria-label="NovaDash banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="960" y2="320" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#10141f"/>
+      <stop offset=".42" stop-color="#14283a"/>
+      <stop offset="1" stop-color="#283449"/>
+    </linearGradient>
+    <linearGradient id="line" x1="80" x2="880" y1="60" y2="260" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#53e0cf"/>
+      <stop offset=".55" stop-color="#7aa8ff"/>
+      <stop offset="1" stop-color="#ffd166"/>
+    </linearGradient>
+    <filter id="soft">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+  <rect width="960" height="320" rx="28" fill="url(#bg)"/>
+  <g opacity=".24" stroke="#d9f7ff" stroke-width="1">
+    <path d="M80 70h800M80 125h800M80 180h800M80 235h800"/>
+    <path d="M150 40v240M300 40v240M450 40v240M600 40v240M750 40v240"/>
+  </g>
+  <path d="M130 220c120-120 190-120 285-45s180 65 300-65" fill="none" stroke="url(#line)" stroke-width="12" stroke-linecap="round"/>
+  <path d="M130 220c120-120 190-120 285-45s180 65 300-65" fill="none" stroke="#53e0cf" stroke-width="22" stroke-linecap="round" opacity=".16" filter="url(#soft)"/>
+  <g fill="#fff">
+    <text x="96" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="54" font-weight="800">NovaDash</text>
+    <text x="100" y="164" font-family="Segoe UI, Arial, sans-serif" font-size="21" fill="#cfe6ff">Pterodactyl resource dashboard</text>
+  </g>
+  <g transform="translate(700 96)">
+    <rect width="150" height="116" rx="18" fill="#ffffff" opacity=".08"/>
+    <rect x="22" y="25" width="106" height="10" rx="5" fill="#53e0cf"/>
+    <rect x="22" y="53" width="78" height="10" rx="5" fill="#7aa8ff"/>
+    <rect x="22" y="81" width="95" height="10" rx="5" fill="#ffd166"/>
+  </g>
+</svg>

@@ -1,0 +1,14 @@
+{
+  "dialogs.admin.ban.confirm": "Suspend",
+  "dialogs.admin.ban.title": "Suspend User - {name}",
+  "dialogs.admin.deleteUser.body": "This deletes the user record and local server records in the dashboard. It does not automatically delete the panel account.",
+  "dialogs.admin.deleteUser.confirm": "Delete",
+  "dialogs.admin.deleteUser.title": "Delete Account?",
+  "dialogs.admin.editResources.save": "Save",
+  "dialogs.admin.editResources.title": "Edit Resources - {name}",
+  "dialogs.admin.unban.body": "{name} will be able to log in again.",
+  "dialogs.admin.unban.confirm": "Unsuspend",
+  "dialogs.admin.unban.title": "Unsuspend user?",
+  "dialogs.codes.create.confirm": "Create",
+  "dialogs.codes.create.title": "Create Redeem Code"
+}

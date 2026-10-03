@@ -1,0 +1,21 @@
+{
+  "admin.locked": "您的帳戶沒有管理員權限。",
+  "admin.metrics.servers.label": "總伺服器數",
+  "admin.metrics.servers.unit": "台",
+  "admin.metrics.today": "今日增加 {count} {unit}",
+  "admin.metrics.users.label": "總用戶數",
+  "admin.metrics.users.unit": "人",
+  "admin.options.codes.description": "查看兌換碼與使用狀態。",
+  "admin.options.codes.title": "代碼管理",
+  "admin.options.logs.description": "查看所有帳戶與服務操作紀錄。",
+  "admin.options.logs.title": "面板日誌",
+  "admin.options.servers.description": "查看伺服器狀態、篩選與待歸戶項目。",
+  "admin.options.servers.title": "伺服器管理",
+  "admin.options.settings.description": "面板串接與資源面板預設值。",
+  "admin.options.settings.title": "面板設定",
+  "admin.options.title": "管理選項",
+  "admin.options.users.description": "查看使用者與管理員狀態。",
+  "admin.options.users.title": "用戶管理",
+  "admin.subtitle": "查看整體資源面板狀態，並進入設定、用戶、代碼與日誌管理。",
+  "admin.title": "管理員控制台"
+}

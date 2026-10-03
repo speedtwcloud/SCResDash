@@ -1,0 +1,9 @@
+{
+  "errors.pterodactyl.authentication_failed": "The Application API key is invalid, missing, or does not have enough permissions.",
+  "errors.pterodactyl.connection_failed": "Unable to connect to the panel. Check the panel URL, SSL, and network status.",
+  "errors.pterodactyl.forbidden": "The panel refused this action. Check that the API key has the required admin permissions.",
+  "errors.pterodactyl.not_found": "The requested panel resource was not found. It may have been deleted or changed.",
+  "errors.pterodactyl.rate_limited": "Too many panel API requests. Please try again later.",
+  "errors.pterodactyl.server_error": "The panel returned a server error. Check the panel logs for details.",
+  "errors.pterodactyl.validation_failed": "The panel rejected the submitted data. Check field values, resource limits, and Egg settings."
+}

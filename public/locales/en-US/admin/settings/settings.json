@@ -1,0 +1,10 @@
+{
+  "admin.settings.dashboard.description": "Site info, default resources, resource prices, and log retention.",
+  "admin.settings.dashboard.title": "Dashboard Settings",
+  "admin.settings.discord.description": "OAuth2, bot token, and Bot API connection status.",
+  "admin.settings.discord.title": "Discord Settings",
+  "admin.settings.pterodactyl.description": "Panel URL, API status, nodes, and Nests/Eggs.",
+  "admin.settings.pterodactyl.title": "Pterodactyl Settings",
+  "admin.settings.subtitle": "Manage Discord, panel connection, and dashboard defaults.",
+  "admin.settings.title": "Settings"
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="NovaDash">
+  <defs>
+    <linearGradient id="g" x1="10" x2="54" y1="8" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#53e0cf"/>
+      <stop offset=".55" stop-color="#7aa8ff"/>
+      <stop offset="1" stop-color="#ffd166"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#10141f"/>
+  <path d="M18 43V20h8l12 15V20h8v23h-8L26 28v15z" fill="url(#g)"/>
+  <path d="M14 49h36" stroke="#53e0cf" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+</svg>

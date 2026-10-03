@@ -1,0 +1,17 @@
+{
+  "nav.admin": "Admin Console",
+  "nav.create": "Create Server",
+  "nav.dashboard": "Home",
+  "nav.logs": "Activity Logs",
+  "nav.manage": "Server Management",
+  "nav.panel": "Open Panel",
+  "nav.redeem": "Redeem",
+  "nav.resources": "Resources",
+  "shell.closeMenu": "Close menu",
+  "shell.darkTheme": "Switch theme",
+  "shell.language": "Language",
+  "shell.lightTheme": "Switch theme",
+  "shell.logout": "Logout",
+  "shell.menu": "Menu",
+  "shell.theme": "Toggle theme"
+}

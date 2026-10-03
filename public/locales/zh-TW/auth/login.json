@@ -1,0 +1,22 @@
+{
+  "login.agree.middle": "和",
+  "login.agree.prefix": "登入即表示您同意我們的",
+  "login.discord": "使用 Discord 登入",
+  "login.discordCommunity": "Discord 社群",
+  "login.docs": "文檔",
+  "login.inviteFallback": "使用邀請連結",
+  "login.join": "幫我加入",
+  "login.lead": "使用 Discord 帳號登入",
+  "login.official": "官網",
+  "login.openTermsChannel": "開啟頻道",
+  "login.otherUnavailable": "其他登入方式暫未開放",
+  "login.panel": "面板",
+  "login.privacy": "隱私政策",
+  "login.retry": "我已同意",
+  "login.stat.coins": "用代幣擴充您的資源",
+  "login.stat.oauth": "使用 Discord 安全登入",
+  "login.stat.panel": "快速建立與管理伺服器",
+  "login.subtitle": "登入後即可查看資源、建立伺服器並兌換獎勵。",
+  "login.terms": "服務條款",
+  "login.title": "SpeedCloud"
+}

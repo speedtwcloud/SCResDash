@@ -1,0 +1,29 @@
+{
+  "name": "pterodactyl-resource-dash",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Discord OAuth2 resource dashboard for Pterodactyl Panel hosting.",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "setup": "npm run setup:env && npm run db:init",
+    "setup:env": "node scripts/setup-env.js",
+    "db:init": "node scripts/init-db.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "check": "node --check src/server.js",
+    "admin:promote": "node --no-warnings scripts/user-admin.js promote",
+    "admin:demote": "node --no-warnings scripts/user-admin.js demote",
+    "admin:status": "node --no-warnings scripts/user-admin.js status"
+  },
+  "keywords": [
+    "pterodactyl",
+    "discord",
+    "dashboard",
+    "sqlite"
+  ],
+  "license": "MIT"
+}

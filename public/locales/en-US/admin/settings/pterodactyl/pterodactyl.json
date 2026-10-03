@@ -1,0 +1,21 @@
+{
+  "admin.pterodactyl.apiKey": "API Key",
+  "admin.pterodactyl.apiKeyConfigured": "Configured",
+  "admin.pterodactyl.apiKeyGuide": "Create an Application API key in the Pterodactyl admin panel, grant the permissions needed for users, nodes, nests, eggs, and servers, then place it in .env as PTERODACTYL_APPLICATION_API_KEY. Set the panel base URL as PTERODACTYL_PANEL_URL.",
+  "admin.pterodactyl.apiKeyGuideTitle": "How to configure the API key",
+  "admin.pterodactyl.apiKeyMissing": "Not configured",
+  "admin.pterodactyl.connectionFailed": "Connection failed",
+  "admin.pterodactyl.connectionOk": "Connection is working",
+  "admin.pterodactyl.connectionOkDetail": "The connection is available. The panel currently has about {count} users.",
+  "admin.pterodactyl.connectionTest": "Test Connection",
+  "admin.pterodactyl.counts": "Nests / Eggs",
+  "admin.pterodactyl.management.title": "Management",
+  "admin.pterodactyl.nests.description": "Sync available Nests and Eggs, then choose which types users can create.",
+  "admin.pterodactyl.nests.title": "Nests / Eggs",
+  "admin.pterodactyl.nodes.description": "Sync and manage nodes available for new servers.",
+  "admin.pterodactyl.nodes.title": "Node Management",
+  "admin.pterodactyl.panelInfo": "Panel Info",
+  "admin.pterodactyl.panelUrl": "Panel URL",
+  "admin.pterodactyl.subtitle": "Check the panel connection and manage synced nodes and server types.",
+  "admin.pterodactyl.title": "Pterodactyl Settings"
+}

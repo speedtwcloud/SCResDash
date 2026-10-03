@@ -1,0 +1,22 @@
+{
+  "login.agree.middle": "and",
+  "login.agree.prefix": "By signing in, you agree to our",
+  "login.discord": "Sign in with Discord",
+  "login.discordCommunity": "Discord",
+  "login.docs": "Docs",
+  "login.inviteFallback": "Use invite link",
+  "login.join": "Help me join",
+  "login.lead": "Sign in with your Discord account",
+  "login.official": "Website",
+  "login.openTermsChannel": "Open channel",
+  "login.otherUnavailable": "Other login methods are not available yet",
+  "login.panel": "Panel",
+  "login.privacy": "Privacy Policy",
+  "login.retry": "I accepted",
+  "login.stat.coins": "Upgrade resources with coins",
+  "login.stat.oauth": "Secure Discord OAuth2 sign-in",
+  "login.stat.panel": "Pterodactyl Application API integration",
+  "login.subtitle": "Sign in with Discord to view resources, create servers, and redeem rewards.",
+  "login.terms": "Terms of Service",
+  "login.title": "Resource Dashboard"
+}

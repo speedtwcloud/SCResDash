@@ -1,0 +1,105 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+function loadDotEnv(filePath) {
+  if (!fs.existsSync(filePath)) return;
+  const text = fs.readFileSync(filePath, 'utf8');
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
+    if (!match) continue;
+    const [, key, rawValue] = match;
+    if (Object.prototype.hasOwnProperty.call(process.env, key)) continue;
+    let value = rawValue.trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+}
+
+function bool(value, fallback = false) {
+  if (value === undefined || value === null || value === '') return fallback;
+  return ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase());
+}
+
+function number(value, fallback) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function cleanUrl(value) {
+  return String(value || '').replace(/\/+$/, '');
+}
+
+loadDotEnv(path.resolve(process.cwd(), '.env'));
+
+const configuredPort = number(process.env.PORT, 3000);
+const port = configuredPort > 0 ? configuredPort : 3000;
+const generatedSecret = crypto.randomBytes(32).toString('hex');
+
+const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  port,
+  appUrl: cleanUrl(process.env.APP_URL || `http://localhost:${port}`),
+  sessionSecret: process.env.SESSION_SECRET || generatedSecret,
+  allowDevLogin: bool(process.env.ALLOW_DEV_LOGIN, true),
+  databasePath: path.resolve(process.cwd(), process.env.DATABASE_PATH || 'data/dash.sqlite'),
+  links: {
+    official: process.env.OFFICIAL_SITE_URL || '#',
+    panel: cleanUrl(process.env.PANEL_URL || process.env.PTERODACTYL_PANEL_URL || '#'),
+    discord: process.env.DISCORD_INVITE_URL || '#',
+    docs: process.env.DOCS_URL || '#',
+    terms: process.env.TERMS_URL || '#',
+    privacy: process.env.PRIVACY_URL || '#',
+    discordTermsChannel: process.env.DISCORD_TERMS_CHANNEL_URL || '#',
+  },
+  discord: {
+    clientId: process.env.DISCORD_CLIENT_ID || '',
+    clientSecret: process.env.DISCORD_CLIENT_SECRET || '',
+    redirectUri:
+      process.env.DISCORD_REDIRECT_URI ||
+      `${cleanUrl(process.env.APP_URL || `http://localhost:${port}`)}/auth/discord/callback`,
+    guildId: process.env.DISCORD_GUILD_ID || '',
+    termsRoleId: process.env.DISCORD_TERMS_ROLE_ID || '',
+    botToken: process.env.DISCORD_BOT_TOKEN || '',
+  },
+  botApi: {
+    internalUrl: cleanUrl(process.env.DASH_INTERNAL_API_URL || `http://127.0.0.1:${port}`),
+    token: process.env.BOT_INTERNAL_TOKEN || '',
+    localOnly: bool(process.env.BOT_API_LOCAL_ONLY, true),
+    maxCoinAdjustment: number(process.env.BOT_API_MAX_COIN_ADJUSTMENT, 10000),
+    serviceUrl: cleanUrl(process.env.DISCORD_BOT_API_URL || ''),
+    serviceToken: process.env.DISCORD_BOT_API_TOKEN || '',
+    serviceStatusPath: process.env.DISCORD_BOT_API_STATUS_PATH || '/api/dash/status',
+  },
+  pterodactyl: {
+    panelUrl: cleanUrl(process.env.PTERODACTYL_PANEL_URL || process.env.PANEL_URL || ''),
+    apiKey: process.env.PTERODACTYL_APPLICATION_API_KEY || '',
+    defaultLocationId: number(process.env.PTERODACTYL_DEFAULT_LOCATION_ID, 1),
+    startOnCompletion: bool(process.env.PTERODACTYL_SERVER_START_ON_COMPLETION, true),
+  },
+  branding: {
+    name: process.env.DASH_NAME || 'SpeedCloud',
+    defaultLanguage: process.env.DASH_DEFAULT_LANGUAGE || 'zh-TW',
+    lightHexColor: process.env.DASH_LIGHT_HEX || '#eef7f8',
+    darkHexColor: process.env.DASH_DARK_HEX || '#071316',
+    defaultCoin: number(process.env.DASH_DEFAULT_COIN, 100),
+    defaultCpu: number(process.env.DASH_DEFAULT_CPU, 100),
+    defaultRam: number(process.env.DASH_DEFAULT_RAM, 1024),
+    defaultDisk: number(process.env.DASH_DEFAULT_DISK, 4096),
+    defaultDatabases: number(process.env.DASH_DEFAULT_DATABASES, 1),
+    defaultBackup: number(process.env.DASH_DEFAULT_BACKUP, 1),
+    defaultAdditionalPort: number(process.env.DASH_DEFAULT_ADDITIONAL_PORT, 0),
+    defaultMaxServer: number(process.env.DASH_DEFAULT_MAX_SERVER, 1),
+  },
+};
+
+env.isProduction = env.nodeEnv === 'production';
+
+module.exports = env;

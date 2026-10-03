@@ -1,0 +1,214 @@
+const http = require('node:http');
+const path = require('node:path');
+const env = require('./env');
+const db = require('./db');
+const auth = require('./services/auth');
+const discord = require('./services/discord');
+const pterodactyl = require('./services/pterodactyl');
+const { handleApi } = require('./api');
+const { redirect, sendFile, sendJson, serveStatic } = require('./lib/http');
+
+const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
+const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
+
+function loginUrl(params = {}) {
+  const search = new URLSearchParams(params);
+  return `/auth/login${search.toString() ? `?${search}` : ''}`;
+}
+
+function redirectAuthError(res, code, params = {}) {
+  redirect(res, loginUrl({ auth_error: code, ...params }));
+}
+
+function devProfile() {
+  return {
+    discord_id: '000000000000000001',
+    discord_name: 'Demo User',
+    email: 'demo@example.com',
+    avatar_url: '',
+  };
+}
+
+async function completeLogin(profile, flags, session, res, options = {}) {
+  let user = db.upsertUserFromDiscord(profile, flags);
+
+  if (db.isBanActive(user)) {
+    auth.clearSessionUser(session);
+    redirectAuthError(
+      res,
+      'banned',
+      {
+        reason: user.ban_reason || '未提供',
+        expiry: user.ban_expiry || 'never',
+      }
+    );
+    return;
+  }
+
+  if (!flags.inDiscord) {
+    auth.clearSessionUser(session);
+    redirectAuthError(res, 'not_in_discord');
+    return;
+  }
+
+  if (!flags.agreeTerms) {
+    auth.clearSessionUser(session);
+    redirectAuthError(res, 'terms');
+    return;
+  }
+
+  if (pterodactyl.isConfigured() && !options.skipPanelSync) {
+    try {
+      const panelUser = await pterodactyl.ensurePanelUser(user);
+      db.updateUserPanelId(user.discord_id, panelUser.id);
+      user = db.getUser(user.discord_id);
+    } catch (error) {
+      console.error('Pterodactyl user sync failed:', error);
+      auth.clearSessionUser(session);
+      redirectAuthError(res, 'panel_sync_failed');
+      return;
+    }
+  }
+
+  auth.loginSession(session, user.discord_id);
+  db.logUserAction(user.discord_id, 'login', '登入 Dash');
+  redirect(res, '/dashboard');
+}
+
+async function handleAuthStart(req, res) {
+  const session = auth.getOrCreateSession(req, res);
+  if (session.discord_id && db.getUser(session.discord_id)) {
+    redirect(res, '/dashboard');
+    return;
+  }
+
+  if (!discord.isConfigured()) {
+    if (!env.allowDevLogin || env.isProduction) {
+      redirectAuthError(res, 'oauth_not_configured');
+      return;
+    }
+    await completeLogin(devProfile(), { inDiscord: true, agreeTerms: true }, session, res, {
+      skipPanelSync: true,
+    });
+    return;
+  }
+
+  const state = auth.randomToken(24);
+  auth.setOAuthState(session, state);
+  redirect(res, discord.authorizationUrl(state));
+}
+
+async function handleAuthCallback(req, res, url) {
+  const session = auth.getOrCreateSession(req, res);
+  const oauthError = url.searchParams.get('error') || '';
+  if (oauthError) {
+    redirectAuthError(res, oauthError === 'access_denied' ? 'oauth_denied' : 'discord_oauth_failed');
+    return;
+  }
+
+  const state = url.searchParams.get('state') || '';
+  const code = url.searchParams.get('code') || '';
+  if (!code || !state || state !== session.oauth_state) {
+    redirectAuthError(res, 'oauth_state');
+    return;
+  }
+
+  let token;
+  try {
+    token = await discord.exchangeCode(code);
+  } catch (error) {
+    console.error('Discord OAuth token exchange failed:', error);
+    redirectAuthError(res, 'discord_oauth_failed');
+    return;
+  }
+
+  let profile;
+  try {
+    profile = await discord.fetchCurrentUser(token.access_token);
+  } catch (error) {
+    console.error('Discord user fetch failed:', error);
+    redirectAuthError(res, 'discord_oauth_failed');
+    return;
+  }
+
+  let flags;
+  try {
+    flags = await discord.fetchGuildMember(profile.discord_id);
+  } catch (error) {
+    console.error('Discord guild member check failed:', error);
+    redirectAuthError(res, 'discord_check_failed');
+    return;
+  }
+
+  if (flags.checked && !flags.inDiscord) {
+    try {
+      await discord.addGuildMember(profile.discord_id, token.access_token);
+      flags = await discord.fetchGuildMember(profile.discord_id);
+    } catch (error) {
+      console.error('Discord guild auto-join failed:', error);
+      redirectAuthError(res, 'discord_join_failed');
+      return;
+    }
+  }
+
+  await completeLogin(profile, flags, session, res);
+}
+
+async function router(req, res) {
+  const url = new URL(req.url, env.appUrl);
+
+  try {
+    if (url.pathname.startsWith('/api/')) {
+      await handleApi(req, res, url);
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/auth/discord') {
+      await handleAuthStart(req, res);
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/auth/discord/callback') {
+      await handleAuthCallback(req, res, url);
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/auth/logout') {
+      auth.destroySession(req, res);
+      redirect(res, '/auth/login');
+      return;
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' });
+      return;
+    }
+
+    const servedStatic = await serveStatic(req, res, PUBLIC_ROOT, url.pathname);
+    if (servedStatic) return;
+
+    if (url.pathname === '/') {
+      redirect(res, '/dashboard');
+      return;
+    }
+
+    await sendFile(res, INDEX_HTML);
+  } catch (error) {
+    console.error(error);
+    if (!res.headersSent) {
+      sendJson(res, error.statusCode || 500, {
+        error: error.message || 'Internal server error.',
+      });
+    } else {
+      res.end();
+    }
+  }
+}
+
+db.init();
+
+const server = http.createServer(router);
+server.listen(env.port, () => {
+  const mode = pterodactyl.isConfigured() ? 'pterodactyl' : 'mock';
+  console.log(`${env.branding.name} listening on ${env.appUrl} (${mode} mode)`);
+});

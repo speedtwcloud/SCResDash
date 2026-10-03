@@ -1,0 +1,20 @@
+{
+  "admin.nests.actions": "Actions",
+  "admin.nests.delete": "Delete",
+  "admin.nests.deleteConfirmBody": "This will remove the Egg from the dashboard list. Empty Nests are removed automatically.",
+  "admin.nests.deleteConfirmTitle": "Delete Egg?",
+  "admin.nests.deleted": "Egg deleted",
+  "admin.nests.description": "Description",
+  "admin.nests.disabled": "Egg disabled",
+  "admin.nests.egg": "Egg",
+  "admin.nests.enabled": "Egg enabled",
+  "admin.nests.id": "ID",
+  "admin.nests.list": "Egg List",
+  "admin.nests.openPanel": "Open in Panel",
+  "admin.nests.status": "Status",
+  "admin.nests.subtitle": "Review synced Nests and choose which Eggs users can create.",
+  "admin.nests.sync": "Sync Nests / Eggs from Pterodactyl",
+  "admin.nests.synced": "Synced {nests} Nests and {eggs} Eggs",
+  "admin.nests.title": "Nests / Eggs",
+  "admin.nests.uncategorized": "Uncategorized"
+}
