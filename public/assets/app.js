@@ -2778,11 +2778,10 @@ function statusBadge(status) {
 }
 
 async function adminSettingsPage() {
-  const provider = state.bootstrap.config.panel_provider === 'pelican' ? 'Pelican' : 'Pterodactyl';
   return `
     ${pageHead(t('admin.settings.title'), t('admin.settings.subtitle'))}
     <div class="admin-option-grid">
-      ${adminOption('/admin/settings/pterodactyl', t('admin.settings.pterodactyl.title', { provider }), t('admin.settings.pterodactyl.description'), 'server')}
+      ${adminOption('/admin/settings/panel', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
       ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
       ${adminOption('/admin/settings/discord', t('admin.settings.discord.title'), t('admin.settings.discord.description'), 'link')}
       ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
@@ -2798,7 +2797,7 @@ async function adminPterodactylPage() {
     const panelUrlEnv = data.provider === 'pelican' ? 'PELICAN_PANEL_URL' : 'PTERODACTYL_PANEL_URL';
     const apiStatus = data.apiKey.configured ? `✅ ${t('admin.pterodactyl.apiKeyConfigured')}` : `❌ ${t('admin.pterodactyl.apiKeyMissing')}`;
     return `
-      ${pageHead(t('admin.pterodactyl.title', { provider }), t('admin.pterodactyl.subtitle'))}
+      ${pageHead(t('admin.pterodactyl.title'), t('admin.pterodactyl.subtitle'))}
       <section class="admin-section panel">
         <div class="panel-title-row">
           <h2>${icon('link')} ${t('admin.pterodactyl.panelInfo')}</h2>
@@ -2821,8 +2820,8 @@ async function adminPterodactylPage() {
       <section class="admin-section">
         <div class="panel-title-row"><h2>${icon('settings')} ${t('admin.pterodactyl.management.title')}</h2></div>
         <div class="admin-option-grid">
-          ${adminOption('/admin/settings/pterodactyl/nodes', t('admin.pterodactyl.nodes.title'), t('admin.pterodactyl.nodes.description'), 'server')}
-          ${adminOption('/admin/settings/pterodactyl/nests', data.provider === 'pelican' ? t('admin.pterodactyl.nests.eggsTitle') : t('admin.pterodactyl.nests.title'), t('admin.pterodactyl.nests.description'), 'gift')}
+          ${adminOption('/admin/settings/panel/nodes', t('admin.pterodactyl.nodes.title'), t('admin.pterodactyl.nodes.description'), 'server')}
+          ${adminOption('/admin/settings/panel/eggs', data.provider === 'pelican' ? t('admin.pterodactyl.nests.eggsTitle') : t('admin.pterodactyl.nests.title'), t('admin.pterodactyl.nests.description'), 'gift')}
         </div>
       </section>
     `;
@@ -3050,7 +3049,7 @@ async function adminNodesPage() {
       <div class="panel-title-row">
         <h2>${icon('server')} ${t('admin.nodes.list')}</h2>
         <div class="admin-actions inline">
-          ${adminBack('/admin/settings/pterodactyl')}
+          ${adminBack('/admin/settings/panel')}
           <button class="primary" type="button" data-sync-nodes>${icon('refresh')} ${t('admin.nodes.sync')}</button>
         </div>
       </div>
@@ -3111,7 +3110,7 @@ async function adminNestsPage() {
       <div class="panel-title-row">
         <h2>${icon('gift')} ${t('admin.nests.list')}</h2>
         <div class="admin-actions inline">
-          ${adminBack('/admin/settings/pterodactyl')}
+          ${adminBack('/admin/settings/panel')}
           <button class="primary" type="button" data-sync-eggs>${icon('refresh')} ${data.provider === 'pelican' ? t('admin.nests.syncEggs') : t('admin.nests.sync')}</button>
         </div>
       </div>
@@ -3524,12 +3523,12 @@ async function pageContent(path) {
   if (path === '/admin') return adminPage();
   if (path === '/admin/servers') return adminServersPage();
   if (path === '/admin/settings') return adminSettingsPage();
-  if (path === '/admin/settings/pterodactyl') return adminPterodactylPage();
+  if (path === '/admin/settings/panel' || path === '/admin/settings/pterodactyl') return adminPterodactylPage();
   if (path === '/admin/settings/api') return adminApiSettingsPage();
   if (path === '/admin/settings/discord') return adminDiscordSettingsPage();
   if (path === '/admin/settings/dashboard') return adminDashboardSettingsPage();
-  if (path === '/admin/settings/pterodactyl/nodes') return adminNodesPage();
-  if (path === '/admin/settings/pterodactyl/nests') return adminNestsPage();
+  if (path === '/admin/settings/panel/nodes' || path === '/admin/settings/pterodactyl/nodes') return adminNodesPage();
+  if (path === '/admin/settings/panel/eggs' || path === '/admin/settings/pterodactyl/nests') return adminNestsPage();
   if (path === '/admin/users') return adminUsersPage();
   if (path.startsWith('/admin/users/')) return adminUserDetailPage(path);
   if (path === '/admin/codes') return adminCodesPage();
@@ -3550,7 +3549,15 @@ async function render() {
     renderLogin();
     return;
   }
-  const knownPaths = ['/dashboard', '/servers/create', '/resources', '/redeem', '/logs', '/admin', '/admin/servers', '/admin/settings', '/admin/settings/pterodactyl', '/admin/settings/discord', '/admin/settings/api', '/admin/settings/dashboard', '/admin/settings/pterodactyl/nodes', '/admin/settings/pterodactyl/nests', '/admin/users', '/admin/codes', '/admin/logs'];
+  const legacyPanelPaths = {
+    '/admin/settings/pterodactyl': '/admin/settings/panel',
+    '/admin/settings/pterodactyl/nodes': '/admin/settings/panel/nodes',
+    '/admin/settings/pterodactyl/nests': '/admin/settings/panel/eggs',
+  };
+  if (legacyPanelPaths[location.pathname]) {
+    history.replaceState(null, '', legacyPanelPaths[location.pathname]);
+  }
+  const knownPaths = ['/dashboard', '/servers/create', '/resources', '/redeem', '/logs', '/admin', '/admin/servers', '/admin/settings', '/admin/settings/panel', '/admin/settings/panel/nodes', '/admin/settings/panel/eggs', '/admin/settings/pterodactyl', '/admin/settings/pterodactyl/nodes', '/admin/settings/pterodactyl/nests', '/admin/settings/discord', '/admin/settings/api', '/admin/settings/dashboard', '/admin/users', '/admin/codes', '/admin/logs'];
   if (!knownPaths.includes(location.pathname) && !location.pathname.startsWith('/dashboard/servers/') && !location.pathname.startsWith('/admin/users/')) {
     history.replaceState(null, '', '/dashboard');
   }

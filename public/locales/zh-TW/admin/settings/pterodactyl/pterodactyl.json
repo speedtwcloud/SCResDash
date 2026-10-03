@@ -19,5 +19,5 @@
   "admin.pterodactyl.provider": "面板類型",
   "admin.pterodactyl.panelUrl": "Panel URL",
   "admin.pterodactyl.subtitle": "檢查 Application API 串接狀態並管理節點與 Egg。",
-  "admin.pterodactyl.title": "{provider} 設定"
+  "admin.pterodactyl.title": "伺服器面板設定"
 }

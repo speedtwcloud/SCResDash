@@ -8,7 +8,7 @@
   "admin.pterodactyl.connectionOk": "{provider} connection is working",
   "admin.pterodactyl.connectionOkDetail": "The connection is available. The panel currently has about {count} users.",
   "admin.pterodactyl.connectionTest": "Test Connection",
-  "admin.pterodactyl.counts": "Nests / Eggs",
+  "admin.pterodactyl.counts": "Nodes / Eggs",
   "admin.pterodactyl.management.title": "Management",
   "admin.pterodactyl.nests.description": "Sync Eggs and choose which types users can create.",
   "admin.pterodactyl.nests.eggsTitle": "Eggs",
@@ -19,5 +19,5 @@
   "admin.pterodactyl.provider": "Panel type",
   "admin.pterodactyl.panelUrl": "Panel URL",
   "admin.pterodactyl.subtitle": "Check the panel connection and manage synced nodes and server types.",
-  "admin.pterodactyl.title": "{provider} Settings"
+  "admin.pterodactyl.title": "Server Panel Settings"
 }
