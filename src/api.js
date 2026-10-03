@@ -4,8 +4,11 @@ const crypto = require('node:crypto');
 const env = require('./env');
 const db = require('./db');
 const auth = require('./services/auth');
-const discordBotApi = require('./services/discordBotApi');
+const externalApi = require('./externalApi');
+const apiKeys = require('./services/apiKeys');
+const apiStore = require('./apiStore');
 const pterodactyl = require('./services/pterodactyl');
+const panelAccounts = require('./services/panelAccounts');
 const { readJson, sendJson } = require('./lib/http');
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
@@ -771,8 +774,7 @@ async function createServer(user, body) {
     if (pterodactyl.isConfigured()) {
       let freshUser = user;
       if (!freshUser.panel_id) {
-        const panelUser = await pterodactyl.ensurePanelUser(user);
-        db.updateUserPanelId(user.discord_id, panelUser.id);
+        await panelAccounts.ensurePanelUser(user);
         freshUser = db.getUser(user.discord_id);
       }
       pteroServer = await pterodactyl.createServer(freshUser, egg, node, request);
@@ -911,8 +913,7 @@ async function updateUserServerEgg(user, identity, body) {
 
     let freshUser = user;
     if (!freshUser.panel_id) {
-      const panelUser = await pterodactyl.ensurePanelUser(user);
-      db.updateUserPanelId(user.discord_id, panelUser.id);
+      await panelAccounts.ensurePanelUser(user);
       freshUser = db.getUser(user.discord_id);
     }
 
@@ -1105,16 +1106,16 @@ async function handleServerInherit(user, serverId) {
 }
 
 async function resetPanelPassword(user) {
-  const password = `${crypto.randomBytes(10).toString('base64url')}A1!`;
+  const password = pterodactyl.generatePassword();
   if (pterodactyl.isConfigured()) {
     let freshUser = user;
     if (!freshUser.panel_id) {
-      const panelUser = await pterodactyl.ensurePanelUser(user);
-      db.updateUserPanelId(user.discord_id, panelUser.id);
+      await panelAccounts.ensurePanelUser(user);
       freshUser = db.getUser(user.discord_id);
     }
     await pterodactyl.resetPassword(freshUser.panel_id, password);
   }
+  db.deletePanelCredentials(user.discord_id);
   db.logUserAction(user.discord_id, 'panel_password_reset', '重設 Pterodactyl panel 密碼');
   return password;
 }
@@ -1166,7 +1167,7 @@ function configuredSecret(value) {
   };
 }
 
-function adminDiscordPayload(extra = {}) {
+function adminDiscordPayload() {
   return {
     oauth: {
       clientId: env.discord.clientId || '',
@@ -1180,23 +1181,6 @@ function adminDiscordPayload(extra = {}) {
       botToken: configuredSecret(env.discord.botToken),
       configured: Boolean(env.discord.guildId && env.discord.botToken),
     },
-    botApi: {
-      dash: {
-        internalUrl: env.botApi.internalUrl || '',
-        token: configuredSecret(env.botApi.token),
-        localOnly: Boolean(env.botApi.localOnly),
-        maxCoinAdjustment: env.botApi.maxCoinAdjustment,
-        configured: isBotApiConfigured(),
-      },
-      discordBot: {
-        url: env.botApi.serviceUrl || '',
-        statusPath: env.botApi.serviceStatusPath || '/api/dash/status',
-        statusUrl: discordBotApi.statusUrl(),
-        token: configuredSecret(env.botApi.serviceToken),
-        configured: discordBotApi.isConfigured(),
-      },
-    },
-    test: extra.test || null,
   };
 }
 
@@ -1262,211 +1246,6 @@ function normalizeRedeemCodeBody(body) {
     prize_server: toInt(body.prize_server),
     is_active: body.is_active !== false,
   };
-}
-
-function requireDiscordId(value) {
-  const discordId = String(value || '').trim();
-  if (!/^\d{16,22}$/.test(discordId)) {
-    const error = new Error('INVALID_DISCORD_ID');
-    error.statusCode = 400;
-    throw error;
-  }
-  return discordId;
-}
-
-function limitedText(value, fallback = '', max = 180) {
-  const text = String(value || '').trim() || fallback;
-  return text.slice(0, max);
-}
-
-function parseInteger(value, errorCode) {
-  if (value === null || value === undefined || String(value).trim() === '') {
-    const error = new Error(errorCode);
-    error.statusCode = 400;
-    throw error;
-  }
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || !Number.isInteger(parsed)) {
-    const error = new Error(errorCode);
-    error.statusCode = 400;
-    throw error;
-  }
-  return parsed;
-}
-
-function tokenFromRequest(req) {
-  const authorization = String(req.headers.authorization || '');
-  const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (match) return match[1].trim();
-  return String(req.headers['x-speedcloud-bot-token'] || '').trim();
-}
-
-function safeTokenEqual(actual, expected) {
-  if (!actual || !expected) return false;
-  const actualBuffer = Buffer.from(String(actual));
-  const expectedBuffer = Buffer.from(String(expected));
-  if (actualBuffer.length !== expectedBuffer.length) return false;
-  return crypto.timingSafeEqual(actualBuffer, expectedBuffer);
-}
-
-function isLocalRequest(req) {
-  const address = String(req.socket?.remoteAddress || '').replace(/^::ffff:/, '');
-  return ['127.0.0.1', '::1', '0:0:0:0:0:0:0:1'].includes(address);
-}
-
-function isBotApiConfigured() {
-  const token = String(env.botApi.token || '');
-  return token.length >= 24 && !token.toLowerCase().includes('change-me');
-}
-
-function authorizeBotApi(req, res) {
-  if (!isBotApiConfigured()) {
-    sendJson(res, 503, { error: 'BOT_API_NOT_CONFIGURED' });
-    return false;
-  }
-  if (env.botApi.localOnly && !isLocalRequest(req)) {
-    sendJson(res, 403, { error: 'BOT_API_LOCAL_ONLY' });
-    return false;
-  }
-  if (!safeTokenEqual(tokenFromRequest(req), env.botApi.token)) {
-    sendJson(res, 401, { error: 'BOT_API_UNAUTHORIZED' });
-    return false;
-  }
-  return true;
-}
-
-function botUserStatus(user) {
-  if (db.isBanActive(user)) {
-    return {
-      key: 'banned',
-      reason: user.ban_reason || '',
-      expiry: user.ban_expiry || 'never',
-    };
-  }
-  const missingGuild = user.in_dc_server !== 1;
-  const missingTerms = user.agree_terms !== 1;
-  if (missingGuild || missingTerms) {
-    return {
-      key: 'incomplete',
-      missing_guild: missingGuild,
-      missing_terms: missingTerms,
-    };
-  }
-  return { key: 'normal' };
-}
-
-function serializeBotUser(user) {
-  if (!user) return null;
-  return {
-    discord_id: user.discord_id,
-    discord_name: user.discord_name,
-    avatar_url: user.avatar_url,
-    coin: toInt(user.coin),
-    admin: user.admin === 1,
-    status: botUserStatus(user),
-    flags: {
-      in_dc_server: user.in_dc_server === 1,
-      agree_terms: user.agree_terms === 1,
-      banned: db.isBanActive(user),
-    },
-    resources: db.getResourceUsage(user.discord_id),
-    created_at: user.created_at,
-    updated_at: user.updated_at,
-  };
-}
-
-function normalizeBotRedeemCodeBody(body) {
-  const rewards = body?.rewards && typeof body.rewards === 'object' ? body.rewards : {};
-  return normalizeRedeemCodeBody({
-    ...body,
-    prize_coin: body.prize_coin ?? rewards.coin,
-    prize_cpu: body.prize_cpu ?? rewards.cpu,
-    prize_ram: body.prize_ram ?? rewards.ram,
-    prize_disk: body.prize_disk ?? rewards.disk,
-    prize_databases: body.prize_databases ?? rewards.databases,
-    prize_backup: body.prize_backup ?? rewards.backup,
-    prize_port: body.prize_port ?? rewards.port ?? rewards.additional_port,
-    prize_server: body.prize_server ?? rewards.server ?? rewards.max_server,
-  });
-}
-
-function normalizeBotEventType(value) {
-  const type = String(value || 'event').trim().toLowerCase();
-  if (!/^[a-z0-9_-]{1,48}$/.test(type)) {
-    const error = new Error('INVALID_BOT_EVENT_TYPE');
-    error.statusCode = 400;
-    throw error;
-  }
-  return type;
-}
-
-async function handleBotApi(req, res, url) {
-  if (!authorizeBotApi(req, res)) return true;
-
-  if (req.method === 'GET' && url.pathname === '/api/bot/status') {
-    sendJson(res, 200, {
-      ok: true,
-      service: 'speedcloud-dash',
-      time: new Date().toISOString(),
-      internalUrl: env.botApi.internalUrl,
-      localOnly: Boolean(env.botApi.localOnly),
-    });
-    return true;
-  }
-
-  const userMatch = url.pathname.match(/^\/api\/bot\/users\/(\d{16,22})$/);
-  if (req.method === 'GET' && userMatch) {
-    const discordId = requireDiscordId(userMatch[1]);
-    const user = db.getUser(discordId);
-    if (!user) throw Object.assign(new Error('USER_NOT_FOUND'), { statusCode: 404 });
-    sendJson(res, 200, { user: serializeBotUser(user) });
-    return true;
-  }
-
-  const coinMatch = url.pathname.match(/^\/api\/bot\/users\/(\d{16,22})\/coins$/);
-  if (req.method === 'POST' && coinMatch) {
-    const discordId = requireDiscordId(coinMatch[1]);
-    const body = await readJson(req);
-    const amount = parseInteger(body.amount, 'COIN_AMOUNT_REQUIRED');
-    const maxAmount = Math.max(toInt(env.botApi.maxCoinAdjustment, 10000), 1);
-    if (Math.abs(amount) > maxAmount) {
-      throw Object.assign(new Error('COIN_AMOUNT_TOO_LARGE'), { statusCode: 400 });
-    }
-    const reason = limitedText(body.reason || body.source, 'Bot API');
-    const user = db.adjustUserCoins(discordId, amount, reason);
-    sendJson(res, 200, {
-      user: serializeBotUser(user),
-      adjustment: { amount, reason },
-    });
-    return true;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/bot/redeem-codes') {
-    const body = await readJson(req);
-    const code = db.createRedeemCode(normalizeBotRedeemCodeBody(body));
-    const logDiscordId = body.log_discord_id || body.actor_discord_id;
-    if (logDiscordId && db.getUser(String(logDiscordId))) {
-      db.logUserAction(String(logDiscordId), 'bot_code_create', `Bot 建立兌換碼 ${code.code}`);
-    }
-    sendJson(res, 201, { code });
-    return true;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/bot/logs') {
-    const body = await readJson(req);
-    const discordId = requireDiscordId(body.discord_id);
-    const user = db.getUser(discordId);
-    if (!user) throw Object.assign(new Error('USER_NOT_FOUND'), { statusCode: 404 });
-    const event = normalizeBotEventType(body.type || body.event);
-    const detail = limitedText(body.detail || body.message, '', 500);
-    if (!detail) throw Object.assign(new Error('BOT_LOG_DETAIL_REQUIRED'), { statusCode: 400 });
-    db.logUserAction(discordId, 'bot_event', `Bot 紀錄 ${event}: ${detail}`);
-    sendJson(res, 200, { logged: true, user: serializeBotUser(user) });
-    return true;
-  }
-
-  sendJson(res, 404, { error: 'BOT_API_NOT_FOUND' });
-  return true;
 }
 
 function normalizeServerSuspendBody(body) {
@@ -1550,7 +1329,7 @@ async function claimOrphanServer(adminUser, pteroServerId) {
 }
 
 async function handleAdminApi(req, res, url, user) {
-  if (user.admin !== 1) {
+  if (user.admin !== 1 || db.isBanActive(user)) {
     sendJson(res, 403, { error: 'ADMIN_REQUIRED' });
     return true;
   }
@@ -1584,9 +1363,33 @@ async function handleAdminApi(req, res, url, user) {
     return true;
   }
 
-  if (req.method === 'POST' && url.pathname === '/api/admin/settings/discord/test') {
-    const result = await discordBotApi.requestStatus();
-    sendJson(res, 200, adminDiscordPayload({ test: result }));
+  if (req.method === 'GET' && url.pathname === '/api/admin/settings/api') {
+    sendJson(res, 200, externalApi.settings());
+    return true;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/admin/api-keys') {
+    sendJson(res, 200, { keys: apiStore.listKeys().map(apiKeys.publicKey) });
+    return true;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/admin/api-keys') {
+    sendJson(res, 201, apiKeys.createKey(await readJson(req), user.discord_id));
+    return true;
+  }
+
+  const keyMatch = url.pathname.match(/^\/api\/admin\/api-keys\/([a-f0-9]{16})(\/rotate)?$/);
+  if (keyMatch && req.method === 'DELETE' && !keyMatch[2]) {
+    sendJson(res, 200, { key: apiKeys.revokeKey(keyMatch[1], user.discord_id) });
+    return true;
+  }
+  if (keyMatch && req.method === 'POST' && keyMatch[2]) {
+    sendJson(res, 201, apiKeys.rotateKey(keyMatch[1], user.discord_id));
+    return true;
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/admin/api-requests') {
+    sendJson(res, 200, { requests: apiStore.listAudit() });
     return true;
   }
 
@@ -1790,8 +1593,13 @@ async function handleAdminApi(req, res, url, user) {
 
 async function handleApi(req, res, url) {
   try {
-    if (url.pathname.startsWith('/api/bot')) {
-      return handleBotApi(req, res, url);
+    if (url.pathname === '/api/v1' || url.pathname.startsWith('/api/v1/')) {
+      return await externalApi.handleExternalApi(req, res, url);
+    }
+    // Versioned paths never fall through to cookie/session authentication.
+    if (/^\/api\/v[0-9]+(?:\/|$)/.test(url.pathname)) {
+      sendJson(res, 404, { error: 'API_VERSION_NOT_FOUND' });
+      return true;
     }
 
     const session = auth.getOrCreateSession(req, res);
@@ -1805,7 +1613,7 @@ async function handleApi(req, res, url) {
     if (!user) return true;
 
     if (url.pathname.startsWith('/api/admin')) {
-      return handleAdminApi(req, res, url, user);
+      return await handleAdminApi(req, res, url, user);
     }
 
     if (req.method === 'GET' && url.pathname === '/api/me') {
@@ -1950,6 +1758,25 @@ async function handleApi(req, res, url) {
         db.updateUserLanguage(user.discord_id, body.language);
       }
       sendJson(res, 200, { user: serializeUser(db.getUser(user.discord_id)) });
+      return true;
+    }
+
+    if (url.pathname === '/api/panel/initial-credentials' && ['GET', 'DELETE'].includes(req.method)) {
+      if (db.isBanActive(user) || !user.in_dc_server || !user.agree_terms) {
+        sendJson(res, 403, { error: 'AUTH_REQUIRED' });
+        return true;
+      }
+      if (req.method === 'GET') {
+        sendJson(res, 200, { credentials: panelAccounts.getInitialCredentials(user) });
+      } else {
+        const body = await readJson(req);
+        if (typeof body?.id !== 'string' || !body.id) {
+          sendJson(res, 400, { error: 'CREDENTIAL_ID_REQUIRED' });
+          return true;
+        }
+        db.deletePanelCredentials(user.discord_id, body.id);
+        sendJson(res, 200, { acknowledged: true });
+      }
       return true;
     }
 

@@ -4,8 +4,9 @@ const state = {
   bootstrap: null,
   locale: {},
   lang: localStorage.getItem('dash.language') || 'zh-TW',
-  theme: localStorage.getItem('dash.theme') || 'dark',
+  theme: localStorage.getItem('dash.theme') || 'light',
   sidebarOpen: false,
+  orbitIndex: 0,
   userDockOpen: false,
   languageMenuOpen: false,
   catalog: null,
@@ -24,6 +25,12 @@ const appAssetVersion = (() => {
 const localeBundleCache = new Map();
 
 const icons = {
+  globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M20.5 13A8.5 8.5 0 0 1 11 3.5 8.5 8.5 0 1 0 20.5 13Z"/></svg>',
+  arrowRight: '<svg viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>',
+  discord: '<svg viewBox="0 0 24 24"><path d="M8 5 5 6C3 9 2 12 2 16l4 2 1-2m9-11 3 1c2 3 3 6 3 10l-4 2-1-2M7 6c3-1 7-1 10 0M7 16c3 1 7 1 10 0"/><path d="M8.5 11v2m7-2v2"/></svg>',
   home: '<svg viewBox="0 0 24 24"><path d="M3 10.7 12 3l9 7.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-5v-6h-5v6h-5A1.5 1.5 0 0 1 3 19.5z"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   arrowUp: '<svg viewBox="0 0 24 24"><path d="M12 20V4m0 0-6 6m6-6 6 6"/></svg>',
@@ -73,11 +80,10 @@ function escapeHtml(value) {
 }
 
 function t(key, vars = {}) {
-  let value = state.locale[key] || key;
-  for (const [name, replacement] of Object.entries(vars)) {
-    value = value.replaceAll(`{${name}}`, replacement);
-  }
-  return value;
+  const value = state.locale[key] || key;
+  return value.replace(/\{([A-Za-z0-9_]+)\}/g, (token, name) =>
+    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? '') : token
+  );
 }
 
 function hasLocaleKey(key) {
@@ -186,6 +192,7 @@ function localizeApiMessage(message) {
   if (!text) return t('errors.generic');
   if (text === 'AUTH_REQUIRED') return text;
   if (apiErrorKeys[text]) return t(apiErrorKeys[text]);
+  if (hasLocaleKey(`errors.api.${text}`)) return t(`errors.api.${text}`);
 
   let match = text.match(/^(.+) 不能是負數。$/u);
   if (match) return t('errors.validation.nonNegative', { field: resourceLabel(match[1]) });
@@ -334,9 +341,14 @@ const logTypeKeys = {
   admin_server_unsuspend: 'logs.type.adminServerUnsuspend',
   admin_server_delete: 'logs.type.adminServerDelete',
   admin_server_claim: 'logs.type.adminServerClaim',
-  bot_coin_adjust: 'logs.type.botCoinAdjust',
-  bot_code_create: 'logs.type.botCodeCreate',
-  bot_event: 'logs.type.botEvent',
+  bot_coin_adjust: 'logs.type.apiCoinAdjust',
+  bot_code_create: 'logs.type.apiCodeCreate',
+  bot_event: 'logs.type.apiEvent',
+  api_coin_adjust: 'logs.type.apiCoinAdjust',
+  api_code_create: 'logs.type.apiCodeCreate',
+  api_event: 'logs.type.apiEvent',
+  api_key_create: 'logs.type.apiKeyCreate',
+  api_key_revoke: 'logs.type.apiKeyRevoke',
 };
 
 function logTypeLabel(type) {
@@ -429,14 +441,14 @@ function formatLogDetail(log) {
   match = detail.match(/^使用兌換碼 (.+)$/u);
   if (match) return t('logs.detail.redeem', { code: match[1] });
 
-  match = detail.match(/^Bot 調整代幣 ([+-]?\d+)：(.+)$/u);
-  if (match) return t('logs.detail.botCoinAdjust', { amount: signedNumberLabel(match[1]), reason: match[2] });
+  match = detail.match(/^(?:Bot|API) 調整代幣 ([+-]?\d+)：(.+)$/u);
+  if (match) return t('logs.detail.apiCoinAdjust', { amount: signedNumberLabel(match[1]), reason: match[2] });
 
-  match = detail.match(/^Bot 建立兌換碼 (.+)$/u);
-  if (match) return t('logs.detail.botCodeCreate', { code: match[1] });
+  match = detail.match(/^(?:Bot|API) 建立兌換碼 (.+)$/u);
+  if (match) return t('logs.detail.apiCodeCreate', { code: match[1] });
 
-  match = detail.match(/^Bot 紀錄 ([a-z0-9_-]+): (.+)$/u);
-  if (match) return t('logs.detail.botEvent', { event: match[1], detail: match[2] });
+  match = detail.match(/^(?:Bot|API) 紀錄 ([a-z0-9_-]+): (.+)$/u);
+  if (match) return t('logs.detail.apiEvent', { event: match[1], detail: match[2] });
 
   match = detail.match(/^花費 (\d+) 代幣擴充 (.+)$/u);
   if (match) return t('logs.detail.resourceUpgrade', { coins: number(match[1]), detail: formatUpgradeLogDetail(match[2]) });
@@ -526,6 +538,65 @@ async function confirmDialog(title, text, confirmButtonText = t('common.confirm'
   });
 }
 
+async function showInitialPanelCredentials() {
+  if (!state.bootstrap?.user || location.pathname.startsWith('/auth/')) return;
+  const { credentials } = await api('/api/panel/initial-credentials');
+  if (!credentials) return;
+  const swal = getSwal();
+  const acknowledge = () => api('/api/panel/initial-credentials', {
+    method: 'DELETE',
+    body: JSON.stringify({ id: credentials.id }),
+  });
+  const result = await dialog({
+    title: t('dashboard.initialPasswordTitle'),
+    ...(swal ? {
+      html: `
+        <p>${t('dashboard.initialPasswordBody')}</p>
+        <div class="swal-form-grid single panel-credentials-details">
+          <div><strong>${t('dashboard.panelUsername')}</strong><span class="swal-password">${escapeHtml(credentials.username)}</span></div>
+          <div><strong>${t('dashboard.email')}</strong><span class="swal-password">${escapeHtml(credentials.email)}</span></div>
+          <label for="initial-panel-password">${t('dashboard.initialPasswordLabel')}
+            <textarea id="initial-panel-password" rows="2" readonly autocomplete="off" spellcheck="false">${escapeHtml(credentials.password)}</textarea>
+          </label>
+          <button type="button" class="button ghost" data-copy-panel-password>${t('dashboard.copyPassword')}</button>
+          <span role="status" data-panel-password-status></span>
+        </div>
+        <p>${t('dashboard.initialPasswordHint')}</p>`,
+    } : {
+      text: `${t('dashboard.initialPasswordBody')}\n${t('dashboard.panelUsername')}: ${credentials.username}\n${t('dashboard.email')}: ${credentials.email}\n${t('dashboard.initialPasswordLabel')}: ${credentials.password}\n\n${t('dashboard.initialPasswordHint')}`,
+    }),
+    confirmButtonText: t('dashboard.passwordSaved'),
+    focusConfirm: false,
+    allowOutsideClick: false,
+    allowEscapeKey: false,
+    showLoaderOnConfirm: true,
+    didOpen: (popup) => {
+      popup.querySelector('[data-copy-panel-password]').addEventListener('click', async () => {
+        const status = popup.querySelector('[data-panel-password-status]');
+        try {
+          await navigator.clipboard.writeText(credentials.password);
+          status.textContent = t('dashboard.passwordCopied');
+        } catch {
+          const field = popup.querySelector('#initial-panel-password');
+          field.focus();
+          field.select();
+          status.textContent = t('dashboard.passwordCopyManually');
+        }
+      });
+    },
+    preConfirm: async () => {
+      try {
+        await acknowledge();
+        return true;
+      } catch {
+        swal.showValidationMessage(t('dashboard.passwordSaveFailed'));
+        return false;
+      }
+    },
+  });
+  if (result.isConfirmed && !swal) await acknowledge();
+}
+
 function fallbackToast(message, type = 'success') {
   const host = document.getElementById('toast-host');
   if (!host) return;
@@ -603,12 +674,120 @@ function setFavicon(url) {
     document.head.appendChild(link);
   }
   link.href = cacheSafeAssetUrl(url);
+  link.removeAttribute('type');
+}
+
+function brandSurface(surface = 'page') {
+  const variable = { page: '--bg', panel: '--surface', sidebar: '--sidebar-bg' }[surface] || '--bg';
+  const style = getComputedStyle(document.body);
+  const background = style.getPropertyValue('--bg').trim() || (state.theme === 'light' ? '#f8fbff' : '#101d37');
+  return window.SpeedCloudBrand.composite(style.getPropertyValue(variable).trim() || background, background);
+}
+
+function brandAssetUrl(value, role = 'icon', surface = 'page') {
+  return window.SpeedCloudBrand.resolve(value, role, brandSurface(surface));
+}
+
+function brandImage(value, role, surface, className, alt = '') {
+  return `<img class="${className}" data-brand-source="${escapeHtml(value || '')}" data-brand-role="${role}" data-brand-surface="${surface}" src="${escapeHtml(cacheSafeAssetUrl(brandAssetUrl(value, role, surface)))}" alt="${escapeHtml(alt)}" />`;
+}
+
+function refreshBrandImages() {
+  root.querySelectorAll('img[data-brand-role]').forEach((img) => {
+    const url = cacheSafeAssetUrl(brandAssetUrl(img.dataset.brandSource, img.dataset.brandRole, img.dataset.brandSurface));
+    if (img.getAttribute('src') !== url) img.src = url;
+  });
+}
+
+function communityLink(className = 'button ghost') {
+  const url = state.bootstrap?.config?.links?.discord;
+  if (!url || url === '#') return '';
+  return `<a class="${className}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${icon('discord')} ${t('community.join')} ${icon('external')}</a>`;
+}
+
+const communityMotion = new Map();
+const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+const pointerPreference = window.matchMedia('(hover: hover) and (pointer: fine)');
+
+function cleanupCommunityMotion(scope = root) {
+  for (const [node, cleanup] of communityMotion) {
+    if (node === scope || scope.contains(node) || !node.isConnected) {
+      cleanup();
+      communityMotion.delete(node);
+    }
+  }
+}
+
+function initCommunityMotion(scope = root) {
+  cleanupCommunityMotion(scope);
+  refreshBrandImages();
+  if (motionPreference.matches || document.hidden) return;
+  const cards = [...scope.querySelectorAll('.dashboard-welcome, .metric-card, .main > .panel, .main > .page-head, .dashboard-layout > *, .admin-metric, .admin-option, .mobile-server-card, .login-showcase, .community-login-card')];
+  const reveal = (node, index) => {
+    node.style.setProperty('--reveal-delay', `${Math.min(index, 5) * 55}ms`);
+    node.classList.add('reveal-in');
+  };
+  if ('IntersectionObserver' in window && cards.length) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.filter((entry) => entry.isIntersecting).forEach((entry, index) => {
+        reveal(entry.target, index);
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.08 });
+    cards.forEach((node) => observer.observe(node));
+    communityMotion.set(scope, () => observer.disconnect());
+  } else cards.forEach(reveal);
+
+  if (!pointerPreference.matches) return;
+  scope.querySelectorAll('[data-cloud-scene]').forEach((scene) => {
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+    const move = (event) => {
+      const rect = scene.getBoundingClientRect();
+      x = ((event.clientX - rect.left) / rect.width - 0.5) * 18;
+      y = ((event.clientY - rect.top) / rect.height - 0.5) * 14;
+      if (!frame) frame = requestAnimationFrame(() => {
+        scene.style.setProperty('--pointer-x', `${x}px`);
+        scene.style.setProperty('--pointer-y', `${y}px`);
+        frame = 0;
+      });
+    };
+    const reset = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      scene.style.setProperty('--pointer-x', '0px');
+      scene.style.setProperty('--pointer-y', '0px');
+    };
+    scene.addEventListener('pointermove', move);
+    scene.addEventListener('pointerleave', reset);
+    communityMotion.set(scene, () => {
+      reset();
+      scene.removeEventListener('pointermove', move);
+      scene.removeEventListener('pointerleave', reset);
+    });
+  });
 }
 
 function applyDashboardConfig(config = {}) {
   if (!document.body || !config) return;
+  // Re-skin the bundled palette only; administrator-defined colors remain literal.
+  const bundledPalette = {
+    light_hex_color: [['#eef7f8', '#f4f7fb'], '#f3f7ff'],
+    deep_hex_color: [['#071316', '#10141f'], '#20243c'],
+    panel_deep_hex_color: [['#0c1628'], '#2b304d'],
+    sidebar_light_hex_color: [['#0a1020'], '#fcfbff'],
+    sidebar_deep_hex_color: [['#070d1a'], '#272b46'],
+    user_dock_light_hex_color: [['#10233d'], '#eae9fb'],
+    user_dock_deep_hex_color: [['#0c2436'], '#383e60'],
+    user_dock_light_text_hex_color: [['#f4f8ff'], '#444363'],
+  };
+  config = { ...config };
+  for (const [key, [previous, next]] of Object.entries(bundledPalette)) {
+    if (previous.includes(String(config[key] || '').toLowerCase())) config[key] = next;
+  }
   document.title = config.name || 'SpeedCloud';
-  setFavicon(config.ico);
+  setFavicon(brandAssetUrl(config.ico, 'favicon'));
 
   const lightColor = isHexColor(config.light_hex_color) ? config.light_hex_color.trim() : '';
   const darkColor = isHexColor(config.deep_hex_color) ? config.deep_hex_color.trim() : '';
@@ -638,7 +817,7 @@ function applyDashboardConfig(config = {}) {
           sidebar: [10, 16, 32],
           sidebar2: [5, 10, 20],
           panelMix: [237, 243, 251],
-          sidebarMix: [5, 10, 20],
+          sidebarMix: [237, 233, 252],
         }
       : {
           surface: [12, 22, 40],
@@ -647,8 +826,8 @@ function applyDashboardConfig(config = {}) {
           surface3: [26, 45, 79],
           sidebar: [7, 13, 26],
           sidebar2: [5, 10, 20],
-          panelMix: [24, 45, 79],
-          sidebarMix: [3, 7, 14],
+          panelMix: [64, 67, 102],
+          sidebarMix: [40, 42, 72],
         };
   const panelColor =
     hexToRgb(state.theme === 'light' ? config.panel_light_hex_color : config.panel_deep_hex_color) || palette.surface;
@@ -670,10 +849,14 @@ function applyDashboardConfig(config = {}) {
   document.body.style.setProperty('--menu-bg-2', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.24), Math.min(menuAlpha + 0.02, 1)));
   document.body.style.setProperty('--sidebar-bg', rgbaColor(sidebarColor, Math.min(panelAlpha + 0.02, 1)));
   document.body.style.setProperty('--sidebar-bg-2', rgbaColor(mixRgb(sidebarColor, palette.sidebarMix, 0.42), Math.min(panelAlpha + 0.05, 1)));
+  const lightSidebar = window.SpeedCloudBrand.isLight(brandSurface('sidebar'));
+  document.body.style.setProperty('--sidebar-text', lightSidebar ? '#132544' : '#f8fbff');
+  document.body.style.setProperty('--sidebar-muted', lightSidebar ? '#51637d' : '#a8b8d0');
   document.body.style.setProperty('--user-dock-bg', rgbaColor(userDockColor, Math.min(panelAlpha + 0.08, 1)));
-  document.body.style.setProperty('--user-dock-bg-2', rgbaColor(mixRgb(userDockColor, [3, 8, 16], 0.24), Math.min(panelAlpha + 0.1, 1)));
-  document.body.style.setProperty('--user-dock-control-bg', rgbaColor(mixRgb(userDockColor, [3, 8, 16], 0.16), Math.min(panelAlpha + 0.02, 1)));
-  document.body.style.setProperty('--user-dock-popover-bg', rgbaColor(mixRgb(userDockColor, [3, 8, 16], 0.42), menuAlpha));
+  const dockMix = state.theme === 'light' ? [248, 247, 255] : [31, 33, 58];
+  document.body.style.setProperty('--user-dock-bg-2', rgbaColor(mixRgb(userDockColor, dockMix, 0.24), Math.min(panelAlpha + 0.1, 1)));
+  document.body.style.setProperty('--user-dock-control-bg', rgbaColor(mixRgb(userDockColor, dockMix, 0.16), Math.min(panelAlpha + 0.02, 1)));
+  document.body.style.setProperty('--user-dock-popover-bg', rgbaColor(mixRgb(userDockColor, dockMix, 0.42), menuAlpha));
   document.body.style.setProperty('--user-dock-text', rgbaColor(userDockText, 1));
   document.body.style.setProperty('--user-dock-muted', rgbaColor(mixRgb(userDockText, userDockColor, 0.34), 1));
   document.body.style.setProperty('--user-dock-line', rgbaColor(mixRgb(userDockText, [104, 165, 255], 0.36), 0.38));
@@ -695,17 +878,28 @@ function applyDashboardConfig(config = {}) {
     document.body.style.removeProperty('--dashboard-background-image');
     document.body.style.removeProperty('--dashboard-background-opacity');
   }
+  refreshBrandImages();
 }
 
 async function loadLocale(lang) {
-  try {
-    const bundle = await loadLocaleBundle(lang);
-    state.locale = bundle.data;
-    state.lang = lang;
-    localStorage.setItem('dash.language', lang);
-  } catch {
-    state.locale = {};
+  const candidates = [...new Set([lang, 'zh-TW', 'en-US'])];
+  for (const candidate of candidates) {
+    const attempts = candidate === lang ? 2 : 1;
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const bundle = await loadLocaleBundle(candidate);
+      if (!bundle.complete) continue;
+      state.locale = bundle.data;
+      state.lang = candidate;
+      document.documentElement.lang = bundle.manifest?.locale || candidate;
+      document.documentElement.dir = bundle.manifest?.direction || 'ltr';
+      localStorage.setItem('dash.language', candidate);
+      return;
+    }
   }
+  // Keep an already loaded language usable if a later language switch fails.
+  const error = new Error(state.lang === 'en-US' ? 'Interface text could not be loaded. Please try again.' : '暫時無法載入介面文字，請再試一次。');
+  error.code = 'LOCALE_UNAVAILABLE';
+  throw error;
 }
 
 function versionedLocaleUrl(url) {
@@ -726,31 +920,36 @@ function localeFilePath(file) {
 
 async function fetchJsonOrNull(url) {
   try {
-    const response = await fetch(versionedLocaleUrl(url), { cache: 'force-cache' });
+    const response = await fetch(versionedLocaleUrl(url), { cache: 'no-store' });
     if (!response.ok) return null;
-    return response.json();
+    const data = await response.json();
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
   } catch {
     return null;
   }
 }
 
 async function loadLocaleBundle(lang, seen = new Set()) {
-  if (seen.has(lang)) return { data: {}, manifest: null };
+  if (seen.has(lang)) return { data: {}, manifest: null, complete: false };
   if (localeBundleCache.has(lang)) return localeBundleCache.get(lang);
 
   const loadPromise = (async () => {
-    seen.add(lang);
+    const nextSeen = new Set(seen);
+    nextSeen.add(lang);
     const encoded = encodeURIComponent(lang);
     const manifest = await fetchJsonOrNull(`/locales/${encoded}/manifest.json`);
-    if (!manifest) {
+    if (!manifest || !Array.isArray(manifest.files) || !manifest.files.length) {
       const data = (await fetchJsonOrNull(`/locales/${encoded}.json`)) || {};
-      return { data, manifest: null };
+      return { data, manifest: null, complete: ['login.discord', 'login.heroLineOne', 'community.yourSpace', 'dashboard.title'].every((key) => typeof data[key] === 'string') };
     }
 
-    const fallbackPromise = manifest.fallback ? loadLocaleBundle(manifest.fallback, seen) : Promise.resolve({ data: {} });
-    const filePromises = (Array.isArray(manifest.files) ? manifest.files : []).map(async (file) => {
+    const fallbackPromise = manifest.fallback ? loadLocaleBundle(manifest.fallback, nextSeen) : Promise.resolve({ data: {} });
+    // A cached pre-redesign manifest must not omit the new interface's translations.
+    const requiredFiles = ['zh-TW', 'en-US'].includes(lang) ? [...new Set([...manifest.files, 'community.json', 'admin/settings/api.json'])] : manifest.files;
+    const filePromises = requiredFiles.map(async (file) => {
       const safePath = localeFilePath(file);
-      return safePath ? (await fetchJsonOrNull(`/locales/${encoded}/${safePath}`)) || {} : {};
+      const data = safePath ? await fetchJsonOrNull(`/locales/${encoded}/${safePath}`) : null;
+      return data && Object.values(data).every((value) => typeof value === 'string') ? data : null;
     });
     const [fallback, files] = await Promise.all([fallbackPromise, Promise.all(filePromises)]);
     const data = {
@@ -760,12 +959,20 @@ async function loadLocaleBundle(lang, seen = new Set()) {
       'language.direction': manifest.direction || 'ltr',
     };
 
-    for (const fileData of files) Object.assign(data, fileData);
-    return { data, manifest };
+    for (const fileData of files) if (fileData) Object.assign(data, fileData);
+    const complete = files.every(Boolean) && ['login.discord', 'login.heroLineOne', 'community.yourSpace', 'dashboard.title'].every((key) => typeof data[key] === 'string');
+    return { data, manifest, complete };
   })();
 
   localeBundleCache.set(lang, loadPromise);
-  return loadPromise;
+  try {
+    const bundle = await loadPromise;
+    if (!bundle.complete && localeBundleCache.get(lang) === loadPromise) localeBundleCache.delete(lang);
+    return bundle;
+  } catch {
+    if (localeBundleCache.get(lang) === loadPromise) localeBundleCache.delete(lang);
+    return { data: {}, manifest: null, complete: false };
+  }
 }
 
 function prefetchAvailableLocales() {
@@ -812,11 +1019,207 @@ async function api(path, options = {}) {
   return data;
 }
 
-function navigate(path) {
-  if (location.pathname === path) return;
+async function navigate(path, flight = null) {
+  if (routeFlight !== flight) cancelRouteFlight();
+  if (location.pathname === path) { state.sidebarOpen = false; syncShellState(); return; }
   history.pushState(null, '', path);
   state.sidebarOpen = false;
-  render();
+  await render();
+}
+
+let routeFlight = null;
+function cancelRouteFlight() {
+  const flight = routeFlight;
+  if (!flight) return;
+  routeFlight = null;
+  cancelAnimationFrame(flight.clothFrame);
+  cancelAnimationFrame(flight.ropeFrame);
+  flight.animations.forEach(animation => animation.cancel());
+  flight.layer.remove();
+  document.body.classList.remove('cloud-route-moving');
+  root.querySelector('.main')?.removeAttribute('aria-busy');
+}
+
+async function navigateWithCloud(path) {
+  cancelRouteFlight();
+  const main = root.querySelector('.app-content .main');
+  if (!main || location.pathname === path || motionPreference.matches || document.hidden) return navigate(path);
+  const bounds = main.getBoundingClientRect();
+  const logo = root.querySelector('.orbit-trigger');
+  const logoBounds = logo?.getBoundingClientRect();
+  const y = Math.max(85, Math.min(innerHeight - 150, (logoBounds?.top || innerHeight * .42) - 22));
+  const layer = document.createElement('div');
+  layer.className = 'cloud-route-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.inert = true;
+  const sheet = document.createElement('div');
+  sheet.className = 'cloud-tow-sheet';
+  sheet.style.background = getComputedStyle(document.body).background;
+  const snapshot = main.cloneNode(true);
+  snapshot.removeAttribute('id');
+  snapshot.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+  snapshot.querySelectorAll('.reveal-in').forEach(node => node.classList.remove('reveal-in'));
+  Object.assign(snapshot.style, { position: 'absolute', left: `${bounds.left}px`, top: `${bounds.top}px`, width: `${bounds.width}px`, maxWidth: 'none', margin: '0', transform: 'none', opacity: '1' });
+  const snapshotHost = document.createElement('div');
+  snapshotHost.className = 'app-content';
+  snapshotHost.style.marginLeft = '0';
+  snapshotHost.append(snapshot);
+  sheet.append(snapshotHost);
+  const flyer = document.createElement('div');
+  flyer.className = 'cloud-tow-flyer';
+  flyer.style.top = `${y}px`;
+  flyer.innerHTML = `<svg class="cloud-tow-rope" viewBox="0 0 300 100" preserveAspectRatio="none"><path class="rope-shadow" d="M0 57 Q140 88 296 47"/><path d="M0 57 Q140 88 296 47"/><circle cx="5" cy="58" r="5"/></svg><span class="cloud-tow-wind" aria-hidden="true"></span>${brandImage('', 'mascot', 'page', 'cloud-tow-mascot')}<span class="cloud-tow-star">✦</span>`;
+  const sourceImage = logo?.querySelector('img');
+  const sourceBounds = sourceImage?.getBoundingClientRect() || logoBounds;
+  const flyerWidth = innerWidth <= 640 ? 145 : 185;
+  const flyerHeight = innerWidth <= 640 ? 125 : 150;
+  const sourceScale = (sourceBounds?.width || 54) / flyerHeight;
+  const sourceX = (sourceBounds?.left || 24) + (sourceBounds?.width || 54) / 2 - flyerWidth / 2;
+  const sourceY = (sourceBounds?.top || y) + (sourceBounds?.height || 54) / 2 - y - flyerHeight / 2;
+  const launchTransform = `translate(${sourceX}px, ${sourceY}px) scale(${sourceScale})`;
+  flyer.style.transform = launchTransform;
+  const launchIcon = sourceImage?.cloneNode(true);
+  if (launchIcon) {
+    launchIcon.removeAttribute('id');
+    launchIcon.className = 'cloud-tow-launch-icon';
+    Object.assign(launchIcon.style, { position: 'absolute', left: `${(flyerWidth - flyerHeight) / 2}px`, width: `${flyerHeight}px`, height: `${flyerHeight}px`, objectFit: 'cover', borderRadius: '50%', overflow: 'hidden' });
+    flyer.append(launchIcon);
+  }
+  const flightDetails = [...flyer.querySelectorAll('.cloud-tow-mascot, .cloud-tow-wind, .cloud-tow-star')];
+  // The mascot is square artwork contained in the flyer. Pin to its visible tail,
+  // not the rotated bounding box or the transparent edge of the image.
+  const ropePin = document.createElement('span');
+  ropePin.className = 'cloud-tow-pin';
+  Object.assign(ropePin.style, { position: 'absolute', left: `${(flyerWidth - flyerHeight) / 2 + flyerHeight * .15}px`, top: `${flyerHeight * .64}px`, width: '0', height: '0' });
+  flyer.append(ropePin);
+  const rope = flyer.querySelector('.cloud-tow-rope');
+  rope.classList.add('cloud-tow-rope-live');
+  rope.removeAttribute('viewBox');
+  rope.removeAttribute('preserveAspectRatio');
+  rope.setAttribute('viewBox', '-10 -200 600 400');
+  Object.assign(rope.style, { left: '-10px', top: '-200px', width: '600px', height: '400px' });
+  flightDetails.forEach(element => { element.style.opacity = '0'; });
+  layer.append(sheet, rope, flyer);
+  const flight = { layer, animations: [], clothFrame: 0 };
+  routeFlight = flight;
+  document.body.append(layer);
+  const anchorY = y + (innerWidth <= 640 ? 71 : 85);
+  const ropePaths = rope.querySelectorAll('path');
+  const ropeKnot = rope.querySelector('circle');
+  const drawRope = () => {
+    if (routeFlight !== flight) return;
+    const pageBounds = sheet.getBoundingClientRect();
+    const pinBounds = ropePin.getBoundingClientRect();
+    const ax = pageBounds.left + 5;
+    const ay = pageBounds.top + anchorY;
+    const bx = pinBounds.left;
+    const by = pinBounds.top;
+    const span = Math.hypot(bx - ax, by - ay);
+    const slack = Math.max(3, Math.min(30, 45 - span * .12));
+    // Fixed small SVG surface: only transform/path changes, never per-frame layout sizing.
+    rope.style.transform = `translate(${ax}px, ${ay}px)`;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const curve = `M 0 0 Q ${dx / 2} ${dy / 2 + slack} ${dx} ${dy}`;
+    ropePaths.forEach(path => path.setAttribute('d', curve));
+    ropeKnot.setAttribute('cx', '0');
+    ropeKnot.setAttribute('cy', '0');
+    flight.ropeFrame = requestAnimationFrame(drawRope);
+  };
+  drawRope();
+  document.body.classList.add('cloud-route-moving');
+  main.setAttribute('aria-busy', 'true');
+  try {
+    const width = innerWidth;
+    const ropeLead = width <= 640 ? 135 : 209;
+    const pullPose = `translate(${ropeLead}px, -18px) scale(1)`;
+    let pageReady = false;
+    const loading = navigate(path, flight).then(() => { pageReady = true; });
+    const takeoff = flyer.animate([
+      { transform: launchTransform },
+      { transform: `translate(${sourceX}px, ${sourceY}px) scale(${Math.min(1, sourceScale * 1.65)})`, offset: .3 },
+      { transform: pullPose },
+    ], { duration: 300, easing: 'cubic-bezier(.3,.1,.7,.8)', fill: 'both' });
+    flight.animations.push(takeoff);
+    if (launchIcon) flight.animations.push(launchIcon.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'both' }));
+    flightDetails.forEach(element => flight.animations.push(element.animate([
+      { opacity: 0 }, { opacity: element.classList.contains('cloud-tow-wind') ? .35 : 1 },
+    ], { duration: 220, delay: 60, fill: 'both' })));
+    await takeoff.finished.catch(() => {});
+    if (routeFlight !== flight) return;
+    // Each tug is a complete A → B → A cycle; release only from A.
+    const waitedForPage = !pageReady;
+    if (waitedForPage) {
+      const tugDuration = 420;
+      const tugDistance = width < 700 ? 42 : 68;
+      const tug = flyer.animate([
+        { transform: pullPose, easing: 'ease-in-out' },
+        { transform: `translate(${ropeLead + tugDistance}px, -23px) rotate(-5deg) scale(1.04, .96)`, offset: .5, easing: 'ease-in-out' },
+        { transform: pullPose },
+      ], { duration: tugDuration, iterations: Infinity, fill: 'both' });
+      flight.animations.push(tug);
+      await loading;
+      if (routeFlight !== flight) return;
+      const elapsedTug = Number(tug.currentTime || 0);
+      if (elapsedTug > 0) {
+        tug.effect.updateTiming({ iterations: Math.ceil(elapsedTug / tugDuration) });
+        await tug.finished.catch(() => {});
+        if (routeFlight !== flight) return;
+      }
+    }
+    const releasePose = pullPose;
+    flight.animations.forEach(animation => animation.cancel());
+    flight.animations = [];
+    flyer.style.transform = releasePose;
+    if (launchIcon) launchIcon.style.opacity = '0';
+    flightDetails.forEach(element => { element.style.opacity = element.classList.contains('cloud-tow-wind') ? '.35' : '1'; });
+    const destination = root.querySelector('.app-content .main');
+    if (!destination || location.pathname !== path) return;
+    destination.setAttribute('aria-busy', 'true');
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const duration = width < 700 ? 600 : 750;
+    const timing = { duration, easing: waitedForPage ? 'cubic-bezier(.45,0,.55,1)' : 'cubic-bezier(.2,.1,.5,1)', fill: 'both' };
+    flight.animations.push(
+      sheet.animate([
+        { transform: 'translateX(0)', offset: 0 },
+        { transform: `translateX(${width * 1.12}px)`, offset: 1 },
+      ], timing),
+      flyer.animate([
+        { transform: releasePose, offset: 0 },
+        { transform: `translateX(${width * 1.12 + ropeLead}px) translateY(-34px) rotate(-2deg)`, offset: 1 },
+      ], timing),
+      destination.animate([
+        { transform: 'translateX(-42px)', opacity: .75 },
+        { transform: 'translateX(0)', opacity: 1 },
+      ], { duration: duration * .82, delay: duration * .18, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' }),
+    );
+    // Precomputed silhouette keyframes avoid per-pixel turbulence/displacement repainting.
+    const edgeFrames = Array.from({ length: 9 }, (_, frame) => {
+      const progress = frame / 8;
+      const amplitude = Math.sin(progress * Math.PI) * (width < 700 ? 12 : 22);
+      const edge = Array.from({ length: 13 }, (_, i) => {
+        const position = i / 12;
+        const pinDistance = Math.min(1, Math.abs(position * innerHeight - anchorY) / 130);
+        return `${Math.max(0, amplitude * (1 + Math.sin(position * Math.PI * 4 - progress * Math.PI * 3)) * pinDistance)}px ${position * 100}%`;
+      });
+      return { offset: progress, clipPath: `polygon(${edge.join(',')},100% 100%,100% 0%)` };
+    });
+    sheet.style.clipPath = edgeFrames[3].clipPath;
+    flight.animations.push(snapshotHost.animate([
+      { transform: 'translateY(0) skewY(0deg)' },
+      { transform: 'translateY(-10px) skewY(-.7deg)', offset: .3 },
+      { transform: 'translateY(6px) skewY(.5deg)', offset: .6 },
+      { transform: 'translateY(-4px) skewY(-.3deg)' },
+    ], { duration, easing: 'ease-in-out', fill: 'both' }));
+    await Promise.allSettled(flight.animations.map(animation => animation.finished));
+    if (routeFlight === flight) {
+      destination.removeAttribute('aria-busy');
+      destination.querySelector('h1')?.setAttribute('tabindex', '-1');
+      destination.querySelector('h1')?.focus({ preventScroll: true });
+    }
+  } finally {
+    if (routeFlight === flight) cancelRouteFlight();
+  }
 }
 
 function greeting() {
@@ -949,30 +1352,58 @@ async function showAuthDialogIfNeeded() {
 }
 
 function renderLogin() {
+  cancelRouteFlight();
+  stopOrbitScroll();
   const config = state.bootstrap.config;
   const links = config.links;
+  cleanupCommunityMotion();
+  state.sidebarOpen = false;
+  state.userDockOpen = false;
+  state.languageMenuOpen = false;
+  sidebarWasModal = false;
+  sidebarReturnFocus = null;
+  document.body.classList.remove('menu-open');
   delete root.dataset.shellKey;
   root.innerHTML = `
-    <div class="login-page fade-in">
+    <div class="login-page community-login">
       <header class="login-nav">
-        <a class="brand" href="/auth/login">
-          <img src="${escapeHtml(cacheSafeAssetUrl(config.ico))}" alt="" />
-          <span>${escapeHtml(config.name)}</span>
+        <a class="brand community-brand" href="/auth/login" aria-label="${escapeHtml(config.name)}">
+          ${brandImage(config.banner, 'lockup', 'page', 'brand-lockup', config.name)}
         </a>
-        <nav class="login-links" aria-label="login navigation">
+        <nav class="login-links" aria-label="${t('login.navigation')}">
           <a href="${escapeHtml(links.official)}">${t('login.official')}</a>
           <a href="${escapeHtml(links.panel)}">${t('login.panel')}</a>
-          <a href="${escapeHtml(links.discord)}">${t('login.discordCommunity')}</a>
           <a href="${escapeHtml(links.docs)}">${t('login.docs')}</a>
+          <button class="icon-button" type="button" data-theme-toggle aria-label="${t('shell.theme')}">${icon(state.theme === 'dark' ? 'sun' : 'moon')}</button>
         </nav>
       </header>
-      <main class="login-main login-simple-main">
-        <section class="login-card login-card-simple">
-          <img class="login-card-logo" src="${escapeHtml(cacheSafeAssetUrl(config.banner))}" alt="${escapeHtml(config.name)}" />
-          <p class="login-lead">${t('login.lead')}</p>
-          <div class="login-card-actions">
-            <a class="button primary" href="/auth/discord">${t('login.discord')}</a>
+      <main class="login-main community-login-main">
+        <section class="login-showcase">
+          <div class="club-poster-meta"><span>SPEEDCLOUD / CLOUD CLUB</span><span aria-hidden="true">✦ · ✧</span></div>
+          <span class="community-kicker"><span class="kicker-dot"></span>${t('login.communityLabel')}</span>
+          <h1 class="login-hero-title">${t('login.heroLineOne')}<br /><span>${t('login.heroLineTwo')}</span></h1>
+          <p class="login-hero-copy">${t('login.heroCopy')}</p>
+          <div class="cloud-scene" data-cloud-scene aria-hidden="true">
+            <span class="club-scene-word">CLOUD<br />CLUB.</span>
+            <div class="club-scene-sun"></div><div class="club-scene-ring"></div>
+            <div class="cloud-scene-halo"></div>
+            <div class="cloud-scene-orbit"></div>
+            ${brandImage('', 'mascot', 'page', 'cloud-scene-mascot')}
+            <span class="cloud-scene-star star-one">✦</span><span class="cloud-scene-star star-two">✧</span><span class="cloud-scene-star star-three">✦</span>
+            <span class="cloud-scene-chip chip-one">${icon('server')}${t('login.cloudChip')}</span>
+            <span class="cloud-scene-chip chip-two">${icon('discord')}${t('login.friendsChip')}</span>
           </div>
+          <div class="club-poster-bottom"><span>${t('club.posterNote')}</span><span aria-hidden="true">↗</span></div>
+        </section>
+        <section class="login-card community-login-card" aria-labelledby="login-heading">
+          <div class="club-ticket-label"><span>${t('club.memberPass')}</span><span aria-hidden="true">✳</span></div>
+          ${brandImage(config.ico, 'icon', 'panel', 'login-avatar')}
+          <div class="login-card-heading"><span class="community-kicker">${t('login.welcomeLabel')}</span><h2 id="login-heading">${t('login.welcomeTitle')}</h2><p>${t('login.subtitle')}</p></div>
+          <div class="login-card-actions">
+            <a class="button primary discord-login" href="/auth/discord">${icon('discord')}${t('login.discord')}${icon('arrowRight')}</a>
+          </div>
+          <ul class="login-benefits"><li>${icon('check')}${t('login.stat.panel')}</li><li>${icon('check')}${t('login.stat.coins')}</li><li>${icon('check')}${t('login.stat.oauth')}</li></ul>
+          <div class="login-card-footer"><p>${t('login.communityHint')}</p>${communityLink('community-text-link')}</div>
           <p class="terms-line">
             ${t('login.agree.prefix')}
             <a href="${escapeHtml(links.terms)}">${t('login.terms')}</a>
@@ -981,9 +1412,16 @@ function renderLogin() {
           </p>
         </section>
       </main>
+      <section class="club-login-notes" aria-label="${t('club.about')}">
+        <div><span class="club-note-number" aria-hidden="true">01</span><div><strong>${t('club.noteOne')}</strong><p>${t('club.noteOneCopy')}</p></div>${icon('server')}</div>
+        <div><span class="club-note-number" aria-hidden="true">02</span><div><strong>${t('club.noteTwo')}</strong><p>${t('club.noteTwoCopy')}</p></div>${icon('discord')}</div>
+        <div><span class="club-note-number" aria-hidden="true">03</span><div><strong>${t('club.noteThree')}</strong><p>${t('club.noteThreeCopy')}</p></div>${icon('gift')}</div>
+      </section>
+      <footer class="login-footer"><span>${escapeHtml(config.name)} · ${t('community.footer')}</span><span>${t('login.footerNote')}</span></footer>
       <div class="toast-host" id="toast-host"></div>
     </div>
   `;
+  initCommunityMotion();
   showAuthDialogIfNeeded();
 }
 
@@ -1004,7 +1442,7 @@ function resourceDefinitions(resources) {
 function resourceCard(item, index = 0) {
   const ratio = percent(item.used, item.total);
   return `
-    <article class="metric-card metric-${item.color}" style="--value:${ratio}; --delay:${index * 70}ms">
+    <article class="metric-card metric-${item.color} ${index < 3 ? 'metric-primary' : 'metric-secondary'}" style="--value:${ratio}; --delay:${index * 70}ms">
       <div class="metric-icon">${icon(item.icon)}</div>
       <div class="metric-content">
         <div class="metric-top">
@@ -1039,9 +1477,9 @@ function userDock(user) {
     )
     .join('');
   return `
-    <div class="sidebar-user-area ${state.userDockOpen ? 'expanded' : ''}">
+    <div class="sidebar-user-area orbit-user ${state.userDockOpen ? 'expanded' : ''}">
       <section class="user-dock ${state.userDockOpen ? 'expanded' : ''}">
-        <button class="user-main" type="button" data-user-toggle="true" aria-expanded="${state.userDockOpen ? 'true' : 'false'}">
+        <button class="user-main" type="button" data-user-toggle="true" aria-label="${t('orbit.account')}: ${escapeHtml(user.discord_name)}" aria-controls="orbit-user-actions" aria-expanded="${state.userDockOpen ? 'true' : 'false'}">
           ${avatar(user)}
           <span class="user-copy">
             <span class="user-greeting">${escapeHtml(greeting())}</span>
@@ -1050,19 +1488,18 @@ function userDock(user) {
           </span>
           <span class="dock-chevron">${icon('chevron')}</span>
         </button>
-        <div class="dock-actions">
-          <button type="button" data-theme-toggle="true">${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</button>
+        <div id="orbit-user-actions" class="dock-actions" ${state.userDockOpen ? '' : 'inert'}>
+          <button type="button" data-theme-toggle="true">${icon(state.theme === 'dark' ? 'sun' : 'moon')}<span>${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</span></button>
           <div class="language-control ${state.languageMenuOpen ? 'open' : ''}">
             <span class="language-label">${t('shell.language')}</span>
             <button class="language-trigger" type="button" data-language-menu="true" aria-expanded="${state.languageMenuOpen ? 'true' : 'false'}">
-              <span>${escapeHtml(activeLanguage?.name || state.lang)}</span>
-              ${icon('chevron')}
+              ${icon('globe')}<span>${escapeHtml(activeLanguage?.name || state.lang)}</span>
             </button>
-            <div class="language-popover">
+            <div class="language-popover" ${state.languageMenuOpen ? '' : 'inert'}>
               ${languages}
             </div>
           </div>
-          <a class="button danger" href="/auth/logout">${t('shell.logout')}</a>
+          <a class="button danger" href="/auth/logout">${icon('external')}<span>${t('shell.logout')}</span></a>
         </div>
       </section>
     </div>
@@ -1084,13 +1521,20 @@ function sidebar(user) {
     })
     .join('');
   return `
-    <aside class="sidebar ${state.sidebarOpen ? 'open' : ''}">
+    <aside id="community-sidebar" class="sidebar orbit-menu ${state.sidebarOpen ? 'open' : ''}" tabindex="-1" aria-label="${t('shell.menu')}">
+      <div class="orbit-fan" aria-hidden="true"></div>
+      <button type="button" class="orbit-trigger" data-sidebar-toggle aria-controls="orbit-options" aria-expanded="${state.sidebarOpen}" aria-label="${t('orbit.toggle')}">${brandImage(config.ico, 'icon', 'sidebar', 'orbit-logo', config.name)}<span class="orbit-spark" aria-hidden="true">✦</span></button>
+      <span class="orbit-caption">${t('orbit.caption')}</span>
       <section class="sidebar-brand-card">
         <a class="sidebar-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">
-          <img src="${escapeHtml(cacheSafeAssetUrl(config.sidebar_banner || config.ico))}" alt="${escapeHtml(config.name)}" />
+          ${brandImage(config.sidebar_banner || config.ico, 'lockup', 'sidebar', 'sidebar-brand-image', config.name)}
         </a>
+        <button type="button" class="sidebar-close-button icon-button" data-sidebar-close aria-label="${t('shell.closeMenu')}">${icon('close')}</button>
+        <span class="sidebar-community-label">${t('community.sidebarLabel')}</span>
+        <span class="club-sidebar-stamp" aria-hidden="true">✧ CLOUD CLUB ✧</span>
       </section>
-      <nav class="sidebar-nav">
+      <nav id="orbit-options" class="sidebar-nav" aria-label="${t('shell.menu')}">
+        <span class="nav-section-label">${t('community.yourSpace')}</span>
         ${nav}
         <a class="nav-button nav-link" href="${escapeHtml(config.links.panel)}" target="_blank" rel="noreferrer">
           ${icon('external')}
@@ -1108,7 +1552,7 @@ function sidebar(user) {
             : ''
         }
       </nav>
-      ${userDock(user)}
+      <span class="sr-only" data-orbit-announcement aria-live="polite"></span>
     </aside>
   `;
 }
@@ -1117,18 +1561,19 @@ function shell(content, showResources) {
   const user = state.bootstrap.user;
   const config = state.bootstrap.config;
   return `
-    <div class="app-shell fade-in">
+    <div class="app-shell">
+      <a class="skip-link" href="#main-content">${t('shell.skipContent')}</a>
       ${sidebar(user)}
-      <button class="sidebar-scrim ${state.sidebarOpen ? 'show' : ''}" type="button" data-sidebar-close="true" aria-label="${t('shell.closeMenu')}"></button>
+      ${userDock(user)}
+      <button class="sidebar-scrim ${state.sidebarOpen ? 'show' : ''}" type="button" tabindex="-1" data-sidebar-close="true" aria-label="${t('shell.closeMenu')}"></button>
       <div class="app-content">
         <header class="mobile-topbar">
-          <button type="button" class="icon-button" data-sidebar-toggle="true" aria-label="${t('shell.menu')}">${icon('menu')}<span>${t('shell.menu')}</span></button>
-          <a class="mobile-brand" href="/dashboard" data-nav="/dashboard">
-            <img src="${escapeHtml(cacheSafeAssetUrl(config.ico))}" alt="" />
-            <span>${escapeHtml(config.name)}</span>
+          <button type="button" class="icon-button orbit-mobile-trigger" data-sidebar-toggle="true" aria-label="${t('orbit.toggle')}" aria-controls="community-sidebar" aria-expanded="${state.sidebarOpen}">${brandImage(config.ico, 'icon', 'page', 'orbit-mobile-logo')}<span>${t('shell.menu')}</span></button>
+          <a class="mobile-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">
+            ${brandImage(config.sidebar_banner || config.banner, 'lockup', 'panel', 'mobile-brand-lockup', config.name)}
           </a>
         </header>
-        <main class="main">
+        <main id="main-content" class="main" tabindex="-1">
           ${showResources ? resourceStrip() : ''}
           ${content}
         </main>
@@ -1144,6 +1589,7 @@ function shellKey() {
   return JSON.stringify({
     admin: Number(user.admin || 0),
     avatar: user.avatar_url || '',
+    banner: config.banner || '',
     coin: Number(user.coin || 0),
     discordName: user.discord_name || '',
     ico: config.ico || '',
@@ -1166,6 +1612,12 @@ function syncShellState() {
   if (dockArea) dockArea.classList.toggle('expanded', state.userDockOpen);
   if (dock) dock.classList.toggle('expanded', state.userDockOpen);
   if (userToggle) userToggle.setAttribute('aria-expanded', state.userDockOpen ? 'true' : 'false');
+  const dockActions = root.querySelector('.dock-actions');
+  if (dockActions) dockActions.inert = !state.userDockOpen;
+  const languagePopover = root.querySelector('.language-popover');
+  if (languagePopover) languagePopover.inert = !state.languageMenuOpen;
+  root.querySelector('.language-control')?.classList.toggle('open', state.languageMenuOpen);
+  root.querySelector('[data-language-menu]')?.setAttribute('aria-expanded', String(state.languageMenuOpen));
 
   root.querySelectorAll('.sidebar-nav [data-nav]').forEach((item) => {
     const path = item.dataset.nav;
@@ -1176,7 +1628,240 @@ function syncShellState() {
           ? location.pathname === '/dashboard' || location.pathname.startsWith('/dashboard/')
           : location.pathname === path;
     item.classList.toggle('active', active);
+    if (active) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
   });
+  syncOrbitMenu();
+  syncSidebarAccessibility();
+}
+
+function syncOrbitMenu() {
+  const menu = root.querySelector('.orbit-menu');
+  if (!menu) return;
+  if (!state.sidebarOpen) stopOrbitScroll();
+  const items = [...menu.querySelectorAll('.sidebar-nav .nav-button')];
+  const count = items.length;
+  state.orbitIndex = ((state.orbitIndex % count) + count) % count;
+  items.forEach((item, index) => {
+    let distance = (index - state.orbitIndex + count) % count;
+    if (distance > count / 2) distance -= count;
+    const visible = Math.abs(distance) <= 2;
+    let visualDistance = (index - (orbitPosition ?? state.orbitIndex)) % count;
+    if (visualDistance > count / 2) visualDistance -= count;
+    if (visualDistance < -count / 2) visualDistance += count;
+    item.style.setProperty('--orbit-angle', `${visualDistance * 36}deg`);
+    item.classList.toggle('orbit-selected', distance === 0);
+    item.classList.toggle('orbit-hidden', !visible);
+    item.inert = !visible || !state.sidebarOpen;
+    item.setAttribute('aria-hidden', String(!visible || !state.sidebarOpen));
+  });
+  menu.querySelector('.sidebar-nav').inert = !state.sidebarOpen;
+  const account = menu.querySelector('.sidebar-user-area');
+  if (account) account.inert = !state.sidebarOpen;
+  const announcement = menu.querySelector('[data-orbit-announcement]');
+  const label = state.sidebarOpen ? items[state.orbitIndex]?.textContent.trim() : '';
+  if (announcement.textContent !== label) announcement.textContent = label;
+  root.querySelectorAll('[data-sidebar-toggle]').forEach(button => button.setAttribute('aria-expanded', String(state.sidebarOpen)));
+}
+
+function openOrbitMenu() {
+  if (state.sidebarOpen) return;
+  stopOrbitScroll();
+  orbitLastInput = 0;
+  state.userDockOpen = false;
+  state.languageMenuOpen = false;
+  const items = [...root.querySelectorAll('.sidebar-nav .nav-button')];
+  state.orbitIndex = Math.max(0, items.findIndex(item => item.getAttribute('aria-current') === 'page'));
+  state.sidebarOpen = true;
+  syncShellState();
+}
+
+function stepOrbitMenu(direction, focus = false) {
+  openOrbitMenu();
+  stopOrbitScroll();
+  state.orbitIndex += direction;
+  syncOrbitMenu();
+  if (focus) root.querySelector('.orbit-selected')?.focus({ preventScroll: true });
+}
+
+let orbitPosition = null;
+let orbitTarget = 0;
+let orbitFrame = 0;
+let orbitLastFrame = 0;
+let orbitLastInput = 0;
+let orbitCloseTimer = null;
+let userCloseTimer = null;
+let orbitDrag = null;
+let orbitSuppressClickUntil = 0;
+function handleOrbitPointerDown(event) {
+  const menu = event.target.closest('.orbit-menu');
+  if (!menu || !state.sidebarOpen || event.pointerType === 'mouse' || !event.isPrimary) return;
+  orbitDrag = { id: event.pointerId, menu, x: event.clientX, y: event.clientY, previousY: event.clientY, moved: false };
+}
+function handleOrbitPointerMove(event) {
+  const drag = orbitDrag;
+  if (!drag || drag.id !== event.pointerId) return;
+  if (!state.sidebarOpen || !drag.menu.isConnected) { orbitDrag = null; return; }
+  if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    drag.menu.setPointerCapture(event.pointerId);
+  }
+  event.preventDefault();
+  handleOrbitWheel({ target: drag.menu, deltaY: (drag.previousY - event.clientY) * 1.5, deltaMode: 0, preventDefault() {} });
+  drag.previousY = event.clientY;
+  orbitSuppressClickUntil = performance.now() + 500;
+}
+function handleOrbitPointerEnd(event) {
+  if (!orbitDrag || orbitDrag.id !== event.pointerId) return;
+  const drag = orbitDrag;
+  orbitDrag = null;
+  if (drag.menu.hasPointerCapture(event.pointerId)) drag.menu.releasePointerCapture(event.pointerId);
+  if (drag.moved) orbitSuppressClickUntil = performance.now() + 500;
+}
+function stopOrbitScroll() {
+  if (orbitFrame) cancelAnimationFrame(orbitFrame);
+  orbitFrame = 0;
+  orbitPosition = null;
+  root.querySelector('.orbit-menu')?.classList.remove('orbit-scrolling');
+}
+
+function animateOrbitScroll(now) {
+  orbitFrame = 0;
+  if (!state.sidebarOpen || document.hidden || !root.querySelector('.orbit-menu')) { stopOrbitScroll(); return; }
+  const elapsed = Math.min(now - orbitLastFrame, 64);
+  orbitLastFrame = now;
+  const settling = now - orbitLastInput > 320;
+  const destination = settling ? Math.round(orbitTarget) : orbitTarget;
+  // Follow every wheel delta; align to a slot only after the input stream ends.
+  orbitPosition += (destination - orbitPosition) * (1 - Math.exp(-elapsed / (settling ? 115 : 75)));
+  if (motionPreference.matches || (settling && Math.abs(destination - orbitPosition) < .002)) {
+    state.orbitIndex = Math.round(orbitTarget);
+    orbitPosition = state.orbitIndex;
+    syncOrbitMenu();
+    // Commit the aligned angle before restoring keyboard/click CSS transitions.
+    const selected = root.querySelector('.orbit-selected');
+    if (selected) getComputedStyle(selected).getPropertyValue('--orbit-angle');
+    stopOrbitScroll();
+    return;
+  }
+  state.orbitIndex = Math.round(orbitPosition);
+  syncOrbitMenu();
+  orbitFrame = requestAnimationFrame(animateOrbitScroll);
+}
+
+function handleOrbitWheel(event) {
+  if (!state.sidebarOpen || !event.target.closest('.orbit-menu')) return;
+  if (event.ctrlKey || !event.deltaY) return;
+  event.preventDefault();
+  const now = performance.now();
+  orbitLastInput = now;
+  if (orbitPosition === null) {
+    orbitPosition = state.orbitIndex;
+    orbitTarget = orbitPosition;
+    orbitLastFrame = now;
+  }
+  const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 300 : 1);
+  orbitTarget += Math.max(-240, Math.min(240, pixels)) / 120;
+  if (motionPreference.matches) {
+    state.orbitIndex = Math.round(orbitTarget);
+    orbitPosition = state.orbitIndex;
+    syncOrbitMenu();
+    return;
+  }
+  root.querySelector('.orbit-menu')?.classList.add('orbit-scrolling');
+  if (!orbitFrame) orbitFrame = requestAnimationFrame(animateOrbitScroll);
+}
+
+let sidebarWasModal = false;
+let sidebarReturnFocus = null;
+
+function syncSidebarAccessibility() {
+  const sidebarElement = root.querySelector('.sidebar');
+  const content = root.querySelector('.app-content');
+  const trigger = root.querySelector('[data-sidebar-toggle]');
+  if (!sidebarElement || !content) return;
+  const mobile = window.matchMedia('(max-width: 980px)').matches;
+  const open = mobile && state.sidebarOpen;
+  sidebarElement.inert = false;
+  content.inert = open;
+  const account = root.querySelector('.orbit-user');
+  if (account) account.inert = open;
+  document.body.classList.toggle('menu-open', open);
+  if (open) {
+    sidebarElement.setAttribute('role', 'dialog');
+    sidebarElement.setAttribute('aria-modal', 'true');
+    if (!sidebarWasModal || !sidebarElement.contains(document.activeElement)) {
+      if (!sidebarWasModal) sidebarReturnFocus = document.activeElement;
+      (sidebarElement.querySelector('.orbit-selected') || sidebarElement).focus({ preventScroll: true });
+    }
+  } else {
+    sidebarElement.removeAttribute('role');
+    sidebarElement.removeAttribute('aria-modal');
+    if (sidebarWasModal) {
+      const target = sidebarReturnFocus?.isConnected ? sidebarReturnFocus : trigger;
+      target?.focus({ preventScroll: true });
+      sidebarReturnFocus = null;
+    }
+  }
+  sidebarWasModal = open;
+}
+
+function handleKeydown(event) {
+  if (event.target.closest('.orbit-user') && !event.target.closest('.language-popover') && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    state.userDockOpen = true;
+    syncShellState();
+    const options = [...root.querySelectorAll('.orbit-user [data-theme-toggle], .orbit-user [data-language-menu], .orbit-user a[href="/auth/logout"]')];
+    const index = options.indexOf(document.activeElement);
+    const direction = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1;
+    options[(index + direction + options.length) % options.length]?.focus({ preventScroll: true });
+    return;
+  }
+  if (event.target.closest('.orbit-menu') && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && !event.target.closest('.sidebar-user-area')) {
+    event.preventDefault();
+    if (event.key === 'Home' || event.key === 'End') {
+      openOrbitMenu();
+      stopOrbitScroll();
+      state.orbitIndex = event.key === 'Home' ? 0 : root.querySelectorAll('.sidebar-nav .nav-button').length - 1;
+      syncOrbitMenu();
+      root.querySelector('.orbit-selected')?.focus({ preventScroll: true });
+    } else stepOrbitMenu(event.key === 'ArrowDown' ? 1 : -1, true);
+    return;
+  }
+  if (event.key === 'Escape') {
+    const openPicker = root.querySelector('[data-egg-picker].open, [data-node-picker].open');
+    closeEggPickers();
+    if (openPicker) {
+      openPicker.querySelector('[data-egg-picker-toggle], [data-node-picker-toggle]')?.focus();
+      return;
+    }
+    if (state.languageMenuOpen) {
+      state.languageMenuOpen = false;
+      root.querySelector('.language-control.open')?.classList.remove('open');
+      root.querySelector('[data-language-menu]')?.setAttribute('aria-expanded', 'false');
+      const popover = root.querySelector('.language-popover');
+      if (popover) popover.inert = true;
+      root.querySelector('[data-language-menu]')?.focus();
+    } else if (state.userDockOpen) {
+      state.userDockOpen = false;
+      syncShellState();
+      root.querySelector('[data-user-toggle]')?.focus({ preventScroll: true });
+    } else if (state.sidebarOpen) {
+      state.sidebarOpen = false;
+      syncShellState();
+      root.querySelector(window.matchMedia('(max-width: 980px)').matches ? '.orbit-mobile-trigger' : '.orbit-trigger')?.focus({ preventScroll: true });
+    }
+  }
+  if (event.key !== 'Tab' || !sidebarWasModal) return;
+  const sidebarElement = root.querySelector('.sidebar');
+  if (!sidebarElement) return;
+  const focusable = [...sidebarElement.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]')].filter((node) => !node.closest('[inert]') && node.tabIndex >= 0 && node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden');
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (!first) { event.preventDefault(); sidebarElement.focus(); }
+  else if (event.shiftKey && (document.activeElement === first || document.activeElement === sidebarElement)) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 }
 
 function setShellContent(content, showResources) {
@@ -1184,19 +1869,23 @@ function setShellContent(content, showResources) {
   const main = root.querySelector('.app-shell .main');
 
   if (!main || root.dataset.shellKey !== key) {
+    cleanupCommunityMotion();
     root.innerHTML = shell(content, showResources);
     root.dataset.shellKey = key;
   } else {
+    cleanupCommunityMotion(main);
     main.innerHTML = `${showResources ? resourceStrip() : ''}${content}`;
   }
 
   syncShellState();
+  initCommunityMotion(root.querySelector('.main'));
 }
 
 function pageHead(title, subtitle, actions = '') {
   return `
     <header class="page-head">
       <div>
+        <span class="page-context">${t(location.pathname.startsWith('/admin') ? 'community.adminSpace' : 'community.yourSpace')}</span>
         <h1 class="page-title">${escapeHtml(title)}</h1>
         <p class="page-subtitle">${escapeHtml(subtitle)}</p>
       </div>
@@ -1247,7 +1936,7 @@ function serverStatusBlock(server) {
 
 function dashboardServerTable(servers) {
   if (!servers.length) {
-    return `<div class="empty dashboard-empty">${t('dashboard.noServers')}</div>`;
+    return friendlyEmpty(t('dashboard.emptyTitle'), t('dashboard.noServers'), `<button type="button" class="primary" data-nav="/servers/create">${icon('plus')}${t('dashboard.firstServer')}</button>`);
   }
   const activeServers = servers.filter((server) => server.status !== 'pending_claim');
   const pendingServers = servers.filter((server) => server.status === 'pending_claim');
@@ -1320,7 +2009,7 @@ function dashboardServerTable(servers) {
         </table>
       </div>
     `
-    : `<div class="empty dashboard-empty">${t('dashboard.noServers')}</div>`;
+    : '';
   const pendingTable = pendingServers.length
     ? `
       <section class="pending-claim-section">
@@ -1342,7 +2031,20 @@ function dashboardServerTable(servers) {
       </section>
     `
     : '';
-  return `${activeTable}${pendingTable}`;
+  const mobileCard = (server, pending = false) => `
+    <article class="mobile-server-card">
+      <div class="mobile-server-header"><span class="table-server-icon">${icon('server')}</span><div><h3>${escapeHtml(server.name)}</h3><p>${escapeHtml(server.egg_name || t('dashboard.unknownEgg'))}</p></div></div>
+      ${pending ? `<span class="tag">${t('dashboard.pendingClaim')}</span>` : serverStatusBlock(server)}
+      <dl class="mobile-server-resources"><div><dt>CPU</dt><dd>${number(server.cpu)}%</dd></div><div><dt>${t('resources.ram')}</dt><dd>${formatMib(server.ram)}</dd></div><div><dt>${t('resources.disk')}</dt><dd>${formatMib(server.disk)}</dd></div></dl>
+      ${pending
+        ? `<button type="button" class="primary" data-server-action="inherit" data-server-id="${escapeHtml(server.id)}">${icon('check')}${t('dashboard.inherit')}</button>`
+        : `<button type="button" class="ghost" data-nav="/dashboard/servers/${encodeURIComponent(server.identifier || server.uuid || server.id)}">${icon('settings')}${t('dashboard.manageServer')}${icon('arrowRight')}</button>`}
+    </article>`;
+  return `<div class="dashboard-server-desktop">${activeTable}${pendingTable}</div><div class="dashboard-server-mobile">${activeServers.map((server) => mobileCard(server)).join('')}${pendingServers.length ? `<h3 class="mobile-pending-title">${t('dashboard.pendingClaimServers')}</h3>${pendingServers.map((server) => mobileCard(server, true)).join('')}` : ''}</div>`;
+}
+
+function friendlyEmpty(title, detail, action = '') {
+  return `<div class="friendly-empty">${brandImage('', 'mascot', 'panel', 'empty-cloud')}<strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p>${action}</div>`;
 }
 
 function dashboardServerLoading() {
@@ -1358,12 +2060,7 @@ function dashboardServerLoading() {
 }
 
 function dashboardServerLoadError(message) {
-  return `
-    <div class="empty dashboard-empty">
-      <strong>${t('dashboard.loadErrorTitle')}</strong>
-      <span>${escapeHtml(message)}</span>
-    </div>
-  `;
+  return friendlyEmpty(t('dashboard.loadErrorTitle'), message, `<button type="button" class="ghost" data-dashboard-retry>${icon('refresh')}${t('dashboard.retry')}</button>`);
 }
 
 async function hydrateDashboardServers(renderId) {
@@ -1374,11 +2071,19 @@ async function hydrateDashboardServers(renderId) {
     const serverData = await api('/api/servers');
     if (renderId !== state.renderId || location.pathname !== '/dashboard') return;
     const nextHost = root.querySelector('[data-dashboard-servers]');
-    if (nextHost) nextHost.innerHTML = dashboardServerTable(serverData.servers || []);
+    if (nextHost) {
+      cleanupCommunityMotion(nextHost);
+      nextHost.innerHTML = dashboardServerTable(serverData.servers || []);
+      initCommunityMotion(nextHost);
+    }
   } catch (error) {
     if (renderId !== state.renderId || location.pathname !== '/dashboard') return;
     const nextHost = root.querySelector('[data-dashboard-servers]');
-    if (nextHost) nextHost.innerHTML = dashboardServerLoadError(error.message || t('dashboard.loadErrorHint'));
+    if (nextHost) {
+      cleanupCommunityMotion(nextHost);
+      nextHost.innerHTML = dashboardServerLoadError(error.message || t('dashboard.loadErrorHint'));
+      initCommunityMotion(nextHost);
+    }
   }
 }
 
@@ -1388,22 +2093,24 @@ async function dashboardPage() {
   const user = state.bootstrap.user;
   return `
     <section class="dashboard-page">
-      <header class="dashboard-title-block">
-        <h1>${t('dashboard.title')}</h1>
-        <p>${t('dashboard.subtitle')}</p>
+      <div class="club-page-masthead"><a class="dashboard-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(state.bootstrap.config.name)}">${brandImage(state.bootstrap.config.sidebar_banner || state.bootstrap.config.banner, 'lockup', 'page', 'dashboard-brand-lockup', state.bootstrap.config.name)}</a><span>${t('club.dashboardNote')}</span></div>
+      <div class="club-dashboard-intro">
+      <header class="dashboard-welcome">
+        <div><span class="community-kicker">${t('community.yourSpace')}</span><h1>${t('dashboard.welcome', { name: escapeHtml(user.discord_name) })}</h1><p>${t('dashboard.welcomeCopy')}</p><div class="welcome-actions"><button type="button" class="primary" data-nav="/servers/create">${icon('plus')}${t('dashboard.addServer')}</button><button type="button" class="ghost" data-nav="/redeem">${icon('gift')}${t('nav.redeem')}</button></div></div>
+        ${brandImage('', 'mascot', 'page', 'welcome-cloud')}
+        <span class="club-welcome-sticker" aria-hidden="true">HELLO! ✦</span>
       </header>
-      <section class="dashboard-metrics">
-        ${resourceDefinitions(resourceData.resources).map(resourceCard).join('')}
-      </section>
+      <section class="dashboard-panel community-panel club-notice"><span class="club-notice-label">${t('club.notice')}</span><span class="community-panel-icon">${icon('discord')}</span><h2>${t('community.panelTitle')}</h2><p>${t('community.panelCopy')}</p>${communityLink('button ghost')}</section>
+      </div>
       <section class="dashboard-layout">
+        <div class="club-project-column">
         <section class="dashboard-panel server-table-panel">
           <div class="panel-title-row">
             <h2>${icon('server')} ${t('dashboard.servers')}</h2>
-            <button type="button" class="primary" data-nav="/servers/create">${icon('plus')} ${t('dashboard.addServer')}</button>
+            <span class="section-caption">${t('dashboard.serversHint')}</span>
           </div>
           <div data-dashboard-servers>${dashboardServerLoading()}</div>
         </section>
-        <aside class="dashboard-side">
           <section class="dashboard-panel account-panel dashboard-account-panel">
             <h2>${icon('user')} ${t('dashboard.account')}</h2>
             <dl class="info-list">
@@ -1417,6 +2124,9 @@ async function dashboardPage() {
               <a class="button" href="${escapeHtml(state.bootstrap.config.links.panel)}" target="_blank" rel="noreferrer">${icon('external')} ${t('dashboard.openPanel')}</a>
             </div>
           </section>
+        </div>
+        <aside class="dashboard-side">
+          <section class="club-resource-board"><div class="section-heading"><h2>${t('dashboard.resources')}</h2><span aria-hidden="true">✧</span></div><p class="club-resource-caption">${t('club.resourceNote')}</p><div class="dashboard-metrics">${resourceDefinitions(resourceData.resources).map(resourceCard).join('')}</div><a class="button ghost club-resource-link" href="/resources" data-nav="/resources">${t('dashboard.expandResources')}${icon('arrowRight')}</a></section>
         </aside>
       </section>
     </section>
@@ -1441,9 +2151,12 @@ async function createPage() {
     ${pageHead(t('create.title'), t('create.subtitle'))}
     <section class="panel create-form-panel">
       <form id="create-server-form" class="form-grid create-flow-form" novalidate>
+        <div class="full form-section-heading"><span class="form-step">01</span><div><h2>${t('create.identityTitle')}</h2><p>${t('create.identityHint')}</p></div></div>
         <label class="full">${t('create.name')}<input name="name" required minlength="3" maxlength="48" placeholder="Survival-01" /></label>
+        <div class="full form-section-heading"><span class="form-step">02</span><div><h2>${t('create.environmentTitle')}</h2><p>${t('create.environmentHint')}</p></div></div>
         <label class="full create-picker-field">${t('create.type')}${eggPicker}</label>
         <label class="full create-picker-field">${t('create.node')}${nodePicker}</label>
+        <div class="full form-section-heading"><span class="form-step">03</span><div><h2>${t('create.resourcesTitle')}</h2><p>${t('create.resourcesHint')}</p></div></div>
         <label>${t('create.cpu')}<input name="cpu" type="number" min="${minimums.cpu}" value="${minimums.cpu}" /></label>
         <label>${t('create.memory')}<input name="ram" type="number" min="${minimums.ram}" value="${minimums.ram}" /></label>
         <label>${t('create.disk')}<input name="disk" type="number" min="${minimums.disk}" value="${minimums.disk}" /></label>
@@ -1691,12 +2404,19 @@ function createServerCostHtml(quote, coin, canCreate = true) {
   `;
 }
 
+// Avoid replacing a focused action on blur when the input event already rendered the same quote.
+function updateSummaryMarkup(host, html) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  if (host.innerHTML !== template.innerHTML) host.replaceChildren(template.content);
+}
+
 function updateCreateServerCost() {
   const host = document.querySelector('[data-create-server-cost]');
   if (!host) return;
   const form = host.closest('form');
   const canCreate = Boolean(form?.elements?.egg_id?.value && form?.elements?.node_id?.value);
-  host.innerHTML = createServerCostHtml(localCreateServerQuote(), state.bootstrap.user?.coin || 0, canCreate);
+  updateSummaryMarkup(host, createServerCostHtml(localCreateServerQuote(), state.bootstrap.user?.coin || 0, canCreate));
 }
 
 function resourceSubtotalHtml(quote, coin) {
@@ -1731,7 +2451,7 @@ function updateResourceSubtotal() {
   const host = document.querySelector('[data-resource-subtotal]');
   if (!host) return;
   const quote = localResourceQuote(resourcePurchasePayload());
-  host.innerHTML = resourceSubtotalHtml(quote, state.bootstrap.user?.coin || 0);
+  updateSummaryMarkup(host, resourceSubtotalHtml(quote, state.bootstrap.user?.coin || 0));
 }
 
 function resourceQuoteRows(quote) {
@@ -1825,11 +2545,14 @@ async function redeemPage() {
   const logs = await api('/api/logs');
   return `
     ${pageHead(t('redeem.title'), t('redeem.subtitle'))}
-    <section class="panel">
-      <form id="redeem-form" class="redeem-box" novalidate>
-        <input name="code" placeholder="${t('redeem.placeholder')}" autocomplete="one-time-code" required />
-        <button class="primary" type="submit">${t('redeem.submit')}</button>
-      </form>
+    <section class="panel redeem-feature">
+      <div class="redeem-illustration" aria-hidden="true">${brandImage('', 'mascot', 'panel', 'redeem-cloud')}<span>${icon('gift')}</span></div>
+      <div class="redeem-content"><span class="community-kicker">${t('redeem.kicker')}</span><h2>${t('redeem.featureTitle')}</h2><p>${t('redeem.featureCopy')}</p>
+        <form id="redeem-form" class="redeem-box" novalidate>
+          <label class="sr-only" for="redeem-code">${t('redeem.placeholder')}</label><input id="redeem-code" name="code" placeholder="${t('redeem.placeholder')}" autocomplete="one-time-code" required />
+          <button class="primary" type="submit">${icon('gift')}${t('redeem.submit')}</button>
+        </form>
+      </div>
     </section>
     <section class="panel">
       <h2>${t('logs.title')}</h2>
@@ -2054,6 +2777,7 @@ async function adminSettingsPage() {
     ${pageHead(t('admin.settings.title'), t('admin.settings.subtitle'))}
     <div class="admin-option-grid">
       ${adminOption('/admin/settings/pterodactyl', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
+      ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
       ${adminOption('/admin/settings/discord', t('admin.settings.discord.title'), t('admin.settings.discord.description'), 'link')}
       ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
     </div>
@@ -2104,7 +2828,6 @@ function configuredLabel(value) {
 async function adminDiscordSettingsPage() {
   try {
     const data = await api('/api/admin/settings/discord');
-    const test = data.test;
     return `
       ${pageHead(t('admin.discord.title'), t('admin.discord.subtitle'))}
       <section class="admin-section panel">
@@ -2123,28 +2846,83 @@ async function adminDiscordSettingsPage() {
           <div><dt>${t('admin.discord.bot.status')}</dt><dd>${configuredLabel(data.discordBot.configured)}</dd></div>
         </dl>
       </section>
-      <section class="admin-section panel">
-        <div class="panel-title-row"><h2>${icon('refresh')} ${t('admin.discord.api.title')}</h2></div>
-        <dl class="info-list compact">
-          <div><dt>${t('admin.discord.api.dashUrl')}</dt><dd>${escapeHtml(data.botApi.dash.internalUrl || '-')}</dd></div>
-          <div><dt>${t('admin.discord.api.dashToken')}</dt><dd>${escapeHtml(data.botApi.dash.token.masked || '************')} ${configuredLabel(data.botApi.dash.configured)}</dd></div>
-          <div><dt>${t('admin.discord.api.localOnly')}</dt><dd>${data.botApi.dash.localOnly ? t('common.enabled') : t('common.disabled')}</dd></div>
-          <div><dt>${t('admin.discord.api.maxCoin')}</dt><dd>${number(data.botApi.dash.maxCoinAdjustment || 0)}</dd></div>
-          <div><dt>${t('admin.discord.api.botUrl')}</dt><dd>${escapeHtml(data.botApi.discordBot.url || '-')}</dd></div>
-          <div><dt>${t('admin.discord.api.statusPath')}</dt><dd>${escapeHtml(data.botApi.discordBot.statusPath || '-')}</dd></div>
-          <div><dt>${t('admin.discord.api.botToken')}</dt><dd>${escapeHtml(data.botApi.discordBot.token.masked || '************')} ${configuredLabel(data.botApi.discordBot.configured)}</dd></div>
-          <div><dt>${t('admin.discord.api.botStatus')}</dt><dd>${test ? escapeHtml(test.service || '-') : configuredLabel(data.botApi.discordBot.configured)}</dd></div>
-        </dl>
-        ${test ? `<div class="admin-help"><strong>${t('admin.discord.connectionOk')}</strong><p>${escapeHtml(t('admin.discord.connectionOkDetail', { service: test.service || '-', version: test.version || '-', latency: test.latency ?? '-' }))}</p></div>` : ''}
-        <div class="admin-actions">
-          <button class="primary" type="button" data-discord-bot-test>${icon('refresh')} ${t('admin.discord.connectionTest')}</button>
-        </div>
-      </section>
     `;
   } catch {
     return adminLockedPage();
   }
 }
+
+async function adminApiSettingsPage() {
+  const [settings, keyData, auditData] = await Promise.all([
+    api('/api/admin/settings/api'), api('/api/admin/api-keys'), api('/api/admin/api-requests'),
+  ]);
+  return `
+    ${pageHead(t('admin.api.title'), t('admin.api.subtitle'))}
+    <section class="admin-section panel">
+      <div class="panel-title-row"><h2>${icon('link')} ${t('admin.api.connection')}</h2>${adminBack('/admin/settings')}</div>
+      <dl class="info-list compact">
+        <div><dt>${t('admin.api.baseUrl')}</dt><dd><code>${escapeHtml(settings.base_url)}</code></dd></div>
+        <div><dt>${t('admin.api.status')}</dt><dd>${badge(settings.enabled)}</dd></div>
+        <div><dt>${t('admin.api.maxCoin')}</dt><dd>${number(settings.max_coin_adjustment)}</dd></div>
+        <div><dt>${t('admin.api.cors')}</dt><dd>${escapeHtml(settings.cors_origins.join(', ') || t('admin.api.noCors'))}</dd></div>
+      </dl>
+      <div class="admin-help"><strong>Authorization: Bearer &lt;API_KEY&gt;</strong><p>${t('admin.api.guide')}</p></div>
+    </section>
+    <form id="admin-api-key-form" class="admin-settings-form" autocomplete="off">
+      <section class="admin-section panel">
+        <div class="panel-title-row"><h2>${icon('settings')} ${t('admin.api.create')}</h2></div>
+        <div class="grid two">
+          <label>${t('admin.api.name')}<input name="name" required maxlength="80" placeholder="${escapeHtml(t('admin.api.namePlaceholder'))}" /></label>
+          <label>${t('admin.api.rateLimit')}<input type="number" name="rate_limit" required min="1" max="6000" value="${settings.default_rate_limit}" /></label>
+          <label>${t('admin.api.expiry')}<select name="expiry_days"><option value="30">${t('admin.api.days', { days: 30 })}</option><option value="90" selected>${t('admin.api.days', { days: 90 })}</option><option value="365">${t('admin.api.days', { days: 365 })}</option><option value="never">${t('admin.api.never')}</option></select></label>
+        </div>
+        <fieldset class="api-scope-fields"><legend>${t('admin.api.scopes')}</legend>
+          ${settings.scopes.map((scope) => `<label><input type="checkbox" name="scopes" value="${escapeHtml(scope)}" ${scope === 'status:read' ? 'checked' : ''} /><span>${escapeHtml(t(`admin.api.scope.${scope}`))}<small>${escapeHtml(scope)}</small></span></label>`).join('')}
+        </fieldset>
+        <p class="muted">${t('admin.api.scopeHelp')}</p>
+        <div class="admin-actions"><button type="submit" class="primary">${t('admin.api.create')}</button></div>
+      </section>
+    </form>
+    <section class="admin-section">
+      <div class="panel-title-row"><h2>${t('admin.api.keys')}</h2></div>
+      <div class="server-table-wrap"><table class="server-table admin-table">
+        <thead><tr><th>${t('admin.api.name')}</th><th>${t('admin.api.scopes')}</th><th>${t('admin.api.status')}</th><th>${t('admin.api.expiry')}</th><th>${t('admin.api.lastUsed')}</th><th>${t('admin.api.actions')}</th></tr></thead>
+        <tbody>${keyData.keys.map((key) => `<tr>
+          <td><strong>${escapeHtml(key.name)}</strong><code class="table-note">${escapeHtml(key.prefix)}…</code><small class="table-note">${number(key.rate_limit)} ${t('admin.api.perMinute')}</small></td>
+          <td>${key.scopes.map((scope) => `<span class="table-note">${escapeHtml(t(`admin.api.scope.${scope}`))}</span>`).join('')}</td>
+          <td><span class="status-badge ${key.status === 'active' ? 'good' : 'bad'}">${t(`admin.api.keyStatus.${key.status}`)}</span></td>
+          <td>${key.expires_at ? formatDate(key.expires_at) : t('admin.api.never')}</td>
+          <td>${key.last_used_at ? formatDate(key.last_used_at) : t('admin.api.unused')}<small class="table-note">${escapeHtml(key.last_used_ip || '')}</small></td>
+          <td><div class="table-actions">${key.status === 'active' ? `<button type="button" data-api-key-rotate="${key.id}">${t('admin.api.rotate')}</button>` : ''}${!key.revoked_at ? `<button type="button" class="danger" data-api-key-revoke="${key.id}">${t('admin.api.revoke')}</button>` : ''}</div></td>
+        </tr>`).join('') || `<tr><td colspan="6">${t('admin.api.empty')}</td></tr>`}</tbody>
+      </table></div>
+    </section>
+    <section class="admin-section">
+      <div class="panel-title-row"><h2>${t('admin.api.endpoints')}</h2></div>
+      <div class="server-table-wrap"><table class="server-table">
+        <thead><tr><th>${t('admin.api.endpoint')}</th><th>${t('admin.api.scopes')}</th></tr></thead>
+        <tbody>${settings.endpoints.map((endpoint) => `<tr><td><code>${escapeHtml(`${endpoint.method} ${endpoint.path}`)}</code></td><td>${escapeHtml(endpoint.scope || t('admin.api.anyKey'))}</td></tr>`).join('')}</tbody>
+      </table></div>
+    </section>
+    <section class="admin-section">
+      <div class="panel-title-row"><h2>${t('admin.api.requests')}</h2></div>
+      <p class="muted">${t('admin.api.auditHelp')}</p>
+      <div class="server-table-wrap"><table class="server-table admin-table">
+        <thead><tr><th>${t('admin.api.time')}</th><th>${t('admin.api.name')}</th><th>${t('admin.api.endpoint')}</th><th>${t('admin.api.status')}</th><th>${t('admin.api.requestId')}</th></tr></thead>
+        <tbody>${auditData.requests.map((request) => `<tr><td>${formatDate(request.created_at)}</td><td>${escapeHtml(request.key_name || request.key_id || '-')}</td><td><code>${escapeHtml(`${request.method} ${request.endpoint}`)}</code></td><td>${request.status}</td><td><code>${escapeHtml(request.request_id)}</code></td></tr>`).join('') || `<tr><td colspan="5">${t('admin.api.noRequests')}</td></tr>`}</tbody>
+      </table></div>
+    </section>`;
+}
+
+async function showCreatedApiKey(data) {
+  await dialog({
+    icon: 'success', title: t('admin.api.created'),
+    html: `<p>${t('admin.api.showOnce')}</p><label for="created-api-key">API key</label><textarea id="created-api-key" class="api-key-secret" readonly rows="3" spellcheck="false" autocomplete="off">${escapeHtml(data.token)}</textarea><button type="button" data-copy-api-key>${t('admin.api.copy')}</button><p role="status" id="api-key-copy-status"></p>`,
+    confirmButtonText: t('admin.api.saved'), allowOutsideClick: false,
+  });
+  await render();
+}
+
 
 function input(name, value, type = 'text', attrs = '') {
   return `<input name="${escapeHtml(name)}" type="${escapeHtml(type)}" value="${escapeHtml(value ?? '')}" ${attrs} />`;
@@ -2736,6 +3514,7 @@ async function pageContent(path) {
   if (path === '/admin/servers') return adminServersPage();
   if (path === '/admin/settings') return adminSettingsPage();
   if (path === '/admin/settings/pterodactyl') return adminPterodactylPage();
+  if (path === '/admin/settings/api') return adminApiSettingsPage();
   if (path === '/admin/settings/discord') return adminDiscordSettingsPage();
   if (path === '/admin/settings/dashboard') return adminDashboardSettingsPage();
   if (path === '/admin/settings/pterodactyl/nodes') return adminNodesPage();
@@ -2744,7 +3523,6 @@ async function pageContent(path) {
   if (path.startsWith('/admin/users/')) return adminUserDetailPage(path);
   if (path === '/admin/codes') return adminCodesPage();
   if (path === '/admin/logs') return adminLogsPage();
-  history.replaceState(null, '', '/dashboard');
   return dashboardPage();
 }
 
@@ -2760,6 +3538,10 @@ async function render() {
     history.replaceState(null, '', '/auth/login');
     renderLogin();
     return;
+  }
+  const knownPaths = ['/dashboard', '/servers/create', '/resources', '/redeem', '/logs', '/admin', '/admin/servers', '/admin/settings', '/admin/settings/pterodactyl', '/admin/settings/discord', '/admin/settings/api', '/admin/settings/dashboard', '/admin/settings/pterodactyl/nodes', '/admin/settings/pterodactyl/nests', '/admin/users', '/admin/codes', '/admin/logs'];
+  if (!knownPaths.includes(location.pathname) && !location.pathname.startsWith('/dashboard/servers/') && !location.pathname.startsWith('/admin/users/')) {
+    history.replaceState(null, '', '/dashboard');
   }
   const showResources = ['/servers/create', '/resources'].includes(location.pathname) || location.pathname.startsWith('/dashboard/servers/');
   const path = location.pathname;
@@ -2964,6 +3746,46 @@ async function showAdminCodeCreateDialog() {
 }
 
 async function handleClick(event) {
+  const copyKey = event.target.closest('[data-copy-api-key]');
+  if (copyKey) {
+    const field = document.getElementById('created-api-key');
+    try {
+      await navigator.clipboard.writeText(field.value);
+      document.getElementById('api-key-copy-status').textContent = t('admin.api.copied');
+    } catch {
+      field.focus(); field.select();
+      document.getElementById('api-key-copy-status').textContent = t('admin.api.copyManually');
+    }
+    return;
+  }
+  const keyAction = event.target.closest('[data-api-key-revoke], [data-api-key-rotate]');
+  if (keyAction) {
+    const rotate = Boolean(keyAction.dataset.apiKeyRotate);
+    const id = keyAction.dataset.apiKeyRotate || keyAction.dataset.apiKeyRevoke;
+    keyAction.disabled = true;
+    try {
+      if (!(await confirmDialog(t(rotate ? 'admin.api.rotate' : 'admin.api.revoke'), t(rotate ? 'admin.api.rotateConfirm' : 'admin.api.revokeConfirm'))).isConfirmed) return;
+      const data = await api('/api/admin/api-keys/' + id + (rotate ? '/rotate' : ''), { method: rotate ? 'POST' : 'DELETE', body: '{}' });
+      if (rotate) await showCreatedApiKey(data);
+      else { notify(t('admin.api.revoked')); await render(); }
+    } catch (error) { notify(error.message, 'error'); }
+    finally { keyAction.disabled = false; }
+    return;
+  }
+
+  if (state.userDockOpen && !event.target.closest('.orbit-user')) {
+    state.userDockOpen = false;
+    state.languageMenuOpen = false;
+    syncShellState();
+  }
+  if (state.sidebarOpen && !event.target.closest('.orbit-menu, [data-sidebar-toggle]')) {
+    state.sidebarOpen = false;
+    syncShellState();
+  }
+  if (event.target.closest('[data-dashboard-retry]')) {
+    await hydrateDashboardServers(state.renderId);
+    return;
+  }
   if (event.target.closest('[data-log-filter-clear]')) {
     history.pushState(null, '', location.pathname);
     render();
@@ -3036,15 +3858,19 @@ async function handleClick(event) {
   const nav = event.target.closest('[data-nav]');
   if (nav) {
     event.preventDefault();
-    navigate(nav.dataset.nav);
+    if (nav.closest('.orbit-menu')) navigateWithCloud(nav.dataset.nav);
+    else navigate(nav.dataset.nav);
     return;
   }
 
   if (event.target.closest('[data-sidebar-toggle]')) {
-    state.sidebarOpen = !state.sidebarOpen;
-    syncShellState();
+    if (state.sidebarOpen) { state.sidebarOpen = false; syncShellState(); }
+    else openOrbitMenu();
     return;
   }
+
+  const orbitStep = event.target.closest('[data-orbit-step]');
+  if (orbitStep) { stepOrbitMenu(Number(orbitStep.dataset.orbitStep)); return; }
 
   if (event.target.closest('[data-sidebar-close]')) {
     state.sidebarOpen = false;
@@ -3061,6 +3887,10 @@ async function handleClick(event) {
     if (dock) dock.classList.toggle('expanded', state.userDockOpen);
     if (area) area.classList.toggle('expanded', state.userDockOpen);
     if (toggle) toggle.setAttribute('aria-expanded', state.userDockOpen ? 'true' : 'false');
+    const actions = dock?.querySelector('.dock-actions');
+    if (actions) actions.inert = !state.userDockOpen;
+    const popover = dock?.querySelector('.language-popover');
+    if (popover) popover.inert = true;
     const languageControl = area?.querySelector('.language-control');
     const languageToggle = area?.querySelector('[data-language-menu]');
     if (languageControl) languageControl.classList.remove('open');
@@ -3074,6 +3904,8 @@ async function handleClick(event) {
     const control = languageMenu.closest('.language-control');
     if (control) control.classList.toggle('open', state.languageMenuOpen);
     languageMenu.setAttribute('aria-expanded', state.languageMenuOpen ? 'true' : 'false');
+    const popover = control?.querySelector('.language-popover');
+    if (popover) popover.inert = !state.languageMenuOpen;
     return;
   }
 
@@ -3097,13 +3929,20 @@ async function handleClick(event) {
     const trigger = document.querySelector('[data-language-menu]');
     if (control) control.classList.remove('open');
     if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    const popover = control?.querySelector('.language-popover');
+    if (popover) popover.inert = true;
   }
 
   if (event.target.closest('[data-theme-toggle]')) {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('dash.theme', state.theme);
     applyTheme();
-    render();
+    root.querySelectorAll('[data-theme-toggle]').forEach(button => {
+      const themeIcon = icon(state.theme === 'dark' ? 'sun' : 'moon');
+      button.innerHTML = button.closest('.orbit-user')
+        ? `${themeIcon}<span>${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</span>`
+        : themeIcon;
+    });
     return;
   }
 
@@ -3223,29 +4062,6 @@ async function handleClick(event) {
       await dialog({ icon: 'error', title: t('admin.pterodactyl.connectionFailed'), text: error.message });
     } finally {
       pteroTest.disabled = false;
-    }
-    return;
-  }
-
-  const discordBotTest = event.target.closest('[data-discord-bot-test]');
-  if (discordBotTest) {
-    discordBotTest.disabled = true;
-    try {
-      const data = await api('/api/admin/settings/discord/test', { method: 'POST', body: '{}' });
-      await dialog({
-        icon: 'success',
-        title: t('admin.discord.connectionOk'),
-        text: t('admin.discord.connectionOkDetail', {
-          service: data.test?.service || '-',
-          version: data.test?.version || '-',
-          latency: data.test?.latency ?? '-',
-        }),
-      });
-      render();
-    } catch (error) {
-      await dialog({ icon: 'error', title: t('admin.discord.connectionFailed'), text: error.message });
-    } finally {
-      discordBotTest.disabled = false;
     }
     return;
   }
@@ -3497,6 +4313,25 @@ async function handleClick(event) {
 }
 
 async function handleSubmit(event) {
+  if (event.target.id === 'admin-api-key-form') {
+    event.preventDefault();
+    const button = event.target.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const form = new FormData(event.target);
+      const scopes = form.getAll('scopes');
+      if (!scopes.length) throw new Error(t('errors.api.INVALID_API_KEY_SCOPES'));
+      const days = form.get('expiry_days');
+      const data = await api('/api/admin/api-keys', { method: 'POST', body: JSON.stringify({
+        name: form.get('name'), scopes, rate_limit: Number(form.get('rate_limit')),
+        expires_at: days === 'never' ? null : new Date(Date.now() + Number(days) * 86400000).toISOString(),
+      }) });
+      await showCreatedApiKey(data);
+    } catch (error) { notify(error.message, 'error'); }
+    finally { button.disabled = false; }
+    return;
+  }
+
   if (event.target.id === 'log-filter-form') {
     event.preventDefault();
     const params = new URLSearchParams();
@@ -3652,6 +4487,7 @@ function handleInput(event) {
 }
 
 async function start() {
+  document.body.classList.toggle('motion-paused', document.hidden);
   applyTheme();
   await refreshBootstrap();
   await render();
@@ -3659,9 +4495,86 @@ async function start() {
   document.addEventListener('submit', handleSubmit);
   document.addEventListener('change', handleChange);
   document.addEventListener('input', handleInput);
-  window.addEventListener('popstate', render);
+  document.addEventListener('keydown', handleKeydown);
+  document.addEventListener('wheel', handleOrbitWheel, { passive: false });
+  document.addEventListener('pointerdown', handleOrbitPointerDown);
+  document.addEventListener('pointermove', handleOrbitPointerMove, { passive: false });
+  document.addEventListener('pointerup', handleOrbitPointerEnd);
+  document.addEventListener('pointercancel', handleOrbitPointerEnd);
+  document.addEventListener('click', event => {
+    if (performance.now() < orbitSuppressClickUntil && event.target.closest('.orbit-menu')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  document.addEventListener('pointerover', event => {
+    if (event.target.closest('.orbit-menu')) clearTimeout(orbitCloseTimer);
+    if (event.target.closest('.orbit-user')) clearTimeout(userCloseTimer);
+    if (event.pointerType === 'mouse' && event.target.closest('.orbit-trigger') && !window.matchMedia('(max-width: 980px)').matches) openOrbitMenu();
+    if (event.pointerType === 'mouse' && event.target.closest('[data-user-toggle]') && !window.matchMedia('(max-width: 980px)').matches && !state.userDockOpen) {
+      state.sidebarOpen = false;
+      state.userDockOpen = true;
+      state.languageMenuOpen = false;
+      syncShellState();
+    }
+  });
+  document.addEventListener('pointerout', event => {
+    const menu = event.target.closest('.orbit-menu');
+    if (menu && !menu.contains(event.relatedTarget) && !menu.contains(document.activeElement) && !window.matchMedia('(max-width: 980px)').matches) {
+      clearTimeout(orbitCloseTimer);
+      orbitCloseTimer = setTimeout(() => {
+        if (menu.isConnected && !menu.matches(':hover') && !menu.contains(document.activeElement)) { state.sidebarOpen = false; syncShellState(); }
+      }, 180);
+    }
+    const account = event.target.closest('.orbit-user');
+    if (account && !account.contains(event.relatedTarget) && !window.matchMedia('(max-width: 980px)').matches) {
+      clearTimeout(userCloseTimer);
+      userCloseTimer = setTimeout(() => {
+        if (account.isConnected && !account.matches(':hover') && !account.contains(document.activeElement)) { state.userDockOpen = false; state.languageMenuOpen = false; syncShellState(); }
+      }, 220);
+    }
+  });
+  document.addEventListener('focusout', event => {
+    const menu = event.target.closest('.orbit-menu');
+    if (menu) queueMicrotask(() => {
+      if (menu.isConnected && !menu.contains(document.activeElement) && !menu.matches(':hover') && !window.matchMedia('(max-width: 980px)').matches) { state.sidebarOpen = false; syncShellState(); }
+    });
+    const account = event.target.closest('.orbit-user');
+    if (account) queueMicrotask(() => {
+      if (account.isConnected && !account.contains(document.activeElement) && !account.matches(':hover')) { state.userDockOpen = false; state.languageMenuOpen = false; syncShellState(); }
+    });
+  });
+  window.matchMedia('(max-width: 980px)').addEventListener('change', () => {
+    state.sidebarOpen = false;
+    syncShellState();
+  });
+  const syncMotion = () => {
+    if (document.hidden || motionPreference.matches) cancelRouteFlight();
+    stopOrbitScroll();
+    if (state.sidebarOpen) syncOrbitMenu();
+    document.body.classList.toggle('motion-paused', document.hidden);
+    cleanupCommunityMotion();
+    if (motionPreference.matches) root.querySelectorAll('.reveal-in').forEach((node) => node.classList.remove('reveal-in'));
+    else if (!document.hidden) initCommunityMotion();
+  };
+  document.addEventListener('visibilitychange', syncMotion);
+  motionPreference.addEventListener('change', syncMotion);
+  pointerPreference.addEventListener('change', syncMotion);
+  window.addEventListener('popstate', () => { cancelRouteFlight(); render(); });
+  window.addEventListener('resize', cancelRouteFlight);
+  await showInitialPanelCredentials().catch((error) => {
+    if (error.message !== 'AUTH_REQUIRED') notify(error.message, 'error');
+  });
 }
 
-start().catch((error) => {
-  root.innerHTML = `<main class="boot-screen"><p>${escapeHtml(error.message)}</p></main>`;
-});
+function showStartupError(error) {
+  cleanupCommunityMotion();
+  const retryText = state.lang === 'en-US' ? 'Try again' : '再試一次';
+  root.innerHTML = `<main class="boot-screen">${brandImage('', 'mascot', 'page', 'startup-cloud')}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
+  document.getElementById('locale-retry').addEventListener('click', (event) => {
+    event.currentTarget.disabled = true;
+    start().catch(showStartupError);
+  }, { once: true });
+}
+
+start().catch(showStartupError);

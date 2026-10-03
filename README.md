@@ -7,6 +7,7 @@ SpeedCloud Resource Dash is a resource dashboard for free hosting services. User
 ## 功能 / Features
 
 - Discord OAuth2 登入、社群成員檢查、條款身分組檢查，以及可選的 OAuth 自動加入社群。
+- 首次登入自動建立面板帳號與隨機密碼，並顯示可複製的登入資料；保存後不再提示，遺失時可重置密碼。
 - Pterodactyl Application API 整合，用於使用者、節點、Nests/Eggs、伺服器與資源調整。
 - SQLite 儲存 Dash 設定、使用者、兌換碼、操作日誌、節點、Egg、伺服器紀錄與資源價格。
 - 管理員控制台，包含 Dashboard 設定、Pterodactyl 同步、用戶管理、代碼管理、面板日誌與伺服器管理。
@@ -14,6 +15,7 @@ SpeedCloud Resource Dash is a resource dashboard for free hosting services. User
 - 內建 `zh-TW` 與 `en-US` 語言包。
 
 - Discord OAuth2 login, guild membership checks, terms-role checks, and optional OAuth guild auto-join.
+- Automatic panel account creation with a random password and a sign-in details dialog. Copy and save the details once, or reset the password if needed.
 - Pterodactyl Application API integration for users, nodes, Nests/Eggs, servers, and resource changes.
 - SQLite storage for dashboard settings, users, redeem codes, logs, nodes, Eggs, server records, and resource prices.
 - Admin console for dashboard settings, Pterodactyl sync, user management, code management, logs, and server management.
@@ -131,7 +133,7 @@ npm run setup
 - 官網、面板、Discord、文檔、條款與隱私政策連結
 - Discord OAuth2 client ID / secret
 - Discord Bot token、guild ID、terms role ID
-- Bot Internal API token 與同機器呼叫用 URL
+- Dash API 開關、預設限流、代幣調整上限與 CORS origin（key 由後台管理）
 - Pterodactyl Panel URL 與 Application API key
 - SQLite `DATABASE_PATH`
 
@@ -139,7 +141,7 @@ npm run setup
 - official site, panel, Discord, docs, terms, and privacy links
 - Discord OAuth2 client ID / secret
 - Discord Bot token, guild ID, and terms role ID
-- Bot Internal API token and same-machine API URL
+- Dash API availability, default rate limit, adjustment limit and allowed origins (keys are managed in Admin)
 - Pterodactyl Panel URL and Application API key
 - SQLite `DATABASE_PATH`
 
@@ -165,25 +167,22 @@ Dashboard-owned settings are stored in the database and edited from the admin co
 
 Do not add these values back into `.env.example`; they are database-owned settings.
 
-## Discord Bot API
+## Dash API
 
-Dash 提供 Bot -> Dash 與 Dash -> Bot 的狀態檢查與管理 API。
+外部服務可透過 `/api/v1/*` 呼叫 Dash。到 **面板設定 → Dash API** 建立 API key，選擇權限、有效期限與呼叫上限。完整 key 只顯示一次，可隨時撤銷或輪替。
 
-Dash provides Bot -> Dash and Dash -> Bot status and management APIs.
+External services call `/api/v1/*` with `Authorization: Bearer <API_KEY>` or `X-API-Key`. Keys have individual permissions, expiry, rate limits, and audit records. POST requests require JSON and an `Idempotency-Key` to prevent duplicate writes during retries.
 
 ```env
-DASH_INTERNAL_API_URL=http://127.0.0.1:3000
-BOT_INTERNAL_TOKEN=replace-with-a-long-random-token
-BOT_API_LOCAL_ONLY=true
-BOT_API_MAX_COIN_ADJUSTMENT=10000
-DISCORD_BOT_API_URL=http://127.0.0.1:3001
-DISCORD_BOT_API_TOKEN=replace-with-another-long-random-token
-DISCORD_BOT_API_STATUS_PATH=/api/dash/status
+DASH_API_ENABLED=true
+DASH_API_RATE_LIMIT=60
+DASH_API_MAX_COIN_ADJUSTMENT=10000
+DASH_API_CORS_ORIGINS=
 ```
 
-完整端點、權限、JavaScript 與 Python 範例請看 [docs/bot-api.md](docs/bot-api.md)。
+完整端點、範例與舊版遷移說明：[docs/api.md](docs/api.md)。機器可讀規格：[OpenAPI](docs/openapi.json)。舊 `/api/bot/*` 已移除，呼叫端需改用新版 endpoint 與新 key。
 
-See [docs/bot-api.md](docs/bot-api.md) for endpoints, permissions, and JavaScript/Python examples.
+See [API documentation](docs/api.md) for endpoints, JavaScript/Python examples, limits and migration steps. The former API routes and shared token are retired. Use `npm run api:keys -- --help` for local key administration.
 
 ## 管理員命令 / Admin CLI
 

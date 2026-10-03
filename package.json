@@ -14,7 +14,9 @@
     "db:init": "node scripts/init-db.js",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "check": "node --check src/server.js",
+    "check": "node scripts/check.js",
+    "test": "node --test tests/*.test.js",
+    "api:keys": "node --no-warnings scripts/api-keys.js",
     "admin:promote": "node --no-warnings scripts/user-admin.js promote",
     "admin:demote": "node --no-warnings scripts/user-admin.js demote",
     "admin:status": "node --no-warnings scripts/user-admin.js status"

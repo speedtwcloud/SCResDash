@@ -12,6 +12,11 @@ function db() {
   return database;
 }
 
+function close() {
+  database?.close();
+  database = undefined;
+}
+
 function nowIso() {
   return new Date().toISOString();
 }
@@ -36,12 +41,15 @@ function init() {
   database = new DatabaseSync(env.databasePath);
   database.exec('PRAGMA foreign_keys = ON');
   database.exec('PRAGMA journal_mode = WAL');
+  database.exec('PRAGMA busy_timeout = 5000');
   database.exec(schemaSql());
+  require('./apiStore').init(database);
   migrateSchema();
   seedDefaults();
   pruneDeletedServerRecords();
   pruneOrphanRedeemLogs();
   pruneLogs();
+  prunePanelCredentials();
 }
 
 function schemaSql() {
@@ -104,6 +112,14 @@ function schemaSql() {
       language TEXT NOT NULL DEFAULT 'zh-TW',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS panel_credentials (
+      discord_id TEXT PRIMARY KEY REFERENCES users(discord_id) ON DELETE CASCADE,
+      id TEXT NOT NULL,
+      panel_id INTEGER NOT NULL,
+      encrypted_credentials TEXT NOT NULL,
+      expires_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS redeem_code (
@@ -608,6 +624,34 @@ function updateUserPanelId(discordId, panelId) {
   db()
     .prepare('UPDATE users SET panel_id = ?, updated_at = ? WHERE discord_id = ?')
     .run(panelId, nowIso(), discordId);
+}
+
+function prunePanelCredentials() {
+  db().prepare('DELETE FROM panel_credentials WHERE expires_at <= ?').run(nowIso());
+}
+
+function savePanelCredentials(discordId, credentials) {
+  prunePanelCredentials();
+  db().prepare(`INSERT INTO panel_credentials (discord_id, id, panel_id, encrypted_credentials, expires_at)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(discord_id) DO UPDATE SET id = excluded.id, panel_id = excluded.panel_id,
+      encrypted_credentials = excluded.encrypted_credentials, expires_at = excluded.expires_at`)
+    .run(discordId, credentials.id, credentials.panelId, credentials.encrypted, credentials.expiresAt);
+}
+
+function getPanelCredentials(discordId) {
+  prunePanelCredentials();
+  return db().prepare(`SELECT credentials.* FROM panel_credentials AS credentials
+    JOIN users ON users.discord_id = credentials.discord_id AND users.panel_id = credentials.panel_id
+    WHERE credentials.discord_id = ?`).get(discordId) || null;
+}
+
+function deletePanelCredentials(discordId, id) {
+  if (id !== undefined) {
+    db().prepare('DELETE FROM panel_credentials WHERE discord_id = ? AND id = ?').run(discordId, id);
+  } else {
+    db().prepare('DELETE FROM panel_credentials WHERE discord_id = ?').run(discordId);
+  }
 }
 
 function updateUserLanguage(discordId, language) {
@@ -1579,15 +1623,14 @@ function refundUserCoins(discordId, price) {
   return getUser(discordId);
 }
 
-function adjustUserCoins(discordId, amount, reason = 'Bot API') {
-  const delta = toInt(amount);
-  if (delta === 0) {
+function adjustUserCoins(discordId, amount, reason = 'Dash API') {
+  const delta = amount;
+  if (!Number.isSafeInteger(delta) || delta === 0) {
     const error = new Error('COIN_AMOUNT_REQUIRED');
     error.statusCode = 400;
     throw error;
   }
-  db().exec('BEGIN IMMEDIATE');
-  try {
+  return require('./apiStore').transaction(() => {
     const user = getUser(discordId);
     if (!user) {
       const error = new Error('USER_NOT_FOUND');
@@ -1595,6 +1638,9 @@ function adjustUserCoins(discordId, amount, reason = 'Bot API') {
       throw error;
     }
     const nextCoin = toInt(user.coin) + delta;
+    if (!Number.isSafeInteger(nextCoin)) {
+      throw Object.assign(new Error('COIN_BALANCE_TOO_LARGE'), { statusCode: 409 });
+    }
     if (nextCoin < 0) {
       const error = new Error('NOT_ENOUGH_COINS');
       error.statusCode = 409;
@@ -1604,13 +1650,9 @@ function adjustUserCoins(discordId, amount, reason = 'Bot API') {
       .prepare('UPDATE users SET coin = ?, updated_at = ? WHERE discord_id = ?')
       .run(nextCoin, nowIso(), discordId);
     const signedAmount = delta > 0 ? `+${delta}` : String(delta);
-    logUserAction(discordId, 'bot_coin_adjust', `Bot 調整代幣 ${signedAmount}：${String(reason || 'Bot API').slice(0, 180)}`);
-    db().exec('COMMIT');
+    logUserAction(discordId, 'api_coin_adjust', `API 調整代幣 ${signedAmount}：${String(reason || 'Dash API').slice(0, 180)}`);
     return getUser(discordId);
-  } catch (error) {
-    db().exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function dashboardStats() {
@@ -1634,6 +1676,7 @@ function dashboardStats() {
 }
 
 module.exports = {
+  close,
   acceptPendingServer,
   adjustUserCoins,
   attachSessionUser,
@@ -1650,11 +1693,13 @@ module.exports = {
   deleteAdminNode,
   deleteSessionsForUser,
   deleteUserAccount,
+  deletePanelCredentials,
   findSessionByTokenHash,
   getActiveServerByPteroId,
   getAdminUserByIdentity,
   getAdminServer,
   getConfig,
+  getPanelCredentials,
   getEgg,
   getNode,
   getResourceUsage,
@@ -1687,6 +1732,7 @@ module.exports = {
   setRedeemCodeActive,
   setUserBan,
   setSessionOAuthState,
+  savePanelCredentials,
   touchSession,
   replaceServerPanelIdentity,
   updateServerStatus,

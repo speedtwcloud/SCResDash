@@ -1,0 +1,293 @@
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const http = require('node:http');
+const crypto = require('node:crypto');
+const { once } = require('node:events');
+const { DatabaseSync } = require('node:sqlite');
+
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-panel-login-test-'));
+for (const [, name] of fs.readFileSync(path.join(__dirname, '../src/env.js'), 'utf8').matchAll(/process\.env\.([A-Z_0-9]+)/g)) process.env[name] = '';
+Object.assign(process.env, {
+  NODE_ENV: 'test', DATABASE_PATH: path.join(directory, 'test.sqlite'),
+  SESSION_SECRET: crypto.randomBytes(32).toString('hex'), APP_URL: 'http://localhost:3000',
+  ALLOW_DEV_LOGIN: 'false', DISCORD_CLIENT_ID: 'test-client', DISCORD_CLIENT_SECRET: 'test-secret',
+  PTERODACTYL_PANEL_URL: 'https://panel.example.test', PTERODACTYL_APPLICATION_API_KEY: 'test-key',
+});
+const db = require('../src/db');
+const env = require('../src/env');
+const discord = require('../src/services/discord');
+const pterodactyl = require('../src/services/pterodactyl');
+const panelAccounts = require('../src/services/panelAccounts');
+const nativeFetch = globalThis.fetch;
+const panelUsers = new Map();
+const panelPasswords = new Map();
+const panelRequests = [];
+let server, base, inspection, profile, nextPanelId = 1, nextDiscordId = 1, rejectPasswordWrite = false;
+
+function response(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+before(async () => {
+  globalThis.fetch = async (input, options = {}) => {
+    const url = new URL(input);
+    if (url.hostname !== 'panel.example.test') {
+      assert.ok(['localhost', '127.0.0.1'].includes(url.hostname), 'Tests must not contact external services');
+      return nativeFetch(input, options);
+    }
+    const method = options.method || 'GET';
+    const body = options.body ? JSON.parse(options.body) : null;
+    panelRequests.push({ method, path: url.pathname, body });
+    const suffix = url.pathname.replace('/api/application/users', '');
+    if (rejectPasswordWrite && body?.password) {
+      return response({ errors: [{ detail: `Rejected password ${body.password}` }] }, 422);
+    }
+    if (method === 'POST') {
+      const { password, ...attributes } = body;
+      attributes.id = nextPanelId++;
+      panelUsers.set(attributes.id, attributes);
+      panelPasswords.set(attributes.id, password);
+      return response({ attributes }, 201);
+    }
+    if (method === 'PATCH') {
+      const id = Number(suffix.slice(1));
+      const current = panelUsers.get(id);
+      if (!current) return response({}, 404);
+      const { password, ...attributes } = body;
+      Object.assign(current, attributes);
+      if (password) panelPasswords.set(id, password);
+      return response({ attributes: current });
+    }
+    if (suffix.startsWith('/external/')) {
+      const found = [...panelUsers.values()].find((user) => user.external_id === suffix.slice('/external/'.length));
+      return found ? response({ attributes: found }) : response({}, 404);
+    }
+    if (suffix) {
+      const found = panelUsers.get(Number(suffix.slice(1)));
+      return found ? response({ attributes: found }) : response({}, 404);
+    }
+    const [filter, value] = [...url.searchParams.entries()].find(([key]) => key.startsWith('filter[')) || [];
+    const field = filter?.slice(7, -1);
+    const found = [...panelUsers.values()].filter((user) => user[field] === value);
+    return response({ data: found.map((attributes) => ({ attributes })) });
+  };
+
+  // Exercise the production router on an ephemeral loopback port.
+  const createServer = http.createServer;
+  http.createServer = (...args) => {
+    server = createServer(...args);
+    const listen = server.listen;
+    server.listen = () => listen.call(server, 0, '127.0.0.1');
+    return server;
+  };
+  try { require('../src/server'); } finally { http.createServer = createServer; }
+  if (!server.listening) await once(server, 'listening');
+  base = `http://127.0.0.1:${server.address().port}`;
+  inspection = new DatabaseSync(env.databasePath);
+});
+
+beforeEach((t) => {
+  profile = { discord_id: String(200000000000000000n + BigInt(nextDiscordId++)), discord_name: 'New member', email: `member-${nextDiscordId}@example.test`, avatar_url: '' };
+  panelRequests.length = 0;
+  rejectPasswordWrite = false;
+  t.mock.method(discord, 'exchangeCode', async () => ({ access_token: 'test-access-token' }));
+  t.mock.method(discord, 'fetchCurrentUser', async () => profile);
+  t.mock.method(discord, 'fetchGuildMember', async () => ({ inDiscord: true, agreeTerms: true }));
+});
+
+after(async () => {
+  globalThis.fetch = nativeFetch;
+  if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
+  inspection?.close();
+  db.close();
+  assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
+  assert.ok(path.basename(directory).startsWith('dash-panel-login-test-'));
+  fs.rmSync(directory, { recursive: true, force: true });
+});
+
+async function request(endpoint, session = {}, options = {}) {
+  const result = await nativeFetch(`${base}${endpoint}`, {
+    ...options,
+    headers: { ...(session.cookie ? { Cookie: session.cookie } : {}),
+      ...(session.csrf ? { 'X-CSRF-Token': session.csrf } : {}),
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+  });
+  return { status: result.status, headers: result.headers, body: await result.json() };
+}
+
+async function login() {
+  const start = await nativeFetch(`${base}/auth/discord`, { redirect: 'manual' });
+  const cookie = start.headers.get('set-cookie').split(';')[0];
+  const state = new URL(start.headers.get('location')).searchParams.get('state');
+  const callback = await nativeFetch(`${base}/auth/discord/callback?state=${state}&code=test-code`, {
+    headers: { Cookie: cookie }, redirect: 'manual',
+  });
+  assert.equal(callback.status, 302);
+  const bootstrap = await request('/api/bootstrap', { cookie });
+  return { cookie, csrf: bootstrap.body.csrfToken, location: callback.headers.get('location'), bootstrap: bootstrap.body };
+}
+
+async function credentials(session) {
+  const result = await request('/api/panel/initial-credentials', session);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get('cache-control'), 'no-store');
+  return result.body.credentials;
+}
+
+test('first OAuth login creates a usable random panel password and privately delivers it', async () => {
+  const session = await login();
+  assert.equal(session.location, '/dashboard');
+  const initial = await credentials(session);
+  assert.equal(initial.username, profile.discord_id);
+  assert.equal(initial.email, profile.email);
+  assert.match(initial.password, /^[A-Za-z0-9_-]{32}Aa1!$/);
+  const created = panelRequests.find((item) => item.method === 'POST');
+  assert.equal(created.body.password, initial.password);
+  assert.equal(panelPasswords.get(session.bootstrap.user.panel_id), initial.password);
+  assert.notEqual(initial.password, pterodactyl.generatePassword());
+  assert.ok(!JSON.stringify(session).includes(initial.password));
+  const saved = inspection.prepare('SELECT * FROM panel_credentials WHERE discord_id = ?').get(profile.discord_id);
+  assert.ok(!JSON.stringify(saved).includes(initial.password));
+  assert.ok(!JSON.stringify(db.getUser(profile.discord_id)).includes(initial.password));
+  const logs = inspection.prepare('SELECT * FROM user_log WHERE discord_id = ?').all(profile.discord_id);
+  assert.ok(!JSON.stringify(logs).includes(initial.password));
+  for (const endpoint of ['/api/me', '/api/bootstrap']) {
+    assert.ok(!JSON.stringify((await request(endpoint, session)).body).includes(initial.password));
+  }
+  assert.deepEqual(await credentials(session), initial, 'Refreshing does not discard the password');
+});
+
+test('returning login preserves the password; acknowledgement removes it across sessions', async () => {
+  const first = await login();
+  const initial = await credentials(first);
+  panelRequests.length = 0;
+  const returning = await login();
+  assert.equal(returning.location, '/dashboard');
+  assert.deepEqual(await credentials(returning), initial);
+  assert.ok(panelRequests.every((item) => item.method === 'GET'));
+  const acknowledged = await request('/api/panel/initial-credentials', returning, {
+    method: 'DELETE', body: JSON.stringify({ id: initial.id }),
+  });
+  assert.equal(acknowledged.status, 200);
+  assert.equal(await credentials(first), null);
+  assert.equal(await credentials(await login()), null);
+  assert.equal(panelPasswords.get(first.bootstrap.user.panel_id), initial.password);
+});
+
+test('credentials require the owner session and acknowledgement requires CSRF and a matching ID', async () => {
+  const owner = await login();
+  const initial = await credentials(owner);
+  assert.equal((await request('/api/panel/initial-credentials')).status, 401);
+  assert.equal((await request('/api/panel/initial-credentials', { cookie: owner.cookie }, {
+    method: 'DELETE', body: JSON.stringify({ id: initial.id }),
+  })).status, 419);
+  assert.equal((await request('/api/panel/initial-credentials', owner, { method: 'DELETE', body: '{}' })).status, 400);
+  profile = { ...profile, discord_id: '299999999999999999', email: 'other-member@example.test' };
+  const other = await login();
+  const otherCredentials = await credentials(other);
+  assert.notEqual(otherCredentials.password, initial.password);
+  await request('/api/panel/initial-credentials', other, { method: 'DELETE', body: JSON.stringify({ id: initial.id }) });
+  assert.deepEqual(await credentials(owner), initial);
+  assert.deepEqual(await credentials(other), otherCredentials);
+});
+
+test('matching existing accounts by external ID, panel ID, email or username never resets passwords', async () => {
+  for (const match of ['external', 'panel', 'email', 'username']) {
+    profile = { ...profile, discord_id: String(300000000000000000n + BigInt(nextDiscordId++)), email: `${match}@example.test` };
+    const id = nextPanelId++;
+    panelUsers.set(id, {
+      id, external_id: match === 'external' ? profile.discord_id : null,
+      username: ['panel', 'username'].includes(match) ? profile.discord_id : `existing-${id}`,
+      email: match === 'username' ? 'old-email@example.test' : profile.email,
+      first_name: env.branding.name, last_name: 'Old name', language: 'en',
+    });
+    panelPasswords.set(id, 'Existing-password-kept');
+    if (match === 'panel') {
+      db.upsertUserFromDiscord(profile, { inDiscord: true, agreeTerms: true });
+      db.updateUserPanelId(profile.discord_id, id);
+    }
+    panelRequests.length = 0;
+    const session = await login();
+    assert.equal(session.location, '/dashboard');
+    assert.equal(session.bootstrap.user.panel_id, id, match);
+    assert.equal(await credentials(session), null, match);
+    assert.ok(panelRequests.every((item) => item.method !== 'POST' && !item.body?.password), match);
+    assert.equal(panelPasswords.get(id), 'Existing-password-kept');
+  }
+});
+
+test('failed creation does not log in or retain a password and errors redact submitted passwords', async (t) => {
+  const errors = [];
+  t.mock.method(console, 'error', (...args) => errors.push(args));
+  rejectPasswordWrite = true;
+  const session = await login();
+  assert.match(session.location, /auth_error=panel_sync_failed/);
+  assert.equal(session.bootstrap.user, null);
+  assert.equal(db.getPanelCredentials(profile.discord_id), null);
+  const submittedPassword = panelRequests.find((item) => item.method === 'POST').body.password;
+  assert.equal(errors.length, 1);
+  assert.ok(!JSON.stringify(errors).includes(submittedPassword));
+  assert.ok(!errors[0][1].message.includes(submittedPassword));
+  rejectPasswordWrite = false;
+  const retry = await login();
+  assert.equal(retry.location, '/dashboard');
+  assert.ok((await credentials(retry)).password);
+});
+
+test('password reset discards the original hint only after the panel accepts the new password', async (t) => {
+  const session = await login();
+  const initial = await credentials(session);
+  rejectPasswordWrite = true;
+  const failed = await request('/api/panel/reset-password', session, { method: 'POST', body: '{}' });
+  assert.equal(failed.status, 422);
+  assert.deepEqual(await credentials(session), initial);
+  rejectPasswordWrite = false;
+  const reset = await request('/api/panel/reset-password', session, { method: 'POST', body: '{}' });
+  assert.equal(reset.status, 200);
+  assert.notEqual(reset.body.temporaryPassword, initial.password);
+  assert.equal(panelPasswords.get(session.bootstrap.user.panel_id), reset.body.temporaryPassword);
+  assert.equal(await credentials(session), null);
+});
+
+test('pending credentials survive database reopening but expire and fail closed when corrupted', async () => {
+  const session = await login();
+  const initial = await credentials(session);
+  db.close(); db.init();
+  assert.deepEqual(await credentials(session), initial);
+  inspection.prepare("UPDATE panel_credentials SET encrypted_credentials = 'invalid' WHERE discord_id = ?").run(profile.discord_id);
+  assert.equal(await credentials(session), null);
+  assert.equal(db.getPanelCredentials(profile.discord_id), null);
+  // Recreate a deleted panel account to get a new initial credential.
+  panelUsers.delete(session.bootstrap.user.panel_id);
+  await login();
+  assert.ok(await credentials(session));
+  inspection.prepare("UPDATE panel_credentials SET expires_at = '2000-01-01T00:00:00.000Z' WHERE discord_id = ?").run(profile.discord_id);
+  assert.equal(await credentials(session), null);
+  assert.equal(inspection.prepare('SELECT * FROM panel_credentials WHERE discord_id = ?').get(profile.discord_id), undefined);
+});
+
+test('panel changes hide stale credentials and delayed acknowledgements cannot delete replacements', async () => {
+  const session = await login();
+  const initial = await credentials(session);
+  db.updateUserPanelId(profile.discord_id, 99999);
+  assert.equal(await credentials(session), null);
+  panelUsers.delete(session.bootstrap.user.panel_id);
+  await panelAccounts.ensurePanelUser(db.getUser(profile.discord_id));
+  const replacement = await credentials(session);
+  assert.notEqual(replacement.id, initial.id);
+  await request('/api/panel/initial-credentials', session, { method: 'DELETE', body: JSON.stringify({ id: initial.id }) });
+  assert.deepEqual(await credentials(session), replacement);
+});
+
+test('membership and terms failures never provision or reveal panel credentials', async (t) => {
+  for (const flags of [{ inDiscord: false, agreeTerms: false }, { inDiscord: true, agreeTerms: false }]) {
+    t.mock.method(discord, 'fetchGuildMember', async () => flags);
+    const session = await login();
+    assert.equal(session.bootstrap.user, null);
+    assert.equal(panelRequests.length, 0);
+    assert.equal(db.getPanelCredentials(profile.discord_id), null);
+  }
+});

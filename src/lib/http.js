@@ -94,18 +94,22 @@ function serializeCookie(name, value, options = {}) {
 function readBody(req, limit = 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let total = 0;
+    let tooLarge = false;
     const chunks = [];
     req.on('data', (chunk) => {
+      if (tooLarge) return;
       total += chunk.length;
       if (total > limit) {
+        tooLarge = true;
+        chunks.length = 0;
         reject(Object.assign(new Error('Request body is too large.'), { statusCode: 413 }));
-        req.destroy();
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
     req.on('error', reject);
+    req.on('aborted', () => reject(Object.assign(new Error('Request aborted.'), { statusCode: 400 })));
   });
 }
 
@@ -164,6 +168,7 @@ async function serveStatic(req, res, publicRoot, urlPath) {
 module.exports = {
   appendSetCookie,
   parseCookies,
+  readBody,
   readJson,
   redirect,
   securityHeaders,

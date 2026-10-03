@@ -29,6 +29,7 @@ function bool(value, fallback = false) {
 }
 
 function number(value, fallback) {
+  if (value === undefined || value === null || String(value).trim() === '') return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
@@ -69,14 +70,11 @@ const env = {
     termsRoleId: process.env.DISCORD_TERMS_ROLE_ID || '',
     botToken: process.env.DISCORD_BOT_TOKEN || '',
   },
-  botApi: {
-    internalUrl: cleanUrl(process.env.DASH_INTERNAL_API_URL || `http://127.0.0.1:${port}`),
-    token: process.env.BOT_INTERNAL_TOKEN || '',
-    localOnly: bool(process.env.BOT_API_LOCAL_ONLY, true),
-    maxCoinAdjustment: number(process.env.BOT_API_MAX_COIN_ADJUSTMENT, 10000),
-    serviceUrl: cleanUrl(process.env.DISCORD_BOT_API_URL || ''),
-    serviceToken: process.env.DISCORD_BOT_API_TOKEN || '',
-    serviceStatusPath: process.env.DISCORD_BOT_API_STATUS_PATH || '/api/dash/status',
+  api: {
+    enabled: bool(process.env.DASH_API_ENABLED, true),
+    defaultRateLimit: Math.min(Math.max(Math.trunc(number(process.env.DASH_API_RATE_LIMIT, 60)), 1), 6000),
+    maxCoinAdjustment: Math.min(Math.max(Math.trunc(number(process.env.DASH_API_MAX_COIN_ADJUSTMENT, 10000)), 1), 1000000000),
+    corsOrigins: String(process.env.DASH_API_CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
   },
   pterodactyl: {
     panelUrl: cleanUrl(process.env.PTERODACTYL_PANEL_URL || process.env.PANEL_URL || ''),

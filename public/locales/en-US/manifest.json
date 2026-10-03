@@ -21,6 +21,7 @@
     "admin/servers.json",
     "admin/settings/settings.json",
     "admin/settings/discord.json",
+    "admin/settings/api.json",
     "admin/settings/dashboard.json",
     "admin/settings/pterodactyl/pterodactyl.json",
     "admin/settings/pterodactyl/nodes.json",
@@ -31,6 +32,7 @@
     "errors/app.json",
     "errors/auth.json",
     "errors/pterodactyl.json",
-    "dialogs/common.json"
+    "dialogs/common.json",
+    "community.json"
   ]
 }

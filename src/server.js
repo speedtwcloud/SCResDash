@@ -5,6 +5,7 @@ const db = require('./db');
 const auth = require('./services/auth');
 const discord = require('./services/discord');
 const pterodactyl = require('./services/pterodactyl');
+const panelAccounts = require('./services/panelAccounts');
 const { handleApi } = require('./api');
 const { redirect, sendFile, sendJson, serveStatic } = require('./lib/http');
 
@@ -59,8 +60,7 @@ async function completeLogin(profile, flags, session, res, options = {}) {
 
   if (pterodactyl.isConfigured() && !options.skipPanelSync) {
     try {
-      const panelUser = await pterodactyl.ensurePanelUser(user);
-      db.updateUserPanelId(user.discord_id, panelUser.id);
+      await panelAccounts.ensurePanelUser(user);
       user = db.getUser(user.discord_id);
     } catch (error) {
       console.error('Pterodactyl user sync failed:', error);

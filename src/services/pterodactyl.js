@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const env = require('../env');
 
 class PterodactylError extends Error {
@@ -45,6 +46,10 @@ async function request(method, path, body, query) {
     }
   }
   if (!response.ok) {
+    // Upstream validation errors can echo submitted values. Never log a password.
+    if (body?.password && payload) {
+      payload = JSON.parse(JSON.stringify(payload).replaceAll(body.password, '[redacted]'));
+    }
     const message =
       payload?.errors?.[0]?.detail ||
       payload?.errors?.[0]?.title ||
@@ -254,7 +259,12 @@ async function findUserByFilter(field, value) {
   return firstListAttrs(payload);
 }
 
+function generatePassword() {
+  return `${crypto.randomBytes(24).toString('base64url')}Aa1!`;
+}
+
 async function createUser(user) {
+  const password = generatePassword();
   const payload = await request('POST', '/users', {
     email: user.email,
     username: user.discord_id,
@@ -263,8 +273,9 @@ async function createUser(user) {
     external_id: user.discord_id,
     root_admin: false,
     language: 'en',
+    password,
   });
-  return attrs(payload);
+  return { ...attrs(payload), initialPassword: password };
 }
 
 async function updateUser(panelId, user) {
@@ -449,6 +460,7 @@ module.exports = {
   PterodactylError,
   createServer,
   ensurePanelUser,
+  generatePassword,
   getServer,
   isConfigured,
   listNestsWithEggs,
