@@ -158,6 +158,7 @@ const apiErrorKeys = {
   '目前資源低於此類型的最低需求，請先調整資源。': 'errors.server.belowMinimum',
   '資源低於目前伺服器類型的最低需求。': 'errors.server.belowMinimum',
   'Pterodactyl 尚未完成舊伺服器刪除，請稍後再試。': 'errors.server.deletePending',
+  '面板尚未完成舊伺服器刪除，請稍後再試。': 'errors.server.deletePending',
   '找不到原本的主要端口 allocation，無法保留端口重新建立。': 'errors.server.allocationMissing',
   '找不到原本的節點設定，無法重新建立伺服器。': 'errors.server.nodeMissing',
   '找不到這個用戶。': 'errors.admin.userNotFound',
@@ -177,11 +178,14 @@ const statusDetailKeys = {
   installing: 'status.detail.installing',
   install: 'status.detail.installing',
   '伺服器目前在 Pterodactyl 上為暫停狀態': 'status.detail.suspended',
+  '伺服器目前在面板上為暫停狀態': 'status.detail.suspended',
   '正在建立乾淨環境，請稍候。': 'status.detail.recreating',
   '正在建立乾淨環境': 'status.detail.recreating',
   '請聯繫管理員處理。': 'status.detail.contactAdmin',
   'Dash 有紀錄，但 Pterodactyl 上找不到這台伺服器。': 'status.detail.panelMissing',
+  'Dash 有紀錄，但面板上找不到這台伺服器。': 'status.detail.panelMissing',
   '取得 Pterodactyl 狀態失敗，請聯繫管理員。': 'status.detail.panelCheckFailed',
+  '取得面板狀態失敗，請聯繫管理員。': 'status.detail.panelCheckFailed',
   '未加入社群和同意條款': 'status.detail.missingGuildAndTerms',
   '未加入社群': 'status.detail.missingGuild',
   '未同意條款': 'status.detail.missingTerms',
@@ -407,6 +411,7 @@ function formatLogDetail(log) {
   const exact = {
     '登入 Dash': 'logs.detail.login',
     '重設 Pterodactyl panel 密碼': 'logs.detail.passwordReset',
+    '重設面板密碼': 'logs.detail.passwordReset',
     '更新 Dashboard 設定': 'logs.detail.adminDashboardSettings',
   };
   if (exact[detail]) return t(exact[detail]);
@@ -453,10 +458,10 @@ function formatLogDetail(log) {
   match = detail.match(/^花費 (\d+) 代幣擴充 (.+)$/u);
   if (match) return t('logs.detail.resourceUpgrade', { coins: number(match[1]), detail: formatUpgradeLogDetail(match[2]) });
 
-  match = detail.match(/^從 Pterodactyl 同步 (\d+) 個節點$/u);
+  match = detail.match(/^從 (?:Pterodactyl|pterodactyl|pelican) 同步 (\d+) 個節點$/u);
   if (match) return t('logs.detail.adminNodesSync', { count: number(match[1]) });
 
-  match = detail.match(/^從 Pterodactyl 同步 (\d+) 個 Egg$/u);
+  match = detail.match(/^從 (?:Pterodactyl|pterodactyl|pelican) 同步 (\d+) 個 Egg$/u);
   if (match) return t('logs.detail.adminEggsSync', { count: number(match[1]) });
 
   match = detail.match(/^更新 (.+) 的資源配額$/u);
@@ -2773,10 +2778,11 @@ function statusBadge(status) {
 }
 
 async function adminSettingsPage() {
+  const provider = state.bootstrap.config.panel_provider === 'pelican' ? 'Pelican' : 'Pterodactyl';
   return `
     ${pageHead(t('admin.settings.title'), t('admin.settings.subtitle'))}
     <div class="admin-option-grid">
-      ${adminOption('/admin/settings/pterodactyl', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
+      ${adminOption('/admin/settings/pterodactyl', t('admin.settings.pterodactyl.title', { provider }), t('admin.settings.pterodactyl.description'), 'server')}
       ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
       ${adminOption('/admin/settings/discord', t('admin.settings.discord.title'), t('admin.settings.discord.description'), 'link')}
       ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
@@ -2787,22 +2793,26 @@ async function adminSettingsPage() {
 async function adminPterodactylPage() {
   try {
     const data = await api('/api/admin/settings/pterodactyl');
+    const provider = data.provider === 'pelican' ? 'Pelican' : 'Pterodactyl';
+    const apiKeyEnv = data.provider === 'pelican' ? 'PELICAN_APPLICATION_API_KEY' : 'PTERODACTYL_APPLICATION_API_KEY';
+    const panelUrlEnv = data.provider === 'pelican' ? 'PELICAN_PANEL_URL' : 'PTERODACTYL_PANEL_URL';
     const apiStatus = data.apiKey.configured ? `✅ ${t('admin.pterodactyl.apiKeyConfigured')}` : `❌ ${t('admin.pterodactyl.apiKeyMissing')}`;
     return `
-      ${pageHead(t('admin.pterodactyl.title'), t('admin.pterodactyl.subtitle'))}
+      ${pageHead(t('admin.pterodactyl.title', { provider }), t('admin.pterodactyl.subtitle'))}
       <section class="admin-section panel">
         <div class="panel-title-row">
           <h2>${icon('link')} ${t('admin.pterodactyl.panelInfo')}</h2>
           ${adminBack('/admin/settings')}
         </div>
         <dl class="info-list compact">
+          <div><dt>${t('admin.pterodactyl.provider')}</dt><dd>${provider}</dd></div>
           <div><dt>${t('admin.pterodactyl.panelUrl')}</dt><dd>${escapeHtml(data.panelUrl || '-')}</dd></div>
           <div><dt>${t('admin.pterodactyl.apiKey')}</dt><dd>${escapeHtml(data.apiKey.masked || '************')} ${apiStatus}</dd></div>
           <div><dt>${t('admin.pterodactyl.counts')}</dt><dd>${number(data.counts.nodes)} / ${number(data.counts.eggs)}</dd></div>
         </dl>
         <div class="admin-help">
           <strong>${t('admin.pterodactyl.apiKeyGuideTitle')}</strong>
-          <p>${t('admin.pterodactyl.apiKeyGuide')}</p>
+          <p>${t('admin.pterodactyl.apiKeyGuide', { provider, apiKeyEnv, panelUrlEnv })}</p>
         </div>
         <div class="admin-actions">
           <button class="primary" type="button" data-ptero-test>${icon('refresh')} ${t('admin.pterodactyl.connectionTest')}</button>
@@ -2812,7 +2822,7 @@ async function adminPterodactylPage() {
         <div class="panel-title-row"><h2>${icon('settings')} ${t('admin.pterodactyl.management.title')}</h2></div>
         <div class="admin-option-grid">
           ${adminOption('/admin/settings/pterodactyl/nodes', t('admin.pterodactyl.nodes.title'), t('admin.pterodactyl.nodes.description'), 'server')}
-          ${adminOption('/admin/settings/pterodactyl/nests', t('admin.pterodactyl.nests.title'), t('admin.pterodactyl.nests.description'), 'gift')}
+          ${adminOption('/admin/settings/pterodactyl/nests', data.provider === 'pelican' ? t('admin.pterodactyl.nests.eggsTitle') : t('admin.pterodactyl.nests.title'), t('admin.pterodactyl.nests.description'), 'gift')}
         </div>
       </section>
     `;
@@ -3096,13 +3106,13 @@ async function adminNestsPage() {
     return map;
   }, new Map());
   return `
-    ${pageHead(t('admin.nests.title'), t('admin.nests.subtitle'))}
+    ${pageHead(data.provider === 'pelican' ? t('admin.nests.eggsTitle') : t('admin.nests.title'), data.provider === 'pelican' ? t('admin.nests.eggsSubtitle') : t('admin.nests.subtitle'))}
     <section class="admin-section">
       <div class="panel-title-row">
         <h2>${icon('gift')} ${t('admin.nests.list')}</h2>
         <div class="admin-actions inline">
           ${adminBack('/admin/settings/pterodactyl')}
-          <button class="primary" type="button" data-sync-eggs>${icon('refresh')} ${t('admin.nests.sync')}</button>
+          <button class="primary" type="button" data-sync-eggs>${icon('refresh')} ${data.provider === 'pelican' ? t('admin.nests.syncEggs') : t('admin.nests.sync')}</button>
         </div>
       </div>
       ${groups.size ? Array.from(groups.entries()).map(([nest, eggs]) => eggGroup(nest, eggs)).join('') : `<div class="empty">${t('common.none')}</div>`}
@@ -3127,6 +3137,7 @@ function eggGroup(nest, eggs) {
 function panelEggUrl(eggId) {
   const panel = state.bootstrap.config.links.panel || '#';
   if (!panel || panel === '#') return '#';
+  if (state.bootstrap.config.panel_provider === 'pelican') return panel;
   return `${panel.replace(/\/+$/, '')}/admin/nests/egg/${encodeURIComponent(eggId)}`;
 }
 
@@ -4055,11 +4066,11 @@ async function handleClick(event) {
       const data = await api('/api/admin/settings/pterodactyl/test', { method: 'POST', body: '{}' });
       await dialog({
         icon: 'success',
-        title: t('admin.pterodactyl.connectionOk'),
+        title: t('admin.pterodactyl.connectionOk', { provider: data.provider === 'pelican' ? 'Pelican' : 'Pterodactyl' }),
         text: t('admin.pterodactyl.connectionOkDetail', { count: number(data.test.totalUsers) }),
       });
     } catch (error) {
-      await dialog({ icon: 'error', title: t('admin.pterodactyl.connectionFailed'), text: error.message });
+      await dialog({ icon: 'error', title: t('admin.pterodactyl.connectionFailed', { provider: state.bootstrap.config.panel_provider === 'pelican' ? 'Pelican' : 'Pterodactyl' }), text: error.message });
     } finally {
       pteroTest.disabled = false;
     }
@@ -4111,7 +4122,7 @@ async function handleClick(event) {
     syncEggs.disabled = true;
     try {
       const data = await api('/api/admin/settings/pterodactyl/nests/sync', { method: 'POST', body: '{}' });
-      notify(t('admin.nests.synced', { nests: number(data.nests), eggs: number(data.synced) }));
+      notify(data.provider === 'pelican' ? t('admin.nests.syncedEggs', { eggs: number(data.synced) }) : t('admin.nests.synced', { nests: number(data.nests), eggs: number(data.synced) }));
       render();
     } catch (error) {
       notify(error.message, 'error');

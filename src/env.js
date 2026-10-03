@@ -43,8 +43,13 @@ loadDotEnv(path.resolve(process.cwd(), '.env'));
 const configuredPort = number(process.env.PORT, 3000);
 const port = configuredPort > 0 ? configuredPort : 3000;
 const generatedSecret = crypto.randomBytes(32).toString('hex');
+const panelProvider = String(process.env.PANEL_PROVIDER || 'pterodactyl').trim().toLowerCase();
+if (!['pterodactyl', 'pelican'].includes(panelProvider)) {
+  throw new Error('PANEL_PROVIDER must be pterodactyl or pelican.');
+}
 
 const env = {
+  panelProvider,
   nodeEnv: process.env.NODE_ENV || 'development',
   port,
   appUrl: cleanUrl(process.env.APP_URL || `http://localhost:${port}`),
@@ -82,6 +87,11 @@ const env = {
     defaultLocationId: number(process.env.PTERODACTYL_DEFAULT_LOCATION_ID, 1),
     startOnCompletion: bool(process.env.PTERODACTYL_SERVER_START_ON_COMPLETION, true),
   },
+  pelican: {
+    panelUrl: cleanUrl(process.env.PELICAN_PANEL_URL || ''),
+    apiKey: process.env.PELICAN_APPLICATION_API_KEY || '',
+    startOnCompletion: bool(process.env.PELICAN_SERVER_START_ON_COMPLETION, true),
+  },
   branding: {
     name: process.env.DASH_NAME || 'SpeedCloud',
     defaultLanguage: process.env.DASH_DEFAULT_LANGUAGE || 'zh-TW',
@@ -98,6 +108,8 @@ const env = {
   },
 };
 
+env.activePanel = env[panelProvider];
+env.links.panel = env.activePanel.panelUrl || (panelProvider === 'pterodactyl' ? process.env.PANEL_URL : '') || '#';
 env.isProduction = env.nodeEnv === 'production';
 
 module.exports = env;

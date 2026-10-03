@@ -1,9 +1,9 @@
 {
-  "errors.pterodactyl.authentication_failed": "Pterodactyl Application API Key 無效、權限不足，或尚未在 .env 設定。",
-  "errors.pterodactyl.connection_failed": "Dash 無法連線到 Pterodactyl Panel，請確認 Panel URL、SSL 與網路狀態。",
+  "errors.pterodactyl.authentication_failed": "面板 Application API Key 無效、權限不足，或尚未在 .env 設定。",
+  "errors.pterodactyl.connection_failed": "Dash 無法連線到面板，請確認 Panel URL、SSL 與網路狀態。",
   "errors.pterodactyl.forbidden": "Panel API 拒絕這個操作，請確認 API Key 擁有對應的管理權限。",
-  "errors.pterodactyl.not_found": "找不到指定的 Pterodactyl 資源，可能已被刪除或 ID 已變更。",
+  "errors.pterodactyl.not_found": "找不到指定的面板資源，可能已被刪除或 ID 已變更。",
   "errors.pterodactyl.rate_limited": "Panel API 請求過於頻繁，請稍後再試。",
-  "errors.pterodactyl.server_error": "Pterodactyl Panel 回傳伺服器錯誤，請檢查 Panel 日誌。",
+  "errors.pterodactyl.server_error": "面板回傳伺服器錯誤，請檢查 Panel 日誌。",
   "errors.pterodactyl.validation_failed": "Panel API 拒絕送出的資料，請檢查欄位格式、資源額度或 Egg 設定。"
 }

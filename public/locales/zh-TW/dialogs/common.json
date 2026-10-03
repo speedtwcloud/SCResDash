@@ -1,7 +1,7 @@
 {
   "dialogs.admin.ban.confirm": "停權",
   "dialogs.admin.ban.title": "停權用戶 - {name}",
-  "dialogs.admin.deleteUser.body": "這會刪除 Dash 內的用戶資料與本機伺服器紀錄，不會自動刪除 Pterodactyl 面板帳號。",
+  "dialogs.admin.deleteUser.body": "這會刪除 Dash 內的用戶資料與本機伺服器紀錄，不會自動刪除面板帳號。",
   "dialogs.admin.deleteUser.confirm": "刪除",
   "dialogs.admin.deleteUser.title": "刪除帳號？",
   "dialogs.admin.editResources.save": "保存",

@@ -13,8 +13,12 @@
   "admin.nests.openPanel": "Open in Panel",
   "admin.nests.status": "Status",
   "admin.nests.subtitle": "Review synced Nests and choose which Eggs users can create.",
+  "admin.nests.eggsSubtitle": "Manage Eggs synced from Pelican.",
+  "admin.nests.eggsTitle": "Eggs",
   "admin.nests.sync": "Sync Nests / Eggs from Pterodactyl",
+  "admin.nests.syncEggs": "Sync Eggs from Pelican",
   "admin.nests.synced": "Synced {nests} Nests and {eggs} Eggs",
+  "admin.nests.syncedEggs": "Synced {eggs} Eggs",
   "admin.nests.title": "Nests / Eggs",
   "admin.nests.uncategorized": "Uncategorized"
 }

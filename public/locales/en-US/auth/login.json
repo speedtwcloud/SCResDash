@@ -15,7 +15,7 @@
   "login.retry": "I accepted",
   "login.stat.coins": "Upgrade resources with coins",
   "login.stat.oauth": "Secure Discord OAuth2 sign-in",
-  "login.stat.panel": "Pterodactyl Application API integration",
+  "login.stat.panel": "Panel Application API integration",
   "login.subtitle": "Sign in with Discord to view resources, create servers, and redeem rewards.",
   "login.terms": "Terms of Service",
   "login.title": "Resource Dashboard"

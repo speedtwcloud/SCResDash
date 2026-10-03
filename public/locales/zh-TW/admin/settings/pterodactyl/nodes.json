@@ -22,8 +22,8 @@
   "admin.nodes.saved": "節點已保存",
   "admin.nodes.status": "狀態",
   "admin.nodes.storage": "硬碟",
-  "admin.nodes.subtitle": "同步 Pterodactyl 節點，並管理 Dash 建立伺服器時可使用的節點。",
-  "admin.nodes.sync": "從 Pterodactyl 同步節點",
+  "admin.nodes.subtitle": "同步面板節點，並管理 Dash 建立伺服器時可使用的節點。",
+  "admin.nodes.sync": "從面板同步節點",
   "admin.nodes.synced": "已同步 {count} 個節點",
   "admin.nodes.title": "伺服器節點管理"
 }

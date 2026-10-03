@@ -46,6 +46,7 @@ function init() {
   require('./apiStore').init(database);
   migrateSchema();
   seedDefaults();
+  ensurePanelBinding();
   pruneDeletedServerRecords();
   pruneOrphanRedeemLogs();
   pruneLogs();
@@ -54,6 +55,12 @@ function init() {
 
 function schemaSql() {
   return `
+    CREATE TABLE IF NOT EXISTS panel_binding (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      provider TEXT NOT NULL CHECK (provider IN ('pterodactyl', 'pelican')),
+      panel_url TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS config (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       name TEXT NOT NULL,
@@ -228,6 +235,33 @@ function schemaSql() {
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `;
+}
+
+function ensurePanelBinding() {
+  const provider = env.panelProvider;
+  const panelUrl = env.activePanel.panelUrl || '';
+  const binding = db().prepare('SELECT provider, panel_url FROM panel_binding WHERE id = 1').get();
+  const linked = db().prepare(`SELECT
+    EXISTS(SELECT 1 FROM users WHERE panel_id IS NOT NULL) AS users,
+    EXISTS(SELECT 1 FROM server_records WHERE ptero_server_id IS NOT NULL AND status != 'deleted') AS servers`).get();
+  const hasLinkedRecords = Boolean(linked.users || linked.servers);
+  if (!binding) {
+    if (provider === 'pelican' && hasLinkedRecords) {
+      throw new Error('Existing panel IDs belong to Pterodactyl. Migrate and verify them before selecting Pelican.');
+    }
+    if (provider === 'pelican') db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
+    db().prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?)').run(provider, panelUrl);
+    return;
+  }
+  if (binding.provider === provider && (binding.panel_url === panelUrl || !binding.panel_url || !panelUrl)) {
+    if (!binding.panel_url && panelUrl) db().prepare('UPDATE panel_binding SET panel_url = ? WHERE id = 1').run(panelUrl);
+    return;
+  }
+  if (hasLinkedRecords) {
+    throw new Error('Panel provider or URL changed while linked panel IDs exist. Verify migration before reusing this database.');
+  }
+  db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
+  db().prepare('UPDATE panel_binding SET provider = ?, panel_url = ? WHERE id = 1').run(provider, panelUrl);
 }
 
 function tableColumns(table) {

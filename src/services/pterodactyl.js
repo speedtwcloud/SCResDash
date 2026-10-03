@@ -11,11 +11,11 @@ class PterodactylError extends Error {
 }
 
 function isConfigured() {
-  return Boolean(env.pterodactyl.panelUrl && env.pterodactyl.apiKey);
+  return Boolean(env.activePanel.panelUrl && env.activePanel.apiKey);
 }
 
 function apiUrl(path, query = {}) {
-  const url = new URL(`/api/application${path}`, env.pterodactyl.panelUrl);
+  const url = new URL(`/api/application${path}`, env.activePanel.panelUrl);
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, value);
   }
@@ -24,13 +24,13 @@ function apiUrl(path, query = {}) {
 
 async function request(method, path, body, query) {
   if (!isConfigured()) {
-    throw new PterodactylError('Pterodactyl API is not configured.', 500);
+    throw new PterodactylError(`${env.panelProvider} API is not configured.`, 500);
   }
   const response = await fetch(apiUrl(path, query), {
     method,
     headers: {
-      Authorization: `Bearer ${env.pterodactyl.apiKey}`,
-      Accept: 'Application/vnd.pterodactyl.v1+json',
+      Authorization: `Bearer ${env.activePanel.apiKey}`,
+      Accept: env.panelProvider === 'pelican' ? 'application/json' : 'Application/vnd.pterodactyl.v1+json',
       'Content-Type': 'application/json',
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -54,14 +54,19 @@ async function request(method, path, body, query) {
       payload?.errors?.[0]?.detail ||
       payload?.errors?.[0]?.title ||
       payload?.message ||
-      `Pterodactyl API returned ${response.status}.`;
+      `${env.panelProvider} API returned ${response.status}.`;
     throw new PterodactylError(message, response.status, payload);
   }
   return payload;
 }
 
 function attrs(resource) {
-  return resource?.attributes || resource || null;
+  if (!resource) return null;
+  if (!resource.attributes) return resource;
+  return {
+    ...resource.attributes,
+    relationships: resource.attributes.relationships || resource.relationships,
+  };
 }
 
 function firstListAttrs(payload) {
@@ -116,7 +121,12 @@ async function listNodes() {
 
 function parseEggEnvironment(egg) {
   const variables = egg.relationships?.variables?.data;
-  if (!Array.isArray(variables)) return {};
+  if (!Array.isArray(variables)) {
+    if (env.panelProvider === 'pelican') {
+      throw new PterodactylError(`Pelican Egg ${egg.id} 未回傳 variables，無法安全同步。`, 502);
+    }
+    return {};
+  }
   return Object.fromEntries(
     variables
       .map((item) => attrs(item))
@@ -126,6 +136,21 @@ function parseEggEnvironment(egg) {
 }
 
 async function listNestsWithEggs() {
+  if (env.panelProvider === 'pelican') {
+    const pelicanEggs = await listAll('/eggs', { include: 'variables' });
+    return {
+      nests: [],
+      eggs: pelicanEggs.map((egg) => ({
+        egg_id: egg.id,
+        egg_name: egg.name,
+        egg_nests: 'Pelican',
+        egg_description: egg.description || '',
+        docker_images: egg.docker_images || (egg.docker_image ? { Default: egg.docker_image } : {}),
+        startup_command: egg.startup || Object.values(egg.startup_commands || {})[0] || '',
+        environment: parseEggEnvironment(egg),
+      })),
+    };
+  }
   const nests = await listAll('/nests');
   const eggs = [];
   for (const nest of nests) {
@@ -148,6 +173,7 @@ async function listNestsWithEggs() {
 function normalizeServer(server) {
   const user = attrs(server.relationships?.user?.data);
   const node = attrs(server.relationships?.node?.data);
+  const resourceId = (value) => Number(value && typeof value === 'object' ? value.id : value || 0);
   return {
     id: Number(server.id || 0),
     uuid: server.uuid || '',
@@ -157,25 +183,25 @@ function normalizeServer(server) {
     external_id: server.external_id || '',
     status: server.status || '',
     suspended: server.suspended ? 1 : 0,
-    allocation_id: Number(server.allocation || 0),
-    egg_id: Number(server.egg || 0),
-    node_id: Number(server.node || node?.id || 0),
+    allocation_id: resourceId(server.allocation || server.allocation_id),
+    egg_id: resourceId(server.egg || server.egg_id),
+    node_id: resourceId(server.node || server.node_id || node?.id),
     node_name: node?.name || '',
-    owner_panel_id: Number(server.user || user?.id || 0),
+    owner_panel_id: resourceId(server.user || server.owner_id || user?.id),
     owner_email: user?.email || '',
     owner_username: user?.username || '',
     owner_first_name: user?.first_name || '',
     owner_last_name: user?.last_name || '',
     owner_external_id: user?.external_id || '',
     limits: {
-      cpu: Number(server.limits?.cpu || 0),
-      ram: Number(server.limits?.memory || 0),
-      disk: Number(server.limits?.disk || 0),
+      cpu: Number(server.limits?.cpu ?? server.cpu ?? 0),
+      ram: Number(server.limits?.memory ?? server.memory ?? 0),
+      disk: Number(server.limits?.disk ?? server.disk ?? 0),
     },
     feature_limits: {
-      databases: Number(server.feature_limits?.databases || 0),
-      backup: Number(server.feature_limits?.backups || 0),
-      allocations: Number(server.feature_limits?.allocations || 0),
+      databases: Number(server.feature_limits?.databases ?? server.database_limit ?? 0),
+      backup: Number(server.feature_limits?.backups ?? server.backup_limit ?? 0),
+      allocations: Number(server.feature_limits?.allocations ?? server.allocation_limit ?? 0),
     },
   };
 }
@@ -387,12 +413,17 @@ async function createServer(user, egg, node, form) {
     limits,
     feature_limits: featureLimits,
     oom_killer: true,
-    start_on_completion: env.pterodactyl.startOnCompletion,
+    start_on_completion: env.activePanel.startOnCompletion,
     external_id: `dash-${user.discord_id}-${Date.now()}`,
   };
 
   if (form.allocation_id) {
     payload.allocation = { default: Number(form.allocation_id) };
+  } else if (env.panelProvider === 'pelican') {
+    const allocations = await listAll(`/nodes/${Number(node.ptero_node_id)}/allocations`);
+    const available = allocations.find((allocation) => !allocation.server_id && !allocation.assigned);
+    if (!available) throw new PterodactylError('選定的 Pelican 節點沒有可用的連接埠。', 409);
+    payload.allocation = { default: Number(available.id) };
   } else {
     payload.deploy = {
       locations: [Number(node.location || env.pterodactyl.defaultLocationId)],
@@ -418,18 +449,19 @@ async function updateServerDetails(server, values) {
 
 async function updateServerBuild(server, values) {
   const current = await getServer(server.ptero_server_id);
+  const limits = {
+    memory: Number(values.ram), swap: 0, disk: Number(values.disk), io: 500, cpu: Number(values.cpu), threads: null,
+  };
+  const featureLimits = {
+    databases: Number(values.databases || 0),
+    allocations: Number(values.additional_port || 0),
+    backups: Number(values.backup || 0),
+  };
   const payload = await request('PATCH', `/servers/${server.ptero_server_id}/build`, {
     allocation: Number(current.allocation_id || values.allocation_id || 0),
-    memory: Number(values.ram),
-    swap: 0,
-    disk: Number(values.disk),
-    io: 500,
-    cpu: Number(values.cpu),
-    threads: null,
+    ...(env.panelProvider === 'pelican' ? { limits } : limits),
     feature_limits: {
-      databases: Number(values.databases || 0),
-      allocations: Number(values.additional_port || 0),
-      backups: Number(values.backup || 0),
+      ...featureLimits,
     },
   });
   return attrs(payload);
@@ -448,7 +480,7 @@ async function updateServerStartup(server, egg) {
 
 async function serverAction(server, action) {
   const id = server.ptero_server_id;
-  if (!id) throw new PterodactylError('Server does not have a Pterodactyl id.', 400);
+  if (!id) throw new PterodactylError('Server does not have a panel id.', 400);
   if (action === 'suspend') return request('POST', `/servers/${id}/suspend`);
   if (action === 'unsuspend') return request('POST', `/servers/${id}/unsuspend`);
   if (action === 'reinstall') return request('POST', `/servers/${id}/reinstall`);

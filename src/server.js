@@ -63,7 +63,7 @@ async function completeLogin(profile, flags, session, res, options = {}) {
       await panelAccounts.ensurePanelUser(user);
       user = db.getUser(user.discord_id);
     } catch (error) {
-      console.error('Pterodactyl user sync failed:', error);
+      console.error('Panel user sync failed:', error);
       auth.clearSessionUser(session);
       redirectAuthError(res, 'panel_sync_failed');
       return;
@@ -209,6 +209,6 @@ db.init();
 
 const server = http.createServer(router);
 server.listen(env.port, () => {
-  const mode = pterodactyl.isConfigured() ? 'pterodactyl' : 'mock';
+  const mode = pterodactyl.isConfigured() ? env.panelProvider : 'mock';
   console.log(`${env.branding.name} listening on ${env.appUrl} (${mode} mode)`);
 });

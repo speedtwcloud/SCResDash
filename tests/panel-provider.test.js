@@ -1,0 +1,96 @@
+const { test, after } = require('node:test');
+const assert = require('node:assert/strict');
+
+for (const [, name] of require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/env.js'), 'utf8').matchAll(/process\.env\.([A-Z_0-9]+)/g)) {
+  process.env[name] = '';
+}
+Object.assign(process.env, {
+  PANEL_PROVIDER: 'pelican',
+  PELICAN_PANEL_URL: 'https://pelican.example.test',
+  PELICAN_APPLICATION_API_KEY: 'pelican-test-key',
+});
+
+const env = require('../src/env');
+const panel = require('../src/services/pterodactyl');
+const originalFetch = globalThis.fetch;
+const requests = [];
+let noFreeAllocation = false;
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+globalThis.fetch = async (input, options = {}) => {
+  const url = new URL(input);
+  assert.equal(url.origin, 'https://pelican.example.test');
+  assert.equal(options.headers.Authorization, 'Bearer pelican-test-key');
+  assert.equal(options.headers.Accept, 'application/json');
+  requests.push({ method: options.method, path: url.pathname, query: url.searchParams, body: options.body && JSON.parse(options.body) });
+  if (url.pathname === '/api/application/users') return json({ data: [], meta: { pagination: { total: 0 } } });
+  if (url.pathname === '/api/application/eggs') return json({ data: [{
+    attributes: { id: 31, name: 'Minecraft', docker_images: { Java: 'ghcr.io/example/java:21' }, startup: 'java -jar server.jar' },
+    relationships: { variables: { data: [{ attributes: { env_variable: 'SERVER_JARFILE', default_value: 'server.jar' } }] } },
+  }] });
+  if (url.pathname === '/api/application/nodes') return json({ data: [{ attributes: { id: 4, name: 'Node 4', fqdn: 'node.example.test', memory: 8192, disk: 32768 } }] });
+  if (url.pathname === '/api/application/nodes/4/allocations') return json({ data: [{ attributes: { id: 91, server_id: noFreeAllocation ? 100 : null, ip: '127.0.0.1', port: 25565 } }] });
+  if (url.pathname === '/api/application/servers/7' && options.method === 'GET') return json({ attributes: { id: 7, uuid: 'test-uuid', allocation_id: 91, owner_id: 2, node_id: 4, egg_id: 31 } });
+  if (url.pathname === '/api/application/servers/7/build' && options.method === 'PATCH') return json({ attributes: { id: 7 } });
+  if (url.pathname === '/api/application/servers' && options.method === 'POST') return json({ attributes: { id: 7, uuid: 'test-uuid', identifier: 'test-id' } }, 201);
+  throw new Error(`Unexpected mock request: ${options.method} ${url.pathname}`);
+};
+
+after(() => { globalThis.fetch = originalFetch; });
+
+test('Pelican uses its own credentials and lists Eggs without Nests', async () => {
+  assert.equal(env.panelProvider, 'pelican');
+  assert.equal(env.links.panel, 'https://pelican.example.test');
+  assert.deepEqual(await panel.testConnection(), { ok: true, totalUsers: 0 });
+  const result = await panel.listNestsWithEggs();
+  assert.deepEqual(result.nests, []);
+  assert.equal(result.eggs[0].egg_id, 31);
+  assert.equal(result.eggs[0].environment.SERVER_JARFILE, 'server.jar');
+  assert.equal(requests.find((entry) => entry.path.endsWith('/eggs')).query.get('include'), 'variables');
+  assert.equal(requests.some((entry) => entry.path.includes('/nests')), false);
+});
+
+test('Pelican creates on the selected node using a free allocation', async () => {
+  requests.length = 0;
+  noFreeAllocation = false;
+  const [node] = await panel.listNodes();
+  assert.equal(node.ptero_node_id, 4);
+  const created = await panel.createServer(
+    { panel_id: 2, discord_id: '123' },
+    { egg_id: 31, docker_images: JSON.stringify({ Java: 'ghcr.io/example/java:21' }), startup_command: 'java -jar server.jar', environment: JSON.stringify({ SERVER_JARFILE: 'server.jar' }) },
+    node,
+    { name: 'Example', cpu: 100, ram: 1024, disk: 4096, databases: 1, backup: 1, additional_port: 0 }
+  );
+  assert.equal(created.id, 7);
+  const post = requests.find((entry) => entry.method === 'POST' && entry.path.endsWith('/servers'));
+  assert.equal(post.body.allocation.default, 91);
+  assert.equal(post.body.deploy, undefined);
+  assert.equal(post.body.egg, 31);
+  assert.equal(post.body.environment.SERVER_JARFILE, 'server.jar');
+});
+
+test('Pelican refuses creation when the selected node has no free allocation', async () => {
+  requests.length = 0;
+  noFreeAllocation = true;
+  await assert.rejects(() => panel.createServer(
+    { panel_id: 2, discord_id: '123' },
+    { egg_id: 31, docker_images: '{}', startup_command: 'java', environment: '{}' },
+    { ptero_node_id: 4 },
+    { name: 'Example', cpu: 100, ram: 1024, disk: 4096 }
+  ), { statusCode: 409 });
+  assert.equal(requests.some((entry) => entry.method === 'POST'), false);
+});
+
+test('Pelican build updates send nested limits expected by its API', async () => {
+  requests.length = 0;
+  await panel.updateServerBuild({ ptero_server_id: 7 }, { cpu: 200, ram: 2048, disk: 8192, databases: 2, backup: 3, additional_port: 1 });
+  const patch = requests.find((entry) => entry.method === 'PATCH');
+  assert.equal(patch.body.allocation, 91);
+  assert.equal(patch.body.limits.memory, 2048);
+  assert.equal(patch.body.limits.cpu, 200);
+  assert.equal(patch.body.memory, undefined);
+  assert.equal(patch.body.feature_limits.backups, 3);
+});

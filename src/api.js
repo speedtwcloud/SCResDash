@@ -242,13 +242,15 @@ function serializeAdminLog(log) {
 }
 
 function pteroAdminServerUrl(pteroServerId) {
-  if (!env.pterodactyl.panelUrl || !pteroServerId) return '';
-  return `${env.pterodactyl.panelUrl.replace(/\/+$/, '')}/admin/servers/view/${encodeURIComponent(pteroServerId)}`;
+  if (!env.activePanel.panelUrl || !pteroServerId) return '';
+  if (env.panelProvider === 'pelican') return env.activePanel.panelUrl;
+  return `${env.activePanel.panelUrl.replace(/\/+$/, '')}/admin/servers/view/${encodeURIComponent(pteroServerId)}`;
 }
 
 function pteroClientServerUrl(identifier) {
-  if (!env.pterodactyl.panelUrl || !identifier) return '';
-  return `${env.pterodactyl.panelUrl.replace(/\/+$/, '')}/server/${encodeURIComponent(identifier)}`;
+  if (!env.activePanel.panelUrl || !identifier) return '';
+  if (env.panelProvider === 'pelican') return env.activePanel.panelUrl;
+  return `${env.activePanel.panelUrl.replace(/\/+$/, '')}/server/${encodeURIComponent(identifier)}`;
 }
 
 function panelServerState(panelServer, fallback = {}) {
@@ -256,7 +258,7 @@ function panelServerState(panelServer, fallback = {}) {
     return {
       key: fallback.status === 'pending_claim' ? 'pendingClaim' : 'unknown',
       label: fallback.status === 'pending_claim' ? '待繼承' : '未對照',
-      detail: fallback.status === 'pending_claim' ? '等待使用者確認繼承' : '尚未取得 Pterodactyl 狀態',
+      detail: fallback.status === 'pending_claim' ? '等待使用者確認繼承' : '尚未取得面板狀態',
       suspended: fallback.suspended ? 1 : 0,
       status: fallback.status || 'unknown',
     };
@@ -266,7 +268,7 @@ function panelServerState(panelServer, fallback = {}) {
     return {
       key: 'suspended',
       label: '暫停中',
-      detail: '伺服器目前在 Pterodactyl 上為暫停狀態',
+      detail: '伺服器目前在面板上為暫停狀態',
       suspended: 1,
       status: 'suspended',
     };
@@ -327,7 +329,7 @@ function serverRecordState(record, panelServer) {
     return {
       key: 'bad',
       label: '面板遺失',
-      detail: 'Dash 有紀錄，但 Pterodactyl 上找不到這台伺服器。',
+      detail: 'Dash 有紀錄，但面板上找不到這台伺服器。',
       reason: '',
       status: 'panel_missing',
     };
@@ -429,7 +431,7 @@ async function serializeUserServers(records) {
       try {
         return [record.id, { panelServer: await pterodactyl.getServer(record.ptero_server_id), error: '' }];
       } catch (error) {
-        return [record.id, { panelServer: null, error: error.statusCode === 404 ? '' : error.message || '取得 Pterodactyl 狀態失敗，請聯繫管理員。' }];
+        return [record.id, { panelServer: null, error: error.statusCode === 404 ? '' : error.message || '取得面板狀態失敗，請聯繫管理員。' }];
       }
     })
   );
@@ -527,7 +529,7 @@ async function adminServersPayload(url) {
     try {
       panelServers = await pterodactyl.listServers();
     } catch (error) {
-      panelError = error.message || 'Pterodactyl 對照失敗';
+      panelError = error.message || '面板對照失敗';
     }
   }
   const panelById = new Map(panelServers.map((server) => [Number(server.id), server]));
@@ -538,20 +540,20 @@ async function adminServersPayload(url) {
   return {
     servers,
     panelError,
-    panelUrl: env.pterodactyl.panelUrl || '',
+    panelUrl: env.activePanel.panelUrl || '',
     pterodactylConfigured: pterodactyl.isConfigured(),
   };
 }
 
 async function adminOrphanServersPayload() {
   if (!pterodactyl.isConfigured()) {
-    return { orphans: [], panelUrl: env.pterodactyl.panelUrl || '', pterodactylConfigured: false };
+    return { orphans: [], panelUrl: env.activePanel.panelUrl || '', pterodactylConfigured: false };
   }
   const panelServers = await pterodactyl.listServers();
   const linkedIds = db.listActivePteroServerIds();
   return {
     orphans: panelServers.filter((server) => !linkedIds.has(Number(server.id))).map(serializeOrphanServer),
-    panelUrl: env.pterodactyl.panelUrl || '',
+    panelUrl: env.activePanel.panelUrl || '',
     pterodactylConfigured: true,
   };
 }
@@ -600,6 +602,7 @@ function serializeConfig(config) {
     background_blur: config.background_blur,
     server_create_price_percent: toInt(config.server_create_price_percent),
     links: env.links,
+    panel_provider: env.panelProvider,
     sidebar_banner: config.sidebar_banner || config.ico,
     pterodactyl_configured: pterodactyl.isConfigured(),
     dev_login_enabled: env.allowDevLogin && !pterodactyl.isConfigured(),
@@ -843,7 +846,7 @@ function pterodactylErrorText(error) {
     .map((item) => [item.source?.field, item.detail || item.title].filter(Boolean).join(': '))
     .filter(Boolean)
     .join('；');
-  return detail || error?.message || 'Pterodactyl API 發生未知錯誤。';
+  return detail || error?.message || '面板 API 發生未知錯誤。';
 }
 
 function isPanelMissingError(error) {
@@ -861,7 +864,7 @@ async function waitForPteroServerDeleted(serverId, attempts = 18) {
     }
     await new Promise((resolve) => setTimeout(resolve, Math.min(1000 + attempt * 250, 3500)));
   }
-  throw Object.assign(new Error('Pterodactyl 尚未完成舊伺服器刪除，請稍後再試。'), { statusCode: 409 });
+  throw Object.assign(new Error('面板尚未完成舊伺服器刪除，請稍後再試。'), { statusCode: 409 });
 }
 
 function requireEditableServer(user, identity) {
@@ -1116,7 +1119,7 @@ async function resetPanelPassword(user) {
     await pterodactyl.resetPassword(freshUser.panel_id, password);
   }
   db.deletePanelCredentials(user.discord_id);
-  db.logUserAction(user.discord_id, 'panel_password_reset', '重設 Pterodactyl panel 密碼');
+  db.logUserAction(user.discord_id, 'panel_password_reset', '重設面板密碼');
   return password;
 }
 
@@ -1143,10 +1146,11 @@ function adminStatsPayload() {
 
 function adminPterodactylPayload() {
   return {
-    panelUrl: env.pterodactyl.panelUrl || '',
+    provider: env.panelProvider,
+    panelUrl: env.activePanel.panelUrl || '',
     apiKey: {
-      configured: Boolean(env.pterodactyl.apiKey),
-      masked: env.pterodactyl.apiKey ? '************' : '',
+      configured: Boolean(env.activePanel.apiKey),
+      masked: env.activePanel.apiKey ? '************' : '',
     },
     configured: pterodactyl.isConfigured(),
     counts: {
@@ -1314,7 +1318,7 @@ async function handleAdminServerAction(adminUser, serverId, action, body = {}) {
 }
 
 async function claimOrphanServer(adminUser, pteroServerId) {
-  if (!pterodactyl.isConfigured()) throw Object.assign(new Error('Pterodactyl API 尚未設定。'), { statusCode: 409 });
+  if (!pterodactyl.isConfigured()) throw Object.assign(new Error('面板 API 尚未設定。'), { statusCode: 409 });
   if (db.getActiveServerByPteroId(pteroServerId)) {
     throw Object.assign(new Error('這台伺服器已經有 Dash 紀錄。'), { statusCode: 409 });
   }
@@ -1400,14 +1404,14 @@ async function handleAdminApi(req, res, url, user) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/settings/pterodactyl/nodes') {
-    sendJson(res, 200, { nodes: db.listAdminNodes() });
+    sendJson(res, 200, { provider: env.panelProvider, nodes: db.listAdminNodes() });
     return true;
   }
 
   if (req.method === 'POST' && url.pathname === '/api/admin/settings/pterodactyl/nodes/sync') {
     const nodes = await pterodactyl.listNodes();
     for (const node of nodes) db.upsertNodeFromPanel(node);
-    db.logUserAction(user.discord_id, 'admin_nodes_sync', `從 Pterodactyl 同步 ${nodes.length} 個節點`);
+    db.logUserAction(user.discord_id, 'admin_nodes_sync', `從 ${env.panelProvider} 同步 ${nodes.length} 個節點`);
     sendJson(res, 200, { synced: nodes.length, nodes: db.listAdminNodes() });
     return true;
   }
@@ -1429,15 +1433,15 @@ async function handleAdminApi(req, res, url, user) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/settings/pterodactyl/nests') {
-    sendJson(res, 200, { eggs: db.listAdminEggs() });
+    sendJson(res, 200, { provider: env.panelProvider, eggs: db.listAdminEggs() });
     return true;
   }
 
   if (req.method === 'POST' && url.pathname === '/api/admin/settings/pterodactyl/nests/sync') {
     const result = await pterodactyl.listNestsWithEggs();
     for (const egg of result.eggs) db.upsertEggFromPanel(egg);
-    db.logUserAction(user.discord_id, 'admin_eggs_sync', `從 Pterodactyl 同步 ${result.eggs.length} 個 Egg`);
-    sendJson(res, 200, { synced: result.eggs.length, nests: result.nests.length, eggs: db.listAdminEggs() });
+    db.logUserAction(user.discord_id, 'admin_eggs_sync', `從 ${env.panelProvider} 同步 ${result.eggs.length} 個 Egg`);
+    sendJson(res, 200, { provider: env.panelProvider, synced: result.eggs.length, nests: result.nests.length, eggs: db.listAdminEggs() });
     return true;
   }
 

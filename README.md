@@ -1,24 +1,24 @@
 # SpeedCloud Resource Dash
 
-SpeedCloud Resource Dash 是一個給免費託管服務使用的資源面板。使用者可以透過 Discord 登入、查看資源額度、建立與管理伺服器、兌換代碼，並使用代幣擴充資源。系統透過 Pterodactyl Application API 管理面板資源，並使用 SQLite 儲存 Dash 自己的資料。
+SpeedCloud Resource Dash 是一個給免費託管服務使用的資源面板。使用者可以透過 Discord 登入、查看資源額度、建立與管理伺服器、兌換代碼，並使用代幣擴充資源。系統可透過 Pterodactyl 或 Pelican Application API 管理面板資源，並使用 SQLite 儲存 Dash 自己的資料。
 
-SpeedCloud Resource Dash is a resource dashboard for free hosting services. Users can sign in with Discord, view resource quotas, create and manage servers, redeem codes, and spend coins on resource upgrades. It connects to Pterodactyl through the Application API and stores dashboard data in SQLite.
+SpeedCloud Resource Dash is a resource dashboard for free hosting services. Users can sign in with Discord, view resource quotas, create and manage servers, redeem codes, and spend coins on resource upgrades. It connects to Pterodactyl or Pelican through the Application API and stores dashboard data in SQLite.
 
 ## 功能 / Features
 
 - Discord OAuth2 登入、社群成員檢查、條款身分組檢查，以及可選的 OAuth 自動加入社群。
 - 首次登入自動建立面板帳號與隨機密碼，並顯示可複製的登入資料；保存後不再提示，遺失時可重置密碼。
-- Pterodactyl Application API 整合，用於使用者、節點、Nests/Eggs、伺服器與資源調整。
+- Pterodactyl / Pelican Application API 整合，用於使用者、節點、Egg、伺服器與資源調整。
 - SQLite 儲存 Dash 設定、使用者、兌換碼、操作日誌、節點、Egg、伺服器紀錄與資源價格。
-- 管理員控制台，包含 Dashboard 設定、Pterodactyl 同步、用戶管理、代碼管理、面板日誌與伺服器管理。
+- 管理員控制台，包含 Dashboard 設定、面板同步、用戶管理、代碼管理、面板日誌與伺服器管理。
 - 代幣擴充資源、兌換碼獎勵與多語言檔案結構。
 - 內建 `zh-TW` 與 `en-US` 語言包。
 
 - Discord OAuth2 login, guild membership checks, terms-role checks, and optional OAuth guild auto-join.
 - Automatic panel account creation with a random password and a sign-in details dialog. Copy and save the details once, or reset the password if needed.
-- Pterodactyl Application API integration for users, nodes, Nests/Eggs, servers, and resource changes.
+- Pterodactyl / Pelican Application API integration for users, nodes, Eggs, servers, and resource changes.
 - SQLite storage for dashboard settings, users, redeem codes, logs, nodes, Eggs, server records, and resource prices.
-- Admin console for dashboard settings, Pterodactyl sync, user management, code management, logs, and server management.
+- Admin console for dashboard settings, panel sync, user management, code management, logs, and server management.
 - Coin-based resource upgrades, redeem code rewards, and folder-based language packs.
 - Built-in `zh-TW` and `en-US` locale packs.
 
@@ -27,12 +27,12 @@ SpeedCloud Resource Dash is a resource dashboard for free hosting services. User
 - Node.js 24 或更新版本。
 - Discord Application，並設定 OAuth2 Redirect URI。
 - Discord Bot。如果需要檢查社群成員、條款身分組或自動加入社群，就必須設定 Bot。
-- Pterodactyl Application API key。請使用 Application API key，不是 Client API key。
+- Pterodactyl 或 Pelican Application API key。請使用 Application API key，不是 Client API key。
 
 - Node.js 24 or newer.
 - A Discord Application with OAuth2 Redirect URI configured.
 - A Discord Bot if you want membership checks, terms-role checks, or OAuth guild auto-join.
-- A Pterodactyl Application API key. Use an Application API key, not a Client API key.
+- A Pterodactyl or Pelican Application API key. Use an Application API key, not a Client API key.
 
 ## 快速建置 / Quick Setup
 
@@ -61,9 +61,9 @@ npm run db:init
 npm run setup:env -- --force
 ```
 
-接著打開 `.env`，填入 Discord OAuth2、Discord Bot、Pterodactyl Application API、APP_URL、SESSION_SECRET 與資料庫路徑。
+接著打開 `.env`，填入 Discord OAuth2、Discord Bot、面板 Application API、APP_URL、SESSION_SECRET 與資料庫路徑。
 
-Then edit `.env` and fill in Discord OAuth2, Discord Bot, Pterodactyl Application API, APP_URL, SESSION_SECRET, and database settings.
+Then edit `.env` and fill in Discord OAuth2, Discord Bot, the panel Application API, APP_URL, SESSION_SECRET, and database settings.
 
 Discord Developer Portal 的 Redirect URI 必須與 `DISCORD_REDIRECT_URI` 完全一致，例如：
 
@@ -92,6 +92,26 @@ npm start
 預設本機網址是 `http://localhost:3000`。
 
 The default local URL is `http://localhost:3000`.
+
+## 面板類型 / Panel Provider
+
+`.env` 的 `PANEL_PROVIDER` 可設為 `pterodactyl` 或 `pelican`。未設定時沿用 Pterodactyl。每套 Dash 在同一時間連一套面板；兩種面板各自使用獨立的 URL 與 Application API Key。實際 `.env` 不會由更新程式碼自動覆蓋。
+
+Set `PANEL_PROVIDER` to `pterodactyl` or `pelican` in `.env`. Pterodactyl remains the default. One Dash instance connects to one panel at a time, with separate URLs and Application API keys. Updating the code does not overwrite the existing `.env`.
+
+```env
+PANEL_PROVIDER=pelican
+PELICAN_PANEL_URL=https://pelican.example.com
+PELICAN_APPLICATION_API_KEY=your-application-api-key
+```
+
+Pelican 使用 `/api/application/eggs` 同步 Egg；建立伺服器時，Dash 會從選定節點查找可用 allocation。完成設定後，先在管理員控制台執行連接測試，再同步節點與 Egg，確認可用狀態後才開放建立伺服器。
+
+Pelican syncs Eggs from `/api/application/eggs`. When creating a server, Dash selects a free allocation on the chosen node. After configuration, test the connection in the admin console, sync nodes and Eggs, and review which entries should be enabled before allowing server creation.
+
+**既有資料遷移：**切換面板類型或面板 URL 不會遷移 Dash 資料庫中的面板使用者 ID、伺服器 ID、節點 ID 與 Egg ID。資料庫有已連結的帳號或伺服器時，啟動檢查會阻止直接切換，以免操作到新面板上相同編號的其他資源。真正轉移面板時，請先備份資料庫，完成面板本身遷移及 ID 對照，再另行處理 Dash 的綁定資料；不要只修改 `PANEL_PROVIDER`。
+
+**Existing data migration:** Changing the provider or panel URL does not migrate panel user, server, node, or Egg IDs in Dash's database. Startup rejects a switch while accounts or servers remain linked, preventing operations on unrelated resources with the same IDs. Back up the database, migrate the panel, and reconcile IDs before switching an existing installation. Changing `PANEL_PROVIDER` alone is insufficient.
 
 ## 建置命令 / Setup Commands
 
@@ -134,7 +154,7 @@ npm run setup
 - Discord OAuth2 client ID / secret
 - Discord Bot token、guild ID、terms role ID
 - Dash API 開關、預設限流、代幣調整上限與 CORS origin（key 由後台管理）
-- Pterodactyl Panel URL 與 Application API key
+- `PANEL_PROVIDER`、對應面板的 URL 與 Application API key
 - SQLite `DATABASE_PATH`
 
 - APP_URL, PORT, SESSION_SECRET
@@ -142,7 +162,7 @@ npm run setup
 - Discord OAuth2 client ID / secret
 - Discord Bot token, guild ID, and terms role ID
 - Dash API availability, default rate limit, adjustment limit and allowed origins (keys are managed in Admin)
-- Pterodactyl Panel URL and Application API key
+- `PANEL_PROVIDER`, the selected panel URL, and its Application API key
 - SQLite `DATABASE_PATH`
 
 由 Dash 管理的設定會存進資料庫，並在管理員控制台修改：

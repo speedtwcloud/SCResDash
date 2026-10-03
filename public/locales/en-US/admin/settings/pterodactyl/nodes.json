@@ -23,7 +23,7 @@
   "admin.nodes.status": "Status",
   "admin.nodes.storage": "Storage",
   "admin.nodes.subtitle": "Sync panel nodes and choose which ones can host new servers.",
-  "admin.nodes.sync": "Sync from Pterodactyl",
+  "admin.nodes.sync": "Sync from panel",
   "admin.nodes.synced": "Synced {count} nodes",
   "admin.nodes.title": "Server Node Management"
 }
