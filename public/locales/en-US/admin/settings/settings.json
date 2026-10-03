@@ -4,7 +4,7 @@
   "admin.settings.discord.description": "OAuth2 login, membership, and terms verification settings.",
   "admin.settings.discord.title": "Discord Settings",
   "admin.settings.pterodactyl.description": "Pterodactyl/Pelican connection, nodes, and Eggs.",
-  "admin.settings.pterodactyl.title": "Server Panel Settings",
+  "admin.settings.pterodactyl.title": "Panel Settings",
   "admin.settings.subtitle": "Manage Dash API, Discord, panel connection, and dashboard defaults.",
-  "admin.settings.title": "Settings"
+  "admin.settings.title": "System Settings"
 }

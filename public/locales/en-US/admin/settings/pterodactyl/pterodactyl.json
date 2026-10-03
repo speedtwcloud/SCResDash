@@ -19,5 +19,5 @@
   "admin.pterodactyl.provider": "Panel type",
   "admin.pterodactyl.panelUrl": "Panel URL",
   "admin.pterodactyl.subtitle": "Check the panel connection and manage synced nodes and server types.",
-  "admin.pterodactyl.title": "Server Panel Settings"
+  "admin.pterodactyl.title": "Panel Settings"
 }

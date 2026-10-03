@@ -189,7 +189,7 @@ Do not add these values back into `.env.example`; they are database-owned settin
 
 ## Dash API
 
-外部服務可透過 `/api/v1/*` 呼叫 Dash。到 **面板設定 → Dash API** 建立 API key，選擇權限、有效期限與呼叫上限。完整 key 只顯示一次，可隨時撤銷或輪替。
+外部服務可透過 `/api/v1/*` 呼叫 Dash。到 **系統設定 → Dash API** 建立 API key，選擇權限、有效期限與呼叫上限。完整 key 只顯示一次，可隨時撤銷或輪替。
 
 External services call `/api/v1/*` with `Authorization: Bearer <API_KEY>` or `X-API-Key`. Keys have individual permissions, expiry, rate limits, and audit records. POST requests require JSON and an `Idempotency-Key` to prevent duplicate writes during retries.
 
