@@ -8,6 +8,8 @@
   "admin.api.cors": "Allowed cross-origin websites",
   "admin.api.noCors": "Same-origin websites only; external servers can call directly",
   "admin.api.guide": "Authenticate with Bearer or X-API-Key. POST requests require JSON and a unique Idempotency-Key; identical retries within 24 hours will not repeat the operation. Retrieve the OpenAPI specification using the endpoint below.",
+  "admin.api.authorizationHeader": "Authorization: Bearer <API_KEY>",
+  "admin.api.keyLabel": "API key",
   "admin.api.create": "Create API key",
   "admin.api.name": "Name",
   "admin.api.namePlaceholder": "For example: Membership service",

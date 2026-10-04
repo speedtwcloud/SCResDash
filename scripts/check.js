@@ -14,4 +14,32 @@ function check(directory) {
   }
 }
 for (const directory of ['src', 'scripts', 'tests', 'public/assets', 'public/locales', 'docs']) check(directory);
+const localeRoot = path.join('public', 'locales');
+const bundles = Object.fromEntries(['zh-TW', 'en-US'].map((lang) => {
+  const directory = path.join(localeRoot, lang);
+  const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'manifest.json'), 'utf8'));
+  const messages = Object.assign({}, ...manifest.files.map((file) => JSON.parse(fs.readFileSync(path.join(directory, file), 'utf8'))));
+  return [lang, { files: manifest.files, messages }];
+}));
+const reference = bundles['zh-TW'];
+const english = bundles['en-US'];
+const compare = (label, left, right) => {
+  const missing = left.filter((item) => !right.includes(item));
+  if (missing.length) throw new Error(`${label}: ${missing.join(', ')}`);
+};
+compare('Locale files missing in en-US', reference.files, english.files);
+compare('Locale files missing in zh-TW', english.files, reference.files);
+const chineseKeys = Object.keys(reference.messages);
+const englishKeys = Object.keys(english.messages);
+compare('Locale keys missing in en-US', chineseKeys, englishKeys);
+compare('Locale keys missing in zh-TW', englishKeys, chineseKeys);
+for (const key of chineseKeys) {
+  const variables = (value) => [...new Set([...value.matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((match) => match[1]))].sort();
+  const zhVariables = variables(reference.messages[key]);
+  const enVariables = variables(english.messages[key]);
+  if (zhVariables.join(',') !== enVariables.join(',')) throw new Error(`Locale variables differ for ${key}`);
+}
+const appSource = fs.readFileSync(path.join('public', 'assets', 'app.js'), 'utf8');
+const directKeys = [...appSource.matchAll(/\bt\(['"]([^'"\r\n]+)['"]/g)].map((match) => match[1]);
+compare('Locale keys referenced by app.js are missing', directKeys, chineseKeys);
 console.log('JavaScript syntax and JSON checks passed.');

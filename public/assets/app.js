@@ -136,6 +136,9 @@ function resourceLabel(resource, withUnit = true) {
 
 const apiErrorKeys = {
   'Request failed.': 'errors.generic',
+  'Internal server error.': 'errors.generic',
+  'Existing panel IDs belong to Pterodactyl. Migrate and verify them before selecting Pelican.': 'errors.panel.migrationRequired',
+  'Panel provider or URL changed while linked panel IDs exist. Verify migration before reusing this database.': 'errors.panel.providerChanged',
   NOT_ENOUGH_COINS: 'errors.resources.notEnoughCoins',
   '請至少輸入一項要擴充的資源。': 'errors.resources.noSelection',
   '請至少選擇一項要擴充的資源。': 'errors.resources.noSelection',
@@ -146,11 +149,18 @@ const apiErrorKeys = {
   '這個兌換代碼已過期。': 'errors.redeem.expired',
   '這個兌換代碼已達使用上限。': 'errors.redeem.exhausted',
   '這個兌換代碼只能使用一次。': 'errors.redeem.singleUse',
+  '你已經使用過這個兌換代碼。': 'errors.redeem.alreadyUsed',
+  '這個兌換代碼已被使用。': 'errors.redeem.alreadyUsed',
+  '兌換代碼只能使用 4 到 64 個英數字、底線或連字號。': 'errors.redeem.invalidFormat',
+  '日期格式不正確。': 'errors.validation.invalidDate',
+  '結束時間不能早於開始時間。': 'errors.validation.endBeforeStart',
   '伺服器名稱需要 3 到 48 個字元。': 'errors.create.nameLength',
   '你已達到可建立伺服器上限。': 'errors.create.serverLimit',
   '找不到可用 Egg。': 'errors.create.noEgg',
   '找不到可用節點。': 'errors.create.noNode',
   '找不到這台伺服器。': 'errors.server.notFound',
+  '不支援的伺服器操作。': 'errors.server.unsupportedAction',
+  '這台伺服器已經有 Dash 紀錄。': 'errors.server.alreadyLinked',
   '請先繼承這台伺服器後再進行管理。': 'errors.server.claimFirst',
   '找不到可繼承的伺服器。': 'errors.server.claimNotFound',
   '此伺服器已經是這個類型，未進行任何變更。': 'errors.server.sameType',
@@ -162,13 +172,22 @@ const apiErrorKeys = {
   '找不到原本的主要端口 allocation，無法保留端口重新建立。': 'errors.server.allocationMissing',
   '找不到原本的節點設定，無法重新建立伺服器。': 'errors.server.nodeMissing',
   '找不到這個用戶。': 'errors.admin.userNotFound',
+  '不能停權自己的管理員帳號。': 'errors.admin.cannotBanSelf',
+  '不能刪除自己的管理員帳號。': 'errors.admin.cannotDeleteSelf',
   '暫停到期時間必須晚於現在。': 'errors.admin.expiryFuture',
   '找不到這個兌換碼。': 'errors.admin.codeNotFound',
   '找不到節點。': 'errors.admin.nodeNotFound',
   '找不到 Egg。': 'errors.admin.eggNotFound',
   '找不到可歸戶的 Dash 使用者。': 'errors.admin.claimUserNotFound',
   '找不到這個語言包。': 'errors.language.notFound',
+  '找不到這個擴充方案。': 'errors.resources.planNotFound',
+  '不支援的資源類型。': 'errors.resources.unsupportedType',
+  '這個 Egg 仍有伺服器紀錄，請先停用而不是刪除。': 'errors.admin.eggInUse',
+  '這個節點仍有伺服器紀錄，請先停用而不是刪除。': 'errors.admin.nodeInUse',
   '密碼已重設，請立即到 panel 登入後更換。': 'dashboard.resetDoneTitle',
+  '面板對照失敗': 'errors.panel.matchFailed',
+  '面板 API 發生未知錯誤。': 'errors.panel.unknown',
+  '面板 API 尚未設定。': 'errors.panel.notConfigured',
 };
 
 const statusDetailKeys = {
@@ -186,6 +205,9 @@ const statusDetailKeys = {
   'Dash 有紀錄，但面板上找不到這台伺服器。': 'status.detail.panelMissing',
   '取得 Pterodactyl 狀態失敗，請聯繫管理員。': 'status.detail.panelCheckFailed',
   '取得面板狀態失敗，請聯繫管理員。': 'status.detail.panelCheckFailed',
+  '尚未取得面板狀態': 'status.detail.panelUnchecked',
+  '等待使用者確認繼承': 'status.detail.pendingClaim',
+  '管理員已歸戶，等待使用者在儀表板確認繼承。': 'status.detail.pendingClaim',
   '未加入社群和同意條款': 'status.detail.missingGuildAndTerms',
   '未加入社群': 'status.detail.missingGuild',
   '未同意條款': 'status.detail.missingTerms',
@@ -264,7 +286,7 @@ function statusReasonText(reason) {
   const text = String(reason || '').trim();
   const normalized = text.toLowerCase();
   if (!text || ['無', '未提供', 'none', 'null', 'undefined', '-'].includes(normalized)) return t('status.noReason');
-  return text;
+  return localizeStatusDetail(text);
 }
 
 function statusExpiryText(expiry) {
@@ -902,7 +924,7 @@ async function loadLocale(lang) {
     }
   }
   // Keep an already loaded language usable if a later language switch fails.
-  const error = new Error(state.lang === 'en-US' ? 'Interface text could not be loaded. Please try again.' : '暫時無法載入介面文字，請再試一次。');
+  const error = new Error(translated('errors.localeUnavailable', state.lang === 'en-US' ? 'Interface text could not be loaded. Please try again.' : '暫時無法載入介面文字，請再試一次。'));
   error.code = 'LOCALE_UNAVAILABLE';
   throw error;
 }
@@ -1384,12 +1406,12 @@ function renderLogin() {
       </header>
       <main class="login-main community-login-main">
         <section class="login-showcase">
-          <div class="club-poster-meta"><span>SPEEDCLOUD / CLOUD CLUB</span><span aria-hidden="true">✦ · ✧</span></div>
+          <div class="club-poster-meta"><span>${t('club.posterBrand')}</span><span aria-hidden="true">✦ · ✧</span></div>
           <span class="community-kicker"><span class="kicker-dot"></span>${t('login.communityLabel')}</span>
           <h1 class="login-hero-title">${t('login.heroLineOne')}<br /><span>${t('login.heroLineTwo')}</span></h1>
           <p class="login-hero-copy">${t('login.heroCopy')}</p>
           <div class="cloud-scene" data-cloud-scene aria-hidden="true">
-            <span class="club-scene-word">CLOUD<br />CLUB.</span>
+            <span class="club-scene-word">${t('club.sceneWordOne')}<br />${t('club.sceneWordTwo')}</span>
             <div class="club-scene-sun"></div><div class="club-scene-ring"></div>
             <div class="cloud-scene-halo"></div>
             <div class="cloud-scene-orbit"></div>
@@ -1536,7 +1558,7 @@ function sidebar(user) {
         </a>
         <button type="button" class="sidebar-close-button icon-button" data-sidebar-close aria-label="${t('shell.closeMenu')}">${icon('close')}</button>
         <span class="sidebar-community-label">${t('community.sidebarLabel')}</span>
-        <span class="club-sidebar-stamp" aria-hidden="true">✧ CLOUD CLUB ✧</span>
+        <span class="club-sidebar-stamp" aria-hidden="true">✧ ${t('club.sidebarStamp')} ✧</span>
       </section>
       <nav id="orbit-options" class="sidebar-nav" aria-label="${t('shell.menu')}">
         <span class="nav-section-label">${t('community.yourSpace')}</span>
@@ -1909,13 +1931,13 @@ function serverCard(server) {
           <h3>${escapeHtml(server.name)}</h3>
           <div class="muted">${escapeHtml(server.identifier || server.uuid || '-')}</div>
         </div>
-        <span class="tag">${escapeHtml(server.status)}</span>
+        <span class="tag">${escapeHtml(localizedStatusInfo(server.status_info || {}, server.status).label)}</span>
       </div>
       <div class="server-specs">
         <div class="spec"><span>${t('resources.cpu')}</span><strong>${server.cpu}%</strong></div>
         <div class="spec"><span>${t('resources.ram')}</span><strong>${formatMib(server.ram)}</strong></div>
         <div class="spec"><span>${t('resources.disk')}</span><strong>${formatMib(server.disk)}</strong></div>
-        <div class="spec"><span>Egg</span><strong>${escapeHtml(server.egg_name || server.egg_id || '-')}</strong></div>
+        <div class="spec"><span>${t('manage.serverType')}</span><strong>${escapeHtml(server.egg_name || server.egg_id || '-')}</strong></div>
       </div>
       <div class="actions">
         ${
@@ -2003,7 +2025,7 @@ function dashboardServerTable(servers) {
           <thead>
             <tr>
               <th>${t('dashboard.serverName')}</th>
-              <th>CPU</th>
+              <th>${t('resources.cpu')}</th>
               <th>${t('resources.ram')}</th>
               <th>${t('resources.disk')}</th>
               <th>${t('common.status')}</th>
@@ -2024,7 +2046,7 @@ function dashboardServerTable(servers) {
             <thead>
               <tr>
                 <th>${t('dashboard.serverName')}</th>
-                <th>CPU</th>
+                <th>${t('resources.cpu')}</th>
                 <th>${t('resources.ram')}</th>
                 <th>${t('resources.disk')}</th>
                 <th>${t('common.actions')}</th>
@@ -2040,7 +2062,7 @@ function dashboardServerTable(servers) {
     <article class="mobile-server-card">
       <div class="mobile-server-header"><span class="table-server-icon">${icon('server')}</span><div><h3>${escapeHtml(server.name)}</h3><p>${escapeHtml(server.egg_name || t('dashboard.unknownEgg'))}</p></div></div>
       ${pending ? `<span class="tag">${t('dashboard.pendingClaim')}</span>` : serverStatusBlock(server)}
-      <dl class="mobile-server-resources"><div><dt>CPU</dt><dd>${number(server.cpu)}%</dd></div><div><dt>${t('resources.ram')}</dt><dd>${formatMib(server.ram)}</dd></div><div><dt>${t('resources.disk')}</dt><dd>${formatMib(server.disk)}</dd></div></dl>
+      <dl class="mobile-server-resources"><div><dt>${t('resources.cpu')}</dt><dd>${number(server.cpu)}%</dd></div><div><dt>${t('resources.ram')}</dt><dd>${formatMib(server.ram)}</dd></div><div><dt>${t('resources.disk')}</dt><dd>${formatMib(server.disk)}</dd></div></dl>
       ${pending
         ? `<button type="button" class="primary" data-server-action="inherit" data-server-id="${escapeHtml(server.id)}">${icon('check')}${t('dashboard.inherit')}</button>`
         : `<button type="button" class="ghost" data-nav="/dashboard/servers/${encodeURIComponent(server.identifier || server.uuid || server.id)}">${icon('settings')}${t('dashboard.manageServer')}${icon('arrowRight')}</button>`}
@@ -2103,7 +2125,7 @@ async function dashboardPage() {
       <header class="dashboard-welcome">
         <div><span class="community-kicker">${t('community.yourSpace')}</span><h1>${t('dashboard.welcome', { name: escapeHtml(user.discord_name) })}</h1><p>${t('dashboard.welcomeCopy')}</p><div class="welcome-actions"><button type="button" class="primary" data-nav="/servers/create">${icon('plus')}${t('dashboard.addServer')}</button><button type="button" class="ghost" data-nav="/redeem">${icon('gift')}${t('nav.redeem')}</button></div></div>
         ${brandImage('', 'mascot', 'page', 'welcome-cloud')}
-        <span class="club-welcome-sticker" aria-hidden="true">HELLO! ✦</span>
+        <span class="club-welcome-sticker" aria-hidden="true">${t('club.welcomeSticker')} ✦</span>
       </header>
       <section class="dashboard-panel community-panel club-notice"><span class="club-notice-label">${t('club.notice')}</span><span class="community-panel-icon">${icon('discord')}</span><h2>${t('community.panelTitle')}</h2><p>${t('community.panelCopy')}</p>${communityLink('button ghost')}</section>
       </div>
@@ -2244,7 +2266,7 @@ function nodePickerHtml(nodes) {
 
   const options = nodes
     .map((node) => {
-      const name = node.display_name || node.name || `Node ${node.ptero_node_id}`;
+      const name = node.display_name || node.name || t('common.nodeId', { id: node.ptero_node_id });
       return `
         <button class="create-picker-option ${node.ptero_node_id === firstNode.ptero_node_id ? 'active' : ''}" type="button" data-node-option="${node.ptero_node_id}">
           ${escapeHtml(name)}
@@ -2257,7 +2279,7 @@ function nodePickerHtml(nodes) {
     <div class="node-picker" data-node-picker>
       <input type="hidden" name="node_id" value="${firstNode.ptero_node_id}" data-node-input />
       <button class="create-picker-trigger" type="button" data-node-picker-toggle aria-expanded="false">
-        <span data-node-picker-label>${escapeHtml(firstNode.display_name || firstNode.name || `Node ${firstNode.ptero_node_id}`)}</span>
+        <span data-node-picker-label>${escapeHtml(firstNode.display_name || firstNode.name || t('common.nodeId', { id: firstNode.ptero_node_id }))}</span>
         ${icon('chevron')}
       </button>
       <div class="create-picker-menu" role="listbox">
@@ -2875,7 +2897,7 @@ async function adminApiSettingsPage() {
         <div><dt>${t('admin.api.maxCoin')}</dt><dd>${number(settings.max_coin_adjustment)}</dd></div>
         <div><dt>${t('admin.api.cors')}</dt><dd>${escapeHtml(settings.cors_origins.join(', ') || t('admin.api.noCors'))}</dd></div>
       </dl>
-      <div class="admin-help"><strong>Authorization: Bearer &lt;API_KEY&gt;</strong><p>${t('admin.api.guide')}</p></div>
+      <div class="admin-help"><strong>${escapeHtml(t('admin.api.authorizationHeader'))}</strong><p>${t('admin.api.guide')}</p></div>
     </section>
     <form id="admin-api-key-form" class="admin-settings-form" autocomplete="off">
       <section class="admin-section panel">
@@ -2926,7 +2948,7 @@ async function adminApiSettingsPage() {
 async function showCreatedApiKey(data) {
   await dialog({
     icon: 'success', title: t('admin.api.created'),
-    html: `<p>${t('admin.api.showOnce')}</p><label for="created-api-key">API key</label><textarea id="created-api-key" class="api-key-secret" readonly rows="3" spellcheck="false" autocomplete="off">${escapeHtml(data.token)}</textarea><button type="button" data-copy-api-key>${t('admin.api.copy')}</button><p role="status" id="api-key-copy-status"></p>`,
+    html: `<p>${t('admin.api.showOnce')}</p><label for="created-api-key">${t('admin.api.keyLabel')}</label><textarea id="created-api-key" class="api-key-secret" readonly rows="3" spellcheck="false" autocomplete="off">${escapeHtml(data.token)}</textarea><button type="button" data-copy-api-key>${t('admin.api.copy')}</button><p role="status" id="api-key-copy-status"></p>`,
     confirmButtonText: t('admin.api.saved'), allowOutsideClick: false,
   });
   await render();
@@ -3243,7 +3265,7 @@ function adminServerTable(servers) {
                     <button class="log-actor" type="button" data-nav="/admin/users/${encodeURIComponent(server.owner_identity)}">${escapeHtml(server.owner_name || '-')}</button>
                     <small class="table-note">${escapeHtml(server.owner_email || server.owner_discord_id || '-')}</small>
                   </td>
-                  <td>${escapeHtml(server.node_name || '-')}<small class="table-note">Node ${escapeHtml(server.node_id || '-')}</small></td>
+                  <td>${escapeHtml(server.node_name || '-')}<small class="table-note">${escapeHtml(t('common.nodeId', { id: server.node_id || '-' }))}</small></td>
                   <td>${adminServerStatusBlock(server)}</td>
                   <td>${adminServerActions(server)}</td>
                 </tr>
@@ -3347,7 +3369,7 @@ function resourceLine(label, used, total, unit = '') {
 
 function adminQuotaCard(label, value, detail = '', attrs = '') {
   const tag = attrs ? 'button' : 'article';
-  const title = detail ? ` title="${escapeHtml(detail)}" aria-label="${escapeHtml(`${label}，${detail}`)}"` : '';
+  const title = detail ? ` title="${escapeHtml(detail)}" aria-label="${escapeHtml(t('common.labelDetail', { label, detail }))}"` : '';
   return `
     <${tag} class="admin-quota-card" ${attrs ? `type="button" ${attrs}` : ''}${title}>
       <span>${escapeHtml(label)}</span>
@@ -3638,7 +3660,7 @@ async function showAdminResourceEditor(identity) {
     html: `
       <form id="admin-resource-form" class="swal-form-grid">
         ${swalInput(t('common.coin'), 'coin', total.coin, 'number', 'min="0"')}
-        ${swalInput('CPU (%)', 'cpu', total.cpu, 'number', `min="${used.cpu}"`)}
+        ${swalInput(`${t('resources.cpu')} (%)`, 'cpu', total.cpu, 'number', `min="${used.cpu}"`)}
         ${swalInput(`${t('resources.ram')} (MB)`, 'ram', total.ram, 'number', `min="${used.ram}"`)}
         ${swalInput(`${t('resources.disk')} (MB)`, 'disk', total.disk, 'number', `min="${used.disk}"`)}
         ${swalInput(t('resources.serverCount'), 'max_server', total.max_server, 'number', `min="${used.server_count}"`)}
@@ -3734,7 +3756,7 @@ async function showAdminCodeCreateDialog() {
           </span>
         </label>
         ${swalInput(t('common.coin'), 'prize_coin', 0)}
-        ${swalInput('CPU (%)', 'prize_cpu', 0)}
+        ${swalInput(`${t('resources.cpu')} (%)`, 'prize_cpu', 0)}
         ${swalInput(`${t('resources.ram')} (MB)`, 'prize_ram', 0)}
         ${swalInput(`${t('resources.disk')} (MB)`, 'prize_disk', 0)}
         ${swalInput(t('resources.databases'), 'prize_databases', 0)}
@@ -4587,7 +4609,7 @@ async function start() {
 
 function showStartupError(error) {
   cleanupCommunityMotion();
-  const retryText = state.lang === 'en-US' ? 'Try again' : '再試一次';
+  const retryText = translated('dashboard.retry', state.lang === 'en-US' ? 'Try again' : '再試一次');
   root.innerHTML = `<main class="boot-screen">${brandImage('', 'mascot', 'page', 'startup-cloud')}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
   document.getElementById('locale-retry').addEventListener('click', (event) => {
     event.currentTarget.disabled = true;

@@ -8,6 +8,8 @@
   "admin.api.cors": "允許的跨來源網站",
   "admin.api.noCors": "僅同來源網站；外部伺服器可直接呼叫",
   "admin.api.guide": "使用 Bearer 或 X-API-Key 標頭驗證。POST 請求須使用 JSON 並提供唯一的 Idempotency-Key；相同請求在 24 小時內重試不會重複執行。OpenAPI 規格可透過下方 endpoint 取得。",
+  "admin.api.authorizationHeader": "Authorization: Bearer <API_KEY>",
+  "admin.api.keyLabel": "API 金鑰",
   "admin.api.create": "建立 API key",
   "admin.api.name": "名稱",
   "admin.api.namePlaceholder": "例如：會員服務",
