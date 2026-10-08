@@ -37,8 +37,10 @@ body[data-theme="light"] {
   --soft-shadow: 0 6px 24px #7287b40a;
 }
 body::before {
-  background: var(--dashboard-background-overlay, linear-gradient(transparent, transparent)), radial-gradient(circle, #9aa8d322 1px, transparent 1px), radial-gradient(ellipse at 0% 0%, #a5d8ff24, transparent 60%), radial-gradient(ellipse at 100% 70%, #efc4f424, transparent 60%);
-  background-size: cover, 22px 22px, cover, cover;
+  background: var(--dashboard-background-overlay, linear-gradient(transparent, transparent)),
+    radial-gradient(ellipse at 0% 0%, #a5d8ff24, transparent 60%),
+    radial-gradient(ellipse at 100% 70%, #efc4f424, transparent 60%);
+  background-size: cover;
 }
 button, .button { border-radius: 14px; letter-spacing: .01em; }
 button.primary, .button.primary { background: #697ccd; border: 1px solid #697ccd; box-shadow: 0 4px 0 #4f63b51a; }

@@ -3,7 +3,6 @@
 .cloud-tow-sheet { position: absolute; inset: 0; transform-origin: left center; overflow: hidden; contain: paint; will-change: transform; }
 .cloud-tow-sheet * { backdrop-filter: none !important; }
 .cloud-tow-sheet::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 12px; background: linear-gradient(90deg, #ffffff80, #a8a5df20, transparent); z-index: 2; }
-.cloud-tow-sheet::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #9aa8d322 1px, transparent 1px); background-size: 22px 22px; pointer-events: none; }
 .cloud-tow-sheet *, .cloud-tow-sheet *::before, .cloud-tow-sheet *::after { animation: none !important; transition: none !important; }
 .cloud-tow-flyer { position: absolute; left: 0; width: 185px; height: 150px; z-index: 5; will-change: transform; }
 .cloud-tow-mascot { position: absolute; width: 185px; height: 150px; object-fit: contain; filter: drop-shadow(0 5px 0 #fffaf0) drop-shadow(0 13px 17px #5977b52a); }

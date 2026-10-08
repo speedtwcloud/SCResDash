@@ -2486,6 +2486,58 @@ body[data-theme="light"] .create-cost-summary {
   box-shadow: var(--shadow);
 }
 
+/* SweetAlert2 paints these masks with the popup color; overlapping translucent masks show as pale shapes. */
+.swal2-popup.speedcloud-modal .swal2-success-circular-line-left,
+.swal2-popup.speedcloud-modal .swal2-success-circular-line-right,
+.swal2-popup.speedcloud-modal .swal2-success-fix {
+  display: none;
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal {
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 13px 18px;
+  border-radius: 14px;
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  justify-self: center;
+  width: 2em;
+  min-width: 2em;
+  height: 2em;
+  margin: 0;
+  border-width: .16em;
+  font-size: 16px;
+  line-height: 2em;
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-success .swal2-success-ring {
+  top: -.16em;
+  left: -.16em;
+  border-width: .16em;
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-success [class^="swal2-success-line"] {
+  height: .21em;
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-title.speedcloud-title {
+  grid-column: 2;
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+}
+
 .swal2-popup.speedcloud-modal.wide-modal {
   width: min(920px, calc(100vw - 28px));
 }
