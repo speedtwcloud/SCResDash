@@ -10,7 +10,7 @@ copies of the user-provided brand kit.
   dashboard masthead, and mobile top bar. The variant follows the actual surface.
 - `speedcloud-stacked-light.svg` / `speedcloud-stacked-dark.svg`: original 4:3
   artwork for the loading screen, following the active background.
-- `speedcloud-favicon.svg`: dedicated small browser icon from `SVG/Icons`.
+- `speedcloud-favicon.svg`: dedicated small browser icon from `SVG/Icons`, used when no site icon is configured.
 - `speedcloud-lockup.svg`: transparent logo with dark lettering for light surfaces.
 - `speedcloud-lockup-dark.svg`: transparent logo with white lettering for dark surfaces.
 - `speedcloud-logo.svg`: transparent smiling cloud for hero and empty-state illustrations.
@@ -19,11 +19,13 @@ copies of the user-provided brand kit.
 `../brand.js` exposes `SpeedCloudBrand.resolve(value, role, surfaceColor)`,
 `SpeedCloudBrand.isLight(color)`, and `SpeedCloudBrand.composite(foreground, background)`.
 Roles are `icon`, `favicon`, `lockup`, `stacked`, and `mascot`.
-The resolver replaces only exact bundled legacy paths or empty values. Transparent
-built-in lockup and header paths adapt to the supplied surface color using the new
-header artwork. The built-in avatar favicon upgrades to the dedicated favicon.
-Other saved URLs remain
-unchanged, including URLs with custom query strings. No stored configuration is rewritten.
+The resolver uses the supplied URL as-is, including older bundled assets and custom
+URLs. An empty URL selects a default. The new built-in `speedcloud-header-light.svg`
+path adapts to the rendered surface; choosing another path uses that exact image.
+On first startup after the branding settings update, the database migrates known
+old default image paths and palette colors to the current assets once. Custom
+paths and colors are preserved, and later choices are never rewritten by that
+migration.
 
 `isLight` accepts hex and RGB colors and compares linear relative luminance;
 pass the actual opaque surface color after any compositing. An unknown color uses

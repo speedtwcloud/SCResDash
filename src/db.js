@@ -46,6 +46,7 @@ function init() {
   require('./apiStore').init(database);
   migrateSchema();
   seedDefaults();
+  migrateBrandingDefaults();
   ensurePanelBinding();
   pruneDeletedServerRecords();
   pruneOrphanRedeemLogs();
@@ -61,23 +62,28 @@ function schemaSql() {
       panel_url TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS app_migration (
+      name TEXT PRIMARY KEY,
+      applied_at TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS config (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       name TEXT NOT NULL,
-      ico TEXT NOT NULL DEFAULT '/assets/brand/icon.png',
-      banner TEXT NOT NULL DEFAULT '/assets/brand/login-banner.png',
-      sidebar_banner TEXT NOT NULL DEFAULT '/assets/brand/speedcloud.png',
+      ico TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-avatar.svg',
+      banner TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-header-light.svg',
+      sidebar_banner TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-header-light.svg',
       background TEXT NOT NULL DEFAULT '',
       default_language TEXT NOT NULL DEFAULT 'zh-TW',
-      light_hex_color TEXT NOT NULL DEFAULT '#f4f7fb',
-      deep_hex_color TEXT NOT NULL DEFAULT '#10141f',
+      light_hex_color TEXT NOT NULL DEFAULT '#f3f7ff',
+      deep_hex_color TEXT NOT NULL DEFAULT '#20243c',
       panel_light_hex_color TEXT NOT NULL DEFAULT '#ffffff',
-      panel_deep_hex_color TEXT NOT NULL DEFAULT '#0c1628',
-      sidebar_light_hex_color TEXT NOT NULL DEFAULT '#0a1020',
-      sidebar_deep_hex_color TEXT NOT NULL DEFAULT '#070d1a',
-      user_dock_light_hex_color TEXT NOT NULL DEFAULT '#10233d',
-      user_dock_deep_hex_color TEXT NOT NULL DEFAULT '#0c2436',
-      user_dock_light_text_hex_color TEXT NOT NULL DEFAULT '#f4f8ff',
+      panel_deep_hex_color TEXT NOT NULL DEFAULT '#2b304d',
+      sidebar_light_hex_color TEXT NOT NULL DEFAULT '#fcfbff',
+      sidebar_deep_hex_color TEXT NOT NULL DEFAULT '#272b46',
+      user_dock_light_hex_color TEXT NOT NULL DEFAULT '#eae9fb',
+      user_dock_deep_hex_color TEXT NOT NULL DEFAULT '#383e60',
+      user_dock_light_text_hex_color TEXT NOT NULL DEFAULT '#444363',
       user_dock_deep_text_hex_color TEXT NOT NULL DEFAULT '#f4f8ff',
       default_coin INTEGER NOT NULL DEFAULT 100,
       default_cpu INTEGER NOT NULL DEFAULT 100,
@@ -286,7 +292,7 @@ function migrateSchema() {
   ensureColumn('config', 'panel_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c1628'");
   ensureColumn('config', 'sidebar_light_hex_color', "TEXT NOT NULL DEFAULT '#0a1020'");
   ensureColumn('config', 'sidebar_deep_hex_color', "TEXT NOT NULL DEFAULT '#070d1a'");
-  ensureColumn('config', 'sidebar_banner', "TEXT NOT NULL DEFAULT '/assets/brand/speedcloud.png'");
+  ensureColumn('config', 'sidebar_banner', "TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-header-light.svg'");
   ensureColumn('config', 'user_dock_light_hex_color', "TEXT NOT NULL DEFAULT '#10233d'");
   ensureColumn('config', 'user_dock_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c2436'");
   ensureColumn('config', 'user_dock_light_text_hex_color', "TEXT NOT NULL DEFAULT '#f4f8ff'");
@@ -323,25 +329,11 @@ function seedDefaults() {
   db()
     .prepare(
       `UPDATE config
-       SET
-         name = CASE WHEN name IN ('', 'NovaDash') THEN ? ELSE name END,
-         ico = CASE WHEN ico IN ('', '/assets/favicon.svg') THEN ? ELSE ico END,
-         banner = CASE WHEN banner IN ('', '/assets/banner.svg') THEN ? ELSE banner END,
-         sidebar_banner = CASE WHEN sidebar_banner IN ('', '/assets/banner.svg', '/assets/brand/login-banner.png') THEN ? ELSE sidebar_banner END,
-         light_hex_color = CASE WHEN light_hex_color IN ('', '#f4f7fb') THEN ? ELSE light_hex_color END,
-         deep_hex_color = CASE WHEN deep_hex_color IN ('', '#10141f') THEN ? ELSE deep_hex_color END,
-         updated_at = ?
+       SET name = CASE WHEN name IN ('', 'NovaDash') THEN ? ELSE name END,
+           updated_at = ?
        WHERE id = 1`
     )
-    .run(
-      config.name,
-      '/assets/brand/icon.png',
-      '/assets/brand/login-banner.png',
-      '/assets/brand/speedcloud.png',
-      config.lightHexColor,
-      config.darkHexColor,
-      nowIso()
-    );
+    .run(config.name, nowIso());
 
   db()
     .prepare(
@@ -419,6 +411,40 @@ function seedDefaults() {
   );
   for (const [resource, price, unitAmount] of priceDefaults) {
     priceInsert.run(resource, price, unitAmount, nowIso());
+  }
+}
+
+function migrateBrandingDefaults() {
+  const name = 'current-branding-settings';
+  if (db().prepare('SELECT 1 FROM app_migration WHERE name = ?').get(name)) return;
+  db().exec('BEGIN');
+  try {
+    db().prepare(`UPDATE config SET
+      ico = CASE WHEN ico IN (
+        '', '/assets/favicon.svg', '/assets/brand/icon.png', '/assets/brand/speedcloud-logo.png'
+      ) THEN '/assets/brand/speedcloud-avatar.svg' ELSE ico END,
+      banner = CASE WHEN banner IN (
+        '', '/assets/banner.svg', '/assets/brand/login-banner.png'
+      ) THEN '/assets/brand/speedcloud-header-light.svg' ELSE banner END,
+      sidebar_banner = CASE WHEN sidebar_banner IN (
+        '', '/assets/banner.svg', '/assets/brand/login-banner.png', '/assets/brand/speedcloud.png',
+        '/assets/brand/speedcloud-lockup.png', '/assets/brand/speedcloud-lockup-dark.png',
+        '/assets/brand/speedcloud-lockup.svg', '/assets/brand/speedcloud-lockup-dark.svg'
+      ) THEN '/assets/brand/speedcloud-header-light.svg' ELSE sidebar_banner END,
+      light_hex_color = CASE WHEN light_hex_color IN ('#eef7f8', '#f4f7fb') THEN '#f3f7ff' ELSE light_hex_color END,
+      deep_hex_color = CASE WHEN deep_hex_color IN ('#071316', '#10141f') THEN '#20243c' ELSE deep_hex_color END,
+      panel_deep_hex_color = CASE WHEN panel_deep_hex_color = '#0c1628' THEN '#2b304d' ELSE panel_deep_hex_color END,
+      sidebar_light_hex_color = CASE WHEN sidebar_light_hex_color = '#0a1020' THEN '#fcfbff' ELSE sidebar_light_hex_color END,
+      sidebar_deep_hex_color = CASE WHEN sidebar_deep_hex_color = '#070d1a' THEN '#272b46' ELSE sidebar_deep_hex_color END,
+      user_dock_light_hex_color = CASE WHEN user_dock_light_hex_color = '#10233d' THEN '#eae9fb' ELSE user_dock_light_hex_color END,
+      user_dock_deep_hex_color = CASE WHEN user_dock_deep_hex_color = '#0c2436' THEN '#383e60' ELSE user_dock_deep_hex_color END,
+      user_dock_light_text_hex_color = CASE WHEN user_dock_light_text_hex_color = '#f4f8ff' THEN '#444363' ELSE user_dock_light_text_hex_color END,
+      updated_at = ? WHERE id = 1`).run(nowIso());
+    db().prepare('INSERT INTO app_migration (name, applied_at) VALUES (?, ?)').run(name, nowIso());
+    db().exec('COMMIT');
+  } catch (error) {
+    db().exec('ROLLBACK');
+    throw error;
   }
 }
 

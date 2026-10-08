@@ -2,25 +2,6 @@
   'use strict';
 
   const base = '/assets/brand/';
-  const legacyAssets = new Set([
-    '/assets/favicon.svg',
-    '/assets/banner.svg',
-    `${base}favicon.svg`,
-    `${base}favicon.png`,
-    `${base}icon.png`,
-    `${base}login-banner.png`,
-    `${base}speedcloud.png`,
-    `${base}speedcloud-logo.png`,
-  ]);
-  const adaptiveLockups = new Set([
-    `${base}speedcloud-lockup.svg`,
-    `${base}speedcloud-lockup.png`,
-    `${base}speedcloud-lockup-dark.svg`,
-    `${base}speedcloud-lockup-dark.png`,
-    `${base}speedcloud-header-light.svg`,
-    `${base}speedcloud-header-dark.svg`,
-  ]);
-
   function parseColor(color) {
     const value = String(color || '').trim();
     if (value.toLowerCase() === 'transparent') return { channels: [0, 0, 0], alpha: 0 };
@@ -65,7 +46,7 @@
 
   function resolve(value, role, surfaceColor) {
     const url = value == null ? '' : String(value);
-    const useDefault = url.trim() === '' || legacyAssets.has(url) || (role === 'lockup' && adaptiveLockups.has(url)) || (role === 'favicon' && [`${base}speedcloud-avatar.svg`, `${base}speedcloud-avatar.png`, `${base}speedcloud-favicon.svg`].includes(url));
+    const useDefault = url.trim() === '' || (role === 'lockup' && url === `${base}speedcloud-header-light.svg`);
     if (!useDefault) return url;
     if (role === 'icon') return `${base}speedcloud-avatar.svg`;
     if (role === 'favicon') return `${base}speedcloud-favicon.svg`;

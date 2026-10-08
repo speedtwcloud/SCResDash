@@ -798,21 +798,6 @@ function initCommunityMotion(scope = root) {
 
 function applyDashboardConfig(config = {}) {
   if (!document.body || !config) return;
-  // Re-skin the bundled palette only; administrator-defined colors remain literal.
-  const bundledPalette = {
-    light_hex_color: [['#eef7f8', '#f4f7fb'], '#f3f7ff'],
-    deep_hex_color: [['#071316', '#10141f'], '#20243c'],
-    panel_deep_hex_color: [['#0c1628'], '#2b304d'],
-    sidebar_light_hex_color: [['#0a1020'], '#fcfbff'],
-    sidebar_deep_hex_color: [['#070d1a'], '#272b46'],
-    user_dock_light_hex_color: [['#10233d'], '#eae9fb'],
-    user_dock_deep_hex_color: [['#0c2436'], '#383e60'],
-    user_dock_light_text_hex_color: [['#f4f8ff'], '#444363'],
-  };
-  config = { ...config };
-  for (const [key, [previous, next]] of Object.entries(bundledPalette)) {
-    if (previous.includes(String(config[key] || '').toLowerCase())) config[key] = next;
-  }
   document.title = config.name || 'SpeedCloud';
   setFavicon(brandAssetUrl(config.ico, 'favicon'));
 
@@ -2992,21 +2977,15 @@ async function adminDashboardSettingsPage() {
         </div>
         <div class="form-grid">
           <label>${t('admin.dashboardSettings.brand.name')} ${input('config.name', config.name)}</label>
-          <label>${t('admin.dashboardSettings.brand.icon')} ${input('config.ico', config.ico)}</label>
-          <label>${t('admin.dashboardSettings.brand.banner')} ${input('config.banner', config.banner)}</label>
-          <label>${t('admin.dashboardSettings.brand.sidebarBanner')} ${input('config.sidebar_banner', config.sidebar_banner)}</label>
+          <label>${t('admin.dashboardSettings.brand.icon')} ${input('config.ico', config.ico)}<small>${t('admin.dashboardSettings.brand.iconHelp')}</small></label>
+          <label>${t('admin.dashboardSettings.brand.banner')} ${input('config.banner', config.banner)}<small>${t('admin.dashboardSettings.brand.bannerHelp')}</small></label>
+          <label>${t('admin.dashboardSettings.brand.sidebarBanner')} ${input('config.sidebar_banner', config.sidebar_banner)}<small>${t('admin.dashboardSettings.brand.sidebarBannerHelp')}</small></label>
           <label>${t('admin.dashboardSettings.brand.background')} ${input('config.background', config.background)}</label>
           <div class="form-divider" aria-hidden="true"></div>
-          <label>${t('admin.dashboardSettings.brand.lightColor')} ${colorInput('config.light_hex_color', config.light_hex_color, '#eef7f8')}</label>
-          <label>${t('admin.dashboardSettings.brand.deepColor')} ${colorInput('config.deep_hex_color', config.deep_hex_color, '#071316')}</label>
+          <label>${t('admin.dashboardSettings.brand.lightColor')} ${colorInput('config.light_hex_color', config.light_hex_color, '#f3f7ff')}</label>
+          <label>${t('admin.dashboardSettings.brand.deepColor')} ${colorInput('config.deep_hex_color', config.deep_hex_color, '#20243c')}</label>
           <label>${t('admin.dashboardSettings.appearance.panelLightColor')} ${colorInput('config.panel_light_hex_color', config.panel_light_hex_color, '#ffffff')}</label>
-          <label>${t('admin.dashboardSettings.appearance.panelDeepColor')} ${colorInput('config.panel_deep_hex_color', config.panel_deep_hex_color, '#0c1628')}</label>
-          <label>${t('admin.dashboardSettings.appearance.sidebarLightColor')} ${colorInput('config.sidebar_light_hex_color', config.sidebar_light_hex_color, '#0a1020')}</label>
-          <label>${t('admin.dashboardSettings.appearance.sidebarDeepColor')} ${colorInput('config.sidebar_deep_hex_color', config.sidebar_deep_hex_color, '#070d1a')}</label>
-          <label>${t('admin.dashboardSettings.appearance.userDockLightColor')} ${colorInput('config.user_dock_light_hex_color', config.user_dock_light_hex_color, '#10233d')}</label>
-          <label>${t('admin.dashboardSettings.appearance.userDockDeepColor')} ${colorInput('config.user_dock_deep_hex_color', config.user_dock_deep_hex_color, '#0c2436')}</label>
-          <label>${t('admin.dashboardSettings.appearance.userDockLightTextColor')} ${colorInput('config.user_dock_light_text_hex_color', config.user_dock_light_text_hex_color, '#f4f8ff')}</label>
-          <label>${t('admin.dashboardSettings.appearance.userDockDeepTextColor')} ${colorInput('config.user_dock_deep_text_hex_color', config.user_dock_deep_text_hex_color, '#f4f8ff')}</label>
+          <label>${t('admin.dashboardSettings.appearance.panelDeepColor')} ${colorInput('config.panel_deep_hex_color', config.panel_deep_hex_color, '#2b304d')}</label>
           <label>
             ${t('admin.dashboardSettings.appearance.panelOpacity')}
             ${input('config.panel_opacity', config.panel_opacity ?? 92, 'number', 'min="0" max="100" step="1"')}

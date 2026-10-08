@@ -1,10 +1,10 @@
 {
   "admin.settings.dashboard.description": "站點資訊、預設資源與代幣價格。",
-  "admin.settings.dashboard.title": "Dashboard 設定",
+  "admin.settings.dashboard.title": "儀表板設定",
   "admin.settings.discord.description": "OAuth2 登入、社群成員與條款驗證設定。",
   "admin.settings.discord.title": "Discord 設定",
   "admin.settings.pterodactyl.description": "Pterodactyl／Pelican 連線、節點與 Egg。",
   "admin.settings.pterodactyl.title": "面板設定",
-  "admin.settings.subtitle": "管理 Dash API、Discord、面板連線與 Dashboard 預設值。",
+  "admin.settings.subtitle": "管理 Dash API、Discord、面板連線與儀表板預設值。",
   "admin.settings.title": "系統設定"
 }
