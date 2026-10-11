@@ -15,13 +15,13 @@
 
 ## 上線前必要項目
 
-- 設定 HTTPS，並讓 cookie 在 production 使用 `Secure`。
-- 關閉 `ALLOW_DEV_LOGIN`。
-- 使用足夠長度的 `SESSION_SECRET`。
+- 設定 `NODE_ENV=production`、公開的 HTTPS `APP_URL`，並在反向代理提供 HTTPS；production 模式的 session cookie 會自動使用 `Secure`。
+- 設定 `ALLOW_DEV_LOGIN=false`，並確認 Discord OAuth 與所選面板的 Application API URL／key 已填妥，避免使用本機 mock mode。
+- 使用固定且足夠長度的 `SESSION_SECRET`；若未設定，每次啟動會產生新值，使現有 session 與尚未確認的初始面板登入資料失效。
 - 在反向代理層對真實 client IP 限流，並補齊瀏覽器 session API 的 user rate limit。反向代理後方的外部 API 驗證失敗桶會共用代理來源。
 - 對兌換碼、建立伺服器、重設密碼加入冷卻時間。
 - Discord Bot 權限最小化，只授權檢查 guild member/role 所需權限。
-- Pterodactyl Application API key 使用最小可行權限，並定期輪換。
+- Pterodactyl／Pelican Application API key 使用最小可行權限，並定期輪換。
 
 ## 後期防濫用方向
 

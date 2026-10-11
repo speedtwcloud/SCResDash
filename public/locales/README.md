@@ -9,6 +9,7 @@ public/locales/
   zh-TW/
     manifest.json
     common.json
+    community.json
     auth/
       login.json
     dash/
@@ -21,9 +22,12 @@ public/locales/
       logs.json
     admin/
       admin.json
+      servers.json
       settings/
         settings.json
         dashboard.json
+        discord.json
+        api.json
         pterodactyl/
           pterodactyl.json
           nodes.json
@@ -32,13 +36,14 @@ public/locales/
       codes.json
       logs.json
     errors/
+      app.json
       auth.json
       pterodactyl.json
     dialogs/
       common.json
 ```
 
-`en-US` should mirror the same file list and keys.
+`en-US` mirrors the same file list and keys. The `manifest.json` files are the source of truth for what the app loads; keep the tree above in sync when adding files. `npm run check` compares both manifests, keys and interpolation variables.
 
 ## manifest.json
 

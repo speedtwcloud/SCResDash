@@ -10,7 +10,8 @@ SpeedCloud Resource Dash is a resource dashboard for free hosting services. User
 - 首次登入自動建立面板帳號與隨機密碼，並顯示可複製的登入資料；保存後不再提示，遺失時可重置密碼。
 - Pterodactyl / Pelican Application API 整合，用於使用者、節點、Egg、伺服器與資源調整。
 - SQLite 儲存 Dash 設定、使用者、兌換碼、操作日誌、節點、Egg、伺服器紀錄與資源價格。
-- 管理員控制台，包含 Dashboard 設定、面板同步、用戶管理、代碼管理、面板日誌與伺服器管理。
+- 管理員控制台，包含 Dashboard 設定、面板同步、用戶管理、代碼管理、操作日誌與伺服器管理。
+- 管理員可將尚未歸戶的面板伺服器指派給使用者，由使用者確認繼承後納入資源配額。
 - 代幣擴充資源、兌換碼獎勵與多語言檔案結構。
 - 內建 `zh-TW` 與 `en-US` 語言包。
 
@@ -19,6 +20,7 @@ SpeedCloud Resource Dash is a resource dashboard for free hosting services. User
 - Pterodactyl / Pelican Application API integration for users, nodes, Eggs, servers, and resource changes.
 - SQLite storage for dashboard settings, users, redeem codes, logs, nodes, Eggs, server records, and resource prices.
 - Admin console for dashboard settings, panel sync, user management, code management, logs, and server management.
+- Admins can assign unlinked panel servers to users; users confirm inheritance before those servers count toward their quota.
 - Coin-based resource upgrades, redeem code rewards, and folder-based language packs.
 - Built-in `zh-TW` and `en-US` locale packs.
 
@@ -81,9 +83,9 @@ Start in development mode:
 npm run dev
 ```
 
-正式啟動：
+啟動服務（是否為正式環境由 `.env` 的 `NODE_ENV` 決定）：
 
-Start in production-style mode:
+Start the service (`NODE_ENV` in `.env` controls the runtime mode):
 
 ```powershell
 npm start
@@ -92,6 +94,10 @@ npm start
 預設本機網址是 `http://localhost:3000`。
 
 The default local URL is `http://localhost:3000`.
+
+正式上線前，請將 `.env` 設為 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`，設定公開的 HTTPS `APP_URL`、固定且足夠長的 `SESSION_SECRET`，並填好 Discord OAuth 與所選面板的 Application API URL／key。`npm start` 不會自動修改這些設定；若所選面板的 URL 或 key 缺失，Dash 會進入只適合本機測試的 mock mode。正式環境的其他檢查見 [安全規劃](docs/SECURITY.md)。
+
+Before deployment, set `NODE_ENV=production` and `ALLOW_DEV_LOGIN=false` in `.env`, use a public HTTPS `APP_URL` and a stable, long `SESSION_SECRET`, and configure Discord OAuth plus the selected panel's Application API URL/key. `npm start` does not change these settings. If the selected panel URL or key is missing, Dash enters mock mode for local testing. See the [security checklist](docs/SECURITY.md) for the remaining deployment checks.
 
 ## 面板類型 / Panel Provider
 
@@ -259,18 +265,30 @@ public/locales/
   zh-TW/
     manifest.json
     common.json
+    community.json
     auth/
     dash/
     admin/
+      servers.json
+      settings/
+        api.json
+        discord.json
     errors/
+      app.json
     dialogs/
   en-US/
     manifest.json
     common.json
+    community.json
     auth/
     dash/
     admin/
+      servers.json
+      settings/
+        api.json
+        discord.json
     errors/
+      app.json
     dialogs/
 ```
 
@@ -281,6 +299,19 @@ Each language folder has a `manifest.json` that lists the JSON files to load. Wh
 語言包結構與 key 命名方式可參考 [public/locales/README.md](public/locales/README.md)。
 
 See [public/locales/README.md](public/locales/README.md) for locale layout and key naming style.
+
+## 驗證與其他文件 / Validation and documentation
+
+修改後可執行 `npm run check` 檢查 JavaScript、JSON 與雙語語言包，並執行 `npm test` 跑自動化測試；測試使用獨立的本機資料庫與 HTTP 伺服器。
+
+Run `npm run check` for JavaScript, JSON and locale parity, then `npm test` for automated tests. Tests use isolated local databases and HTTP servers.
+
+- [架構筆記 / Architecture](docs/ARCHITECTURE.md)：服務分層、面板同步與資料儲存。
+- [安全規劃 / Security](docs/SECURITY.md)：已實作保護與上線前檢查。
+- [API 文件 / API documentation](docs/api.md)：外部 API 欄位、單位、範例與限制。
+- [品牌素材 / Brand assets](public/assets/brand/README.md)：內建品牌圖片及選擇規則。
+
+`docs/community-redesign.md`、`docs/sky-club-redesign.md`、`docs/orbit-navigation.md` 是改版當時的設計與驗證紀錄；其中提到的 `tmp/community-qa/` 產物不隨版本庫提供。
 
 ## 開發注意事項 / Development Notes
 
