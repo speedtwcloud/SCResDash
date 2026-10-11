@@ -50,7 +50,8 @@
                     "uptime": {
                       "type": "integer",
                       "minimum": 0,
-                      "maximum": 1000000000
+                      "maximum": 1000000000,
+                      "description": "Process uptime in seconds."
                     },
                     "request_id": {
                       "type": "string",
@@ -786,8 +787,7 @@
                   "type": "object",
                   "properties": {
                     "resources": {
-                      "type": "object",
-                      "additionalProperties": true
+                      "$ref": "#/components/schemas/ResourceUsage"
                     },
                     "request_id": {
                       "type": "string",
@@ -981,8 +981,7 @@
                     "servers": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "additionalProperties": true
+                        "$ref": "#/components/schemas/Server"
                       }
                     },
                     "request_id": {
@@ -1167,17 +1166,21 @@
                     "nodes": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "$ref": "#/components/schemas/CatalogNode"
                       }
                     },
                     "eggs": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "$ref": "#/components/schemas/CatalogEgg"
                       }
                     },
                     "prices": {
-                      "type": "object"
+                      "type": "object",
+                      "description": "Map keyed by resource name.",
+                      "additionalProperties": {
+                        "$ref": "#/components/schemas/ResourcePrice"
+                      }
                     },
                     "request_id": {
                       "type": "string",
@@ -1590,8 +1593,7 @@
                   "type": "object",
                   "properties": {
                     "code": {
-                      "type": "object",
-                      "additionalProperties": true
+                      "$ref": "#/components/schemas/RedeemCode"
                     },
                     "request_id": {
                       "type": "string",
@@ -2052,7 +2054,8 @@
               "string",
               "null"
             ],
-            "format": "date-time"
+            "format": "date-time",
+            "description": "Null means the key never expires."
           },
           "revoked_at": {
             "type": [
@@ -2077,7 +2080,8 @@
           "rate_limit": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 6000
+            "maximum": 6000,
+            "description": "Maximum requests per fixed 60-second window."
           },
           "status": {
             "type": "string",
@@ -2106,7 +2110,8 @@
             "type": "string"
           },
           "coin": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Current Dash coin balance."
           },
           "status": {
             "type": "object",
@@ -2142,10 +2147,12 @@
             "additionalProperties": false
           },
           "created_at": {
-            "type": "string"
+            "type": "string",
+            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
           },
           "updated_at": {
-            "type": "string"
+            "type": "string",
+            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
           }
         },
         "required": [],
@@ -2161,7 +2168,7 @@
             "not": {
               "const": 0
             },
-            "description": "Absolute value must not exceed DASH_API_MAX_COIN_ADJUSTMENT (default 10000)."
+            "description": "Signed Dash coins; absolute value must not exceed DASH_API_MAX_COIN_ADJUSTMENT (default 10000)."
           },
           "reason": {
             "type": "string",
@@ -2189,14 +2196,15 @@
               "single",
               "reusable"
             ],
-            "default": "single"
+            "default": "single",
+            "description": "single can be redeemed globally once. reusable may be redeemed by different users, once per user."
           },
           "max_uses": {
             "type": "integer",
             "minimum": 0,
             "maximum": 1000000000,
             "default": 1,
-            "description": "0 means unlimited uses."
+            "description": "Global redemption cap; 0 means unlimited. For reusable codes, set above 1 or 0 to allow multiple users."
           },
           "valid_from": {
             "type": [
@@ -2218,42 +2226,50 @@
               "coin": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 1000000000
+                "maximum": 1000000000,
+                "description": "Dash coins."
               },
               "cpu": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 1000000000
+                "maximum": 1000000000,
+                "description": "CPU percentage points; 100 is one full CPU core of quota."
               },
               "ram": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 1000000000
+                "maximum": 1000000000,
+                "description": "Memory allocation in MiB."
               },
               "disk": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 1000000000
+                "maximum": 1000000000,
+                "description": "Disk allocation in MiB."
               },
               "databases": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 1000000000
+                "maximum": 1000000000,
+                "description": "Number of database slots."
               },
               "backup": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 1000000000
+                "maximum": 1000000000,
+                "description": "Number of backup slots."
               },
               "port": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 1000000000
+                "maximum": 1000000000,
+                "description": "Additional ports."
               },
               "server": {
                 "type": "integer",
                 "minimum": 0,
-                "maximum": 1000000000
+                "maximum": 1000000000,
+                "description": "Maximum server slots."
               }
             },
             "required": [],
@@ -2284,6 +2300,401 @@
           "discord_id",
           "type",
           "detail"
+        ],
+        "additionalProperties": false
+      },
+      "ResourceUsage": {
+        "type": "object",
+        "description": "Locally tracked allocations; used excludes deleted and pending_claim server records. Remaining is clamped to zero.",
+        "properties": {
+          "total": {
+            "type": "object",
+            "properties": {
+              "coin": {
+                "type": "integer",
+                "description": "Current Dash coin balance; no used or remaining coin value."
+              },
+              "cpu": {
+                "type": "integer",
+                "description": "CPU percentage points; 100 is one full CPU core of quota."
+              },
+              "ram": {
+                "type": "integer",
+                "description": "Memory allocation in MiB."
+              },
+              "disk": {
+                "type": "integer",
+                "description": "Disk allocation in MiB."
+              },
+              "databases": {
+                "type": "integer",
+                "description": "Number of database slots."
+              },
+              "backup": {
+                "type": "integer",
+                "description": "Number of backup slots."
+              },
+              "additional_port": {
+                "type": "integer",
+                "description": "Number of additional ports."
+              },
+              "max_server": {
+                "type": "integer",
+                "description": "Maximum number of servers."
+              }
+            },
+            "required": [
+              "coin",
+              "cpu",
+              "ram",
+              "disk",
+              "databases",
+              "backup",
+              "additional_port",
+              "max_server"
+            ],
+            "additionalProperties": false
+          },
+          "used": {
+            "type": "object",
+            "properties": {
+              "server_count": {
+                "type": "integer",
+                "description": "Number of counted servers."
+              },
+              "cpu": {
+                "type": "integer",
+                "description": "CPU percentage points; 100 is one full CPU core of quota."
+              },
+              "ram": {
+                "type": "integer",
+                "description": "Memory allocation in MiB."
+              },
+              "disk": {
+                "type": "integer",
+                "description": "Disk allocation in MiB."
+              },
+              "databases": {
+                "type": "integer",
+                "description": "Number of database slots."
+              },
+              "backup": {
+                "type": "integer",
+                "description": "Number of backup slots."
+              },
+              "additional_port": {
+                "type": "integer",
+                "description": "Number of additional ports."
+              }
+            },
+            "required": [
+              "server_count",
+              "cpu",
+              "ram",
+              "disk",
+              "databases",
+              "backup",
+              "additional_port"
+            ],
+            "additionalProperties": false
+          },
+          "remaining": {
+            "type": "object",
+            "properties": {
+              "cpu": {
+                "type": "integer",
+                "description": "CPU percentage points; 100 is one full CPU core of quota."
+              },
+              "ram": {
+                "type": "integer",
+                "description": "Memory allocation in MiB."
+              },
+              "disk": {
+                "type": "integer",
+                "description": "Disk allocation in MiB."
+              },
+              "databases": {
+                "type": "integer",
+                "description": "Number of database slots."
+              },
+              "backup": {
+                "type": "integer",
+                "description": "Number of backup slots."
+              },
+              "additional_port": {
+                "type": "integer",
+                "description": "Number of additional ports."
+              },
+              "max_server": {
+                "type": "integer",
+                "description": "Remaining server slots."
+              }
+            },
+            "required": [
+              "cpu",
+              "ram",
+              "disk",
+              "databases",
+              "backup",
+              "additional_port",
+              "max_server"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "total",
+          "used",
+          "remaining"
+        ],
+        "additionalProperties": false
+      },
+      "Server": {
+        "type": "object",
+        "description": "Dash local server record, including pending_claim; status is not a live Panel state.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Dash local server record ID."
+          },
+          "identifier": {
+            "type": "string",
+            "description": "Panel server identifier."
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "suspended": {
+            "type": "boolean"
+          },
+          "cpu": {
+            "type": "integer",
+            "description": "CPU percentage points; 100 is one full CPU core of quota."
+          },
+          "ram": {
+            "type": "integer",
+            "description": "Memory allocation in MiB."
+          },
+          "disk": {
+            "type": "integer",
+            "description": "Disk allocation in MiB."
+          },
+          "databases": {
+            "type": "integer",
+            "description": "Number of database slots."
+          },
+          "backup": {
+            "type": "integer",
+            "description": "Number of backup slots."
+          },
+          "additional_port": {
+            "type": "integer",
+            "description": "Number of additional ports."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+          }
+        },
+        "required": [
+          "id",
+          "identifier",
+          "name",
+          "status",
+          "suspended",
+          "cpu",
+          "ram",
+          "disk",
+          "databases",
+          "backup",
+          "additional_port",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Panel node ID."
+          },
+          "name": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "location"
+        ],
+        "additionalProperties": false
+      },
+      "CatalogEgg": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Panel Egg ID."
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "additionalProperties": false
+      },
+      "ResourcePrice": {
+        "type": "object",
+        "properties": {
+          "resource": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "ram",
+              "disk",
+              "max_server",
+              "additional_port",
+              "backup",
+              "databases"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "description": "Dash coins per unit_amount of the named resource."
+          },
+          "unit_amount": {
+            "type": "integer",
+            "description": "Number of resource units per price; CPU in percentage points, RAM/disk in MiB, others in counts."
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+          }
+        },
+        "required": [
+          "resource",
+          "price",
+          "unit_amount",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "RedeemCode": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "max_uses": {
+            "type": "integer",
+            "description": "Global redemption cap; 0 means unlimited."
+          },
+          "used_count": {
+            "type": "integer",
+            "description": "Completed redemptions."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "single",
+              "reusable"
+            ]
+          },
+          "valid_from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 8601 UTC or null."
+          },
+          "valid_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 8601 UTC or null."
+          },
+          "prize_coin": {
+            "type": "integer",
+            "description": "Dash coins."
+          },
+          "prize_cpu": {
+            "type": "integer",
+            "description": "CPU percentage points; 100 is one full CPU core of quota."
+          },
+          "prize_ram": {
+            "type": "integer",
+            "description": "Memory allocation in MiB."
+          },
+          "prize_disk": {
+            "type": "integer",
+            "description": "Disk allocation in MiB."
+          },
+          "prize_databases": {
+            "type": "integer",
+            "description": "Number of database slots."
+          },
+          "prize_backup": {
+            "type": "integer",
+            "description": "Number of backup slots."
+          },
+          "prize_port": {
+            "type": "integer",
+            "description": "Additional ports."
+          },
+          "prize_server": {
+            "type": "integer",
+            "description": "Maximum server slots."
+          },
+          "created_at": {
+            "type": "string",
+            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+          },
+          "is_active": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "SQLite boolean: 1 active, 0 inactive."
+          }
+        },
+        "required": [
+          "code",
+          "max_uses",
+          "used_count",
+          "type",
+          "valid_from",
+          "valid_until",
+          "prize_coin",
+          "prize_cpu",
+          "prize_ram",
+          "prize_disk",
+          "prize_databases",
+          "prize_backup",
+          "prize_port",
+          "prize_server",
+          "created_at",
+          "is_active"
         ],
         "additionalProperties": false
       }

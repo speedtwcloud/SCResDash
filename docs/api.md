@@ -79,6 +79,27 @@ curl "$DASH_URL/api/v1/status" \
 
 `/auth/verify` returns `{ "key": { "id", "name", "scopes", "expires_at", "rate_limit", ... }, "request_id" }`. It never returns a secret or hash. `/openapi.json` returns the [OpenAPI 3.1 specification](openapi.json) with the configured public server URL.
 
+### 讀取資料的欄位與單位 / Read response fields and units
+
+除 `/openapi.json` 外，成功回應最外層都有 `request_id`（UUID）；日期時間欄位是資料庫儲存的時間字串，可能為 ISO 8601 或 SQLite 的 UTC `YYYY-MM-DD HH:MM:SS` 格式。`/status` 的 `time` 一律為 ISO 8601 UTC，`uptime` 單位為秒。`/auth/verify` 的 `key.rate_limit` 單位為每 60 秒請求次數，`expires_at` 為 `null` 表示永不到期。
+
+| Endpoint | 回傳內容 |
+| --- | --- |
+| `GET /users/{discord_id}` | `user`: `discord_id`（字串）、`discord_name`、`avatar_url`、`coin`（Dash 代幣餘額）、`status.key`（`normal`／`incomplete`／`banned`）、`flags`（`in_dc_server`、`agree_terms`、`banned`，皆為布林值）、`created_at`、`updated_at`。 |
+| `GET /users/{discord_id}/resources` | `resources.total`、`resources.used`、`resources.remaining`；欄位與計算方式見下表。 |
+| `GET /users/{discord_id}/servers` | `servers` 陣列；每筆含 `id`（Dash 本機紀錄 ID）、`identifier`（Panel 伺服器識別碼）、`name`、`status`（本機紀錄狀態）、`suspended`（布林值）、`cpu`、`ram`、`disk`、`databases`、`backup`、`additional_port`、`created_at`、`updated_at`。未刪除的紀錄皆會列出，包含 `pending_claim`。 |
+| `GET /catalog` | `nodes`：`id`（Panel 節點 ID）、`name`、`location`；`eggs`：`id`（Panel Egg ID）、`name`、`description`；兩者只列啟用中的項目。`prices` 是以資源名稱為 key 的物件，每筆含 `resource`、`price`（Dash 代幣）、`unit_amount`（下表所列資源單位的數量）、`updated_at`。價格可能由管理員調整，請以回應值為準。 |
+
+| 資源欄位 | 單位 | `total`／`used`／`remaining` 的意義 |
+| --- | --- | --- |
+| `coin` | Dash 代幣 | 只在 `total`；代表目前餘額，不計入資源使用量。 |
+| `cpu` | CPU 百分點（`100` = 一個完整 CPU 核心的配額） | 使用者配額／伺服器配置加總／剩餘配額。 |
+| `ram`, `disk` | MiB（`1024` MiB = 1 GiB） | 使用者配額／伺服器配置加總／剩餘配額。 |
+| `databases`, `backup`, `additional_port` | 個／槽／額外連接埠個數 | 使用者配額／伺服器配置加總／剩餘配額。 |
+| `max_server` / `server_count` | 台 | `total.max_server` 是可持有的伺服器台數；`used.server_count` 是已使用台數；`remaining.max_server` 是剩餘台數。 |
+
+`used` 僅統計 Dash 本機狀態不為 `deleted` 或 `pending_claim` 的伺服器紀錄；它是配置量加總，不是即時 CPU／記憶體使用率。`remaining` 以 `max(total − used, 0)` 計算，因此配額超用時顯示 0。`servers` 內的 `cpu`、`ram`、`disk` 及其他資源欄位使用相同單位；`status` 不是即時 Panel 狀態。`prices` 的 key 為 `cpu`、`ram`、`disk`、`max_server`、`additional_port`、`backup`、`databases`；`unit_amount` 對應該資源的單位，例如 `ram.unit_amount: 1024` 表示每 1024 MiB 的價格。
+
 ### 代幣調整 / Coin adjustments
 
 ```http
@@ -113,9 +134,9 @@ POST /api/v1/redeem-codes
 }
 ```
 
-`code` 可省略或留空自動產生；自訂代碼為 4–64 個英數字、`_` 或 `-`，儲存時轉為大寫。`type` 是 `single` 或 `reusable`。`max_uses` 是全域使用次數上限，預設 1、0 代表不限；`single` 另外限制每位使用者只能兌換一次。日期須是包含時區的 ISO 字串或 null，結束不得早於開始。
+`code` 可省略或留空自動產生；自訂代碼為 4–64 個英數字、`_` 或 `-`，儲存時轉為大寫。`type` 是 `single`（全站最多兌換一次，預設）或 `reusable`（不同使用者可兌換）。無論類型，每位使用者對同一代碼最多兌換一次。`max_uses` 是全域使用次數上限，預設 1、0 代表不限；若要讓多人使用 `reusable`，須將上限設為大於 1 或 0。日期須是包含時區的 ISO 字串或 null，結束不得早於開始。
 
-獎勵可包含 `coin`、`cpu`、`ram`、`disk`、`databases`、`backup`、`port`、`server`。數值與 `max_uses` 皆為 0–1,000,000,000 整數。回傳 201 與 `{ "code": { ... }, "request_id": "..." }`。請求不能指定操作人，實際 key 與建立者會自動記錄。
+獎勵可包含 `coin`、`cpu`、`ram`、`disk`、`databases`、`backup`、`port`、`server`，單位同上；`port` 加到使用者的 `additional_port`，`server` 加到 `max_server`。數值與 `max_uses` 皆為 0–1,000,000,000 整數。回傳 201 與 `{ "code": { ... }, "request_id": "..." }`；`code` 物件包含大寫代碼、`type`、`max_uses`、`used_count`、`valid_from`、`valid_until`、`prize_coin`、`prize_cpu`、`prize_ram`、`prize_disk`、`prize_databases`、`prize_backup`、`prize_port`、`prize_server`、`created_at`、`is_active`（SQLite 整數 1／0）。請求不能指定操作人，實際 key 與建立者會自動記錄。
 
 ### 操作日誌 / Activity logs
 
