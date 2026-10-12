@@ -207,15 +207,47 @@ async function router(req, res) {
 
 db.init();
 
+function isNonLocalAppUrl() {
+  try {
+    const hostname = new URL(env.appUrl).hostname.toLowerCase();
+    return !['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname);
+  } catch {
+    return false;
+  }
+}
+
+function panelCheckFailure(error) {
+  if (Number.isInteger(error?.statusCode)) return `HTTP ${error.statusCode}`;
+  if (error?.name === 'TimeoutError' || error?.cause?.name === 'TimeoutError') return 'timeout';
+  const code = error?.cause?.code;
+  if (typeof code === 'string' && /^[A-Z][A-Z0-9_]+$/.test(code)) return code;
+  return 'request failed';
+}
+
 const server = http.createServer(router);
 server.listen(env.port, () => {
   const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
-  console.log(`[Dash] HTTP server ready on port ${env.port} (${env.nodeEnv})`);
-  console.log(`[Dash] Public URL: ${env.appUrl}`);
-  console.log('[Dash] SQLite: ready');
-  if (pterodactyl.isConfigured()) {
-    console.log(`[Dash] Panel: ${provider} configured (connection not checked)`);
+  console.log(`[Dash] HTTP: listening on port ${server.address().port} (NODE_ENV=${env.nodeEnv})`);
+  console.log(`[Dash] APP_URL: ${env.appUrl} (configured; external access not checked)`);
+  console.log('[Dash] SQLite: initialized');
+  if (!env.isProduction && isNonLocalAppUrl()) {
+    console.warn('[Dash] WARNING: APP_URL is not local while NODE_ENV is not production; set NODE_ENV=production before deployment.');
+  }
+  if (discord.isConfigured()) {
+    console.log('[Dash] Discord OAuth: configured (sign-in not checked)');
+  } else if (env.isProduction || !env.allowDevLogin) {
+    console.warn('[Dash] WARNING: Discord OAuth is not configured; sign-in is unavailable.');
   } else {
-    console.warn(`[Dash] WARNING: mock mode (${provider} URL or API key is missing)`);
+    console.warn('[Dash] WARNING: Discord OAuth is not configured; development login is enabled.');
+  }
+  if (pterodactyl.isConfigured()) {
+    console.log(`[Dash] Panel: checking ${provider} Application API...`);
+    void pterodactyl.testConnection().then(() => {
+      console.log(`[Dash] Panel: ${provider} Application API reachable`);
+    }).catch((error) => {
+      console.warn(`[Dash] WARNING: ${provider} Application API check failed (${panelCheckFailure(error)}); panel features may fail.`);
+    });
+  } else {
+    console.warn(`[Dash] WARNING: Panel mock mode (${provider} URL or API key is missing).`);
   }
 });

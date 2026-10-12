@@ -99,9 +99,9 @@ The default local URL is `http://localhost:3000`.
 
 Before deployment, set `NODE_ENV=production` and `ALLOW_DEV_LOGIN=false` in `.env`, use a public HTTPS `APP_URL` and a stable, long `SESSION_SECRET`, and configure Discord OAuth plus the selected panel's Application API URL/key. `npm start` does not change these settings. If the selected panel URL or key is missing, Dash enters mock mode for local testing. See the [security checklist](docs/SECURITY.md) for the remaining deployment checks.
 
-啟動訊息以英文顯示 HTTP 監聽埠、公開網址、SQLite 初始化結果與面板模式；`Panel: configured` 只表示 URL 和 API key 已填寫，不代表面板連線已驗證。
+啟動訊息以英文顯示 HTTP 監聽埠、設定的 `APP_URL`、SQLite 初始化與 Discord OAuth 狀態。`APP_URL` 不代表外部網路已能連入；面板設定完整時會在背景檢查 Application API，之後顯示 `reachable` 或精簡的失敗原因，不會阻擋 HTTP 啟動。若看到非本機 `APP_URL` 搭配非 production 模式的警告，正式上線前請設定 `NODE_ENV=production`。Node.js 的 `SQLite is an experimental feature` 是內建 SQLite 模組的提示，不表示缺少套件。
 
-Startup logs report the HTTP port, public URL, SQLite initialization and panel mode in English. `Panel: configured` means a panel URL and API key were supplied; it does not confirm connectivity.
+Startup logs report the HTTP port, configured `APP_URL`, SQLite initialization, and Discord OAuth status in English. `APP_URL` does not prove external access. When panel settings are complete, Dash checks the Application API in the background and then reports `reachable` or a brief failure reason without blocking the HTTP listener. Set `NODE_ENV=production` before deploying a nonlocal `APP_URL`. Node.js's `SQLite is an experimental feature` warning refers to its built-in SQLite module; it does not mean a package is missing.
 
 ## 面板類型 / Panel Provider
 
