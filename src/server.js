@@ -209,6 +209,13 @@ db.init();
 
 const server = http.createServer(router);
 server.listen(env.port, () => {
-  const mode = pterodactyl.isConfigured() ? env.panelProvider : 'mock';
-  console.log(`${env.branding.name} listening on ${env.appUrl} (${mode} mode)`);
+  const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
+  console.log(`[Dash] HTTP server ready on port ${env.port} (${env.nodeEnv})`);
+  console.log(`[Dash] Public URL: ${env.appUrl}`);
+  console.log('[Dash] SQLite: ready');
+  if (pterodactyl.isConfigured()) {
+    console.log(`[Dash] Panel: ${provider} configured (connection not checked)`);
+  } else {
+    console.warn(`[Dash] WARNING: mock mode (${provider} URL or API key is missing)`);
+  }
 });

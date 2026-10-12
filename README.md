@@ -99,6 +99,10 @@ The default local URL is `http://localhost:3000`.
 
 Before deployment, set `NODE_ENV=production` and `ALLOW_DEV_LOGIN=false` in `.env`, use a public HTTPS `APP_URL` and a stable, long `SESSION_SECRET`, and configure Discord OAuth plus the selected panel's Application API URL/key. `npm start` does not change these settings. If the selected panel URL or key is missing, Dash enters mock mode for local testing. See the [security checklist](docs/SECURITY.md) for the remaining deployment checks.
 
+啟動訊息以英文顯示 HTTP 監聽埠、公開網址、SQLite 初始化結果與面板模式；`Panel: configured` 只表示 URL 和 API key 已填寫，不代表面板連線已驗證。
+
+Startup logs report the HTTP port, public URL, SQLite initialization and panel mode in English. `Panel: configured` means a panel URL and API key were supplied; it does not confirm connectivity.
+
 ## 面板類型 / Panel Provider
 
 `.env` 的 `PANEL_PROVIDER` 可設為 `pterodactyl` 或 `pelican`。未設定時沿用 Pterodactyl。每套 Dash 在同一時間連一套面板；兩種面板各自使用獨立的 URL 與 Application API Key。實際 `.env` 不會由更新程式碼自動覆蓋。
