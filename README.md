@@ -103,6 +103,10 @@ Before deployment, set `NODE_ENV=production` and `ALLOW_DEV_LOGIN=false` in `.en
 
 Startup logs report the HTTP port, configured `APP_URL`, SQLite initialization, and Discord OAuth status in English. `APP_URL` does not prove external access. When panel settings are complete, Dash checks the Application API in the background and then reports `reachable` or a brief failure reason without blocking the HTTP listener. Set `NODE_ENV=production` before deploying a nonlocal `APP_URL`. Node.js's `SQLite is an experimental feature` warning refers to its built-in SQLite module; it does not mean a package is missing.
 
+`npm start` 顯示的 `resource-dash@0.1.0` 是 `package.json` 中固定的套件名稱與版本，無法隨面板或站點設定自動改變。下一行的 `[Dash] Service: <站點名稱> (<面板類型> panel)` 會在每次啟動時讀取後台 Dashboard Settings 儲存的站點名稱，以及 `.env` 的 `PANEL_PROVIDER`；修改後重新啟動即可看到新值。
+
+The `resource-dash@0.1.0` line printed by `npm start` comes from the fixed package name and version in `package.json`. The following `[Dash] Service: <site name> (<panel provider> panel)` line uses the site name saved in Dashboard Settings and `PANEL_PROVIDER` from `.env`; restart Dash to see updated values.
+
 ## 面板類型 / Panel Provider
 
 `.env` 的 `PANEL_PROVIDER` 可設為 `pterodactyl` 或 `pelican`。未設定時沿用 Pterodactyl。每套 Dash 在同一時間連一套面板；兩種面板各自使用獨立的 URL 與 Application API Key。實際 `.env` 不會由更新程式碼自動覆蓋。

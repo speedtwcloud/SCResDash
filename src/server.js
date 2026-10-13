@@ -227,6 +227,8 @@ function panelCheckFailure(error) {
 const server = http.createServer(router);
 server.listen(env.port, () => {
   const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
+  const name = String(db.getConfig()?.name || env.branding.name).replace(/[\x00-\x1f\x7f]/g, ' ').trim() || 'Dash';
+  console.log(`[Dash] Service: ${name} (${provider} panel)`);
   console.log(`[Dash] HTTP: listening on port ${server.address().port} (NODE_ENV=${env.nodeEnv})`);
   console.log(`[Dash] APP_URL: ${env.appUrl} (configured; external access not checked)`);
   console.log('[Dash] SQLite: initialized');

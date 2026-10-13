@@ -1,5 +1,5 @@
 {
-  "name": "pterodactyl-resource-dash",
+  "name": "resource-dash",
   "version": "0.1.0",
   "private": true,
   "description": "Discord OAuth2 resource dashboard for Pterodactyl and Pelican hosting panels.",
