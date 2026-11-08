@@ -1,0 +1,116 @@
+---
+type: operations
+title: 安裝、驗證、發布與 Wiki 維護
+description: Dash 的環境設定與資料庫初始化、測試範圍、發布和回復原則，以及 OpenWiki 的本機維護與 GitHub Actions 前提。
+tags: [operations, setup, testing, release, openwiki]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-08T13:59:33.673Z
+sources:
+  - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
+    resource: repo://.github/workflows/openwiki-update.yml
+  - id: openwiki-source-ea70eb6c045047448e446296
+    resource: repo://.gitignore
+  - id: openwiki-source-05c9d825c02ad1af1b1eaa96
+    resource: repo://docs/OPENWIKI.md
+  - id: openwiki-source-5b54a58d1b51cd490b0e7162
+    resource: repo://package.json
+  - id: openwiki-source-dffb0bc964b6b2b795d89bd2
+    resource: repo://scripts/init-db.js
+  - id: openwiki-source-4fac386f1e8aa8d085bcb4a0
+    resource: repo://scripts/setup-env.js
+  - id: openwiki-source-322b3f4c2edca81845ca524b
+    resource: repo://scripts/setup-openwiki.js
+  - id: openwiki-source-94f012d51aa0a45617b98bc3
+    resource: repo://src/db.js
+  - id: openwiki-source-07e2d793f64509b37854c58f
+    resource: repo://tests/api.test.js
+  - id: openwiki-source-6eb6f80f431718dd8b3d0c08
+    resource: repo://tests/panel-provider.test.js
+generated: { by: "codex", at: "2026-11-08T13:59:33.673Z" }
+---
+
+# 安裝、驗證、發布與 Wiki 維護
+
+Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有 build 指令；目前新增的相依套件 OpenWiki 只用於開發文件，不是 Dash 的 runtime 依賴。
+
+## 安裝與環境設定
+
+在專案根目錄執行：
+
+```sh
+npm ci
+npm run setup:env
+```
+
+`setup:env` 從 `.env.example` 複製 `.env`，預設保留既有檔案；`--force` 才會覆寫。程序環境值優先於 `.env`。設定範例可以作為文件來源，真實密鑰與資料庫不應加入 Git 或 Wiki。
+
+本機測試可使用 development 模式。正式環境須明確設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開 HTTPS `APP_URL`、固定長隨機 `SESSION_SECRET`、Discord OAuth 與所選面板的 Application API URL／key。公開網址本身不會設定反向代理；production cookie 使用 Secure，需要正確的 HTTPS 入口。
+
+`SESSION_SECRET` 缺省時每次啟動會隨機生成，影響 session 驗證與待確認面板憑證解密。面板 URL 或 key 不完整時，服務可能使用 mock mode；「HTTP 能啟動」不是正式面板可用的證明。
+
+編輯好預定環境後，再對預定資料庫執行：
+
+```sh
+npm run db:init
+npm start
+```
+
+`db:init` 會建立資料庫、套用 schema 更新、seed 預設設定，並執行清理，不是唯讀查詢。`DATABASE_PATH` 相對目前工作目錄解析；持久化路徑及備份應與程式碼更新分開管理。`npm run setup` 是 setup:env 與 db:init 的串接。
+
+## 啟動後確認
+
+啟動訊息會列出站點與 provider、port、模式、APP_URL、SQLite、OAuth 設定與背景面板連線測試。核對模式與網址後，仍需以瀏覽器驗證登入、管理員連線測試、節點與 Egg 同步及主要功能。npm 顯示的套件名稱／版本來自 `package.json`；動態站點名稱在 `[Dash] Service:` 行。
+
+完整部署與防濫用待辦見[安全規劃](../../docs/SECURITY.md)。瀏覽器 API 的使用者限流、敏感操作冷卻與反向代理來源限流仍屬該文件的上線工作，不能因為 v1 有每 key 限流就視為全部完成。
+
+## 檢查與測試
+
+```sh
+npm run check
+npm test
+git diff --check
+```
+
+`check` 驗證 JS、JSON 與兩個內建語言包的合約。`test` 使用 Node test runner 執行 `tests/*.test.js`。
+
+| 測試 | 主要保護的行為 |
+| --- | --- |
+| `api.test.js` | API key、scopes、HTTP 邊界、限流、重試、rollback、OpenAPI |
+| `panel-login.test.js` | 首次與回訪登入、憑證私密交付、確認、過期、損壞、重設失敗 |
+| `panel-provider.test.js` | Pelican 帳號／Egg／allocation／build payload |
+| `panel-binding.test.js` | 已綁定 Pterodactyl ID 不可靜默切成 Pelican |
+| `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
+
+相關測試使用臨時 SQLite、環境覆寫與 mock 上游；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
+
+## 發布、更新與回復
+
+操作指南在[版本安裝與更新](../../docs/RELEASE.md)，歷史 `v0.1.0` 說明描述當時封包，並不等同目前開發相依套件清單。新版本應核對其標籤、設定與 migration，從 immutable tag 打包 tar.gz，排除站點 `.env`、資料庫及 node_modules。
+
+更新前停止服務，備份 `.env`、SQLite 與當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
+
+## 安裝與使用 OpenWiki
+
+```sh
+npm ci
+npm run wiki:setup
+```
+
+OpenWiki 0.9.0 固定在 devDependencies 與 lockfile；setup script 使用該版本的官方 installer，管理 `.agents/skills/openwiki/` 和 `.codex/config.toml`。MCP 以 `npx --no-install openwiki mcp --host codex` 使用本機套件；從此儲存庫開啟 Codex，重啟後載入整合。正式服務若只需應用，可省略 devDependencies。
+
+Skill 安裝結果與 MCP 設定屬於本機產物，由 Git 忽略；clone 後重新執行 `wiki:setup`。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
+
+在 Codex 要求「依目前原始碼與測試更新此專案的 OpenWiki，使用繁體中文 zh-TW」。整合由目前 coding-agent session 研究與寫作，OpenWiki 管理頁面佇列、Claims、證據版本、索引與完成狀態，不需要另外提供模型 key。檢索時可詢問具體問題，讓 `openwiki_search` 找到段落，再以 `openwiki_read` 讀取必要內容並核對 source。
+
+不要直接修改 `.claims`、`.run.json`、manifest、生成索引或 provenance。`.openwikiignore` 排除真實環境檔、資料、附件、暫存與相依套件，並允許 `.env.example`。文件描述程式，不認證真實站點狀態。
+
+## 視覺化與排程
+
+`npm run wiki:visualize` 啟動本機互動圖譜和閱讀器；以它輸出的 URL 開啟。`npm run wiki:export` 輸出靜態版本到 Git 忽略的 `dist/openwiki/`，不會自動發布。
+
+初始化建立的 `.github/workflows/openwiki-update.yml` 每日 08:00 UTC，即台灣 16:00，可另手動觸發。它安裝固定版 OpenWiki，以 standalone 模型更新文件並建立 PR，要求 contents／pull-requests write。這個 Node.js 22 job 用於 Wiki，不是 Dash runtime 或應用回歸測試。
+
+Workflow 預設使用 repository secret `OPENAI_API_KEY`，可選 LangSmith secrets 用於 connector／tracing；沒有繼承 Codex 登入。本次整合只建立範本，沒有設定密鑰或驗證遠端排程。檢查模型設定與 Actions 的 PR 權限後，才可依賴自動更新。完整操作見 [OpenWiki 指南](../../docs/OPENWIKI.md)。
+
+相關主題：[快速導覽](../quickstart.md)、[面板](../integrations/hosting-panels.md)、[Dash API](../integrations/dash-api.md)、[前端多語言](../development/frontend-and-locales.md)。

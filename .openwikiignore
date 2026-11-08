@@ -1,0 +1,17 @@
+# Runtime secrets and local state are never wiki sources.
+.env
+.env.*
+!.env.example
+data/
+*.sqlite
+*.sqlite-*
+*.log
+
+# Dependencies, generated artifacts, local attachments and temporary work.
+node_modules/
+dist/
+tmp/
+.codex-remote-attachments/
+.agents/
+.codex/
+package-lock.json

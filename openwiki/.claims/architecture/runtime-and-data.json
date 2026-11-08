@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:80b4fe312e5190ffa015ac232bf0d593a62f352d43559f88c570c3675764c3b5",
+  "claims": [
+    {
+      "id": "claim_77e5aa502c594ce7bb8869135c341dec",
+      "statement": "Dash 在建立 HTTP listener 前先初始化 SQLite；/api 請求、Discord 認證路由、靜態檔案與 SPA fallback 由 server.js 分派。",
+      "evidence": [
+        {
+          "resource": "repo://src/server.js#L157-L208",
+          "version": "repo-lines-v1:sha256:b50abae8fdd879f497d7c6c9187701c21702eeafe408fef7525dd43c6ffaa4c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNWRiMzFmYzVlYTcyMmEwNTg2ZDE0ODc1OGM4NjU3MDQ5MDU0ZjgzMWY4M2E2ZjgyYzEwYzlmZjFlNWI1YzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZDg4ZDhlNDFiOWU5NzZmYTFhN2JkMDZiOTBkOTJlZjgyMjZlZDU0MzUzYzc3MDBmOTdjYzA3OWQzYzg2YzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMTI2N2Y2MWVlZDJkNTY4ZDM3MmE4NzE3MTljMjJhNDhmNTE3ZTEyNmNmYmM5Y2Q5MTkxYmRjNjQwMzkyOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5MThkMWMwMjlhMDIwMGU4OWJhNDI0Mzk3ZmUxZGYyOTBiODU5ZDFmODgxZDQwM2Q2NjE2YTFmYzQ4MTE3ZTEifQ"
+        },
+        {
+          "resource": "repo://src/server.js#L227-L230",
+          "version": "repo-lines-v1:sha256:e822e6466ee463031edb39fd0953c716554ef7db10d006629944451b5eda3788:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTlhYjYzNGE4MzdkZDczOTg4NmU2YmFhYWM3ZWY4NWZlNzgwMjZlNjIzYjI3ZjIzMjZjNTg0ODQ1MmUyMzUwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU2MDI1Mzc4Mzc1NjNmMzAxMTI3Mjc0NmFhOGU2ZWFkMTFhYmE1YjMyYzQ0OGNlMWEyOWQ2YmM4NDczYjI1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGI1M2NiNjJjYjE2NGVmOWE0NjM1NmE1ODkzM2EzYTk0NWEyZGI0ODAwNTc0NmEyZTM2Y2ZjMzQ4MTgwYjMxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjg4ODYyZGE3MzhlZDQyM2IwMmJlNGVjNmNlYzAzMzJmM2M2NzRmNzUzYThlNmFlYmZiMzAxMWY4ZGUxMzhhZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_06834266809d47e1ae6b6e2b9b2a92cb",
+      "statement": "資料庫初始化使用一個開啟 foreign keys、WAL 與 busy timeout 的 DatabaseSync，並將同一連線交給 apiStore。",
+      "evidence": [
+        {
+          "resource": "repo://src/db.js#L39-L55",
+          "version": "repo-lines-v1:sha256:081adc28df0edfee92c98c15c1981c5a4ee132b4009ddf7f34ca1003f9745a50:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyMjhjMmEzMTkwMmMxNGNiMTM2NGZhZTVjOWY5NjU5ZjE4NGI1MGM3NjJlZjNlZmRhM2VkMzMzZDg3MmI4MWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5OGVjNjI4NGNjNDVlNTdkYmU3ZjE4OTg2NTZjOWZlNGRlZjcyNzQwOGZkZDYyZmVjYWIzYjIyOGQxNDI0OWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4NmQ1MGRlMThiNDBjYWI0NjA5MTA4NzkxNjMxZmRmMTY4NjJmOWM4NTQ0YzRjOTkyOGZiNGE0NzdkNGM1N2YifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8b1eae7e2cd341eeb83337075d754b27",
+      "statement": "apiStore 以 SQLite savepoint 讓業務變更、日誌和 idempotency receipts 可共用本地交易。",
+      "evidence": [
+        {
+          "resource": "repo://src/apiStore.js#L1-L64",
+          "version": "repo-lines-v1:sha256:2d67d2c49c74d97fa872732174e329bbbf3eea1ea433bbe403a8946e9381d75f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NzQ0MmMxNTM1ZmU5MjQwOTk1OGQ0ZDM3ZTEyZjU3ZTIxYzBmMGE3YWZlMTgyMTkxMTQwMmNmZmIzZWZhNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhjMTFkODA0ODdjNDI1ZGFmYjIyODQ3MjMxYjI3Mjk2NGYwNzc4YzVhNDMyYmZlNzg0MTE3ODM0N2UzYmUwMzQifQ"
+        },
+        {
+          "resource": "repo://src/externalApi.js#L227-L248",
+          "version": "repo-lines-v1:sha256:b9bca80ab3ddf63bb145b1e8572d12dddc29085000a714471171cae01eed5aec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1YjI1MDA4ODFkZDAzNjQwZDAyODBmNDRjYTc2NmQxMTUwNjMxMzM1Njk5MjY4YWFiZjBhNDVmZTM0MzJhOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZDEyYjBmMDBhMDBiZDVhMjA3MDVkMGYzYmFhNGQwMzM3NTliYjQyZTYxYTBhMTgxMTBhYTg4N2JkYjYzMTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxYjc4MjU3ZTUzY2Y3YTFlOWNmZTQ0ZTZlNTRlYjE0NmZmY2E4NzZmNDUxMTcwMjgzMTNmMjk0MmEzYmUyMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllYmIyODRmMmYzOTNiMWJlYzUzZWM1OTJmZDAxNDkwNzY2YzU0ZmE1ZmU1NDU4NjIyOWJmYmRmNjM3MTQ3NjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_41b367f030b14779a85d8a976859a5ab",
+      "statement": "已有面板綁定資料時，provider 或已記錄的非空面板 URL 變更會遭啟動檢查拒絕。",
+      "evidence": [
+        {
+          "resource": "repo://src/db.js#L246-L271",
+          "version": "repo-lines-v1:sha256:8856cd33637a130fdaddc3e055c8181e18f68cfb6cde91ff723e9b2fad666030:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzMjhmNzFmZjUwNzRkMTQ4YjZiNDg2OTc5YjQyOWI1ZWNhZWUxNmJiOGQwZDJiYzhkYTA1NTdhOWM4YTA5ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNGI1MzhmODI1YzgwYTU5MjcyZjdkYzM0ZjAyMjk2OWVkYWIyNDE1MTVkOGZhNDkxZGJmMjJlYjZlNjM3NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiN2JjNzQ1YjkxNmNlNzhiMTlhN2MwMTFlYTViYjJmZmEzOTlmYzVlNzdjMDQ4MmUzYzQ3OWM1NmQ4MDdlNzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_56fe91d115c64fbd8fd37826f554eaf2",
+      "statement": "建立伺服器採先扣款、呼叫遠端面板、再記錄本地狀態並在失敗時嘗試退款的流程，並非跨系統原子交易。",
+      "evidence": [
+        {
+          "resource": "repo://src/api.js#L758-L827",
+          "version": "repo-lines-v1:sha256:f9afc8a458e57461f2a58b25fb6f38b51ea253c66f370c17bb5769b529db8791:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1OTcwYWM4NmU3YzA4NGQ5ZDZmOTY4YjBhMThlY2NjODllNDQ0MDhjZmU1NTViNDYzNGZhYjkzMWRiNTlhYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExYWZiMTFhMTUyMmJkNjY4YTUyNzZiYTFiOTBjNTBiYzQxMzRmZWEzZGZhZDE3NzEwZjkwNzc5MDZmMTJlNDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6d6c17776e4b4a599be1d776d8ab9fb3",
+      "statement": "HTTP 監聽後才在背景測試面板連線，測試失敗不阻擋服務監聽。",
+      "evidence": [
+        {
+          "resource": "repo://src/server.js#L227-L255",
+          "version": "repo-lines-v1:sha256:f3d33be373a8460edcf832e986d6a29bedf8c754e9307070aa252c26832771f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5YWI2MzRhODM3ZGQ3Mzk4ODZlNmJhYWFjN2VmODVmZTc4MDI2ZTYyM2IyN2YyMzI2YzU4NDg0NTJlMjM1MDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRiNTNjYjYyY2IxNjRlZjlhNDYzNTZhNTg5MzNhM2E5NDVhMmRiNDgwMDU3NDZhMmUzNmNmYzM0ODE4MGIzMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-08T11:43:31.162Z"
+  }
+}

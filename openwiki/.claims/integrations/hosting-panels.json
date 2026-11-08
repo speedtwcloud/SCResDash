@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5efd7e448aa40964b3138516f07fe3c8a1008035c6946b0be8f3b7d19503a006",
+  "claims": [
+    {
+      "id": "claim_e9a8f1861fe64fdab0337d12d6f52418",
+      "statement": "Dash 依 PANEL_PROVIDER 選取獨立面板設定；兩者均呼叫 Application API，但 Accept header 與帳號姓名欄位不同。",
+      "evidence": [
+        {
+          "resource": "repo://src/env.js#L46-L95",
+          "version": "repo-lines-v1:sha256:f891e57feebf5f289fd2ae9b39c1570e442a24dad8da6e957cf65a478b16e704:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZTRlZjExNTU5Y2IwMDU5YTY3OTdhYjkwN2U4ZTYyYTg0YjZiZTFkNjdhN2U5YWQxYTc0MmJkMTI0OTZmYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiMThmOTIzZTI3YjM1OTEyYmM1ZWI1NDA3Y2RjMjVlNjhlZGVjNjNmMDcwNmY3ZDQwYmUxZGE3OGQwYjgzYWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMWUzODdlNWY1MTM0NjBmYmRkMzNiZDNmYzVlMGJlNTA3YTY3MzQzMzhhNjU3YmRlY2I2NTBhNmY3ZTk3OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkMmFmZTg3ZjMzYWJhNDBlZjQzMmE1MTJjY2EzZTI0NWZiMmZhMjUzNTg3NWFhMmJiMDk2MjQ4ZjQ5NDM1ZWIifQ"
+        },
+        {
+          "resource": "repo://src/services/pterodactyl.js#L13-L37",
+          "version": "repo-lines-v1:sha256:0a3702435cb5152ab7bd76b5924ed38747e6fff2f08dfbcadc94f6b47fc49c5f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5MjdkYzBkOWFjMzM3YzQ0OTBiYjU4YzkzNWRhZDdjZmJjYzhhYjQ5ODBmYThlZDRhMjQ1ZDgyYmY5NzZkZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjODY5YTlhNmUyZWQ4OWMzY2FiMzE5ZjJjODVkMWIxNWVhYWU2MWQ1Y2IzOWMxZTlkM2MxOGM1YWQzMTdmY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwNzlmNWI4ZjNhMDkwNmU0NmQ4Y2RjYmIzZGM5NzA4NmVhYzA1ZWZjZWU5Mzc3MGI3NWU5YjNjMGNjMjY2MmYifQ"
+        },
+        {
+          "resource": "repo://src/services/pterodactyl.js#L293-L316",
+          "version": "repo-lines-v1:sha256:7778971e7dcc8c90a465a5d9c416c7f83d5da7e7d48cdfacb78966d763cfabac:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiNTVmYzk5OWFhYzZjN2ZlMTA0NzZiZTkzZmUzMzRmODM4NzdlZTljNjdiY2NlZWRhYzE2YmQ3OGU1YjIxMzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiZjYyMzdlNmM5NjIyN2M0M2ZlMzEzMDU1MTQ1ZDgxZTFjNTdjOTJhYzYyZjUzMTYxMWNlM2ZkMWVjMDdmZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjZWMzNjBjNTYyODQ2M2U0OTFmZTQyMzFhZmQwY2I3NWQ2NzdjODk2M2Q5M2Y1MTFjMTIwODliMThhNGUwYzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_01a2ac347eee41fa978bb31c8e4992c3",
+      "statement": "Pelican 直接列出含 variables 的 Eggs，缺少 variables 時拒絕同步；Pterodactyl 逐 Nest 列 Eggs。",
+      "evidence": [
+        {
+          "resource": "repo://src/services/pterodactyl.js#L122-L171",
+          "version": "repo-lines-v1:sha256:b5e2e1a536c5dbfe261d6f67af48c241de4421ac3544f8fcfe7d05eeae0ee2ed:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkYTY3MzU2NGNmOWM3M2FjNmE0MDU5OTUyNzQ1Mjg0OTczMzJjN2JjMWQ3ZDQxN2VhZWE3MGU4OTYzYmE5ZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5YWUxYTBlM2NmMTJiYWUxYjgzNmY1NDNkMjEwMzdhYWE2MjI4ZGM4MGUwYmQ3NzgxYzkyYzFkODc2NjllZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3YjIxYjJmMzUwMmYyNmFiZmNjMzc0Yzc4YTMwYTQ0NGQ3M2M5OTYwMGExMDBmMGFjMmI4YjljOGQyOThmNGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e3879582a9a24be59efdfe1cad71a3f0",
+      "statement": "未指定 allocation 時，Pelican 從所選節點挑未分配 allocation 並在沒有項目時回 409；Pterodactyl 使用 location deploy。",
+      "evidence": [
+        {
+          "resource": "repo://src/services/pterodactyl.js#L389-L433",
+          "version": "repo-lines-v1:sha256:fc367125925af30898719515ce817697954d76a46712d1480d3ac0f0877ae178:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZWM1M2U2M2ZlMjQzNWY4ZGJjZDQ1MGJmYTQ2MWY4ZmRmNTkzMTA0YmJkNzMxYjAwNWIyOTU1YjRmNDVjZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlZjQ0ZDA3Njk1MzQwMDFjZWNkOTc2YTIwNDZjMjliODJkMWM3ZjQ5YTAyNDMxNWY3NWI0ZWEzNGU0MGNlZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmODc0ZmZhMzRiY2ZiZGU4NjVkNGMwOGYxNGU4ZTE0YmU0NmYxN2FlMGYyMTIyOTNkNDhjM2RhNDdjOTdiNTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7fe755817cc4ab2888019e50ccbe523",
+      "statement": "Build 更新對 Pelican 使用巢狀 limits，對 Pterodactyl 展開限制欄位。",
+      "evidence": [
+        {
+          "resource": "repo://src/services/pterodactyl.js#L446-L464",
+          "version": "repo-lines-v1:sha256:49805045b8538bc26b4a634bdc171d1e2ba7e60f723c7135e393fcfd5a0dc072:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2MzhkMDZjYzQ2MWJlNTFjNzZlZGE0MzkxMzk5MmJmNjIzMzY1OWZmMTYxOGZhZWI0Y2VmNzQ4YTMxY2I3MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzYjI1MDcwMjYwMmMzNTBkYzhhYjlhODNkZjM2OGEzYjAzOWFjYWYzZGY3M2QzOWYxYzg5Yzc0ODZjMWM3YmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiYjI2NjI4ODliYTg2YWU5MTQ4YjFjMmVmNzljZmVjNjAzNGRiNzM1ZDg2YzdkYzJjZWJkMDhlYTVmMjQwMmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab00582600b943f998e76d5a7a31886a",
+      "statement": "isConfigured 只檢查 URL 與 key 存在，缺設定時伺服器建立可只產生本地 mock 紀錄。",
+      "evidence": [
+        {
+          "resource": "repo://src/api.js#L775-L810",
+          "version": "repo-lines-v1:sha256:2f2a42cc86debbcad57b2ac0dbf36a52a423efc855e63aad76a4ded49031fc56:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0YTJhMzg2YmY0ZDdmNWI3OGI2YTIxMjg4MjMxZjc0NDJhNTg3NTY2YjQ0ODU1NzBjZTk3ZmQ3OGVhMTEyNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiNTQ3MmMxZWM0NGI2OWZmMGI1NjBmZGM5M2YzMzkwNWNmMGY0ZDNjNGQ4NmVhZDJhNDczMTRlYjE3NWFmY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZGExZjJjNTdmMzUzOTczOWE3ZDliMzg2OTg4Y2JmOTFlZGFkYTE5ZWVlMGE5Y2E5NjVlMDlhNGRlMTQyMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2MWVkNzM5ZTNmNzg3ODE0NzA1ZmI5MjMxZGZiOTg4MzNmMTE1ZTBlYWZhNDMyYmNkMmExZmM0MzBjNGNmNDUifQ"
+        },
+        {
+          "resource": "repo://src/services/pterodactyl.js#L13-L15",
+          "version": "repo-lines-v1:sha256:3658f0fb241459094a991302baac34f5edae7ffac794225198927c2cdbe95f3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDkyN2RjMGQ5YWMzMzdjNDQ5MGJiNThjOTM1ZGFkN2NmYmNjOGFiNDk4MGZhOGVkNGEyNDVkODJiZjk3NmRkMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQ3ZjIyMDNkZTNhY2E2NWE2NWE2MWZiNTcyZWY5NGQxMDljNDc5ZmI0NDMyNmQxOGFlYTM0ZTZiOGI1MzliNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdhNWJjODAxYmVhYWE5Mjg4YmQ2ZjU3MDM5ZjdjYTMyYWYxOWQyYzUwMmFmYjRmMTMzYzUyZjY4NTMzMjI3ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc1735093871458d87510d12d4190b62",
+      "statement": "已有面板 ID 綁定時直接切換 provider 或已記錄的非空 URL 會被拒絕；可切換的空綁定情境會停用舊節點與 Egg。",
+      "evidence": [
+        {
+          "resource": "repo://src/db.js#L246-L271",
+          "version": "repo-lines-v1:sha256:8856cd33637a130fdaddc3e055c8181e18f68cfb6cde91ff723e9b2fad666030:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzMjhmNzFmZjUwNzRkMTQ4YjZiNDg2OTc5YjQyOWI1ZWNhZWUxNmJiOGQwZDJiYzhkYTA1NTdhOWM4YTA5ZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNGI1MzhmODI1YzgwYTU5MjcyZjdkYzM0ZjAyMjk2OWVkYWIyNDE1MTVkOGZhNDkxZGJmMjJlYjZlNjM3NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiN2JjNzQ1YjkxNmNlNzhiMTlhN2MwMTFlYTViYjJmZmEzOTlmYzVlNzdjMDQ4MmUzYzQ3OWM1NmQ4MDdlNzgifQ"
+        },
+        {
+          "resource": "repo://tests/panel-binding.test.js",
+          "version": "repo-file-v1:sha256:0466b031bac074335ee74bd481ad8dab6b57d3b7d1aa74b0f3f01fd32a09ce4b"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-08T11:43:31.162Z"
+  }
+}

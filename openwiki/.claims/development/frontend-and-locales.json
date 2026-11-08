@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f564c9773d0f29c88f773113e132a77a8af9057d32b57a51dacdf33affb2f696",
+  "claims": [
+    {
+      "id": "claim_ac526db8d0414ee68ffb9fd3fc1b5724",
+      "statement": "前端以靜態 HTML 載入本地 app.js、品牌解析器與 SweetAlert2，沒有前端編譯入口。",
+      "evidence": [
+        {
+          "resource": "repo://package.json#L11-L28",
+          "version": "repo-lines-v1:sha256:7f7bee467d83dd4d92a9b37e72407931525f0881163393bd19af4d8b39283f59:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NDA2OTg0YmRlZmNhMzRkZDZiYzkwMDI3ZjFkMTFhYmNiMTcwMzRjNTI1YzlhNWNlZmExZDg0ZmNjZDgxZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1ZjIwYTk4MmJiZThmNjc0OGZlYWIwYjRhMjIzYzJiOGVlMjIzMzUzYzYwNjk1N2JkNTQxZjE5YjE2NTBlNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjOWVhN2QyMmY0YzdkYzg0ZjEzODk0ZWJjYTZkNjAzMmFjYmQyYjRkNjg5NmJhOWQwOGU5NTBhN2M3OGMyNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhZGM1OTg3NDJjMjVmNjY3MTdmZDBlZjJlYjUxYTFiNmFiZmZhYTJiNzE4M2EyOWFmNmM3NjUxZDdjMmM0ZmIifQ"
+        },
+        {
+          "resource": "repo://public/index.html#L1-L28",
+          "version": "repo-lines-v1:sha256:8881693e846b699eb42d39db214e7f1bfcc760a315979dfe61a91092ee7e5d7a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMzNlZDBkZTI4NWIwZjI3YWU3NTE0ZGE2ZDNiYTZiYzQ0M2JkMTNhYjRhMzJkZDk4ODU0Yzg0MTU0Y2E0Y2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YTk5ZGFhYTViOWQyZmMzMzAxMGUxOGI4NTVlZmYwNGM4NzRjYjE5NGYyYmFmNjY0MzIwMTFjNzc0ZDk3NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9c27b8ec1029445192a930daaea6dbb7",
+      "statement": "Bootstrap 的語言選擇依序採使用者偏好、localStorage、站點設定和 zh-TW；共用 API helper 對寫入加入 CSRF，401 導回登入頁。",
+      "evidence": [
+        {
+          "resource": "repo://public/assets/app.js#L1000-L1032",
+          "version": "repo-lines-v1:sha256:5bd8286830dd5f24e74f54339c70c732ce946087bd180290d9fe203c75b5cd73:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMzYxZGFiM2NjYTI1Mzg4MGYxZjNmNjYyZTc5YTBjNDg5ZDcxYzBmYzJjMDI2NjhlNDliNmZjYjgzNmNiZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjZGJkODc2Mzc1ZTI2OGU0YjQ4ZDY4YmQ1MmNlYTMzZWU4NWQ5ODhiYWU3YmRiZTRmN2EzMTJkODMwMGFjY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg2NGE2ODdkNmQ4ZjBjYzk3NjhhNDc1ZmE0N2E0YTAzNjc3ZTVhNmI3ZmUwNGM3MTZhNmIyZTg5NTk1ZDIwNjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0019ad054aba49a4b651227017b0f6a8",
+      "statement": "語言載入器依 manifest 合併 fallback 與分組 JSON，支援舊式單檔，並移除未完整的快取結果以容許重試。",
+      "evidence": [
+        {
+          "resource": "repo://public/assets/app.js#L944-L987",
+          "version": "repo-lines-v1:sha256:013d3cb35e9ab3c97a36ce8e2379c21ff3907589a1e1e6eb57d07b9a8ac9cd5a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNjYyNDA0OWFlZDE4YzU2YmE5YjFmYTU4YzU5ZGIzMDAxZjRjNGE2YTc4ZDczY2ZjOWQ5OGUzMmM2NzEyZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyNjBiZDczN2Q1MmE3Yzc2Y2FiOWZhYTQzZjg3ZjVlYTU5N2ZhYWI5NzZjZjAyN2EyODZlNzIxYjQ2MDRhOTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b0af7b1c5274ab39c4f1a8c52ea089e",
+      "statement": "專案檢查比較內建 zh-TW 和 en-US 的檔案、key、插值及 app.js 直接引用的 t() key，但沒有檢查所有動態 key 或翻譯語意。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/check.js",
+          "version": "repo-file-v1:sha256:5f41ce3898ec0297d442fd5f4a65910041c4c76fda4dd9b00e581764390dfcd3"
+        }
+      ]
+    },
+    {
+      "id": "claim_318654bb89e1466da0a3b29fa49a7b18",
+      "statement": "品牌測試驗證預設路徑只遷移一次，後續儲存的自訂路徑保持原值，並驗證品牌解析器尊重 icon/header 設定。",
+      "evidence": [
+        {
+          "resource": "repo://tests/branding-settings.test.js",
+          "version": "repo-file-v1:sha256:c4e8c7cb35266a28ff017d3e93ce4f00ca60158e0e7ff58030ca6d4bf5d3c557"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-11-08T11:43:31.162Z"
+  }
+}

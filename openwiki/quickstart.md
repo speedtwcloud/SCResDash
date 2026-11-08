@@ -1,0 +1,91 @@
+---
+type: overview
+title: Dash 專案快速導覽
+description: SpeedCloud Resource Dash 的產品範圍、Node.js 與 SQLite 架構、身分與面板邊界，以及依開發和維運任務查找知識的入口。
+tags: [overview, quickstart, architecture, navigation]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-08T11:43:31.162Z
+sources:
+  - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
+    resource: repo://.github/workflows/openwiki-update.yml
+  - id: openwiki-source-5b54a58d1b51cd490b0e7162
+    resource: repo://package.json
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
+  - id: openwiki-source-322b3f4c2edca81845ca524b
+    resource: repo://scripts/setup-openwiki.js
+  - id: openwiki-source-cd3e45085ed62ffbd4f86662
+    resource: repo://src/api.js
+  - id: openwiki-source-94f012d51aa0a45617b98bc3
+    resource: repo://src/db.js
+  - id: openwiki-source-ab2cc0d1888358637d0587a5
+    resource: repo://src/env.js
+  - id: openwiki-source-a4f5cf3b968431b367b0ab3f
+    resource: repo://src/server.js
+  - id: openwiki-source-9cfa8805bc3e9cdef8d5d035
+    resource: repo://src/services/auth.js
+  - id: openwiki-source-01cbf810876b011cbb42abd8
+    resource: repo://src/services/pterodactyl.js
+generated: { by: "codex", at: "2026-11-08T11:43:31.162Z" }
+---
+
+# Dash 專案快速導覽
+
+SpeedCloud Resource Dash 是免費託管服務的資源面板。使用者透過 Discord 登入，查看配額、以代幣擴充資源、兌換代碼並建立／管理伺服器；管理員維護站點設定、使用者、目錄、價格、代碼、日誌與伺服器。真正託管資源交給一套 Pterodactyl 或 Pelican 面板，Dash 自己的狀態則保存在 SQLite。
+
+此 Wiki 是從目前儲存庫原始碼與測試建立的繁體中文導覽。程式與測試仍是實際行為依據；文件不代表已驗證真實 Discord、面板連線或正式站點。
+
+## 依任務閱讀
+
+| 要處理的問題 | 優先閱讀 |
+| --- | --- |
+| 找 HTTP 入口、設定與 SQLite 的責任 | [執行架構與資料所有權](architecture/runtime-and-data.md) |
+| OAuth、社群／條款、session、首次面板密碼 | [登入與面板帳號](workflows/identity-and-panel-accounts.md) |
+| 建立伺服器、配額、代幣、換 Egg、歸戶繼承 | [伺服器與資源流程](workflows/servers-and-resources.md) |
+| Pterodactyl／Pelican payload、Egg、node、allocation | [託管面板整合](integrations/hosting-panels.md) |
+| 外部服務呼叫、API key、scopes、重試與限流 | [Dash API v1](integrations/dash-api.md) |
+| 改畫面、品牌、錯誤文字或語言包 | [前端與多語言](development/frontend-and-locales.md) |
+| 安裝、測試、發布、資料備份與更新 Wiki | [操作與維護](operations/setup-testing-and-wiki.md) |
+
+## 執行與開發入口
+
+Dash 要求 Node.js 24 以上，`package.json` 使用 CommonJS；`npm start` 執行 `src/server.js`。後端使用內建 HTTP／SQLite，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。OpenWiki 0.9.0 是開發相依套件。
+
+初次開發在專案根目錄準備工具與設定：
+
+```sh
+npm ci
+npm run setup:env
+```
+
+核對 `.env` 與預定 `DATABASE_PATH` 後，才執行 `npm run db:init`，接著 `npm run dev` 或 `npm start`。既有 `.env` 預設保留，資料庫初始化會進行 migration、seed 與清理。完整設定見 [README](../README.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
+
+常用驗證是 `npm run check`、`npm test`、`git diff --check`。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。
+
+## 理解系統的三個邊界
+
+**瀏覽器身分與外部整合分開。** 一般 `/api/*` 使用 Dash session，寫入需 CSRF；`/api/v1/*` 優先分派至獨立的 API key 驗證。管理 key 仍需管理員 session，外部 key 不能直接管理後台。
+
+**Dash 資料與託管面板分開。** SQLite 保存 Discord 使用者、配額、代幣、目錄、伺服器歸屬與日誌。面板管理真正帳號與伺服器；本地紀錄與上游 HTTP 操作不是跨系統原子交易。切換 provider／URL 也不會遷移既有面板 ID。
+
+**已設定與已可用分開。** 缺少所選面板 URL 或 key 時，部分流程使用 mock mode，只建立本地紀錄。OAuth、APP_URL 或面板欄位存在不代表外部可登入或所有權限可用；背景面板測試失敗不會阻擋 HTTP 監聽。
+
+## 關鍵實作位置
+
+| 位置 | 修改前要追蹤的關係 |
+| --- | --- |
+| `src/server.js`、`src/env.js` | 啟動、認證路由、HTTP 分派、目前工作目錄與執行設定 |
+| `src/api.js`、`src/db.js` | 瀏覽器業務、管理員控制台、配額與本地持久化 |
+| `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
+| `src/services/pterodactyl.js` | 同時服務兩種 provider 的 Application API wrapper |
+| `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
+| `public/assets/app.js`、`brand.js`、`public/locales/` | 前端狀態、頁面、品牌、語言與錯誤映射 |
+
+新增功能時，依任務頁面追蹤 caller、資料更新、失敗分支、序列化與前端呈現，避免只改一層。
+
+## 使用與更新這份 Wiki
+
+`npm run wiki:setup` 安裝專案 Codex Skill／MCP。可要求 Codex 根據目前程式更新 OpenWiki，保持 `zh-TW`；檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
+
+`npm run wiki:visualize` 開啟本機互動圖譜，`npm run wiki:export` 匯出至 `dist/openwiki/`。生成索引、Claims、來源版本與執行狀態交由 OpenWiki 維護。GitHub Actions 排程範本已建立，但需另設模型 secret 與 PR 權限才能依賴它更新。詳見 [OpenWiki 使用說明](../docs/OPENWIKI.md)。

@@ -9,3 +9,10 @@ dist/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Local attachments, temporary work, and generated OpenWiki installations.
+/.codex-remote-attachments/
+/tmp/
+/.agents/skills/openwiki/
+/.codex/config.toml
+/openwiki/.run.json

@@ -1,0 +1,70 @@
+---
+type: workflow
+title: 伺服器、資源配額與代幣流程
+description: Dash 的本地伺服器歸屬、配額計算、建立與變更、待繼承資源、代幣扣款和兌換碼交易，以及遠端失敗補償邊界。
+tags: [servers, quotas, coins, provisioning, inheritance]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-11-08T11:43:31.162Z
+sources:
+  - id: openwiki-source-cd3e45085ed62ffbd4f86662
+    resource: repo://src/api.js
+  - id: openwiki-source-94f012d51aa0a45617b98bc3
+    resource: repo://src/db.js
+generated: { by: "codex", at: "2026-11-08T11:43:31.162Z" }
+---
+
+# 伺服器、資源配額與代幣流程
+
+Dash 用 SQLite 的使用者配額與 `server_records` 控制資源使用，託管面板負責真正建立與變更伺服器。使用者可看見的本地紀錄、面板即時狀態與帳戶總配額是不同資料，不應互相直接替代。
+
+## 配額、價格與使用量
+
+`db.getResourceUsage()` 從使用者取得 total，再加總非 `deleted` 且非 `pending_claim` 的伺服器，算出 used 與 remaining。CPU、RAM、disk、資料庫、備份、額外 allocation 與伺服器數量各自有上限；代幣是支付餘額，不是另一筆已使用 CPU。
+
+建立與調整的價格由後端使用資源價格計算，前端 quote 只供顯示，不能作為授權或扣款依據。建立時依新伺服器資源報價；調整資源時只對增加的部分計價，縮減不產生負價格。帳戶「擴充配額」和「修改某台伺服器配置」是兩條不同流程。
+
+## 建立伺服器
+
+`POST /api/servers` 需要瀏覽器登入與 CSRF，後端會：
+
+1. 取得啟用的 Egg 與 node，驗證名稱與資源，套用 Egg 的最低 CPU／RAM／disk。
+2. 確認總使用量加上本次資源與 server count 不超額，重新計價並確認代幣。
+3. 價格大於零時先扣款；面板已設定時，必要時建立／同步使用者，再呼叫面板建立。
+4. 保存本地紀錄與面板識別、資源及狀態，寫入活動日誌。真正面板建立先標 `installing`；mock 紀錄標 `running`。
+
+面板未設定時不呼叫上游，產生本地 UUID 與模擬紀錄。這能測介面與流程，不能當作真的拿到託管資源。
+
+若面板建立或後續本地寫入失敗，程式嘗試退回本次扣款並保留原始錯誤。遠端建立與 SQLite 紀錄不在同一交易內；退款也可能失敗，遠端已建立的資源不會因本地寫入失敗必然自動消失。排查需核對面板、本地紀錄、代幣與日誌。
+
+## 改名、資源與類型
+
+`requireEditableServer()` 以目前 Discord 使用者和本地識別查找伺服器，並拒絕尚未繼承的紀錄。改名驗證名稱後更新遠端，再寫本地紀錄與日誌。
+
+資源變更會先檢查 Egg 最低需求，以「目前總使用量減舊配置加新配置」驗證容量。確認價格與扣款後，先更新遠端 build，再更新本地配置；失敗時嘗試退款。上游 payload 的 provider 差異見[面板整合](../integrations/hosting-panels.md)。
+
+更換 Egg 的流程具有資料破壞性：已配置的伺服器會先從面板刪除，等待確認刪除，再依新 Egg 建立乾淨伺服器，並替換本地面板識別。新類型建立失敗時，程式嘗試依原 Egg 重建乾淨伺服器；這種補償不會還原舊伺服器檔案。文件中的「回復原類型」不應被解讀為資料備份還原。
+
+Suspend／unsuspend／reinstall／delete 先驗證紀錄歸屬再執行上游動作，成功後更新或刪除本地紀錄。刪除遇到已不存在的遠端伺服器可繼續清掉本地紀錄。修改這些流程時，需確認錯誤分支沒有提前更新成功狀態。
+
+## 孤立伺服器歸戶與繼承
+
+管理員可列出未存在有效本地紀錄的面板伺服器，透過上游 owner 資訊對應 Dash 使用者，再建立 `pending_claim` 紀錄。後台操作需要管理員且未遭有效停權；API key 不可取代管理員 session。
+
+待繼承紀錄可以顯示給使用者，但不計入已使用配額，也不能直接當一般可編輯伺服器。使用者呼叫 `POST /api/servers/{id}/inherit` 時，後端再次檢查歸屬與 pending 狀態、驗證現有總配額能容納這台資源，面板已設定時重讀遠端狀態，最後轉為接受後狀態並記錄活動。繼承成功後才納入 used。
+
+因此，伺服器清單有一台 pending 並不代表配額已扣除；已用資源或 server count 不足時，繼承也會被拒絕。
+
+## 配額升級與兌換碼
+
+`POST /api/resources/upgrade` 可以選擇內建方案，或使用後端 quote 的多項資源變更。資料庫流程驗證允許的資源與代幣，在本地交易扣款、增加帳戶配額並寫日誌；它不會直接替現有遠端伺服器擴大 build。
+
+兌換碼先 trim 並轉大寫，以 `BEGIN IMMEDIATE` 檢查啟用、有效期間、同一使用者是否已兌換、single／最大使用次數。成功後在同一交易加入 redeem log、增加 used_count、發放代幣／配額並記錄活動，失敗 rollback。管理員可管理代碼與使用者配額、價格及日誌。
+
+對外服務調整代幣則走 [Dash API v1](../integrations/dash-api.md)，另有 scopes、安全整數、單次幅度限制及 idempotency receipt；瀏覽器建立伺服器不能直接套用那條路徑的冪等保證。
+
+## 修改與驗證入口
+
+先追蹤 `src/api.js` 的 quote／capacity／workflow，再對照 `src/db.js` 的使用量、扣款與紀錄更新，以及 wrapper 的上游動作。`tests/api.test.js` 驗證對外代幣交易與重試；`tests/panel-provider.test.js` 驗證 provider payload。現有這些測試不能視為所有瀏覽器建立、換 Egg 補償與真實託管環境都已完整覆蓋。
+
+相關主題：[資料所有權](../architecture/runtime-and-data.md)、[面板帳號](identity-and-panel-accounts.md)、[面板整合](../integrations/hosting-panels.md)、[Dash API](../integrations/dash-api.md)。

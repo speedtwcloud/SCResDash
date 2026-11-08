@@ -4,6 +4,16 @@ SpeedCloud Resource Dash 是一個給免費託管服務使用的資源面板。�
 
 SpeedCloud Resource Dash is a resource dashboard for free hosting services. Users can sign in with Discord, view resource quotas, create and manage servers, redeem codes, and spend coins on resource upgrades. It connects to Pterodactyl or Pelican through the Application API and stores dashboard data in SQLite.
 
+## 專案知識庫 / Project Wiki
+
+專案已加入 OpenWiki 開發工具與 Codex 整合。安裝、初始化知識庫、更新 Wiki 與開啟互動圖譜的方式見 [OpenWiki 使用說明](docs/OPENWIKI.md)。
+
+從 [OpenWiki 快速導覽](openwiki/quickstart.md) 查看架構、功能流程與開發入口。
+
+The project includes OpenWiki development tools and Codex integration. See the [OpenWiki guide](docs/OPENWIKI.md) to install the tools, initialize and update the wiki, and browse the interactive graph.
+
+Start with the [OpenWiki quickstart](openwiki/quickstart.md) for architecture, workflows, and development entrypoints.
+
 ## 功能 / Features
 
 - Discord OAuth2 登入、社群成員檢查、條款身分組檢查，以及可選的 OAuth 自動加入社群。
