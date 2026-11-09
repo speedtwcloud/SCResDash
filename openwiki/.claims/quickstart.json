@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:894009570f9fa125fe7aff734750ce474cf4af5f6b46516fe3dd388f55092761",
+  "pageVersion": "sha256:4742fb1d0c0e08f231e2d79775064eff1f3635128b7e0eeb6d41c3380e8060ba",
   "claims": [
     {
       "id": "claim_1a5d56c355bc4203931fc4a66dc9551b",
@@ -91,10 +91,32 @@
           "version": "repo-lines-v1:sha256:e745dff6237c55a284a02dad32c7eaaf67b45a83c6a61c976882029e0038ad44:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YWNjNDZiYmU2YWJlYmIyNmQ2OTNjYmI4YmViZjA3MzJmYTQ1NzQ4MWQ2ZTIzZDlkOGQ2MzZiOTZkOGM3MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1OWYwYWYwNTY3NGE3NzE1M2M5OWFiZTljYWYzYTNiZGUwMzExMWIxYTI1OWM3MzQ4MTQzNjQ5NzBkZGM0YTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0YzEzZTIzMDZjZTNjZGE4OWZiMGNhZDE2ZGNmYWVjNzRjOWI4ZjFlZTQ4ZjhiOTc4OWRkZGExZTRiMzc0NDcifQ"
         }
       ]
+    },
+    {
+      "id": "claim_c55b09c0b4cd4a5aa9ca47397a847252",
+      "statement": "儲存庫以 AGENTS.md 要求所有 coding agent 先讀 quickstart 和相關主題，Claude、Gemini 與 Copilot 有對應入口，規則不限定模型廠商且不依賴 MCP。",
+      "evidence": [
+        {
+          "resource": "repo://.github/copilot-instructions.md",
+          "version": "repo-file-v1:sha256:31e82c714bc538a01b05645b65868a46d2ea9fd2ae5dc017f10b935bdc604b45"
+        },
+        {
+          "resource": "repo://AGENTS.md#L1-L14",
+          "version": "repo-lines-v1:sha256:7e400e0729a954babaec810e3855d704a79404d2192ccede4127825f70567464:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5OTA2MTM0MDJiZGM1MzcyY2MyODI5ODgyZmFmN2ZjMzA2YmI1ZGY1YjcyODZjNjdlNzllZGQwNmMwM2M1NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5YjQ4YzFjOTNhZjYzMmQwZDU0ZjM3NWYzNGJlNjNiZmUwODRkYTIxZGJmOThkODlmMmM1MTc0ZjRmNTY2ZWEifQ"
+        },
+        {
+          "resource": "repo://CLAUDE.md",
+          "version": "repo-file-v1:sha256:336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+        },
+        {
+          "resource": "repo://GEMINI.md",
+          "version": "repo-file-v1:sha256:d03bca99d07f04b24469140e13cd5a2890866b67b59976d167e24b7f66ed5729"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-08T11:43:31.162Z"
+    "at": "2026-11-08T14:21:58.547Z"
   }
 }

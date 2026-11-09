@@ -5,10 +5,18 @@ description: SpeedCloud Resource Dash 的產品範圍、Node.js 與 SQLite 架�
 tags: [overview, quickstart, architecture, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-08T11:43:31.162Z
+    at: 2026-11-08T14:21:58.547Z
 sources:
+  - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
+    resource: repo://.github/copilot-instructions.md
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
+  - id: openwiki-source-7146a5a95db2ece257e3623c
+    resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
@@ -27,7 +35,7 @@ sources:
     resource: repo://src/services/auth.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-08T11:43:31.162Z" }
+generated: { by: "codex", at: "2026-11-08T14:21:58.547Z" }
 ---
 
 # Dash 專案快速導覽
@@ -85,6 +93,8 @@ npm run setup:env
 新增功能時，依任務頁面追蹤 caller、資料更新、失敗分支、序列化與前端呈現，避免只改一層。
 
 ## 使用與更新這份 Wiki
+
+專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../docs/OPENWIKI.md#read-first-in-any-coding-agent)。
 
 `npm run wiki:setup` 安裝專案 Codex Skill／MCP。可要求 Codex 根據目前程式更新 OpenWiki，保持 `zh-TW`；檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
 

@@ -5,14 +5,22 @@ description: Dash 的環境設定與資料庫初始化、測試範圍、發布�
 tags: [operations, setup, testing, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-08T13:59:33.673Z
+    at: 2026-11-08T14:21:58.547Z
 sources:
+  - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
+    resource: repo://.github/copilot-instructions.md
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+  - id: openwiki-source-a2371d6362e5db4bc834ad03
+    resource: repo://CLAUDE.md
   - id: openwiki-source-05c9d825c02ad1af1b1eaa96
     resource: repo://docs/OPENWIKI.md
+  - id: openwiki-source-7146a5a95db2ece257e3623c
+    resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
@@ -27,7 +35,7 @@ sources:
     resource: repo://tests/api.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "codex", at: "2026-11-08T13:59:33.673Z" }
+generated: { by: "codex", at: "2026-11-08T14:21:58.547Z" }
 ---
 
 # 安裝、驗證、發布與 Wiki 維護
@@ -104,6 +112,16 @@ Skill 安裝結果與 MCP 設定屬於本機產物，由 Git 忽略；clone 後�
 在 Codex 要求「依目前原始碼與測試更新此專案的 OpenWiki，使用繁體中文 zh-TW」。整合由目前 coding-agent session 研究與寫作，OpenWiki 管理頁面佇列、Claims、證據版本、索引與完成狀態，不需要另外提供模型 key。檢索時可詢問具體問題，讓 `openwiki_search` 找到段落，再以 `openwiki_read` 讀取必要內容並核對 source。
 
 不要直接修改 `.claims`、`.run.json`、manifest、生成索引或 provenance。`.openwikiignore` 排除真實環境檔、資料、附件、暫存與相依套件，並允許 `.env.example`。文件描述程式，不認證真實站點狀態。
+
+## 跨模型先讀 Wiki
+
+儲存庫的 `AGENTS.md` 要求每個 coding agent 在專案任務開始時，先讀 `openwiki/quickstart.md`，再讀與任務相關的主題，之後才進行專案分析、規劃、回答或修改。內容在 context reset 後已不在上下文時，需重新讀取。這是模型廠商無關的專案規則，放在 OpenWiki managed markers 之外，並明確優先於其預設「需要時才檢索」的載入方式。
+
+Codex、Cursor、OpenCode 等支援 `AGENTS.md` 的工具使用共用入口；`CLAUDE.md` 與 `GEMINI.md` 透過各自支援的 import 語法載入它，Copilot 則有 `.github/copilot-instructions.md` 指向共用規則與快速導覽。這些小檔案需要隨儲存庫提交，與前述被忽略的本機 Skill／MCP 安裝設定不同。
+
+沒有 MCP、沒有安裝 npm 套件或沒有模型 API key 時，仍可直接讀 Markdown。這項設定沒有替所有工具安裝 OpenWiki MCP，也不能控制沒有檔案存取的聊天介面或關閉專案指令的客戶端。新會話應確認工具載入指令，再請模型指出實際讀過的頁面；目前已驗證設定檔、引用路徑與 OpenWiki 更新保留規則，沒有對每個廠商客戶端逐一做 live 測試。
+
+Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki 不可用時應明確回報並改查 source/docs，不應聲稱已讀或自行生成新的 Wiki。工具對照與官方文件連結見 [OpenWiki 使用說明](../../docs/OPENWIKI.md#read-first-in-any-coding-agent)。
 
 ## 視覺化與排程
 

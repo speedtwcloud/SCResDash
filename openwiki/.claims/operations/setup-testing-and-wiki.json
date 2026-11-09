@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1e49b4400093aa127f7ffda79b7acbbf00613d5915ae64e87087af078c66e6cd",
+  "pageVersion": "sha256:44f63b53087802e218324f7d95da5345968bac6ec1487719396a277bd275d224",
   "claims": [
     {
       "id": "claim_7023ade50f7040649ff8470ed799752d",
@@ -95,10 +95,42 @@
           "version": "repo-lines-v1:sha256:5388f07e5be00941e9f419f5f0f90c25583d8b5d61b4d62c3ba1eec2f682b071:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGYyMTI2Nzg2MWRhMGFkNmVlOGUyZmY3ZWQ0YzQyOTEyYWYxOTQyN2IzNWIxMjRjYmRiNjczYzI3MDZlNzA0ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDE2OGY0MTgyY2FiNDI1NTJlOGRkODRmYjI3Yzg5NmY1ZTBjMGRjMTgxYTUzMmZjYTY5ZWVmOTYyOGZhNDY0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDhiNzE3MjY5MmUwYzkyZmNjZWE4YjA0ZDUxZmU1YzBjYjNiMjdiYzY2Y2E2NzU5MzA2OGQ2Mzg0MjRmNDk2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDdlNzlmMzhkNjY5MDVmYzY0MWNjN2YxOGRkN2ZhM2VlNDJhZDAxNTVhNjIwNzU3NDE0MTNkNGQyOTI2ZDQ1NyJ9"
         }
       ]
+    },
+    {
+      "id": "claim_e7bcb25fe2e443f2bee341860b1c60ef",
+      "statement": "專案在 OpenWiki managed markers 外要求所有 coding agent 先讀 quickstart 與任務相關頁面，MCP 不可用時直接讀 Markdown，重要事實仍需核對 source。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L1-L14",
+          "version": "repo-lines-v1:sha256:7e400e0729a954babaec810e3855d704a79404d2192ccede4127825f70567464:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5OTA2MTM0MDJiZGM1MzcyY2MyODI5ODgyZmFmN2ZjMzA2YmI1ZGY1YjcyODZjNjdlNzllZGQwNmMwM2M1NjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5YjQ4YzFjOTNhZjYzMmQwZDU0ZjM3NWYzNGJlNjNiZmUwODRkYTIxZGJmOThkODlmMmM1MTc0ZjRmNTY2ZWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_acca128c02564039b3a765dee3835167",
+      "statement": "CLAUDE.md 與 GEMINI.md 匯入共用 AGENTS.md，Copilot 指令另指向共用規則及 Wiki 快速導覽；文件明確區分專案規則與各客戶端是否載入或遵循。",
+      "evidence": [
+        {
+          "resource": "repo://.github/copilot-instructions.md",
+          "version": "repo-file-v1:sha256:31e82c714bc538a01b05645b65868a46d2ea9fd2ae5dc017f10b935bdc604b45"
+        },
+        {
+          "resource": "repo://CLAUDE.md",
+          "version": "repo-file-v1:sha256:336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
+        },
+        {
+          "resource": "repo://GEMINI.md",
+          "version": "repo-file-v1:sha256:d03bca99d07f04b24469140e13cd5a2890866b67b59976d167e24b7f66ed5729"
+        },
+        {
+          "resource": "repo://docs/OPENWIKI.md#L20-L35",
+          "version": "repo-lines-v1:sha256:0ac7ac19da612d044d426c41d723a375daaeea650ae1fb6963eaaf07913c3b3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNzZkNGE1YWMyNmRkYzU5Zjk4Y2FlY2EyOGJjNmRjYWM1YmJlYzEzNTg4Nzk2Y2FhNDc5N2NkMDEzYzA3YzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1NTQzYTM4MmVhNjJhZjg4NTFjNmEyNTIyZjcyYmZlZjA2ZDJkNGIxYjdlNzU0NzJlZTZmMTlmZTllMmJjYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllYzZmZDNhZWE5ODViYzcyMTg5YThjOWYyZGZmYjRlYzM3YjYxM2NkMjY3ODMyYzkxZTc4ODYxMWQ5Y2JiOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3ZTc5ZjM4ZDY2OTA1ZmM2NDFjYzdmMThkZDdmYTNlZTQyYWQwMTU1YTYyMDc1NzQxNDEzZDRkMjkyNmQ0NTcifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-08T13:59:33.673Z"
+    "at": "2026-11-08T14:21:58.547Z"
   }
 }

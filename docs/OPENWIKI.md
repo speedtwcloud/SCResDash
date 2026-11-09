@@ -17,6 +17,23 @@ The generated skill installation and MCP configuration stay local and are ignore
 
 This setup script uses the installer API from the pinned OpenWiki version. When upgrading OpenWiki, verify `wiki:setup` and the MCP lifecycle together. The documentation tools are optional for running Dash; production installs can use `npm ci --omit=dev`.
 
+## Read first in any coding agent
+
+The shared policy in [`AGENTS.md`](../AGENTS.md) requires agents to read `openwiki/quickstart.md` at the start of each repository task, then read the relevant topic pages before project analysis, planning, answers or edits. This owner-authored policy is outside OpenWiki's managed block and explicitly overrides its optional/on-demand startup wording, so regeneration preserves the requirement.
+
+| Coding tool | Repository entrypoint |
+| --- | --- |
+| [Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md) | `AGENTS.md` |
+| [Claude Code](https://code.claude.com/docs/en/memory) | `CLAUDE.md` imports `AGENTS.md` |
+| [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/) | `GEMINI.md` imports `AGENTS.md` |
+| [Cursor](https://cursor.com/docs/rules) | Its supported `AGENTS.md` entrypoint |
+| [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions) | `.github/copilot-instructions.md` points to `AGENTS.md` and the quickstart |
+| [OpenCode](https://opencode.ai/docs/rules/) and other compatible tools | Their supported `AGENTS.md` entrypoint |
+
+This is model-provider independent: the coding tool loads the instructions for whichever model it runs. Reading Markdown requires no MCP setup, npm install or model-provider key. MCP generation and retrieval integration remains a separate, tool-specific setup; `wiki:setup` currently installs that integration for Codex.
+
+Instruction loading and model compliance depend on the host and its settings. These files cannot force a standalone chat, raw API model, disabled custom-instruction feature, or tool without repository access to read local files. In that situation, provide `AGENTS.md` and the wiki files as context, or configure that host to load them. Restart or reload the coding tool's project instructions after changing these files. Verification should ask it which quickstart and topic pages it actually read; this setup does not claim that every vendor's client has been tested.
+
 ## Read and update with Codex
 
 After the first initialization, ask Codex:
