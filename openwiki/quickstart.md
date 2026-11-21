@@ -5,7 +5,7 @@ description: SpeedCloud Resource Dash 的產品範圍、Node.js 與 SQLite 架�
 tags: [overview, quickstart, architecture, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-08T14:21:58.547Z
+    at: 2026-11-21T14:09:45.641Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -21,6 +21,8 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
+  - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
+    resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-322b3f4c2edca81845ca524b
     resource: repo://scripts/setup-openwiki.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
@@ -33,9 +35,13 @@ sources:
     resource: repo://src/server.js
   - id: openwiki-source-9cfa8805bc3e9cdef8d5d035
     resource: repo://src/services/auth.js
+  - id: openwiki-source-6ae08db54919e432c4129074
+    resource: repo://src/services/panelIdentity.js
+  - id: openwiki-source-2760d247b2a62964d14f9fe7
+    resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-08T14:21:58.547Z" }
+generated: { by: "codex", at: "2026-11-21T10:19:53.362Z" }
 ---
 
 # Dash 專案快速導覽
@@ -67,7 +73,7 @@ npm ci
 npm run setup:env
 ```
 
-核對 `.env` 與預定 `DATABASE_PATH` 後，才執行 `npm run db:init`，接著 `npm run dev` 或 `npm start`。既有 `.env` 預設保留，資料庫初始化會進行 migration、seed 與清理。完整設定見 [README](../README.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
+核對 `.env` 與預定 `DATABASE_PATH` 後，才執行 `npm run db:init`。面板設定交由 `npm run panel:setup` 精靈輸入網址及隱藏 API Key，偵測 provider、檢查資料並確認儲存，再啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location；不需手填兩套前綴設定。既有 `.env` 預設保留，資料庫初始化會進行 migration、seed 與清理。完整設定見 [README](../README.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
 
 常用驗證是 `npm run check`、`npm test`、`git diff --check`。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。
 
@@ -75,7 +81,7 @@ npm run setup:env
 
 **瀏覽器身分與外部整合分開。** 一般 `/api/*` 使用 Dash session，寫入需 CSRF；`/api/v1/*` 優先分派至獨立的 API key 驗證。管理 key 仍需管理員 session，外部 key 不能直接管理後台。
 
-**Dash 資料與託管面板分開。** SQLite 保存 Discord 使用者、配額、代幣、目錄、伺服器歸屬與日誌。面板管理真正帳號與伺服器；本地紀錄與上游 HTTP 操作不是跨系統原子交易。切換 provider／URL 也不會遷移既有面板 ID。
+**Dash 資料與託管面板分開。** SQLite 保存 Discord 使用者、配額、代幣、目錄、伺服器歸屬與日誌。面板管理真正帳號與伺服器；本地紀錄與上游 HTTP 操作不是跨系統原子交易。正常啟動不會自動遷移既有面板 ID；完成託管面板遷移後，可用 `npm run panel:setup`（panel:migrate 同功能）互動輸入目標並預檢，確認已停止 Dash 後最後回答 yes，工具會備份並核對 Discord 身分及伺服器 UUID／owner 再重綁及更新共用 .env 欄位；`--dry-run` 只檢查，詳見 [面板遷移指南](../docs/PANEL-MIGRATION.md)。
 
 **已設定與已可用分開。** 缺少所選面板 URL 或 key 時，部分流程使用 mock mode，只建立本地紀錄。OAuth、APP_URL 或面板欄位存在不代表外部可登入或所有權限可用；背景面板測試失敗不會阻擋 HTTP 監聽。
 
@@ -86,7 +92,8 @@ npm run setup:env
 | `src/server.js`、`src/env.js` | 啟動、認證路由、HTTP 分派、目前工作目錄與執行設定 |
 | `src/api.js`、`src/db.js` | 瀏覽器業務、管理員控制台、配額與本地持久化 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
-| `src/services/pterodactyl.js` | 同時服務兩種 provider 的 Application API wrapper |
+| `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；Pelican 使用 discord_name 和外部管理，Pterodactyl 保持 UID username |
+| `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
 | `public/assets/app.js`、`brand.js`、`public/locales/` | 前端狀態、頁面、品牌、語言與錯誤映射 |
 

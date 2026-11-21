@@ -5,8 +5,12 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-08T11:43:31.162Z
+    at: 2026-11-21T10:44:12.174Z
 sources:
+  - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
+    resource: repo://scripts/migrate-panel.js
+  - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
+    resource: repo://scripts/panel-prompts.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
@@ -19,9 +23,13 @@ sources:
     resource: repo://src/services/discord.js
   - id: openwiki-source-4d4ff4ccf79125b64141240e
     resource: repo://src/services/panelAccounts.js
+  - id: openwiki-source-6ae08db54919e432c4129074
+    resource: repo://src/services/panelIdentity.js
+  - id: openwiki-source-2760d247b2a62964d14f9fe7
+    resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-08T11:43:31.162Z" }
+generated: { by: "codex", at: "2026-11-21T10:19:53.362Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -52,13 +60,15 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 ## 尋找或建立面板帳號
 
-`pterodactyl.ensurePanelUser()` 先用 Discord ID 查 external_id，再嘗試已保存 panel_id、email 與 username。後三者並非只要數字 ID 存在就接受，還要符合 external_id、Discord username 或 email 等身分比對。
+`pterodactyl.ensurePanelUser()` 先用 Discord ID 查 external_id，再嘗試已保存 panel_id、email 與舊版 UID username。後三者並非只要數字 ID 存在就接受，還要符合穩定的 Discord 身分；若有非空且不同的 external_id，不能因 email／username 相同而接管。Discord 顯示名稱可變且可能重複，不用來證明歸屬。
 
-找到既有帳號時，只在欄位需要更新時 PATCH，payload 不包含 password，因此回訪不會重設密碼。找不到時才建立帳號、隨機產生獨立密碼；Pterodactyl 與 Pelican 的姓名欄位由 wrapper 處理。`panelAccounts.ensurePanelUser()` 保存對應 panel_id，並只在確實收到新建帳號的 initialPassword 時建立密碼提示。
+找到既有帳號時，只在欄位需要更新時 PATCH，payload 不包含 password，因此回訪不會重設密碼。找不到時才建立帳號、隨機產生獨立密碼；`panelIdentity.js` 區分 provider：Pterodactyl 保持 Discord ID username 與 first_name／last_name；Pelican 使用 discord_name username、Discord ID external_id 與 is_managed_externally=true，不傳姓名欄位。Pelican 未確認外部管理時同步失敗，撞名交由面板驗證拒絕，不自動加 UID 後綴。`panelAccounts.ensurePanelUser()` 保存對應 panel_id、panel_username 與 panel_managed_externally，並只在確實收到新建帳號的 initialPassword 時建立密碼提示。
 
 ## 初始密碼提示的保存與交付
 
 新帳號的 username、email、password 會序列化，使用由 `SESSION_SECRET` 衍生的 key 做 AES-256-GCM 加密。AAD 綁定 Discord ID、panel ID 與憑證 UUID，最長保存 24 小時。SQLite 保存密文，不保存初始密碼明文。
+
+讀取提示時 username 會使用最新保存的 panel_username，因此 Discord 名稱更新後，不會顯示加密提示裡的舊名稱，密碼本身不變。
 
 本人透過 `GET /api/panel/initial-credentials` 讀取提示；該 endpoint 還要求目前帳號未有效停權且保有社群／條款 flags。提示不出現在一般 bootstrap。重新整理或再次登入可繼續取得尚未確認且未過期的內容。
 
@@ -70,9 +80,13 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 失去原始提示時，不應從 log 或 bootstrap 尋找明文，而應走重設流程。上游請求錯誤可能回顯提交內容，wrapper 因此會遮蔽提交的 password；新增 logging 時也要維持這個邊界。
 
+## 切換面板與批次修正
+
+先完成託管面板本身的遷移後，執行 `npm run panel:setup`（panel:migrate 同功能），互動輸入目標網址與隱藏金鑰；工具偵測 provider 並詢問需要的選項，再預檢帳號身分、伺服器 UUID／owner 與名稱衝突。確認已停止 Dash 後，最後回答 yes 才套用；工具先備份，再更新既有帳號與本地綁定，不改密碼或管理角色。切換 binding 會清除 sessions 與待確認憑證，原密碼仍保留。最後將 .env 面板設定轉為共用 PANEL_* 欄位並清除舊前綴，Discord 與其他設定保留；dry-run 只檢查，無人值守須明確加 non-interactive／apply。相同 Pelican binding 可用此命令批次修正舊 UID username 與外部管理旗標，保留待確認提示。詳見 [面板遷移指南](../../docs/PANEL-MIGRATION.md)。
+
 ## 測試與修改入口
 
-`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 與假 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。它證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
+`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 與假 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 Pelican OAuth 測試驗證名稱更新、外部管理保存與初始密碼不變。它證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
 
 改帳號流程時需同時追蹤 `server.js`、`discord.js`、`auth.js`、`panelAccounts.js`、wrapper 與 `src/api.js` 的憑證 endpoint。不要只改前端提示而忽略未完成登入及憑證清理的分支。
 

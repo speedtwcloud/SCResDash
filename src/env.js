@@ -48,6 +48,33 @@ if (!['pterodactyl', 'pelican'].includes(panelProvider)) {
   throw new Error('PANEL_PROVIDER must be pterodactyl or pelican.');
 }
 
+// Read old installations as one selected group until the setup wizard converts .env.
+// An explicitly present common key (even empty) selects the new schema, so a partial
+// new configuration cannot silently borrow another installation's legacy key.
+const legacyPanels = {
+  pterodactyl: {
+    panelUrl: process.env.PTERODACTYL_PANEL_URL || process.env.PANEL_URL || '',
+    apiKey: process.env.PTERODACTYL_APPLICATION_API_KEY || '',
+    defaultLocationId: process.env.PTERODACTYL_DEFAULT_LOCATION_ID,
+    startOnCompletion: process.env.PTERODACTYL_SERVER_START_ON_COMPLETION,
+  },
+  pelican: {
+    panelUrl: process.env.PELICAN_PANEL_URL || '',
+    apiKey: process.env.PELICAN_APPLICATION_API_KEY || '',
+    startOnCompletion: process.env.PELICAN_SERVER_START_ON_COMPLETION,
+  },
+};
+const legacyPanel = legacyPanels[panelProvider];
+const commonPanelSettings = Object.hasOwn(process.env, 'PANEL_APPLICATION_API_KEY');
+const activePanel = {
+  panelUrl: cleanUrl(commonPanelSettings ? process.env.PANEL_URL : legacyPanel.panelUrl),
+  apiKey: (commonPanelSettings ? process.env.PANEL_APPLICATION_API_KEY : legacyPanel.apiKey) || '',
+  startOnCompletion: bool(commonPanelSettings ? process.env.PANEL_SERVER_START_ON_COMPLETION : legacyPanel.startOnCompletion, true),
+  ...(panelProvider === 'pterodactyl' ? {
+    defaultLocationId: number(commonPanelSettings ? process.env.PANEL_DEFAULT_LOCATION_ID : legacyPanel.defaultLocationId, 1),
+  } : {}),
+};
+
 const env = {
   panelProvider,
   nodeEnv: process.env.NODE_ENV || 'development',
@@ -58,7 +85,7 @@ const env = {
   databasePath: path.resolve(process.cwd(), process.env.DATABASE_PATH || 'data/dash.sqlite'),
   links: {
     official: process.env.OFFICIAL_SITE_URL || '#',
-    panel: cleanUrl(process.env.PANEL_URL || process.env.PTERODACTYL_PANEL_URL || '#'),
+    panel: activePanel.panelUrl || '#',
     discord: process.env.DISCORD_INVITE_URL || '#',
     docs: process.env.DOCS_URL || '#',
     terms: process.env.TERMS_URL || '#',
@@ -81,17 +108,7 @@ const env = {
     maxCoinAdjustment: Math.min(Math.max(Math.trunc(number(process.env.DASH_API_MAX_COIN_ADJUSTMENT, 10000)), 1), 1000000000),
     corsOrigins: String(process.env.DASH_API_CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
   },
-  pterodactyl: {
-    panelUrl: cleanUrl(process.env.PTERODACTYL_PANEL_URL || process.env.PANEL_URL || ''),
-    apiKey: process.env.PTERODACTYL_APPLICATION_API_KEY || '',
-    defaultLocationId: number(process.env.PTERODACTYL_DEFAULT_LOCATION_ID, 1),
-    startOnCompletion: bool(process.env.PTERODACTYL_SERVER_START_ON_COMPLETION, true),
-  },
-  pelican: {
-    panelUrl: cleanUrl(process.env.PELICAN_PANEL_URL || ''),
-    apiKey: process.env.PELICAN_APPLICATION_API_KEY || '',
-    startOnCompletion: bool(process.env.PELICAN_SERVER_START_ON_COMPLETION, true),
-  },
+  activePanel,
   branding: {
     name: process.env.DASH_NAME || 'SpeedCloud',
     defaultLanguage: process.env.DASH_DEFAULT_LANGUAGE || 'zh-TW',
@@ -108,8 +125,6 @@ const env = {
   },
 };
 
-env.activePanel = env[panelProvider];
-env.links.panel = env.activePanel.panelUrl || (panelProvider === 'pterodactyl' ? process.env.PANEL_URL : '') || '#';
 env.isProduction = env.nodeEnv === 'production';
 
 module.exports = env;

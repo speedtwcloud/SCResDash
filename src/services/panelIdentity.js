@@ -1,0 +1,41 @@
+// Discord IDs are stable identities; display names must never establish ownership.
+function panelUsername(user, provider) {
+  const value = provider === 'pelican' ? user.discord_name : user.discord_id;
+  if (!String(value || '').trim()) throw new Error('Panel username is empty.');
+  return String(value).trim();
+}
+
+function canonical(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
+function samePanelIdentity(panelUser, user) {
+  if (!panelUser) return false;
+  const externalId = String(panelUser.external_id || '');
+  if (externalId) return externalId === String(user.discord_id);
+  return String(panelUser.username) === String(user.discord_id) ||
+    Boolean(canonical(panelUser.email) && canonical(panelUser.email) === canonical(user.email));
+}
+
+function userPayload(user, provider, brandingName, current = {}) {
+  return {
+    email: user.email || current.email,
+    username: panelUsername(user, provider),
+    external_id: String(user.discord_id),
+    ...(provider === 'pelican'
+      ? { is_managed_externally: true }
+      : { first_name: brandingName, last_name: user.discord_name || current.last_name }),
+    language: current.language || 'en',
+  };
+}
+
+function needsUserUpdate(panelUser, user, provider, brandingName) {
+  return canonical(panelUser.email) !== canonical(user.email) ||
+    canonical(panelUser.username) !== canonical(panelUsername(user, provider)) ||
+    String(panelUser.external_id || '') !== String(user.discord_id) ||
+    (provider === 'pelican'
+      ? panelUser.is_managed_externally !== true
+      : panelUser.first_name !== brandingName || panelUser.last_name !== user.discord_name);
+}
+
+module.exports = { canonical, panelUsername, samePanelIdentity, userPayload, needsUserUpdate };

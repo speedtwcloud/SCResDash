@@ -9,7 +9,7 @@
 - `src/externalApi.js`：通用 `/api/v1/*` endpoint、JSON 驗證、CORS、重試與錯誤處理。
 - `src/services/apiKeys.js`：API key 產生、雜湊驗證、scopes、期限與管理員資格檢查。
 - `src/apiStore.js`：與 Dash 共用 SQLite 連線，保存 key、限流、稽核與 idempotency receipts。
-- `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；依 `PANEL_PROVIDER` 使用所選面板的 URL、key 與欄位格式。
+- `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。
 - `src/services/panelAccounts.js`：建立面板帳號、產生初始登入提示並加密暫存登入資料。
 - `public/assets/app.js`：前端狀態、頁面渲染、API 呼叫、主題與語言切換。
 
@@ -26,7 +26,11 @@
 
 ## 面板同步策略
 
-登入時以 Discord ID 作為 `external_id` 搜尋所選面板的使用者，並以已保存的面板 ID、email、username 補查；找不到才建立，資料變更時更新。Pterodactyl 另使用姓名欄位，Pelican 不傳送這些欄位。建立伺服器時會先檢查 Dash 配額，再呼叫所選面板的 Application API；Pelican 會從選定節點挑選可用 allocation。
+登入時以 Discord ID 作為 `external_id` 搜尋所選面板的使用者，並以已保存的面板 ID、email、舊版 Discord ID username 補查；若已存在不同的 external ID，不能因 email 或 username 相同而接管。找不到才建立，資料變更時更新且保留密碼。Pterodactyl 使用 Discord ID username 與姓名欄位；Pelican 使用 `discord_name` username、`is_managed_externally = true`，不傳姓名欄位。Discord 顯示名稱不作為身分證明。
+
+SQLite `users.panel_username`、`panel_managed_externally` 保存最近一次面板同步結果，舊資料庫會補上欄位。待確認的初始憑證保留加密密碼，但讀取時使用最新同步名稱。`panel_binding` 繼續阻止直接更換已綁定的 provider／URL；`npm run panel:setup`（`panel:migrate` 同功能）互動收集網址／隱藏金鑰，偵測 provider 後只詢問需要的選項，再預檢 Discord 身分及 server UUID／owner；確認後備份並重綁，最後把 `.env` 舊前綴欄位轉為共用設定。`-- --dry-run` 僅檢查，`--non-interactive --apply` 供自動化使用。更換面板時清空舊目錄及 sessions／待確認憑證，保留代幣、配額與密碼，詳見 [面板遷移](PANEL-MIGRATION.md)。
+
+建立伺服器時會先檢查 Dash 配額，再呼叫所選面板的 Application API；Pelican 會從選定節點挑選可用 allocation。
 
 新建面板帳號時會傳入獨立隨機密碼，首次登入 Dash 後以對話框提供帳號、電子郵件與密碼。既有面板帳號同步不會重設密碼。待確認的登入資料以 `SESSION_SECRET` 衍生的 AES-256-GCM 金鑰加密，綁定 Discord ID 與面板 ID，最長保留 24 小時；使用者確認保存或重設密碼後即刪除。重新整理頁面或再次登入仍可讀取未確認且未過期的提示。
 

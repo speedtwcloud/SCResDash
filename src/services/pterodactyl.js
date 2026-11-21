@@ -1,63 +1,15 @@
 const crypto = require('node:crypto');
 const env = require('../env');
 
-class PterodactylError extends Error {
-  constructor(message, statusCode, details) {
-    super(message);
-    this.name = 'PterodactylError';
-    this.statusCode = statusCode;
-    this.details = details;
-  }
-}
+const { panelRequest, PterodactylError } = require('./panelRequest');
+const identity = require('./panelIdentity');
 
 function isConfigured() {
   return Boolean(env.activePanel.panelUrl && env.activePanel.apiKey);
 }
 
-function apiUrl(path, query = {}) {
-  const url = new URL(`/api/application${path}`, env.activePanel.panelUrl);
-  for (const [key, value] of Object.entries(query)) {
-    if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, value);
-  }
-  return url.toString();
-}
-
-async function request(method, path, body, query) {
-  if (!isConfigured()) {
-    throw new PterodactylError(`${env.panelProvider} API is not configured.`, 500);
-  }
-  const response = await fetch(apiUrl(path, query), {
-    method,
-    headers: {
-      Authorization: `Bearer ${env.activePanel.apiKey}`,
-      Accept: env.panelProvider === 'pelican' ? 'application/json' : 'Application/vnd.pterodactyl.v1+json',
-      'Content-Type': 'application/json',
-    },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(15000),
-  });
-  const text = await response.text();
-  let payload = null;
-  if (text) {
-    try {
-      payload = JSON.parse(text);
-    } catch {
-      payload = { raw: text };
-    }
-  }
-  if (!response.ok) {
-    // Upstream validation errors can echo submitted values. Never log a password.
-    if (body?.password && payload) {
-      payload = JSON.parse(JSON.stringify(payload).replaceAll(body.password, '[redacted]'));
-    }
-    const message =
-      payload?.errors?.[0]?.detail ||
-      payload?.errors?.[0]?.title ||
-      payload?.message ||
-      `${env.panelProvider} API returned ${response.status}.`;
-    throw new PterodactylError(message, response.status, payload);
-  }
-  return payload;
+function request(method, path, body, query) {
+  return panelRequest({ ...env.activePanel, provider: env.panelProvider }, method, path, body, query);
 }
 
 function attrs(resource) {
@@ -293,11 +245,8 @@ function generatePassword() {
 async function createUser(user) {
   const password = generatePassword();
   const payload = await request('POST', '/users', {
-    email: user.email,
-    username: user.discord_id,
-    ...(env.panelProvider === 'pterodactyl' ? { first_name: env.branding.name, last_name: user.discord_name, root_admin: false } : {}),
-    external_id: user.discord_id,
-    language: 'en',
+    ...identity.userPayload(user, env.panelProvider, env.branding.name),
+    ...(env.panelProvider === 'pterodactyl' ? { root_admin: false } : {}),
     password,
   });
   return { ...attrs(payload), initialPassword: password };
@@ -305,39 +254,20 @@ async function createUser(user) {
 
 async function updateUser(panelId, user) {
   const current = await getUser(panelId);
-  const payload = await request('PATCH', `/users/${panelId}`, {
-    email: user.email || current.email,
-    username: user.discord_id || current.username,
-    ...(env.panelProvider === 'pterodactyl' ? { first_name: env.branding.name, last_name: user.discord_name || current.last_name } : {}),
-    external_id: user.discord_id || current.external_id,
-    language: current.language || 'en',
-  });
+  if (!identity.samePanelIdentity(current, user)) throw new PterodactylError('Panel account identity changed during synchronization.', 409);
+  const payload = await request('PATCH', `/users/${panelId}`, identity.userPayload(user, env.panelProvider, env.branding.name, current));
   return attrs(payload);
 }
 
-function samePanelIdentity(panelUser, user) {
-  if (!panelUser) return false;
-  const panelEmail = String(panelUser.email || '').toLowerCase();
-  const userEmail = String(user.email || '').toLowerCase();
-  return (
-    panelUser.external_id === user.discord_id ||
-    panelUser.username === user.discord_id ||
-    (panelEmail && userEmail && panelEmail === userEmail)
-  );
-}
-
 function needsUserUpdate(panelUser, user) {
-  return (
-    panelUser.email !== user.email ||
-    panelUser.username !== user.discord_id ||
-    panelUser.external_id !== user.discord_id ||
-    (env.panelProvider === 'pterodactyl' && (panelUser.first_name !== env.branding.name || panelUser.last_name !== user.discord_name))
-  );
+  return identity.needsUserUpdate(panelUser, user, env.panelProvider, env.branding.name);
 }
 
-async function ensurePanelUser(user) {
+const { samePanelIdentity } = identity;
+
+async function findOrCreatePanelUser(user) {
   const byExternalId = await findUserByExternalId(user.discord_id);
-  if (byExternalId) {
+  if (byExternalId && samePanelIdentity(byExternalId, user)) {
     return needsUserUpdate(byExternalId, user) ? updateUser(byExternalId.id, user) : byExternalId;
   }
 
@@ -359,6 +289,14 @@ async function ensurePanelUser(user) {
   return createUser(user);
 }
 
+async function ensurePanelUser(user) {
+  const panelUser = await findOrCreatePanelUser(user);
+  if (env.panelProvider === 'pelican' && panelUser.is_managed_externally !== true) {
+    throw new PterodactylError('Pelican did not confirm external account management. Check the panel version and API permissions.', 502);
+  }
+  return panelUser;
+}
+
 async function resetPassword(panelId, password) {
   const current = await getUser(panelId);
   const payload = await request('PATCH', `/users/${panelId}`, {
@@ -366,6 +304,7 @@ async function resetPassword(panelId, password) {
     username: current.username,
     ...(env.panelProvider === 'pterodactyl' ? { first_name: current.first_name, last_name: current.last_name } : {}),
     external_id: current.external_id,
+    ...(env.panelProvider === 'pelican' ? { is_managed_externally: true } : {}),
     language: current.language || 'en',
     password,
   });
@@ -422,7 +361,7 @@ async function createServer(user, egg, node, form) {
     payload.allocation = { default: Number(available.id) };
   } else {
     payload.deploy = {
-      locations: [Number(node.location || env.pterodactyl.defaultLocationId)],
+      locations: [Number(node.location || env.activePanel.defaultLocationId)],
       dedicated_ip: false,
       port_range: [],
     };

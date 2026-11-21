@@ -5,7 +5,7 @@ description: Dash 的環境設定與資料庫初始化、測試範圍、發布�
 tags: [operations, setup, testing, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-08T14:21:58.547Z
+    at: 2026-11-21T14:09:45.641Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -19,23 +19,41 @@ sources:
     resource: repo://CLAUDE.md
   - id: openwiki-source-05c9d825c02ad1af1b1eaa96
     resource: repo://docs/OPENWIKI.md
+  - id: openwiki-source-096c357c5305b4e2a802a00b
+    resource: repo://docs/PANEL-MIGRATION.md
+  - id: openwiki-source-774b24653dd5fb423bd74c02
+    resource: repo://docs/RELEASE.md
+  - id: openwiki-source-c5eb45b0a8c839fc097592ce
+    resource: repo://docs/releases/v0.2.0.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
     resource: repo://scripts/init-db.js
+  - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
+    resource: repo://scripts/migrate-panel.js
+  - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
+    resource: repo://scripts/panel-prompts.js
   - id: openwiki-source-4fac386f1e8aa8d085bcb4a0
     resource: repo://scripts/setup-env.js
   - id: openwiki-source-322b3f4c2edca81845ca524b
     resource: repo://scripts/setup-openwiki.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
+  - id: openwiki-source-ab2cc0d1888358637d0587a5
+    resource: repo://src/env.js
+  - id: openwiki-source-2760d247b2a62964d14f9fe7
+    resource: repo://src/services/panelMigration.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
+  - id: openwiki-source-7329c62c037f90f714e8cba5
+    resource: repo://tests/panel-env.test.js
+  - id: openwiki-source-aab2ac119f73d1a651428f79
+    resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "codex", at: "2026-11-08T14:21:58.547Z" }
+generated: { by: "codex", at: "2026-11-21T14:09:45.641Z" }
 ---
 
 # 安裝、驗證、發布與 Wiki 維護
@@ -53,7 +71,7 @@ npm run setup:env
 
 `setup:env` 從 `.env.example` 複製 `.env`，預設保留既有檔案；`--force` 才會覆寫。程序環境值優先於 `.env`。設定範例可以作為文件來源，真實密鑰與資料庫不應加入 Git 或 Wiki。
 
-本機測試可使用 development 模式。正式環境須明確設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開 HTTPS `APP_URL`、固定長隨機 `SESSION_SECRET`、Discord OAuth 與所選面板的 Application API URL／key。公開網址本身不會設定反向代理；production cookie 使用 Secure，需要正確的 HTTPS 入口。
+本機測試可使用 development 模式。正式環境須明確設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開 HTTPS `APP_URL`、固定長隨機 `SESSION_SECRET`、Discord OAuth，並用 `npm run panel:setup` 精靈設定面板的 Application API URL／key。公開網址本身不會設定反向代理；production cookie 使用 Secure，需要正確的 HTTPS 入口。
 
 `SESSION_SECRET` 缺省時每次啟動會隨機生成，影響 session 驗證與待確認面板憑證解密。面板 URL 或 key 不完整時，服務可能使用 mock mode；「HTTP 能啟動」不是正式面板可用的證明。
 
@@ -88,13 +106,25 @@ git diff --check
 | `panel-login.test.js` | 首次與回訪登入、憑證私密交付、確認、過期、損壞、重設失敗 |
 | `panel-provider.test.js` | Pelican 帳號／Egg／allocation／build payload |
 | `panel-binding.test.js` | 已綁定 Pterodactyl ID 不可靜默切成 Pelican |
+| `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema、UUID／owner、備份與重試 |
+| `panel-env.test.js`、`panel-prompts.test.js` | 共用設定重啟載入、舊設定相容、金鑰不回顯及取消 |
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
 
 相關測試使用臨時 SQLite、環境覆寫與 mock 上游；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
 
+## 面板帳號與資料遷移
+
+新站先建立 .env／初始化 SQLite，既有站切換前先完成託管面板本身的遷移。執行 `npm run panel:setup` 或 `npm run panel:migrate`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 詢問並核對 Location，兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
+
+預檢通過後，確認已停止全部 Dash 程序，最後回答 yes 才套用。`--dry-run` 不寫入；無人值守須明確 `--non-interactive`，未加 `--apply` 只預覽。API key 可由 `--key-env` 指定環境變數名稱，避免將金鑰直接放在參數。
+
+套用前備份寫入 DATABASE_PATH 所在目錄下的 `backups/panel-<timestamp>-<random>/`，包含一致性 SQLite 和原始 .env。最後僅替換面板設定為共用 PANEL_* 欄位，移除舊前綴和重複賦值，保留其他設定。PANEL_DEFAULT_LOCATION_ID 只為 Pterodactyl 保存，執行時由 PANEL_PROVIDER 決定需要哪些資訊。舊設定仍可相容讀取，程序環境覆寫也需同步更新。
+
+工具不改密碼、代幣及配額；binding 改變時清空舊目錄與 sessions／待確認憑證，重啟後須重新同步及檢查目錄。取消或預檢失敗不提前寫檔；套用中失敗可能留下遠端部分更新，本地交易回復後可重試。SQLite 已提交而 .env 替換失敗時需保持停止並對齊設定或還原。詳見 [面板設定與遷移指南](../../docs/PANEL-MIGRATION.md)。
+
 ## 發布、更新與回復
 
-操作指南在[版本安裝與更新](../../docs/RELEASE.md)，歷史 `v0.1.0` 說明描述當時封包，並不等同目前開發相依套件清單。新版本應核對其標籤、設定與 migration，從 immutable tag 打包 tar.gz，排除站點 `.env`、資料庫及 node_modules。
+操作指南在[版本安裝與更新](../../docs/RELEASE.md)，目前套件版本為 `v0.2.0`，本版內容與升級入口見 [v0.2.0 說明](../../docs/releases/v0.2.0.md)。歷史 `v0.1.0` 說明描述當時封包，並不等同目前開發相依套件清單。新版本應核對其標籤、設定與 migration，從 immutable tag 打包 tar.gz，排除站點 `.env`、資料庫及 node_modules。
 
 更新前停止服務，備份 `.env`、SQLite 與當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 

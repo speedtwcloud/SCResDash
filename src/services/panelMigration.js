@@ -1,0 +1,210 @@
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { DatabaseSync, backup } = require('node:sqlite');
+const { panelRequest } = require('./panelRequest');
+const { canonical, panelUsername, samePanelIdentity, userPayload, needsUserUpdate } = require('./panelIdentity');
+
+const attrs = (item) => item?.attributes || item;
+
+async function listAll(config, endpoint) {
+  const result = [];
+  let page = 1;
+  let pages;
+  do {
+    const payload = await panelRequest(config, 'GET', endpoint, null, { per_page: 100, page });
+    if (!Array.isArray(payload?.data)) throw new Error(`Invalid panel list response: ${endpoint}`);
+    result.push(...payload.data.map(attrs));
+    pages = Number(payload.meta?.pagination?.total_pages || payload.meta?.last_page || 1);
+    if (!Number.isSafeInteger(pages) || pages < 1 || pages > 100000) throw new Error('Invalid panel pagination.');
+    page += 1;
+  } while (page <= pages);
+  return result;
+}
+
+async function detectPanel(config) {
+  // Use API capabilities and user schema, never a login page title or the configured provider.
+  const probeConfig = { ...config, provider: 'pelican' };
+  const users = await panelRequest(probeConfig, 'GET', '/users', null, { per_page: 1 });
+  if (!Array.isArray(users?.data)) throw new Error('Panel did not return an Application API user list.');
+  const probe = async (endpoint) => {
+    try {
+      const response = await panelRequest(probeConfig, 'GET', endpoint, null, { per_page: 1 });
+      if (!Array.isArray(response?.data)) throw new Error(`Invalid panel list response: ${endpoint}`);
+      return true;
+    } catch (error) {
+      if (error.statusCode === 404) return false;
+      throw error; // Permission and network failures are not evidence of another provider.
+    }
+  };
+  const eggs = await probe('/eggs');
+  if (eggs && users.data.some((item) => Object.hasOwn(attrs(item), 'is_managed_externally'))) return 'pelican';
+  const nests = await probe('/nests');
+  if (eggs && !nests) return 'pelican';
+  if (nests && !eggs) return 'pterodactyl';
+  throw new Error('Panel detection is ambiguous. No changes were made; check API permissions and panel version.');
+}
+
+async function inspectPanelSetup(config) {
+  const provider = await detectPanel(config);
+  const locations = provider === 'pterodactyl' ? await listAll({ ...config, provider }, '/locations') : [];
+  if (provider === 'pterodactyl' && !locations.length) throw new Error('Pterodactyl has no available Locations. Create one in the panel first.');
+  return { provider, locations };
+}
+
+function snapshot(database) {
+  const tables = new Set(database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
+  if (!tables.has('users') || !tables.has('server_records')) throw new Error('Initialize Dash with npm run db:init first.');
+  const rows = (table, order) => tables.has(table) ? database.prepare(`SELECT * FROM ${table} ORDER BY ${order}`).all() : [];
+  return {
+    users: rows('users', 'discord_id'), servers: rows('server_records', 'id'),
+    binding: rows('panel_binding', 'id'), nodes: rows('nodes', 'ptero_node_id'), eggs: rows('egg', 'egg_id'),
+    credentials: rows('panel_credentials', 'discord_id'),
+  };
+}
+
+const fingerprint = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+function readSnapshot(databasePath) {
+  if (!fs.existsSync(databasePath)) throw new Error('Initialize Dash with npm run db:init first.');
+  const database = new DatabaseSync(databasePath, { readOnly: true });
+  try { return snapshot(database); } finally { database.close(); }
+}
+
+function uniqueMatch(items, predicate, label) {
+  const matches = items.filter(predicate);
+  if (matches.length > 1) throw new Error(`Ambiguous ${label}.`);
+  return matches[0];
+}
+
+function buildPlan(source, panelUsers, panelServers, config, brandingName) {
+  const userMappings = [];
+  const claimedIds = new Set();
+  const desiredNames = new Set();
+  for (const user of source.users) {
+    // Numeric IDs and display names alone cannot prove that an account survived a migration.
+    const external = uniqueMatch(panelUsers, (item) => String(item.external_id || '') === user.discord_id, `external ID for ${user.discord_id}`);
+    const legacy = external || uniqueMatch(panelUsers, (item) => samePanelIdentity(item, user), `account for ${user.discord_id}`);
+    if (!legacy) {
+      if (user.panel_id != null) throw new Error(`No verified target account for Discord ID ${user.discord_id}. Migrate panel accounts first.`);
+      continue; // Unprovisioned users are created by the normal login flow, never by this tool.
+    }
+    if (!Number.isSafeInteger(Number(legacy.id)) || Number(legacy.id) <= 0) throw new Error('Invalid target user ID.');
+    if (claimedIds.has(Number(legacy.id))) throw new Error('Multiple Dash users would share one panel account.');
+    claimedIds.add(Number(legacy.id));
+    const desiredName = canonical(panelUsername(user, config.provider));
+    if (desiredNames.has(desiredName)) throw new Error(`Duplicate target username for Discord ID ${user.discord_id}. Resolve Discord display names first.`);
+    desiredNames.add(desiredName);
+    const collision = panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.username) === desiredName);
+    if (collision) throw new Error(`Target username is already used by panel user ${collision.id}.`);
+    const emailCollision = panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.email) === canonical(user.email));
+    if (emailCollision) throw new Error(`Target email is already used by panel user ${emailCollision.id}.`);
+    userMappings.push({ discordId: user.discord_id, panelId: Number(legacy.id),
+      current: legacy, desired: userPayload(user, config.provider, brandingName, legacy),
+      update: needsUserUpdate(legacy, user, config.provider, brandingName) });
+  }
+
+  const byDiscord = new Map(userMappings.map((item) => [item.discordId, item]));
+  const serverMappings = [];
+  const serverIds = new Set();
+  for (const server of source.servers.filter((item) => item.status !== 'deleted' && item.ptero_server_id != null)) {
+    if (!server.uuid) throw new Error(`Server ${server.id} has no UUID. Reconcile it before migration.`);
+    const target = uniqueMatch(panelServers, (item) => canonical(item.uuid) === canonical(server.uuid), `server UUID ${server.uuid}`);
+    if (!target) throw new Error(`Server ${server.id} was not found by UUID on the target panel.`);
+    const ownerId = Number(target.owner_id || target.user || attrs(target.relationships?.user?.data)?.id);
+    if (!ownerId || ownerId !== byDiscord.get(server.discord_id)?.panelId) throw new Error(`Owner mismatch for server ${server.id}.`);
+    const nodeId = Number(target.node_id || target.node);
+    const eggId = Number(target.egg_id || target.egg);
+    if (![Number(target.id), nodeId, eggId].every((value) => Number.isSafeInteger(value) && value > 0)) throw new Error(`Invalid target IDs for server ${server.id}.`);
+    if (serverIds.has(Number(target.id))) throw new Error('Multiple Dash records would share one panel server.');
+    serverIds.add(Number(target.id));
+    serverMappings.push({ id: server.id, panelId: Number(target.id), uuid: target.uuid,
+      identifier: target.identifier || target.uuid.slice(0, 8), nodeId, eggId });
+  }
+  const binding = source.binding[0];
+  const catalogChanged = binding
+    ? binding.provider !== config.provider || binding.panel_url.replace(/\/+$/, '') !== config.panelUrl.replace(/\/+$/, '')
+    : config.provider !== 'pterodactyl';
+  return { config, sourceFingerprint: fingerprint(source), users: userMappings, servers: serverMappings, catalogChanged };
+}
+
+async function prepareMigration(databasePath, config, brandingName) {
+  const provider = await detectPanel(config);
+  const target = { ...config, provider };
+  const source = readSnapshot(databasePath);
+  const panelUsers = await listAll(target, '/users');
+  const panelServers = await listAll(target, '/servers');
+  return buildPlan(source, panelUsers, panelServers, target, brandingName);
+}
+
+async function applyMigration(databasePath, plan, backupDirectory) {
+  // The caller must stop Dash first. The write lock also prevents concurrent local mutations.
+  fs.mkdirSync(backupDirectory, { recursive: true, mode: 0o700 });
+  const database = new DatabaseSync(databasePath);
+  database.exec('PRAGMA busy_timeout = 5000');
+  let transaction = false;
+  try {
+    await backup(database, path.join(backupDirectory, 'dash.sqlite'));
+    database.exec('BEGIN IMMEDIATE');
+    transaction = true;
+    const source = snapshot(database);
+    if (fingerprint(source) !== plan.sourceFingerprint) throw new Error('Dash data changed after preflight. Stop Dash and run migration again.');
+    // Remote updates are idempotent and never include passwords or administrative roles.
+    // If a later request fails, local IDs remain unchanged and rerunning safely resumes the updates.
+    for (const mapping of plan.users) {
+      if (mapping.update) {
+        const current = attrs(await panelRequest(plan.config, 'GET', `/users/${mapping.panelId}`));
+        if (!samePanelIdentity(current, { discord_id: mapping.discordId, email: mapping.desired.email })) {
+          throw new Error(`Panel account ${mapping.panelId} changed identity after preflight.`);
+        }
+        await panelRequest(plan.config, 'PATCH', `/users/${mapping.panelId}`, mapping.desired);
+      }
+      const actual = attrs(await panelRequest(plan.config, 'GET', `/users/${mapping.panelId}`));
+      if (String(actual?.external_id) !== mapping.discordId || canonical(actual?.username) !== canonical(mapping.desired.username) ||
+          canonical(actual?.email) !== canonical(mapping.desired.email) ||
+          (plan.config.provider === 'pelican' && actual?.is_managed_externally !== true)) {
+        throw new Error(`Panel did not retain the required identity fields for user ${mapping.panelId}. Local migration was rolled back.`);
+      }
+      mapping.actualUsername = actual.username;
+    }
+    // Verify ownership and UUID again before committing IDs from the read-only preflight.
+    for (const mapping of plan.servers) {
+      const actual = attrs(await panelRequest(plan.config, 'GET', `/servers/${mapping.panelId}`));
+      const local = source.servers.find((server) => server.id === mapping.id);
+      const owner = plan.users.find((user) => user.discordId === local.discord_id);
+      if (canonical(actual?.uuid) !== canonical(mapping.uuid) || Number(actual?.owner_id || actual?.user) !== owner?.panelId ||
+          Number(actual?.node_id || actual?.node) !== mapping.nodeId || Number(actual?.egg_id || actual?.egg) !== mapping.eggId) {
+        throw new Error(`Panel server ${mapping.panelId} changed after preflight.`);
+      }
+    }
+    const columns = new Set(database.prepare('PRAGMA table_info(users)').all().map((column) => column.name));
+    if (!columns.has('panel_username')) database.exec("ALTER TABLE users ADD COLUMN panel_username TEXT NOT NULL DEFAULT ''");
+    if (!columns.has('panel_managed_externally')) database.exec('ALTER TABLE users ADD COLUMN panel_managed_externally INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))');
+    for (const mapping of plan.users) {
+      database.prepare('UPDATE users SET panel_id = ?, panel_username = ?, panel_managed_externally = ? WHERE discord_id = ?')
+        .run(mapping.panelId, mapping.actualUsername, plan.config.provider === 'pelican' ? 1 : 0, mapping.discordId);
+    }
+    for (const mapping of plan.servers) {
+      database.prepare('UPDATE server_records SET ptero_server_id = ?, uuid = ?, identifier = ?, node_id = ?, egg_id = ? WHERE id = ?')
+        .run(mapping.panelId, mapping.uuid, mapping.identifier, mapping.nodeId, mapping.eggId, mapping.id);
+    }
+    database.exec("CREATE TABLE IF NOT EXISTS panel_binding (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL CHECK (provider IN ('pterodactyl', 'pelican')), panel_url TEXT NOT NULL)");
+    database.prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET provider = excluded.provider, panel_url = excluded.panel_url')
+      .run(plan.config.provider, plan.config.panelUrl);
+    if (plan.catalogChanged) {
+      // Old numeric catalog IDs may mean something else on the new panel.
+      database.exec('DELETE FROM nodes; DELETE FROM egg;');
+    }
+    if (plan.catalogChanged) {
+      if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'panel_credentials'").get()) database.exec('DELETE FROM panel_credentials');
+      if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sessions'").get()) database.exec('DELETE FROM sessions');
+    }
+    database.exec('COMMIT');
+    transaction = false;
+  } catch (error) {
+    if (transaction) database.exec('ROLLBACK');
+    throw error;
+  } finally { database.close(); }
+}
+
+module.exports = { detectPanel, inspectPanelSetup, readSnapshot, buildPlan, prepareMigration, applyMigration };

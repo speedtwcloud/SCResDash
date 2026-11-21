@@ -44,7 +44,7 @@ function main() {
 
   fs.copyFileSync(examplePath, envPath);
   console.log(`[setup:env] Created ${envPath} from .env.example.`);
-  console.log('[setup:env] Fill in Discord, Pterodactyl, APP_URL, SESSION_SECRET, and DATABASE_PATH before production use.');
+  console.log('[setup:env] Fill in Discord, APP_URL, SESSION_SECRET, and DATABASE_PATH. Run npm run panel:setup to configure your panel.');
 }
 
 main();

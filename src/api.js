@@ -490,6 +490,10 @@ function matchPanelOwner(panelServer) {
   const ownerExternalId = String(panelServer.owner_external_id || '').trim();
   const ownerUsername = String(panelServer.owner_username || '').trim();
   const ownerLastName = String(panelServer.owner_last_name || '').trim();
+  if (env.panelProvider === 'pelican') {
+    // Discord display names are mutable and can be shared by multiple users.
+    return ownerExternalId ? db.getUser(ownerExternalId) : db.getUserByPanelId(panelServer.owner_panel_id);
+  }
   return (
     db.getUserByPanelId(panelServer.owner_panel_id) ||
     db.getUser(ownerExternalId) ||

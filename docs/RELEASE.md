@@ -1,8 +1,28 @@
 # 版本安裝與更新
 
-Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。專案沒有相依套件或編譯指令；取得版本封包、設定 `.env`、初始化 SQLite 後即可執行。Release 的 `dash-vX.Y.Z.tar.gz` 是從同名 Git 標籤打包的程式碼，不含站點自己的 `.env` 和資料庫。
+Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行不需額外 runtime 套件或編譯步驟；OpenWiki 是選用的開發相依套件。取得版本封包、設定 `.env`、初始化 SQLite 後即可執行。Release 的 `dash-vX.Y.Z.tar.gz` 是從同名 Git 標籤打包的程式碼，不含站點自己的 `.env` 和資料庫。
 
 此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
+
+## 目前版本 `v0.2.0`
+
+發布內容、封包下載與 SHA-256 見 [v0.2.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.2.0)，詳細變更見 [v0.2.0 說明](releases/v0.2.0.md)。此版加入 Pelican 外部管理帳號、共用面板設定，以及互動設定／遷移精靈。
+
+新站從 `v0.2.0` 標籤或本版 `.tar.gz` 取得程式後：
+
+```sh
+npm run setup:env
+# 設定 Discord、APP_URL、SESSION_SECRET 與 DATABASE_PATH
+npm run db:init
+npm run panel:setup
+npm start
+```
+
+精靈詢問面板網址與隱藏金鑰，自動偵測 provider；Pterodactyl 才需要 Location。提示括號顯示目前值，留空沿用，最後確認後備份並儲存。兩種面板使用共用 PANEL_* 設定，舊前綴保留讀取相容，成功套用後移除。需要 Wiki 工具時才另執行 `npm ci`。
+
+既有站升級前停止所有 Dash 程序並備份 `.env`、SQLite 及當時的 WAL／SHM。先取得本版程式，若切換面板須先完成面板本身的遷移，再執行 `npm run panel:setup` 輸入目標，核對帳號與 server UUID／owner；成功後再執行 `npm run db:init` 並啟動。更換面板後重新同步及檢查節點／Egg，原密碼、代幣與配額保留。完整檢查、部分失敗重試與還原方式見 [面板設定與遷移指南](PANEL-MIGRATION.md)。不要用直接改 provider 或刪除資料庫繞過 binding 檢查。
+
+以下 `v0.1.0` 章節保留首版下載資訊，安裝或升級本版請以上述流程及本版發布頁為準。
 
 ## 首次安裝 `v0.1.0`
 

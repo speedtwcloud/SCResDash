@@ -108,6 +108,8 @@ function schemaSql() {
       email TEXT NOT NULL,
       avatar_url TEXT NOT NULL DEFAULT '',
       panel_id INTEGER,
+      panel_username TEXT NOT NULL DEFAULT '',
+      panel_managed_externally INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1)),
       admin INTEGER NOT NULL DEFAULT 0 CHECK (admin IN (0, 1)),
       in_dc_server INTEGER NOT NULL DEFAULT 0 CHECK (in_dc_server IN (0, 1)),
       agree_terms INTEGER NOT NULL DEFAULT 0 CHECK (agree_terms IN (0, 1)),
@@ -281,6 +283,8 @@ function ensureColumn(table, column, definition) {
 }
 
 function migrateSchema() {
+  ensureColumn('users', 'panel_username', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn('users', 'panel_managed_externally', 'INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))');
   ensureColumn('nodes', 'display_name', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('nodes', 'priority', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn('config', 'log_retention_days', 'INTEGER NOT NULL DEFAULT 90');
@@ -386,7 +390,7 @@ function seedDefaults() {
         ptero_node_id, name, description, location, fqdn, scheme, max_ram, max_disk
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
-    .run(1, 'Default Node', '預設節點，正式上線前請在資料庫更新為實際節點。', String(env.pterodactyl.defaultLocationId), 'node.example.com', 'https', 65536, 524288);
+    .run(1, 'Default Node', '預設節點，正式上線前請在資料庫更新為實際節點。', String(env.activePanel.defaultLocationId || ''), 'node.example.com', 'https', 65536, 524288);
 
   db()
     .prepare(
@@ -682,8 +686,14 @@ function upsertUserFromDiscord(profile, flags = {}) {
 
 function updateUserPanelId(discordId, panelId) {
   db()
-    .prepare('UPDATE users SET panel_id = ?, updated_at = ? WHERE discord_id = ?')
-    .run(panelId, nowIso(), discordId);
+    .prepare("UPDATE users SET panel_username = CASE WHEN panel_id = ? THEN panel_username ELSE '' END, panel_managed_externally = CASE WHEN panel_id = ? THEN panel_managed_externally ELSE 0 END, panel_id = ?, updated_at = ? WHERE discord_id = ?")
+    .run(panelId, panelId, panelId, nowIso(), discordId);
+}
+
+function updateUserPanelAccount(discordId, panelUser) {
+  db()
+    .prepare('UPDATE users SET panel_id = ?, panel_username = ?, panel_managed_externally = ?, updated_at = ? WHERE discord_id = ?')
+    .run(panelUser.id, panelUser.username || '', panelUser.is_managed_externally === true ? 1 : 0, nowIso(), discordId);
 }
 
 function prunePanelCredentials() {
@@ -1806,6 +1816,7 @@ module.exports = {
   updateUserAdmin,
   updateUserLanguage,
   updateUserPanelId,
+  updateUserPanelAccount,
   updateUserResources,
   upsertEggFromPanel,
   upsertNodeFromPanel,

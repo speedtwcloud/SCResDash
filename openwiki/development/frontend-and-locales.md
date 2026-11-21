@@ -5,7 +5,7 @@ description: 靜態 SPA 如何讀取 bootstrap、切換頁面與語言、套用�
 tags: [frontend, spa, localization, branding, development]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-08T11:43:31.162Z
+    at: 2026-11-21T10:19:53.362Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -13,11 +13,15 @@ sources:
     resource: repo://public/assets/app.js
   - id: openwiki-source-d85db9feecf57beff619c54b
     resource: repo://public/index.html
+  - id: openwiki-source-f5ef6f95bf9d9666910ccee5
+    resource: repo://public/locales/en-US/admin/settings/pterodactyl/pterodactyl.json
+  - id: openwiki-source-fea5c6b6bdf7b2fb894c5413
+    resource: repo://public/locales/zh-TW/admin/settings/pterodactyl/pterodactyl.json
   - id: openwiki-source-035bd87851aea3b606512615
     resource: repo://scripts/check.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-11-08T11:43:31.162Z" }
+generated: { by: "codex", at: "2026-11-21T10:19:53.362Z" }
 ---
 
 # 前端、站點設定與多語言開發
@@ -56,6 +60,10 @@ generated: { by: "codex", at: "2026-11-08T11:43:31.162Z" }
 站點設定從 SQLite config 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
 
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；另一項測試檢查品牌 resolver 尊重已儲存的 icon/header。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
+
+## 面板設定提示
+
+管理員面板設定頁顯示實際 provider、URL、已遮罩金鑰狀態及目錄數量。取得 Application API Key 的說明在 zh-TW／en-US 都改為執行 `npm run panel:setup`，不再引導分別手填 Pterodactyl／Pelican 環境欄位。這是管理員的主機操作指引，API key 本身不會由前端修改或顯示。修改指引時同步更新兩個語言包，並更新 HTML 中 app.js 的版本 query。
 
 ## 延伸與驗證邊界
 

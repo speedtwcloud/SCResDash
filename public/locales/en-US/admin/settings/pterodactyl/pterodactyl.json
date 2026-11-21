@@ -1,7 +1,7 @@
 {
   "admin.pterodactyl.apiKey": "API Key",
   "admin.pterodactyl.apiKeyConfigured": "Configured",
-  "admin.pterodactyl.apiKeyGuide": "Create an Application API key in the {provider} admin panel with the permissions needed for users, nodes, allocations, eggs, and servers. Set {apiKeyEnv} and {panelUrlEnv} in .env.",
+  "admin.pterodactyl.apiKeyGuide": "Create an Application API key in the {provider} admin panel with permissions for users, nodes, allocations, eggs, and servers; Pterodactyl also needs Location read access. Stop Dash, run npm run panel:setup, enter the address and key, then confirm after the checks pass.",
   "admin.pterodactyl.apiKeyGuideTitle": "How to configure the API key",
   "admin.pterodactyl.apiKeyMissing": "Not configured",
   "admin.pterodactyl.connectionFailed": "{provider} connection failed",

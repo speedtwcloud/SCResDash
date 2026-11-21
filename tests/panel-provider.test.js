@@ -6,8 +6,8 @@ for (const [, name] of require('node:fs').readFileSync(require('node:path').join
 }
 Object.assign(process.env, {
   PANEL_PROVIDER: 'pelican',
-  PELICAN_PANEL_URL: 'https://pelican.example.test',
-  PELICAN_APPLICATION_API_KEY: 'pelican-test-key',
+  PANEL_URL: 'https://pelican.example.test',
+  PANEL_APPLICATION_API_KEY: 'pelican-test-key',
 });
 
 const env = require('../src/env');
@@ -72,6 +72,9 @@ test('Pelican provisions and resets accounts without Pterodactyl-only name field
   assert.equal(created.id, 2);
   assert.ok(created.initialPassword);
   const post = requests.find((entry) => entry.method === 'POST' && entry.path.endsWith('/users'));
+  assert.equal(post.body.username, 'Member');
+  assert.equal(post.body.external_id, '123');
+  assert.equal(post.body.is_managed_externally, true);
   for (const field of ['first_name', 'last_name', 'root_admin']) assert.equal(post.body[field], undefined);
 
   requests.length = 0;
@@ -83,6 +86,24 @@ test('Pelican provisions and resets accounts without Pterodactyl-only name field
   assert.equal(patch.body.password, 'new-test-password');
   assert.equal(patch.body.first_name, undefined);
   assert.equal(patch.body.last_name, undefined);
+  assert.equal(patch.body.is_managed_externally, true);
+});
+
+test('Pelican upgrades legacy accounts and follows Discord display name changes without changing passwords', async () => {
+  requests.length = 0;
+  pelicanUser = { id: 2, email: 'member@example.test', username: '123', external_id: '123', is_managed_externally: false };
+  await panel.ensurePanelUser({ discord_id: '123', discord_name: '新名稱 Member', email: 'member@example.test' });
+  const patch = requests.find((entry) => entry.method === 'PATCH');
+  assert.equal(patch.body.username, '新名稱 Member');
+  assert.equal(patch.body.external_id, '123');
+  assert.equal(patch.body.is_managed_externally, true);
+  assert.equal(patch.body.password, undefined);
+  assert.equal(requests.some((entry) => entry.method === 'POST'), false);
+  // Pelican normalizes usernames and emails to lowercase.
+  pelicanUser.username = '新名稱 member';
+  requests.length = 0;
+  await panel.ensurePanelUser({ discord_id: '123', discord_name: '新名稱 Member', email: 'MEMBER@example.test' });
+  assert.equal(requests.some((entry) => entry.method === 'PATCH'), false);
 });
 
 test('Pelican creates on the selected node using a free allocation', async () => {

@@ -1,6 +1,6 @@
 {
   "name": "resource-dash",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Discord OAuth2 resource dashboard for Pterodactyl and Pelican hosting panels.",
   "main": "src/server.js",
@@ -12,6 +12,8 @@
     "setup": "npm run setup:env && npm run db:init",
     "setup:env": "node scripts/setup-env.js",
     "db:init": "node scripts/init-db.js",
+    "panel:setup": "node scripts/migrate-panel.js",
+    "panel:migrate": "node scripts/migrate-panel.js",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "check": "node scripts/check.js",

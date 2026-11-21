@@ -2800,8 +2800,6 @@ async function adminPterodactylPage() {
   try {
     const data = await api('/api/admin/settings/pterodactyl');
     const provider = data.provider === 'pelican' ? 'Pelican' : 'Pterodactyl';
-    const apiKeyEnv = data.provider === 'pelican' ? 'PELICAN_APPLICATION_API_KEY' : 'PTERODACTYL_APPLICATION_API_KEY';
-    const panelUrlEnv = data.provider === 'pelican' ? 'PELICAN_PANEL_URL' : 'PTERODACTYL_PANEL_URL';
     const apiStatus = data.apiKey.configured ? `✅ ${t('admin.pterodactyl.apiKeyConfigured')}` : `❌ ${t('admin.pterodactyl.apiKeyMissing')}`;
     return `
       ${pageHead(t('admin.pterodactyl.title'), t('admin.pterodactyl.subtitle'))}
@@ -2818,7 +2816,7 @@ async function adminPterodactylPage() {
         </dl>
         <div class="admin-help">
           <strong>${t('admin.pterodactyl.apiKeyGuideTitle')}</strong>
-          <p>${t('admin.pterodactyl.apiKeyGuide', { provider, apiKeyEnv, panelUrlEnv })}</p>
+          <p>${t('admin.pterodactyl.apiKeyGuide', { provider })}</p>
         </div>
         <div class="admin-actions">
           <button class="primary" type="button" data-ptero-test>${icon('refresh')} ${t('admin.pterodactyl.connectionTest')}</button>

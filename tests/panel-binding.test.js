@@ -11,7 +11,7 @@ for (const [, name] of fs.readFileSync(path.join(__dirname, '../src/env.js'), 'u
 Object.assign(process.env, {
   DATABASE_PATH: path.join(directory, 'dash.sqlite'),
   PANEL_PROVIDER: 'pterodactyl',
-  PTERODACTYL_PANEL_URL: 'https://pterodactyl.example.test',
+  PANEL_URL: 'https://pterodactyl.example.test',
 });
 const env = require('../src/env');
 const db = require('../src/db');

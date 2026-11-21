@@ -14,7 +14,7 @@ Object.assign(process.env, {
   NODE_ENV: 'test', DATABASE_PATH: path.join(directory, 'test.sqlite'),
   SESSION_SECRET: crypto.randomBytes(32).toString('hex'), APP_URL: 'http://localhost:3000',
   ALLOW_DEV_LOGIN: 'false', DISCORD_CLIENT_ID: 'test-client', DISCORD_CLIENT_SECRET: 'test-secret',
-  PTERODACTYL_PANEL_URL: 'https://panel.example.test', PTERODACTYL_APPLICATION_API_KEY: 'test-key',
+  PANEL_URL: 'https://panel.example.test', PANEL_APPLICATION_API_KEY: 'test-key',
 });
 const db = require('../src/db');
 const env = require('../src/env');
@@ -290,4 +290,29 @@ test('membership and terms failures never provision or reveal panel credentials'
     assert.equal(panelRequests.length, 0);
     assert.equal(db.getPanelCredentials(profile.discord_id), null);
   }
+});
+
+test('Pelican OAuth login stores external management and refreshes pending credential names without resetting passwords', async () => {
+  const originalProvider = env.panelProvider;
+  env.panelProvider = 'pelican';
+  try {
+    profile.discord_name = 'Pelican Member';
+    const first = await login();
+    assert.equal(first.location, '/dashboard');
+    const initial = await credentials(first);
+    const stored = db.getUser(profile.discord_id);
+    assert.equal(stored.panel_username, 'Pelican Member');
+    assert.equal(stored.panel_managed_externally, 1);
+    assert.equal(panelUsers.get(stored.panel_id).external_id, profile.discord_id);
+    profile.discord_name = 'Renamed Member';
+    panelRequests.length = 0;
+    const second = await login();
+    assert.equal(second.location, '/dashboard');
+    const updated = await credentials(second);
+    assert.equal(updated.id, initial.id);
+    assert.equal(updated.username, 'Renamed Member');
+    assert.equal(updated.password, initial.password);
+    assert.equal(panelPasswords.get(stored.panel_id), initial.password);
+    assert.equal(panelRequests.some((item) => item.method === 'POST' || item.body?.password), false);
+  } finally { env.panelProvider = originalProvider; }
 });
