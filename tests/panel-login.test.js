@@ -6,9 +6,11 @@ const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const { once } = require('node:events');
-const { DatabaseSync } = require('node:sqlite');
+const { openDatabase } = require('../src/database');
+const { databaseFixture } = require('./database-fixture');
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-panel-login-test-'));
+const fixture = databaseFixture(path.join(directory, 'test.sqlite'));
 for (const [, name] of fs.readFileSync(path.join(__dirname, '../src/env.js'), 'utf8').matchAll(/process\.env\.([A-Z_0-9]+)/g)) process.env[name] = '';
 Object.assign(process.env, {
   NODE_ENV: 'test', DATABASE_PATH: path.join(directory, 'test.sqlite'),
@@ -32,6 +34,7 @@ function response(data, status = 200) {
 }
 
 before(async () => {
+  await fixture.setup();
   globalThis.fetch = async (input, options = {}) => {
     const url = new URL(input);
     if (url.hostname !== 'panel.example.test') {
@@ -86,7 +89,7 @@ before(async () => {
   try { require('../src/server'); } finally { http.createServer = createServer; }
   if (!server.listening) await once(server, 'listening');
   base = `http://127.0.0.1:${server.address().port}`;
-  inspection = new DatabaseSync(env.databasePath);
+  inspection = openDatabase(env.database);
 });
 
 beforeEach((t) => {
@@ -103,6 +106,7 @@ after(async () => {
   if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
   inspection?.close();
   db.close();
+  await fixture.cleanup();
   assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
   assert.ok(path.basename(directory).startsWith('dash-panel-login-test-'));
   fs.rmSync(directory, { recursive: true, force: true });

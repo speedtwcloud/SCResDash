@@ -39,7 +39,7 @@ async function main(args = process.argv.slice(2), options = {}) {
 
 In a terminal, ask for the panel address and hidden Application API key, detect
 its provider, request only relevant settings, and verify existing Dash data.
-The final confirmation backs up and migrates SQLite, then replaces only panel
+The final confirmation backs up and migrates the database, then replaces only panel
 settings in .env with common PANEL_* fields. Stop all Dash processes first.
 --dry-run never writes. --apply skips final confirmation. Non-terminal use
 requires --non-interactive and a configured key or --key-env (a variable NAME).
@@ -121,7 +121,7 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
       }
     }
     start ??= env.activePanel.startOnCompletion !== false;
-    const plan = await migration.prepareMigration(env.databasePath, config, env.branding.name);
+    const plan = await migration.prepareMigration(env.database, config, env.branding.name);
     if (plan.config.provider !== detected.provider) throw new Error('Panel type changed during setup. Run the wizard again.');
     console.log(`[environment:panel] Verified accounts: ${plan.users.length}; account updates: ${plan.users.filter((item) => item.update).length}; verified servers: ${plan.servers.length}.`);
     console.log(`[environment:panel] Start on completion: ${start}${detected.provider === 'pterodactyl' ? `; Location ID: ${location}` : ''}.`);
@@ -147,7 +147,8 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
     const newEnv = updateEnv(originalEnv, values, [...legacyKeys, ...(detected.provider === 'pelican' ? ['PANEL_DEFAULT_LOCATION_ID'] : [])]);
     await withEnvLock(envPath, async () => {
       if (fs.readFileSync(envPath, 'utf8') !== originalEnv) throw new Error('.env changed during preflight; run again.');
-      const directory = path.join(path.dirname(env.databasePath), 'backups', `panel-${new Date().toISOString().replace(/[:.]/g, '-')}-${crypto.randomBytes(4).toString('hex')}`);
+      const databaseDirectory = env.database.driver === 'mysql' ? path.resolve('data') : path.dirname(env.database.path);
+      const directory = path.join(databaseDirectory, 'backups', `panel-${new Date().toISOString().replace(/[:.]/g, '-')}-${crypto.randomBytes(4).toString('hex')}`);
       fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
       fs.writeFileSync(path.join(directory, '.env'), originalEnv, { flag: 'wx', mode: 0o600 });
       const temporaryEnv = `${envPath}.panel-${crypto.randomUUID()}.tmp`;
@@ -155,7 +156,7 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
         fs.writeFileSync(temporaryEnv, newEnv, { flag: 'wx', mode: 0o600 });
         console.log(`[environment:panel] Backup: ${directory}`);
         applying = true;
-        await migration.applyMigration(env.databasePath, plan, directory);
+        await migration.applyMigration(env.database, plan, directory);
         applying = false;
         if (fs.readFileSync(envPath, 'utf8') !== originalEnv) throw new Error(`Database migrated but .env changed. Keep Dash stopped; set PANEL_PROVIDER=${plan.config.provider} and its URL/key, or restore the backup.`);
         try { fs.renameSync(temporaryEnv, envPath); } catch {

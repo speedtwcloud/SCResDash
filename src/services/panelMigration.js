@@ -1,7 +1,8 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { DatabaseSync, backup } = require('node:sqlite');
+const { openDatabase, tableNames, columnNames, ensureColumns } = require('../database');
+const { writeMysqlBackup } = require('../database/mysqlBackup');
 const { panelRequest } = require('./panelRequest');
 const { canonical, panelUsername, samePanelIdentity, userPayload, needsUserUpdate } = require('./panelIdentity');
 
@@ -53,7 +54,7 @@ async function inspectPanelSetup(config) {
 }
 
 function snapshot(database) {
-  const tables = new Set(database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((row) => row.name));
+  const tables = tableNames(database);
   if (!tables.has('users') || !tables.has('server_records')) throw new Error('Initialize Dash with npm run db:init first.');
   const rows = (table, order) => tables.has(table) ? database.prepare(`SELECT * FROM ${table} ORDER BY ${order}`).all() : [];
   return {
@@ -65,9 +66,13 @@ function snapshot(database) {
 
 const fingerprint = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
-function readSnapshot(databasePath) {
-  if (!fs.existsSync(databasePath)) throw new Error('Initialize Dash with npm run db:init first.');
-  const database = new DatabaseSync(databasePath, { readOnly: true });
+function openMigrationDatabase(target, options) {
+  const config = typeof target === 'string' ? { driver: 'sqlite', path: target } : target;
+  return openDatabase(config, options);
+}
+
+function readSnapshot(target) {
+  const database = openMigrationDatabase(target, { readOnly: true });
   try { return snapshot(database); } finally { database.close(); }
 }
 
@@ -128,27 +133,36 @@ function buildPlan(source, panelUsers, panelServers, config, brandingName) {
   return { config, sourceFingerprint: fingerprint(source), users: userMappings, servers: serverMappings, catalogChanged };
 }
 
-async function prepareMigration(databasePath, config, brandingName) {
+async function prepareMigration(sourceDatabase, config, brandingName) {
   const provider = await detectPanel(config);
   const target = { ...config, provider };
-  const source = readSnapshot(databasePath);
+  const source = readSnapshot(sourceDatabase);
   const panelUsers = await listAll(target, '/users');
   const panelServers = await listAll(target, '/servers');
   return buildPlan(source, panelUsers, panelServers, target, brandingName);
 }
 
-async function applyMigration(databasePath, plan, backupDirectory) {
+async function applyMigration(sourceDatabase, plan, backupDirectory) {
   // The caller must stop Dash first. The write lock also prevents concurrent local mutations.
   fs.mkdirSync(backupDirectory, { recursive: true, mode: 0o700 });
-  const database = new DatabaseSync(databasePath);
-  database.exec('PRAGMA busy_timeout = 5000');
+  const database = openMigrationDatabase(sourceDatabase);
+  const mysql = database.dialect === 'mysql';
   let transaction = false;
   try {
-    await backup(database, path.join(backupDirectory, 'dash.sqlite'));
+    if (mysql) {
+      const columns = columnNames(database, 'users');
+      if (!columns.has('panel_username') || !columns.has('panel_managed_externally') || !tableNames(database).has('panel_binding')) {
+        throw new Error('Initialize the MySQL schema with npm run db:init before migrating the panel.');
+      }
+    } else {
+      const { backup } = require('node:sqlite');
+      await backup(database, path.join(backupDirectory, 'dash.sqlite'));
+    }
     database.exec('BEGIN IMMEDIATE');
     transaction = true;
     const source = snapshot(database);
     if (fingerprint(source) !== plan.sourceFingerprint) throw new Error('Dash data changed after preflight. Stop Dash and run migration again.');
+    if (mysql) writeMysqlBackup(database, path.join(backupDirectory, 'dash.sql'));
     // Remote updates are idempotent and never include passwords or administrative roles.
     // If a later request fails, local IDs remain unchanged and rerunning safely resumes the updates.
     for (const mapping of plan.users) {
@@ -177,9 +191,13 @@ async function applyMigration(databasePath, plan, backupDirectory) {
         throw new Error(`Panel server ${mapping.panelId} changed after preflight.`);
       }
     }
-    const columns = new Set(database.prepare('PRAGMA table_info(users)').all().map((column) => column.name));
-    if (!columns.has('panel_username')) database.exec("ALTER TABLE users ADD COLUMN panel_username TEXT NOT NULL DEFAULT ''");
-    if (!columns.has('panel_managed_externally')) database.exec('ALTER TABLE users ADD COLUMN panel_managed_externally INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))');
+    if (!mysql) {
+      ensureColumns(database, 'users', {
+        panel_username: "TEXT NOT NULL DEFAULT ''",
+        panel_managed_externally: 'INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))',
+      });
+      database.exec("CREATE TABLE IF NOT EXISTS panel_binding (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL CHECK (provider IN ('pterodactyl', 'pelican')), panel_url TEXT NOT NULL)");
+    }
     for (const mapping of plan.users) {
       database.prepare('UPDATE users SET panel_id = ?, panel_username = ?, panel_managed_externally = ? WHERE discord_id = ?')
         .run(mapping.panelId, mapping.actualUsername, plan.config.provider === 'pelican' ? 1 : 0, mapping.discordId);
@@ -188,16 +206,14 @@ async function applyMigration(databasePath, plan, backupDirectory) {
       database.prepare('UPDATE server_records SET ptero_server_id = ?, uuid = ?, identifier = ?, node_id = ?, egg_id = ? WHERE id = ?')
         .run(mapping.panelId, mapping.uuid, mapping.identifier, mapping.nodeId, mapping.eggId, mapping.id);
     }
-    database.exec("CREATE TABLE IF NOT EXISTS panel_binding (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL CHECK (provider IN ('pterodactyl', 'pelican')), panel_url TEXT NOT NULL)");
     database.prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET provider = excluded.provider, panel_url = excluded.panel_url')
       .run(plan.config.provider, plan.config.panelUrl);
     if (plan.catalogChanged) {
       // Old numeric catalog IDs may mean something else on the new panel.
       database.exec('DELETE FROM nodes; DELETE FROM egg;');
-    }
-    if (plan.catalogChanged) {
-      if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'panel_credentials'").get()) database.exec('DELETE FROM panel_credentials');
-      if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'sessions'").get()) database.exec('DELETE FROM sessions');
+      const present = tableNames(database);
+      if (present.has('panel_credentials')) database.exec('DELETE FROM panel_credentials');
+      if (present.has('sessions')) database.exec('DELETE FROM sessions');
     }
     database.exec('COMMIT');
     transaction = false;

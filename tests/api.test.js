@@ -6,9 +6,11 @@ const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const { DatabaseSync } = require('node:sqlite');
+const { openDatabase } = require('../src/database');
+const { databaseFixture } = require('./database-fixture');
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-api-test-'));
+const fixture = databaseFixture(path.join(directory, 'test.sqlite'));
 // Override every application environment setting before env.js can load .env.
 for (const name of fs.readFileSync(path.join(__dirname, '../src/env.js'), 'utf8').matchAll(/process\.env\.([A-Z_0-9]+)/g)) process.env[name[1]] = '';
 Object.assign(process.env, {
@@ -28,6 +30,7 @@ let server, base, inspection;
 const sessions = {};
 
 before(async () => {
+  await fixture.setup();
   db.init();
   for (const [id, name] of [[adminId, 'Administrator'], [userId, 'Regular user']]) {
     db.upsertUserFromDiscord({ discord_id: id, discord_name: name, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
@@ -40,7 +43,7 @@ before(async () => {
     sessions[id] = { Cookie: `dash_session=${token}`, 'X-CSRF-Token': csrf };
   }
   db.updateUserAdmin(adminId, true);
-  inspection = new DatabaseSync(env.databasePath);
+  inspection = openDatabase(env.database);
   server = http.createServer((req, res) => {
     handleApi(req, res, new URL(req.url, env.appUrl)).catch(() => { res.writeHead(500); res.end(); });
   });
@@ -52,6 +55,7 @@ after(async () => {
   if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
   inspection?.close();
   db.close();
+  await fixture.cleanup();
   assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
   assert.ok(path.basename(directory).startsWith('dash-api-test-'));
   fs.rmSync(directory, { recursive: true, force: true });
@@ -213,7 +217,9 @@ test('deduction works, safe integer overflow and failed receipts leave balances 
   assert.equal(result.status, 409);
   assert.equal(result.body.error, 'COIN_BALANCE_TOO_LARGE');
   inspection.prepare('UPDATE users SET coin = ? WHERE discord_id = ?').run(balance - 3, userId);
-  inspection.exec("CREATE TRIGGER fail_receipt BEFORE INSERT ON api_idempotency BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
+  inspection.exec(fixture.mysql
+    ? "CREATE TRIGGER fail_receipt BEFORE INSERT ON api_idempotency FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'test failure'"
+    : "CREATE TRIGGER fail_receipt BEFORE INSERT ON api_idempotency BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
   try {
     const failed = await request(endpoint, { ...options, headers: { 'Idempotency-Key': crypto.randomUUID() }, body: { amount: 9 } });
     assert.equal(failed.status, 500);

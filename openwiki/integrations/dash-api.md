@@ -5,7 +5,7 @@ description: Dash API v1 的金鑰、scopes、驗證順序、持久化限流、�
 tags: [api, authentication, scopes, idempotency, rate-limiting]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-08T11:43:31.162Z
+    at: 2026-11-22T14:19:32.394Z
 sources:
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
@@ -15,7 +15,7 @@ sources:
     resource: repo://src/externalApi.js
   - id: openwiki-source-b24d56f76a6e141fa06dfd86
     resource: repo://src/services/apiKeys.js
-generated: { by: "codex", at: "2026-11-08T11:43:31.162Z" }
+generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
 ---
 
 # Dash 對外 API 與金鑰授權
@@ -34,7 +34,7 @@ Dash 提供 `{APP_URL}/api/v1` 給外部後端與自動化服務。這套 API �
 
 ## Key 的建立與撤銷
 
-管理員從 `/admin/settings/api` 操作 `/api/admin/api-keys`，可建立、撤銷與輪替 key；CLI 入口是 `npm run api:keys`。完整 token 只在建立或輪替時回傳，SQLite 保存 SHA-256 雜湊，列表只暴露識別前綴與中繼資料。
+管理員從 `/admin/settings/api` 操作 `/api/admin/api-keys`，可建立、撤銷與輪替 key；CLI 入口是 `npm run api:keys`。完整 token 只在建立或輪替時回傳，資料庫保存 SHA-256 雜湊，列表只暴露識別前綴與中繼資料。
 
 Token 包含隨機 ID 與 32-byte 隨機 secret。驗證會檢查格式、固定時間雜湊比較，以及 key 的撤銷、期限與建立者狀態。建立者必須仍存在、是管理員且未遭有效停權。輪替在同一交易建立新 key 並撤銷舊 key。這是整合服務的權限，scope 可作用於其他使用者，不是限定本人帳號的登入 token。
 
@@ -60,13 +60,13 @@ Token 包含隨機 ID 與 32-byte 隨機 secret。驗證會檢查格式、固定
 
 `handleExternalApi()` 建立 request ID，檢查 API 開關、CORS 與 URL 憑證禁令，再驗證 key、扣用限流額度、匹配 method/path 與 scope。API 不接受一般 query parameters，也拒絕 URL 內帶 token/key 類欄位。重複或互相衝突的認證標頭會失敗。
 
-CORS 只回應同站或已設定的 origin，preflight 有 method 與 header 白名單，不提供 cookie 作為 v1 授權。每把 key 的每分鐘計數存在 SQLite，跨重啟保留。認證失敗另有記憶體中的來源位址桶，以直接 TCP socket 位址判定，不信任 forwarded headers；反向代理後方可能共用同一失敗桶。
+CORS 只回應同站或已設定的 origin，preflight 有 method 與 header 白名單，不提供 cookie 作為 v1 授權。每把 key 的每分鐘計數存在資料庫，跨重啟保留。認證失敗另有記憶體中的來源位址桶，以直接 TCP socket 位址判定，不信任 forwarded headers；反向代理後方可能共用同一失敗桶。
 
 ## 寫入與重試
 
 POST 必須有 8–128 字元、符合允許格式的 `Idempotency-Key`，以及最多 64 KiB 的 JSON object。上傳讀完後會再驗證 key，避免上傳期間已撤銷或過期的權限繼續執行。
 
-系統由 method、path 與穩定排序的 JSON 計算 fingerprint。以 key ID 加 Idempotency-Key 查找 24 小時內的 receipt：相同內容回傳既有結果並加 `Idempotency-Replayed: true`，不同內容回 409。沒有 receipt 時，業務寫入、receipt 與成功稽核在共用 SQLite savepoint 中提交；失敗則回復，不留下成功 receipt。
+系統由 method、path 與穩定排序的 JSON 計算 fingerprint。以 key ID 加 Idempotency-Key 查找 24 小時內的 receipt：相同內容回傳既有結果並加 `Idempotency-Replayed: true`，不同內容回 409。沒有 receipt 時，業務寫入、receipt 與成功稽核在共用資料庫交易中提交；失敗則回復，不留下成功 receipt。
 
 代幣調整只接受非零安全整數並限制單次幅度；不可藉數字字串或溢位繞過。重試仍需有效 key，並會經過限流。
 
@@ -76,6 +76,6 @@ POST 必須有 8–128 字元、符合允許格式的 `Idempotency-Key`，以及
 
 認證後的稽核保存 key ID、method、endpoint template、狀態與來源中繼資料；不保存未認證流量的任意 URL／密鑰。API audit 保留 90 天，receipt 保留 24 小時。新增 endpoint 時要一起調整 routes、scope 白名單、嚴格欄位驗證、OpenAPI、語言錯誤與 `tests/api.test.js`。
 
-測試涵蓋權限邊界、token 不外洩、撤銷與輪替、限流、並行重試、rollback、JSON/CORS、持久化與 OpenAPI 一致性。這些是本地 HTTP／SQLite 測試，不代表正式環境的反向代理已配置正確。
+測試涵蓋權限邊界、token 不外洩、撤銷與輪替、限流、並行重試、rollback、JSON/CORS、持久化與 OpenAPI 一致性。測試使用本機 HTTP 與隔離 SQLite，也可指定測試用 MySQL，不代表正式環境的反向代理已配置正確。
 
 相關主題：[資料與交易](../architecture/runtime-and-data.md)、[瀏覽器登入](../workflows/identity-and-panel-accounts.md)、[資源與代幣](../workflows/servers-and-resources.md)。

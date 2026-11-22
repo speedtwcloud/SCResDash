@@ -1,11 +1,17 @@
+const { createSchema, assertTables } = require('./database');
+
 // API persistence shares the dashboard connection so mutations, audit entries,
-// and idempotency receipts can commit or roll back as one SQLite transaction.
+// and idempotency receipts can commit or roll back together.
 let database;
 let sequence = 0;
 
-function init(connection) {
+function init(connection, initialize = true) {
   database = connection;
-  database.exec(`
+  if (!initialize) {
+    assertTables(connection, ['api_keys', 'api_rate_limits', 'api_audit', 'api_idempotency']);
+    return;
+  }
+  createSchema(connection, `
     CREATE TABLE IF NOT EXISTS api_keys (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
@@ -50,15 +56,18 @@ function init(connection) {
 }
 
 function transaction(action) {
+  const mysqlRoot = database.dialect === 'mysql' && !database.inTransaction;
   const name = `api_operation_${++sequence}`;
-  database.exec(`SAVEPOINT ${name}`);
+  database.exec(mysqlRoot ? 'BEGIN' : `SAVEPOINT ${name}`);
   try {
     const result = action();
-    database.exec(`RELEASE SAVEPOINT ${name}`);
+    database.exec(mysqlRoot ? 'COMMIT' : `RELEASE SAVEPOINT ${name}`);
     return result;
   } catch (error) {
-    database.exec(`ROLLBACK TO SAVEPOINT ${name}`);
-    database.exec(`RELEASE SAVEPOINT ${name}`);
+    if (mysqlRoot) database.exec('ROLLBACK');
+    else if (database.dialect !== 'mysql' || database.inTransaction) {
+      database.exec(`ROLLBACK TO SAVEPOINT ${name}; RELEASE SAVEPOINT ${name}`);
+    }
     throw error;
   }
 }
@@ -87,13 +96,25 @@ function revokeKey(id) {
   return getKey(id);
 }
 
+function incrementRateLimit(id, start) {
+  if (database.dialect === 'mysql') {
+    return transaction(() => {
+      database.prepare(`INSERT INTO api_rate_limits (key_id, window_start, requests) VALUES (?, ?, 1) AS incoming
+        ON DUPLICATE KEY UPDATE requests = IF(api_rate_limits.window_start = incoming.window_start, LEAST(api_rate_limits.requests + 1, 6001), 1),
+        window_start = incoming.window_start`).run(id, start);
+      return database.prepare('SELECT requests FROM api_rate_limits WHERE key_id = ?').get(id).requests;
+    });
+  }
+  return database.prepare(`INSERT INTO api_rate_limits (key_id, window_start, requests)
+    VALUES (?, ?, 1) ON CONFLICT(key_id) DO UPDATE SET
+      requests = CASE WHEN window_start = excluded.window_start THEN MIN(requests + 1, 6001) ELSE 1 END,
+      window_start = excluded.window_start RETURNING requests`).get(id, start).requests;
+}
+
 function useKey(key, ip) {
   const now = Date.now();
   const start = Math.floor(now / 60000) * 60000;
-  const { requests } = database.prepare(`INSERT INTO api_rate_limits (key_id, window_start, requests)
-    VALUES (?, ?, 1) ON CONFLICT(key_id) DO UPDATE SET
-      requests = CASE WHEN window_start = excluded.window_start THEN MIN(requests + 1, 6001) ELSE 1 END,
-      window_start = excluded.window_start RETURNING requests`).get(key.id, start);
+  const requests = incrementRateLimit(key.id, start);
   const allowed = requests <= key.rate_limit;
   if (allowed) database.prepare('UPDATE api_keys SET last_used_at = ?, last_used_ip = ? WHERE id = ?')
     .run(new Date(now).toISOString(), ip, key.id);

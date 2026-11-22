@@ -2,9 +2,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 const { parseEnv } = require('../src/envFile');
+const { databaseConfig } = require('../src/database/config');
 const { readOptionalEnvFile, replaceEnvFile, updateEnv, withEnvLock } = require('./env-file');
-const { categories } = require('./env-settings');
+const { categories, databaseDriver, databaseFields } = require('./env-settings');
 const { createPrompts } = require('./panel-prompts');
 
 const exampleFile = path.join(__dirname, '..', '.env.example');
@@ -36,15 +38,19 @@ async function chooseCategory(prompts) {
 }
 
 async function askSetting(prompts, field, values, defaults) {
-  const { key, label, secret, clear, fallback, validate } = field;
+  const { key, label, secret, clear, fallback, validate, required, preserveWhitespace } = field;
   const value = values[key];
   const session = key === 'SESSION_SECRET';
   const hasSavedSecret = Boolean(value && (!session || value !== legacyPlaceholder));
   const hint = secret ? (hasSavedSecret ? 'saved' : 'hidden') : value || fallback?.(values) || defaults[key];
   const question = `${label}${hint ? ` (${hint})` : ''}: `;
   for (;;) {
-    const answer = String(await (secret ? prompts.secret(question) : prompts.ask(question))).trim();
-    if (!answer) return session && !hasSavedSecret ? newSecret() : undefined;
+    const raw = String(await (secret ? prompts.secret(question) : prompts.ask(question)));
+    const answer = preserveWhitespace ? raw : raw.trim();
+    if (!answer) {
+      if (required && !value) { console.log('A value is required.'); continue; }
+      return session && !hasSavedSecret ? newSecret() : undefined;
+    }
     if (answer === '-' && session) return newSecret();
     if (answer === '-' && clear) return '';
     try {
@@ -54,6 +60,28 @@ async function askSetting(prompts, field, values, defaults) {
       console.log(error.message);
     }
   }
+}
+
+async function databaseSettings(prompts, values, defaults) {
+  const answer = await askSetting(prompts, databaseDriver, values, defaults);
+  const previous = answer ?? (values.DATABASE_DRIVER || defaults.DATABASE_DRIVER);
+  const driver = String(previous).trim().toLowerCase();
+  if (!Object.hasOwn(databaseFields, driver)) throw new Error('Choose sqlite or mysql.');
+  const settings = { DATABASE_DRIVER: driver, DATABASE_AUTO_INIT: 'false' };
+  for (const field of databaseFields[driver]) {
+    if (field.key === 'MYSQL_TLS_CA' && settings.MYSQL_TLS !== 'true' && !/^(1|yes|on)$/i.test(settings.MYSQL_TLS)) continue;
+    settings[field.key] = await askSetting(prompts, field, values, defaults) ?? values[field.key] ?? defaults[field.key];
+  }
+  databaseConfig(settings);
+  return settings;
+}
+
+function initializeDatabase(settings) {
+  const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'init-db.js')], {
+    env: { ...process.env, ...settings }, stdio: 'inherit', windowsHide: true,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error('Initialization failed. Check the database and retry. Settings were not saved.');
 }
 
 async function main(args = process.argv.slice(2), options = {}) {
@@ -93,24 +121,36 @@ async function main(args = process.argv.slice(2), options = {}) {
     const base = original ?? template;
     const values = parseEnv(base);
     const defaults = parseEnv(template);
-    const changes = {};
+    const isDatabase = selected === 'database';
+    let changes = {};
     console.log(category.title);
     if (category.note) console.log(category.note);
     console.log('Enter keeps the current value. Use - to clear optional settings.');
-    for (const field of category.fields) {
-      const answer = await askSetting(prompts, field, values, defaults);
-      if (answer !== undefined && answer !== values[field.key]) {
-        changes[field.key] = answer;
-        values[field.key] = answer;
+    if (isDatabase) {
+      changes = await databaseSettings(prompts, values, defaults);
+    } else {
+      for (const field of category.fields) {
+        const answer = await askSetting(prompts, field, values, defaults);
+        if (answer !== undefined && answer !== values[field.key]) {
+          changes[field.key] = answer;
+          values[field.key] = answer;
+        }
       }
     }
     if (original !== null && !Object.keys(changes).length) return console.log('[environment] No changes.');
     if (original === null) changes.SESSION_SECRET ??= newSecret();
     const confirm = String(await prompts.ask('Save settings? [y/N]: ')).trim().toLowerCase();
     if (!['y', 'yes'].includes(confirm)) return console.log('[environment] Setup cancelled.');
+    const init = isDatabase && /^y(es)?$/i.test(String(await prompts.ask('Initialize the database now? [y/N]: ')).trim());
     prompts.assertActive?.();
     prompts.close();
-    await withEnvLock(envFile, () => replaceEnvFile(envFile, original, updateEnv(base, changes)));
+    const updated = updateEnv(base, changes);
+    await withEnvLock(envFile, () => {
+      if (readOptionalEnvFile(envFile) !== original) throw new Error('.env changed during setup. Run the wizard again.');
+      if (init) initializeDatabase(changes);
+      replaceEnvFile(envFile, original, updated);
+    });
+    if (isDatabase && !init) console.log('[environment] Database initialization skipped.');
     console.log('[environment] Saved .env. Restart Dash to load the changes.');
   } finally {
     prompts.close();

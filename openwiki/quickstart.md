@@ -1,11 +1,11 @@
 ---
 type: overview
 title: Dash 專案快速導覽
-description: SpeedCloud Resource Dash 的產品範圍、Node.js 與 SQLite 架構、身分與面板邊界，以及依開發和維運任務查找知識的入口。
+description: SpeedCloud Resource Dash 的產品範圍、Node.js 與資料庫架構、身分與面板邊界，以及依開發和維運任務查找知識的入口。
 tags: [overview, quickstart, architecture, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T13:33:30.516Z
+    at: 2026-11-22T14:38:13.358Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -31,6 +31,8 @@ sources:
     resource: repo://scripts/setup-openwiki.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
+  - id: openwiki-source-534427e8935d18e07931c3de
+    resource: repo://src/database/config.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
@@ -45,12 +47,12 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
+generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
 ---
 
 # Dash 專案快速導覽
 
-SpeedCloud Resource Dash 是免費託管服務的資源面板。使用者透過 Discord 登入，查看配額、以代幣擴充資源、兌換代碼並建立／管理伺服器；管理員維護站點設定、使用者、目錄、價格、代碼、日誌與伺服器。真正託管資源交給一套 Pterodactyl 或 Pelican 面板，Dash 自己的狀態則保存在 SQLite。
+SpeedCloud Resource Dash 是免費託管服務的資源面板。使用者透過 Discord 登入，查看配額、以代幣擴充資源、兌換代碼並建立／管理伺服器；管理員維護站點設定、使用者、目錄、價格、代碼、日誌與伺服器。真正託管資源交給一套 Pterodactyl 或 Pelican 面板，Dash 自己的狀態則保存在 SQLite 或 MySQL。
 
 此 Wiki 是從目前儲存庫原始碼與測試建立的繁體中文導覽。程式與測試仍是實際行為依據；文件不代表已驗證真實 Discord、面板連線或正式站點。
 
@@ -58,7 +60,7 @@ SpeedCloud Resource Dash 是免費託管服務的資源面板。使用者透過 
 
 | 要處理的問題 | 優先閱讀 |
 | --- | --- |
-| 找 HTTP 入口、設定與 SQLite 的責任 | [執行架構與資料所有權](architecture/runtime-and-data.md) |
+| 找 HTTP 入口、設定與資料庫的責任 | [執行架構與資料所有權](architecture/runtime-and-data.md) |
 | OAuth、社群／條款、session、首次面板密碼 | [登入與面板帳號](workflows/identity-and-panel-accounts.md) |
 | 建立伺服器、配額、代幣、換 Egg、歸戶繼承 | [伺服器與資源流程](workflows/servers-and-resources.md) |
 | Pterodactyl／Pelican payload、Egg、node、allocation | [託管面板整合](integrations/hosting-panels.md) |
@@ -68,7 +70,7 @@ SpeedCloud Resource Dash 是免費託管服務的資源面板。使用者透過 
 
 ## 執行與開發入口
 
-Dash 要求 Node.js 24 以上，`package.json` 使用 CommonJS；`npm start` 執行 `src/server.js`。後端使用內建 HTTP／SQLite，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。OpenWiki 0.9.0 是開發相依套件。
+Dash 要求 Node.js 24 以上，`package.json` 使用 CommonJS；`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。OpenWiki 0.9.0 是開發相依套件。
 
 初次開發在專案根目錄準備工具與設定：
 
@@ -77,7 +79,7 @@ npm ci
 npm --silent run environment:setup
 ```
 
-從選單設定網站、Discord、連結、Dash API、SQLite 路徑或初始預設值，也可以直接執行各分類指令。核對預定 `DATABASE_PATH` 後再執行 `npm run db:init`，接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
+從選單設定網站、Discord、連結、Dash API、資料庫或初始預設值，也可直接執行各分類指令。`npm run environment:database` 會詢問資料庫類型與是否初始化。全新資料庫確認初始化，已有資料則略過。接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
 
 常用驗證是 `npm run check`、`npm test`、`git diff --check`。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。
 
@@ -85,7 +87,7 @@ npm --silent run environment:setup
 
 **瀏覽器身分與外部整合分開。** 一般 `/api/*` 使用 Dash session，寫入需 CSRF；`/api/v1/*` 優先分派至獨立的 API key 驗證。管理 key 仍需管理員 session，外部 key 不能直接管理後台。
 
-**Dash 資料與託管面板分開。** SQLite 保存 Discord 使用者、配額、代幣、目錄、伺服器歸屬與日誌。面板管理真正帳號與伺服器；本地紀錄與上游 HTTP 操作不是跨系統原子交易。正常啟動不會自動遷移既有面板 ID；完成託管面板遷移後，可用 `npm run environment:panel`互動輸入目標並預檢，確認已停止 Dash 後最後回答 yes，工具會備份並核對 Discord 身分及伺服器 UUID／owner 再重綁及更新共用 .env 欄位；`--dry-run` 只檢查，詳見 [面板遷移指南](../docs/PANEL-MIGRATION.md)。
+**Dash 資料與託管面板分開。** Dash 的資料庫保存 Discord 使用者、配額、代幣、目錄、伺服器歸屬與日誌。面板管理真正帳號與伺服器；本地紀錄與上游 HTTP 操作不是跨系統原子交易。正常啟動不會自動遷移既有面板 ID；完成託管面板遷移後，可用 `npm run environment:panel` 互動輸入目標並預檢，確認已停止 Dash 後最後回答 yes，工具會備份並核對 Discord 身分及伺服器 UUID／owner 再重綁及更新共用 .env 欄位；`--dry-run` 只檢查，詳見 [面板遷移指南](../docs/PANEL-MIGRATION.md)。
 
 **已設定與已可用分開。** 缺少所選面板 URL 或 key 時，部分流程使用 mock mode，只建立本地紀錄。OAuth、APP_URL 或面板欄位存在不代表外部可登入或所有權限可用；背景面板測試失敗不會阻擋 HTTP 監聽。
 

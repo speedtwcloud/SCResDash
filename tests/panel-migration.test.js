@@ -7,7 +7,7 @@ const { DatabaseSync } = require('node:sqlite');
 
 for (const [, name] of fs.readFileSync(path.join(__dirname, '../src/env.js'), 'utf8').matchAll(/process\.env\.([A-Z_0-9]+)/g)) process.env[name] = '';
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-panel-migration-'));
-Object.assign(process.env, { PANEL_PROVIDER: 'pterodactyl', DATABASE_PATH: path.join(root, 'initial.sqlite') });
+Object.assign(process.env, { PANEL_PROVIDER: 'pterodactyl', DATABASE_DRIVER: 'sqlite', DATABASE_AUTO_INIT: 'true', DATABASE_PATH: path.join(root, 'initial.sqlite') });
 const env = require('../src/env');
 const db = require('../src/db');
 const migration = require('../src/services/panelMigration');
@@ -27,7 +27,7 @@ function fixture(t, provider = 'pelican') {
   const directory = path.join(root, String(serial++));
   fs.mkdirSync(directory);
   const databasePath = path.join(directory, 'dash.sqlite');
-  env.databasePath = databasePath;
+  env.database.path = databasePath;
   env.panelProvider = 'pterodactyl';
   env.activePanel = { panelUrl: 'https://old.example.test', apiKey: 'old-key' };
   db.init();

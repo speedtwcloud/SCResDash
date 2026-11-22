@@ -231,7 +231,7 @@ server.listen(env.port, () => {
   console.log(`[Dash] Service: ${name} (${provider} panel)`);
   console.log(`[Dash] HTTP: listening on port ${server.address().port} (NODE_ENV=${env.nodeEnv})`);
   console.log(`[Dash] APP_URL: ${env.appUrl} (configured; external access not checked)`);
-  console.log('[Dash] SQLite: initialized');
+  console.log(`[Dash] ${env.database.driver === 'mysql' ? 'MySQL' : 'SQLite'}: connected`);
   if (!env.isProduction && isNonLocalAppUrl()) {
     console.warn('[Dash] WARNING: APP_URL is not local while NODE_ENV is not production; set NODE_ENV=production before deployment.');
   }

@@ -1,31 +1,26 @@
 #!/usr/bin/env node
-const fs = require('node:fs');
-const db = require('../src/db');
-const env = require('../src/env');
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log(`Usage: npm run db:init
 
-function usage(exitCode = 0) {
-  const out = exitCode === 0 ? console.log : console.error;
-  out(`Usage:
-  node scripts/init-db.js
-
-NPM:
-  npm run db:init
-
-This creates the SQLite file if needed, applies schema migrations, and seeds default config/resource prices.`);
-  process.exit(exitCode);
+Initialize the configured SQLite or MySQL database, update its schema and seed
+default data. Use npm run environment:database to configure the connection and
+choose whether to initialize it.`);
+} else {
+  const db = require('../src/db');
+  const { database } = require('../src/env');
+  try {
+    db.init({ initialize: true });
+    const config = db.getConfig();
+    const stats = db.dashboardStats();
+    const location = database.driver === 'mysql'
+      ? `MySQL ${database.host}:${database.port}/${database.database}` : `SQLite ${database.path}`;
+    console.log(`[db:init] Initialized ${location}`);
+    console.log(`[db:init] Dashboard: ${config?.name || 'SpeedCloud'}`);
+    console.log(`[db:init] Users: ${stats.users}, Servers: ${stats.servers}, Active redeem codes: ${stats.activeRedeemCodes}`);
+  } catch (error) {
+    console.error(`[db:init] ${error.message}`);
+    process.exitCode = 1;
+  } finally {
+    db.close();
+  }
 }
-
-function main() {
-  if (process.argv.includes('--help') || process.argv.includes('-h')) usage(0);
-
-  const existed = fs.existsSync(env.databasePath);
-  db.init();
-  const config = db.getConfig();
-  const stats = db.dashboardStats();
-
-  console.log(`[db:init] SQLite database ${existed ? 'checked' : 'created'}: ${env.databasePath}`);
-  console.log(`[db:init] Dashboard: ${config?.name || 'SpeedCloud'}`);
-  console.log(`[db:init] Users: ${stats.users}, Servers: ${stats.servers}, Active redeem codes: ${stats.activeRedeemCodes}`);
-}
-
-main();

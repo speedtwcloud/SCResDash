@@ -1,7 +1,5 @@
-const fs = require('node:fs');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
 const env = require('./env');
+const { openDatabase, createSchema, ensureColumns, assertTables } = require('./database');
 
 let database;
 
@@ -13,8 +11,9 @@ function db() {
 }
 
 function close() {
-  database?.close();
+  const connection = database;
   database = undefined;
+  connection?.close();
 }
 
 function nowIso() {
@@ -36,22 +35,34 @@ function normalizeHexColor(value) {
   return `#${normalized.toLowerCase()}`;
 }
 
-function init() {
-  fs.mkdirSync(path.dirname(env.databasePath), { recursive: true });
-  database = new DatabaseSync(env.databasePath);
-  database.exec('PRAGMA foreign_keys = ON');
-  database.exec('PRAGMA journal_mode = WAL');
-  database.exec('PRAGMA busy_timeout = 5000');
-  database.exec(schemaSql());
-  require('./apiStore').init(database);
-  migrateSchema();
-  seedDefaults();
-  migrateBrandingDefaults();
-  ensurePanelBinding();
-  pruneDeletedServerRecords();
-  pruneOrphanRedeemLogs();
-  pruneLogs();
-  prunePanelCredentials();
+function init({ config = env.database, initialize = config.autoInit } = {}) {
+  close();
+  database = openDatabase(config, { create: initialize });
+  try {
+    const schema = schemaSql();
+    const apiStore = require('./apiStore');
+    if (!initialize) {
+      const names = [...schema.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((table) => table[1]);
+      assertTables(database, names);
+      apiStore.init(database, false);
+      if (!db().prepare('SELECT id FROM config WHERE id = 1').get()) throw new Error('The Dash database has no site settings. Run npm run db:init.');
+      ensurePanelBinding(false);
+      return;
+    }
+    createSchema(database, schema);
+    apiStore.init(database);
+    migrateSchema();
+    seedDefaults();
+    migrateBrandingDefaults();
+    ensurePanelBinding();
+    pruneDeletedServerRecords();
+    pruneOrphanRedeemLogs();
+    pruneLogs();
+    prunePanelCredentials();
+  } catch (error) {
+    close();
+    throw error;
+  }
 }
 
 function schemaSql() {
@@ -245,7 +256,7 @@ function schemaSql() {
   `;
 }
 
-function ensurePanelBinding() {
+function ensurePanelBinding(allowUpdate = true) {
   const provider = env.panelProvider;
   const panelUrl = env.activePanel.panelUrl || '';
   const binding = db().prepare('SELECT provider, panel_url FROM panel_binding WHERE id = 1').get();
@@ -257,29 +268,25 @@ function ensurePanelBinding() {
     if (provider === 'pelican' && hasLinkedRecords) {
       throw new Error('Existing panel IDs belong to Pterodactyl. Migrate and verify them before selecting Pelican.');
     }
+    if (!allowUpdate) throw new Error('Initialize the Dash panel binding with npm run db:init or npm run environment:panel.');
     if (provider === 'pelican') db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
     db().prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?)').run(provider, panelUrl);
     return;
   }
   if (binding.provider === provider && (binding.panel_url === panelUrl || !binding.panel_url || !panelUrl)) {
-    if (!binding.panel_url && panelUrl) db().prepare('UPDATE panel_binding SET panel_url = ? WHERE id = 1').run(panelUrl);
+    if (allowUpdate && !binding.panel_url && panelUrl) db().prepare('UPDATE panel_binding SET panel_url = ? WHERE id = 1').run(panelUrl);
     return;
   }
   if (hasLinkedRecords) {
     throw new Error('Panel provider or URL changed while linked panel IDs exist. Verify migration before reusing this database.');
   }
+  if (!allowUpdate) throw new Error('Panel provider or URL changed. Run npm run environment:panel to verify the new settings.');
   db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
   db().prepare('UPDATE panel_binding SET provider = ?, panel_url = ? WHERE id = 1').run(provider, panelUrl);
 }
 
-function tableColumns(table) {
-  return new Set(db().prepare(`PRAGMA table_info(${table})`).all().map((column) => column.name));
-}
-
 function ensureColumn(table, column, definition) {
-  if (!tableColumns(table).has(column)) {
-    db().exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
-  }
+  ensureColumns(db(), table, { [column]: definition });
 }
 
 function migrateSchema() {
@@ -630,9 +637,10 @@ function deleteSessionByTokenHash(tokenHash) {
   db().prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
 }
 
-function getUser(discordId) {
+function getUser(discordId, forUpdate = false) {
   if (!discordId) return null;
-  return db().prepare('SELECT * FROM users WHERE discord_id = ?').get(discordId);
+  const lock = forUpdate && db().dialect === 'mysql' ? ' FOR UPDATE' : '';
+  return db().prepare(`SELECT * FROM users WHERE discord_id = ?${lock}`).get(discordId);
 }
 
 function upsertUserFromDiscord(profile, flags = {}) {
@@ -1430,7 +1438,7 @@ function createRedeemCode(values) {
         payload.is_active
       );
   } catch (error) {
-    if (String(error.message || '').includes('UNIQUE')) {
+    if (error.code === 'ER_DUP_ENTRY' || String(error.message || '').includes('UNIQUE')) {
       error.statusCode = 409;
       error.message = '這個兌換代碼已存在。';
     }
@@ -1604,7 +1612,7 @@ function upgradeResource(discordId, column, amount, price) {
   }
   db().exec('BEGIN IMMEDIATE');
   try {
-    const user = getUser(discordId);
+    const user = getUser(discordId, true);
     if (!user || user.coin < price) {
       const error = new Error('NOT_ENOUGH_COINS');
       error.statusCode = 409;
@@ -1641,7 +1649,7 @@ function upgradeResources(discordId, changes, price) {
 
   db().exec('BEGIN IMMEDIATE');
   try {
-    const user = getUser(discordId);
+    const user = getUser(discordId, true);
     if (!user || user.coin < price) {
       const error = new Error('代幣不足。');
       error.statusCode = 409;
@@ -1667,7 +1675,7 @@ function chargeUserCoins(discordId, price) {
   if (!amount) return getUser(discordId);
   db().exec('BEGIN IMMEDIATE');
   try {
-    const user = getUser(discordId);
+    const user = getUser(discordId, true);
     if (!user || toInt(user.coin) < amount) {
       const error = new Error('代幣不足。');
       error.statusCode = 409;
@@ -1701,7 +1709,7 @@ function adjustUserCoins(discordId, amount, reason = 'Dash API') {
     throw error;
   }
   return require('./apiStore').transaction(() => {
-    const user = getUser(discordId);
+    const user = getUser(discordId, true);
     if (!user) {
       const error = new Error('USER_NOT_FOUND');
       error.statusCode = 404;

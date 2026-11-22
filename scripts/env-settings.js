@@ -112,9 +112,7 @@ const categories = {
     ],
   },
   database: {
-    title: 'SQLite database path',
-    note: 'Changing the path does not move the existing database.',
-    fields: [field('DATABASE_PATH', 'Database file')],
+    title: 'SQLite or MySQL database',
   },
   defaults: {
     title: 'Initial database defaults',
@@ -135,4 +133,19 @@ const categories = {
   panel: { title: 'Pterodactyl or Pelican panel' },
 };
 
-module.exports = { categories };
+const databaseDriver = field('DATABASE_DRIVER', 'Database type (sqlite/mysql)', { validate: choice('sqlite', 'mysql') });
+
+const databaseFields = {
+  sqlite: [field('DATABASE_PATH', 'SQLite database file')],
+  mysql: [
+    field('MYSQL_HOST', 'MySQL host'),
+    field('MYSQL_PORT', 'MySQL port', { validate: integer(1, 65535) }),
+    field('MYSQL_DATABASE', 'Database name', { required: true }),
+    field('MYSQL_USER', 'Database user', { required: true }),
+    field('MYSQL_PASSWORD', 'Database password', { secret: true, clear: true, preserveWhitespace: true }),
+    field('MYSQL_TLS', 'Use verified TLS? [y/n]', { validate: yesNo }),
+    field('MYSQL_TLS_CA', 'TLS CA file (optional)', { clear: true }),
+  ],
+};
+
+module.exports = { categories, databaseDriver, databaseFields };

@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:cc26997c5fe89d725615b418b997c316ccf54a8a06df0d916f07b34447528039",
+  "pageVersion": "sha256:cfdcc7b71ec8d1c1fdbbd26343fc2c509216ab6b4c3dc000d39743e67b655574",
   "claims": [
     {
       "id": "claim_1c48108963e14644af29600cceeeed13",
       "statement": "/api/v1 在瀏覽器 session 建立前分派，其他版本路徑不會回退至 cookie 授權。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1598-L1617",
+          "resource": "repo://src/api.js#L1602-L1621",
           "version": "repo-lines-v1:sha256:93b5d29e81cdb5dc8a581d07fa6adcf141b7ccbbed87d0c85566487050ece180:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzA0ODY1NjE1ZGU5ZDQ4MGUxY2M1MWZlZWIyMzM0NGFkNjBjZTRjZjVjNzBmMmM1ZDUwYzUxYWExZmRjMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiNTk5NGVmM2I5NGE3MGFjNTVhMWI1YjNhYTM4YzdiN2ZiMDI4MGVkOTcxMDc0MzkzNWYwMjQ2ODQ0YzcwZjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNlMDJhMTg2YWMxMWExY2MyMjkxZDE3MmU5OWYyNzkyZDUxOWY0NGE4ZGY1NzVkNGY1MDVlYTgxOWE5YjdkNWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiYzU3NmI4MjY3MTMxMjg1YWQ1MjAzNGViZjViMzg2MzVhODU3MDM2Yzk5YTUxMDFjYWMxMzVlNGVmYjZkY2UifQ"
         }
       ]
@@ -41,7 +41,7 @@
       "statement": "POST 在讀完 JSON 後重新驗證 key，以 method/path/body fingerprint 和每 key 的 idempotency key 保存交易結果，相同重試重放，不同內容回 409。",
       "evidence": [
         {
-          "resource": "repo://src/apiStore.js#L113-L127",
+          "resource": "repo://src/apiStore.js#L134-L148",
           "version": "repo-lines-v1:sha256:fee4ab03975e76197e3d475ed25eeb6eaff0e9f83d3a63e30aa847794a149074:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhMDA0MzQ1OTVkM2E0MmE4MDBhN2QwZmFmMjY3Yjk4ZmExNTc0M2I2NzM0NGI1NWI0NTIxOTE4MDQwYzI1ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3ZjliZmM0OTdjNWUzNjdlYWZlZmRiNmU1YjA1YzIxMDU3M2YzOTc0ZDg1ZGRhOWE5ODM5NGNhN2VhYzc4MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkMGE5ZDBiZTZmOWI2ZTQ1MzhlYTg3ZWU1ZTRiZjU4YmEyOGE0ZjQxYjU2Yzk1ODdmY2M0MTM1YmNlNjE2NWEifQ"
         },
         {
@@ -52,11 +52,11 @@
     },
     {
       "id": "claim_ba2eec5a423f4958a54847bc2839cef2",
-      "statement": "每 key 限流存在 SQLite，認證失敗另用直接 TCP 位址的記憶體限流桶而不信任轉送來源標頭。",
+      "statement": "每 key 限流保存在所選資料庫。認證失敗會按直接 TCP 來源位址計入記憶體限流桶。",
       "evidence": [
         {
-          "resource": "repo://src/apiStore.js#L90-L101",
-          "version": "repo-lines-v1:sha256:aab490add27299286903b3a1adc3694abb43290d4a24545504de539d07ffe19b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwYzNlMmY3NzRjYzUxZGRhN2M5M2I4MmE5ZDg1ODk5MDc1NWYyOTlmMzA1MmI3MzIzMjk2YWE1ZDAxNjVjZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBkMGU2MTBkODQzZjEyOGIxNzFmNzYxMmRhNzNmMmZiNmU3N2U0YjMzYWY3M2MwOTM2MTMwMjM0NGQ2YWNjNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ5ZGE2NDU0NDczYWU1MTFmZjZiMjcxYWU1NjcxOTZlZjA5YmMxZjJmNDhjY2Q2ZjI3MDdmY2FmNzg3NmY3YjgifQ"
+          "resource": "repo://src/apiStore.js#L94-L126",
+          "version": "repo-lines-v1:sha256:1534dfc1007b308790361682d5f2c2fe50e978cc12e0ab60cc236606014b08f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMDBjOTliNTg5YTU4ZDcyZmQ5ZjFjYTcwOGFmYmUwODVjMTkxNDZiY2MyNjc3MDEyNGEyZTA4MDQwMWViMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMGFkY2UzNmRjYTU1YzZlNzdmMDUzZjY1MmU5NGEwYjRmZDAxOTJiYjkyYWU1YWM4NDE1OTAyYzM3YjI3NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmMDMyNzIwYzkzNGIxNTRjZWEyNzBiN2I2YWVlOTRlNmQwMWI1NzJkZDgwYmNhODIwYzVkY2ZlYjYxODgzYzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI2NzUzOWQ0ODAzMzZmNjNjZGViNjM5OGEyNGM3MTk3N2E1ZDFiMDFhYmIxODRmMjk1OTVkYzFlMzExYTNjN2UifQ"
         },
         {
           "resource": "repo://src/externalApi.js#L155-L213",
@@ -69,7 +69,7 @@
       "statement": "認證後的 API 稽核記錄 key 與路由樣板，保存 90 天；idempotency receipt 保存 24 小時。",
       "evidence": [
         {
-          "resource": "repo://src/apiStore.js#L103-L127",
+          "resource": "repo://src/apiStore.js#L124-L148",
           "version": "repo-lines-v1:sha256:671dd019274e9e4147c63eea741ca313e24bc12dcb190192ce8d428c480289a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzYzQ4YTE4MjgzYTI0YzMwNWRjMzhiYjU0NDkzZWNiZWIyYjc5MjkwYzg3YWRmYTQ5NjEwYWY2ZTAyMTY2OGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmNTA0Njk2YjY5MDcwNDk0NzgwNDQwZmY1MDY3ZGRlZWUwZTBlOTU5YTVkYWJkOTljZDA2ZmNjMTU5MWNkYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlkMGE5ZDBiZTZmOWI2ZTQ1MzhlYTg3ZWU1ZTRiZjU4YmEyOGE0ZjQxYjU2Yzk1ODdmY2M0MTM1YmNlNjE2NWEifQ"
         },
         {
@@ -85,6 +85,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-08T11:43:31.162Z"
+    "at": "2026-11-22T14:19:32.394Z"
   }
 }

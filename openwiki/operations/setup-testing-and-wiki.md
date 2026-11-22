@@ -5,7 +5,7 @@ description: Dash 的環境設定與資料庫初始化、測試範圍、發布�
 tags: [operations, setup, testing, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T13:33:30.516Z
+    at: 2026-11-22T14:38:13.358Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -23,8 +23,8 @@ sources:
     resource: repo://docs/PANEL-MIGRATION.md
   - id: openwiki-source-774b24653dd5fb423bd74c02
     resource: repo://docs/RELEASE.md
-  - id: openwiki-source-c5eb45b0a8c839fc097592ce
-    resource: repo://docs/releases/v0.2.0.md
+  - id: openwiki-source-3fc4870361c5d6b52d66a5c0
+    resource: repo://docs/releases/v0.3.0.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -47,18 +47,22 @@ sources:
     resource: repo://src/env.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
+  - id: openwiki-source-49ff2e787456dd5b300f7ecf
+    resource: repo://tests/database-fixture.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
     resource: repo://tests/panel-env.test.js
+  - id: openwiki-source-1225e75baf43a14232997634
+    resource: repo://tests/panel-login.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-  - id: openwiki-source-6eb6f80f431718dd8b3d0c08
-    resource: repo://tests/panel-provider.test.js
-generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
+  - id: openwiki-source-483a2f8533cf61b0c6ced0c6
+    resource: repo://tests/setup-env.test.js
+generated: { by: "codex", at: "2026-11-22T14:38:13.358Z" }
 ---
 
 # 安裝、驗證、發布與 Wiki 維護
 
-Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有 build 指令；目前新增的相依套件 OpenWiki 只用於開發文件，不是 Dash 的 runtime 依賴。
+Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有 build 指令；MySQL 需要 `npm ci --omit=dev` 安裝 mysql2。OpenWiki 只用於開發文件。
 
 ## 安裝與環境設定
 
@@ -77,19 +81,13 @@ npm --silent run environment:setup
 
 `SESSION_SECRET` 缺省時每次啟動會隨機生成，影響 session 驗證與待確認面板憑證解密。面板 URL 或 key 不完整時，服務可能使用 mock mode；「HTTP 能啟動」不是正式面板可用的證明。
 
-在精靈中完成資料庫路徑及初始預設值後，再執行以下指令。面板精靈需要已初始化的 SQLite。
+`npm run environment:database` 可選 SQLite 或 MySQL。前者詢問檔案路徑，後者詢問主機、埠、資料庫、使用者、隱藏的密碼與 TLS。最後預設略過初始化，只儲存 `.env`。搬遷或匯入好了就選否，Dash 下次啟動會檢查既有 schema 與面板綁定。明確選是會執行 `db:init`，亦可日後獨立執行。
 
-```sh
-npm run db:init
-npm --silent run environment:panel
-npm start
-```
-
-`db:init` 會建立資料庫、套用 schema 更新、寫入初始預設值，並執行清理。`DATABASE_PATH` 相對目前工作目錄解析。持久化路徑及備份應與程式碼更新分開管理。本機可先用 `npm run environment:init` 準備預設設定，再執行 `npm run db:init`。完整步驟見 [建置指南](../../docs/SETUP.md)。
+預設 SQLite 路徑是 `data/dash.sqlite`。舊有 SQLite 設定缺少 `DATABASE_AUTO_INIT` 時沿用自動初始化。完整步驟見 [建置指南](../../docs/SETUP.md)。
 
 ## 啟動後確認
 
-啟動訊息會列出站點與 provider、port、模式、APP_URL、SQLite、OAuth 設定與背景面板連線測試。核對模式與網址後，仍需以瀏覽器驗證登入、管理員連線測試、節點與 Egg 同步及主要功能。npm 顯示的套件名稱／版本來自 `package.json`；動態站點名稱在 `[Dash] Service:` 行。
+啟動訊息會列出站點與 provider、port、模式、APP_URL、資料庫種類、OAuth 設定與背景面板連線測試。核對模式與網址後，仍需以瀏覽器驗證登入、管理員連線測試、節點與 Egg 同步及主要功能。npm 顯示的套件名稱／版本來自 `package.json`；動態站點名稱在 `[Dash] Service:` 行。
 
 完整部署與防濫用待辦見[安全規劃](../../docs/SECURITY.md)。瀏覽器 API 的使用者限流、敏感操作冷卻與反向代理來源限流仍屬該文件的上線工作，不能因為 v1 有每 key 限流就視為全部完成。
 
@@ -114,25 +112,25 @@ git diff --check
 | `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
 
-相關測試使用臨時 SQLite、環境覆寫與 mock 上游；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
+相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離 MySQL 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
 
 ## 面板帳號與資料遷移
 
 使用 `npm --silent run environment:panel` 可隱藏 npm 的開頭兩行。設定精靈的 Node 程序會略過 SQLite 的實驗功能警告，讓輸入提示保持完整。
 
-新站先建立 .env／初始化 SQLite，既有站切換前先完成託管面板本身的遷移。執行 `npm run environment:panel`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 詢問並核對 Location，兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
+新站先設定 `.env` 與資料庫，既有站切換前先完成託管面板本身的遷移。執行 `npm run environment:panel`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 詢問並核對 Location，兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
 
 預檢通過後，確認已停止全部 Dash 程序，最後回答 yes 才套用。`--dry-run` 不寫入；無人值守須明確 `--non-interactive`，未加 `--apply` 只預覽。API key 可由 `--key-env` 指定環境變數名稱，避免將金鑰直接放在參數。
 
-套用前備份寫入 DATABASE_PATH 所在目錄下的 `backups/panel-<timestamp>-<random>/`，包含一致性 SQLite 和原始 .env。最後僅替換面板設定為共用 PANEL_* 欄位，移除舊前綴和重複賦值，保留其他設定。PANEL_DEFAULT_LOCATION_ID 只為 Pterodactyl 保存，執行時由 PANEL_PROVIDER 決定需要哪些資訊。舊設定仍可相容讀取，程序環境覆寫也需同步更新。
+套用前先備份原始 `.env`。SQLite 在資料庫旁的 `backups/panel-<timestamp>-<random>/` 產生 `dash.sqlite`，MySQL 在專案的 `data/backups/` 下產生 `dash.sql`。最後僅替換面板設定為共用 PANEL_* 欄位，移除舊前綴和重複賦值，保留其他設定。PANEL_DEFAULT_LOCATION_ID 只為 Pterodactyl 保存，執行時由 PANEL_PROVIDER 決定需要哪些資訊。舊設定仍可相容讀取，程序環境覆寫也需同步更新。
 
-工具不改密碼、代幣及配額；binding 改變時清空舊目錄與 sessions／待確認憑證，重啟後須重新同步及檢查目錄。取消或預檢失敗不提前寫檔；套用中失敗可能留下遠端部分更新，本地交易回復後可重試。SQLite 已提交而 .env 替換失敗時需保持停止並對齊設定或還原。詳見 [面板設定與遷移指南](../../docs/PANEL-MIGRATION.md)。
+工具不改密碼、代幣及配額；binding 改變時清空舊目錄與 sessions／待確認憑證，重啟後須重新同步及檢查目錄。取消或預檢失敗不提前寫檔；套用中失敗可能留下遠端部分更新，本地交易回復後可重試。資料庫已提交而 `.env` 替換失敗時需保持停止並對齊設定或還原。詳見 [面板設定與遷移指南](../../docs/PANEL-MIGRATION.md)。
 
 ## 發布、更新與回復
 
-操作指南在[版本安裝與更新](../../docs/RELEASE.md)，目前套件版本為 `v0.2.0`，本版內容與升級入口見 [v0.2.0 說明](../../docs/releases/v0.2.0.md)。歷史 `v0.1.0` 說明描述當時封包，並不等同目前開發相依套件清單。新版本應核對其標籤、設定與 migration，從 immutable tag 打包 tar.gz，排除站點 `.env`、資料庫及 node_modules。
+目前套件版本為 `v0.3.0`，分類設定精靈、SQLite／MySQL 與指令對照見 [v0.3.0 說明](../../docs/releases/v0.3.0.md)。歷史版本的安裝指令與更新流程見 [版本安裝與更新](../../docs/RELEASE.md)。發布時從固定 Git 標籤打包 tar.gz，並檢查封包排除站點 `.env`、資料庫及 node_modules。
 
-更新前停止服務，備份 `.env`、SQLite 與當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
+更新前停止服務，備份 `.env` 與使用中的資料庫。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 
 ## 安裝與使用 OpenWiki
 

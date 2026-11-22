@@ -9,7 +9,7 @@
 - 權限檢查：伺服器操作會檢查資料是否屬於目前登入使用者。
 - 外部 API key：256-bit 隨機 secret、SHA-256 雜湊儲存、固定時間驗證、逐項 scopes、到期／撤銷／輪替管理。
 - Key 管理需要有效管理員 session 與 CSRF；建立者被停權、刪除或失去管理員權限時，key 停止授權。
-- `/api/v1/*` 不使用 cookie 驗證；每個 key 的 SQLite 限流跨程序與重啟保留。錯誤驗證另依直接 TCP 來源限流，不信任偽造的 forwarded headers。
+- `/api/v1/*` 不使用 cookie 驗證。每個 key 的限流存在資料庫，可跨程序與重啟保留。錯誤驗證另依直接 TCP 來源限流，不信任偽造的 forwarded headers。
 - API 寫入強制 JSON（64 KiB）與 Idempotency-Key；入帳、日誌及重試紀錄一起提交，24 小時內重試不會重複執行。
 - 對外 API 錯誤不洩漏內部例外；稽核只保存 key ID、endpoint template 與請求中繼資料，保留 90 天。
 

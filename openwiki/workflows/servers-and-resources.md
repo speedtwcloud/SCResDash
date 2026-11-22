@@ -5,18 +5,20 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-08T11:43:31.162Z
+    at: 2026-11-22T14:19:32.394Z
 sources:
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
+  - id: openwiki-source-97a7b1196a1edadedfdd6ac0
+    resource: repo://src/database/mysql.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
-generated: { by: "codex", at: "2026-11-08T11:43:31.162Z" }
+generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
 
-Dash 用 SQLite 的使用者配額與 `server_records` 控制資源使用，託管面板負責真正建立與變更伺服器。使用者可看見的本地紀錄、面板即時狀態與帳戶總配額是不同資料，不應互相直接替代。
+Dash 用資料庫中的使用者配額與 `server_records` 控制資源使用，託管面板負責真正建立與變更伺服器。使用者可看見的本地紀錄、面板即時狀態與帳戶總配額是不同資料，不應互相直接替代。
 
 ## 配額、價格與使用量
 
@@ -35,7 +37,7 @@ Dash 用 SQLite 的使用者配額與 `server_records` 控制資源使用，託�
 
 面板未設定時不呼叫上游，產生本地 UUID 與模擬紀錄。這能測介面與流程，不能當作真的拿到託管資源。
 
-若面板建立或後續本地寫入失敗，程式嘗試退回本次扣款並保留原始錯誤。遠端建立與 SQLite 紀錄不在同一交易內；退款也可能失敗，遠端已建立的資源不會因本地寫入失敗必然自動消失。排查需核對面板、本地紀錄、代幣與日誌。
+若面板建立或後續本地寫入失敗，程式嘗試退回本次扣款並保留原始錯誤。遠端建立與資料庫紀錄分別提交；退款也可能失敗，遠端已建立的資源不會因本地寫入失敗必然自動消失。排查需核對面板、本地紀錄、代幣與日誌。
 
 ## 改名、資源與類型
 

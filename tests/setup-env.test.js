@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { main } = require('../scripts/setup-env');
-const { categories } = require('../scripts/env-settings');
+const { categories, databaseDriver, databaseFields } = require('../scripts/env-settings');
 const { parseEnv } = require('../src/envFile');
 
 async function inTemporaryDirectory(run) {
@@ -74,13 +74,41 @@ test('menu saves a validated Discord category with hidden prompts and preserves 
 
 test('cancelled setup and a concurrent change leave .env intact', async () => {
   await inTemporaryDirectory(async () => {
-    await main(['database'], { prompts: answers(['other/site.sqlite', 'no']) });
+    await main(['database'], { prompts: answers(['', 'other/site.sqlite', 'no']) });
     assert(!fs.existsSync('.env'));
     fs.writeFileSync('.env', 'DATABASE_PATH=data/site.sqlite\n');
     const concurrent = 'DATABASE_PATH=data/site.sqlite\nCUSTOM_KEY=added-during-setup\n';
-    const prompts = answers(['other/site.sqlite', () => { fs.writeFileSync('.env', concurrent); return 'yes'; }]);
+    const prompts = answers(['', 'other/site.sqlite', () => { fs.writeFileSync('.env', concurrent); return 'yes'; }, 'yes']);
     await assert.rejects(main(['database'], { prompts }), /\.env changed during setup/);
     assert.equal(fs.readFileSync('.env', 'utf8'), concurrent);
+    assert.deepEqual(fs.readdirSync('.'), ['.env']);
+  });
+});
+
+test('the database wizard initializes SQLite only when requested', async () => {
+  await inTemporaryDirectory(async () => {
+    await main(['database'], { prompts: answers(['sqlite', 'site.sqlite', 'yes', '']) });
+    const original = fs.readFileSync('.env', 'utf8');
+    assert.equal(parseEnv(original).DATABASE_AUTO_INIT, 'false');
+    assert(!fs.existsSync('site.sqlite'));
+    await main(['database'], { prompts: answers(['', '', 'yes', 'yes']) });
+    assert(fs.existsSync('site.sqlite'));
+    assert.equal(fs.readFileSync('.env', 'utf8'), original);
+  });
+});
+
+test('skipping MySQL initialization saves the connection with a hidden, exact password', async () => {
+  await inTemporaryDirectory(async () => {
+    const prompts = answers(['mysql', 'not-connected.example.invalid', '3307', 'restored_dash', 'dash', ' pass ! ', 'yes', '', 'yes', 'no']);
+    await main(['database'], { prompts });
+    const env = parseEnv(fs.readFileSync('.env', 'utf8'));
+    assert.equal(env.DATABASE_DRIVER, 'mysql');
+    assert.equal(env.DATABASE_AUTO_INIT, 'false');
+    assert.equal(env.MYSQL_DATABASE, 'restored_dash');
+    assert.equal(env.MYSQL_PORT, '3307');
+    assert.equal(env.MYSQL_TLS, 'true');
+    assert.equal(env.MYSQL_PASSWORD, ' pass ! ');
+    assert.equal(prompts.questions.find(({ secret }) => secret).label, 'Database password (hidden): ');
     assert.deepEqual(fs.readdirSync('.'), ['.env']);
   });
 });
@@ -91,4 +119,8 @@ test('the wizard categories cover every current runtime setting outside the pane
   const nonPanel = runtimeFields.filter((name) => !/^(PANEL|PTERODACTYL|PELICAN)_/.test(name));
   const wizardFields = Object.values(categories).flatMap(({ fields = [] }) => fields.map(({ key }) => key));
   assert.deepEqual(wizardFields.sort(), nonPanel.sort());
+  const dbSource = fs.readFileSync(path.join(__dirname, '../src/database/config.js'), 'utf8');
+  const dbRuntimeFields = [...new Set([...dbSource.matchAll(/values\.([A-Z_0-9]+)/g)].map((match) => match[1]))];
+  const dbWizardFields = [databaseDriver, ...databaseFields.sqlite, ...databaseFields.mysql].map(({ key }) => key);
+  assert.deepEqual(dbWizardFields.sort(), dbRuntimeFields.filter((key) => key !== 'DATABASE_AUTO_INIT').sort());
 });

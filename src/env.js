@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { parseEnv } = require('./envFile');
+const { databaseConfig } = require('./database/config');
 
 function loadDotEnv(filePath) {
   if (!fs.existsSync(filePath)) return;
@@ -70,7 +71,7 @@ const env = {
   appUrl: cleanUrl(process.env.APP_URL || `http://localhost:${port}`),
   sessionSecret: process.env.SESSION_SECRET || generatedSecret,
   allowDevLogin: bool(process.env.ALLOW_DEV_LOGIN, true),
-  databasePath: path.resolve(process.cwd(), process.env.DATABASE_PATH || 'data/dash.sqlite'),
+  database: databaseConfig(process.env),
   links: {
     official: process.env.OFFICIAL_SITE_URL || '#',
     panel: activePanel.panelUrl || '#',

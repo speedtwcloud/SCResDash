@@ -5,7 +5,7 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T13:33:30.516Z
+    at: 2026-11-22T14:19:32.394Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -31,12 +31,12 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
+generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
 
-Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。Discord 證明身分並提供社群／條款檢查資訊；SQLite 保存 Dash 使用者與 session；託管面板保存真正登入面板的帳號及密碼。
+Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。Discord 證明身分並提供社群／條款檢查資訊；SQLite 或 MySQL 保存 Dash 使用者與 session；託管面板保存真正登入面板的帳號及密碼。
 
 ## OAuth 到登入完成
 
@@ -68,7 +68,7 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 ## 初始密碼提示的保存與交付
 
-新帳號的 username、email、password 會序列化，使用由 `SESSION_SECRET` 衍生的 key 做 AES-256-GCM 加密。AAD 綁定 Discord ID、panel ID 與憑證 UUID，最長保存 24 小時。SQLite 保存密文，不保存初始密碼明文。
+新帳號的 username、email、password 會序列化，使用由 `SESSION_SECRET` 衍生的 key 做 AES-256-GCM 加密。AAD 綁定 Discord ID、panel ID 與憑證 UUID，最長保存 24 小時。資料庫保存加密後的初始密碼。
 
 讀取提示時 username 會使用最新保存的 panel_username，因此 Discord 名稱更新後，不會顯示加密提示裡的舊名稱，密碼本身不變。
 
@@ -88,7 +88,7 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 ## 測試與修改入口
 
-`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 與假 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 Pelican OAuth 測試驗證名稱更新、外部管理保存與初始密碼不變。它證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
+`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 或測試 MySQL，搭配模擬 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 Pelican OAuth 測試驗證名稱更新、外部管理保存與初始密碼不變。它證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
 
 改帳號流程時需同時追蹤 `server.js`、`discord.js`、`auth.js`、`panelAccounts.js`、wrapper 與 `src/api.js` 的憑證 endpoint。不要只改前端提示而忽略未完成登入及憑證清理的分支。
 

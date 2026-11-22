@@ -1,8 +1,8 @@
 # SpeedCloud Resource Dash
 
-SpeedCloud Resource Dash 是一個給免費託管服務使用的資源面板。使用者可以透過 Discord 登入、查看資源額度、建立與管理伺服器、兌換代碼，並使用代幣擴充資源。系統可透過 Pterodactyl 或 Pelican Application API 管理面板資源，並使用 SQLite 儲存 Dash 自己的資料。
+SpeedCloud Resource Dash 是一個給免費託管服務使用的資源面板。使用者可以透過 Discord 登入、查看資源額度、建立與管理伺服器、兌換代碼，並使用代幣擴充資源。系統可透過 Pterodactyl 或 Pelican Application API 管理面板資源，並使用 SQLite 或 MySQL 儲存 Dash 自己的資料。
 
-SpeedCloud Resource Dash is a resource dashboard for free hosting services. Users can sign in with Discord, view resource quotas, create and manage servers, redeem codes, and spend coins on resource upgrades. It connects to Pterodactyl or Pelican through the Application API and stores dashboard data in SQLite.
+SpeedCloud Resource Dash is a resource dashboard for free hosting services. Users can sign in with Discord, view resource quotas, create and manage servers, redeem codes, and spend coins on resource upgrades. It connects to Pterodactyl or Pelican through the Application API and stores dashboard data in SQLite or MySQL.
 
 ## 專案知識庫 / Project Wiki
 
@@ -19,7 +19,7 @@ Start with the [OpenWiki quickstart](openwiki/quickstart.md) for architecture, w
 - Discord OAuth2 登入、社群成員檢查、條款身分組檢查，以及可選的 OAuth 自動加入社群。
 - 首次登入自動建立面板帳號與隨機密碼，並顯示可複製的登入資料；保存後不再提示，遺失時可重置密碼。
 - Pterodactyl / Pelican Application API 整合，用於使用者、節點、Egg、伺服器與資源調整。
-- SQLite 儲存 Dash 設定、使用者、兌換碼、操作日誌、節點、Egg、伺服器紀錄與資源價格。
+- SQLite 或 MySQL 儲存 Dash 設定、使用者、兌換碼、操作日誌、節點、Egg、伺服器紀錄與資源價格。
 - 管理員控制台，包含 Dashboard 設定、面板同步、用戶管理、代碼管理、操作日誌與伺服器管理。
 - 管理員可將尚未歸戶的面板伺服器指派給使用者，由使用者確認繼承後納入資源配額。
 - 代幣擴充資源、兌換碼獎勵與多語言檔案結構。
@@ -28,7 +28,7 @@ Start with the [OpenWiki quickstart](openwiki/quickstart.md) for architecture, w
 - Discord OAuth2 login, guild membership checks, terms-role checks, and optional OAuth guild auto-join.
 - Automatic panel account creation with a random password and a sign-in details dialog. Copy and save the details once, or reset the password if needed.
 - Pterodactyl / Pelican Application API integration for users, nodes, Eggs, servers, and resource changes.
-- SQLite storage for dashboard settings, users, redeem codes, logs, nodes, Eggs, server records, and resource prices.
+- SQLite or MySQL storage for dashboard settings, users, redeem codes, logs, nodes, Eggs, server records, and resource prices.
 - Admin console for dashboard settings, panel sync, user management, code management, logs, and server management.
 - Admins can assign unlinked panel servers to users; users confirm inheritance before those servers count toward their quota.
 - Coin-based resource upgrades, redeem code rewards, and folder-based language packs.
@@ -36,9 +36,9 @@ Start with the [OpenWiki quickstart](openwiki/quickstart.md) for architecture, w
 
 ## 快速建置 / Quick Setup
 
-需要 Node.js 24 以上。請依 [建置指南](docs/SETUP.md) 設定 Discord、SQLite 與面板，再啟動 Dash。
+需要 Node.js 24 以上。請依 [建置指南](docs/SETUP.md) 設定 Discord、資料庫與面板，再啟動 Dash。
 
-Requires Node.js 24 or newer. Follow the [setup guide](docs/SETUP.md) to configure Discord, SQLite and your hosting panel before starting Dash.
+Requires Node.js 24 or newer. Follow the [setup guide](docs/SETUP.md) to configure Discord, the database and your hosting panel before starting Dash.
 
 ```sh
 npm run environment:setup
@@ -163,13 +163,13 @@ Run `npm run check` for JavaScript, JSON and locale parity, then `npm test` for 
 - 給使用者看的頁面說明要短、自然、直觀。除非是管理員頁面，否則不要使用太多實作名詞。
 - 對話框請使用 SweetAlert2。
 - `.env` 必須保密，不要把 Discord secret、Bot token 或 Application API key 暴露到前端。
-- 目前使用 SQLite。未來如果要改 MySQL，請維持資料庫操作集中在資料層，不要直接在 route handler 到處寫 SQL。
+- SQLite 與 MySQL 共用資料層。SQL 集中在資料層維護。
 - 刪除伺服器會移除本機 `server_records` 紀錄；操作日誌仍由 `log_retention_days` 控制保留天數。
 - `redeem_log` 不會被 `log_retention_days` 清理，因為它用來防止同一帳號重複兌換同一個代碼。
 
 - Keep user-facing subtitles short, natural, and clear. Avoid implementation-heavy terms unless the page is for admins.
 - Use SweetAlert2 for dialogs.
 - Keep `.env` private. Never expose Discord secrets, Bot tokens, or Application API keys to the browser.
-- The project currently uses SQLite. If you move to MySQL later, keep database access behind the data layer instead of writing SQL directly in route handlers.
+- SQLite and MySQL share the same data layer. Keep SQL in that layer.
 - Deleting a server removes its local `server_records` row; activity logs are still controlled by `log_retention_days`.
 - `redeem_log` is not pruned by `log_retention_days` because it prevents the same account from redeeming the same code again.

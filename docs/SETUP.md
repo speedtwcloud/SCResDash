@@ -1,20 +1,20 @@
 # Dash 建置指南 / Setup Guide
 
-Dash 需要 Node.js 24 以上。取得程式後，請從專案根目錄執行下列指令。Dash 直接提供靜態前端，執行服務所需的 HTTP 和 SQLite 模組由 Node.js 提供。`npm ci` 用於安裝 OpenWiki 開發工具。取得版本封包、升級與還原請參考 [版本安裝與更新](RELEASE.md)。
+Dash 需要 Node.js 24 以上。請從專案根目錄執行下列指令。SQLite 使用 Node.js 內建模組。若使用 MySQL，先執行 `npm ci --omit=dev` 安裝連線套件。`npm ci` 也會安裝 OpenWiki 開發工具。取得版本封包、升級與還原請參考 [版本安裝與更新](RELEASE.md)。
 
-Use Node.js 24 or newer and run commands from the project root. The frontend is served as static files, and Node.js provides the runtime HTTP and SQLite modules. Run `npm ci` if you need the OpenWiki development tools. See the [release guide](RELEASE.md) for downloads, upgrades and rollback.
+Use Node.js 24 or newer and run commands from the project root. SQLite uses the built-in Node.js module. For MySQL, run `npm ci --omit=dev` to install the driver. Use `npm ci` to include the OpenWiki development tools. See the [release guide](RELEASE.md) for downloads, upgrades and rollback.
 
 ## 本機試跑 / Local Development
 
 ```sh
 npm run environment:init
-npm run db:init
+npm run environment:database
 npm run dev
 ```
 
-預設網址為 `http://localhost:3000`。使用預設的開發模式時，可用開發登入試跑，未設定面板時會使用 mock 資料。`environment:init` 只在缺少 `.env` 時建立設定檔，並產生可跨重啟使用的 Session 金鑰。
+首次試跑時，在資料庫精靈選 `sqlite` 並確認初始化。預設網址為 `http://localhost:3000`。開發模式可用開發登入，未設定面板時會使用 mock 資料。
 
-Open `http://localhost:3000`. The development defaults allow local sign-in and mock panel operations. `environment:init` creates `.env` only if missing and saves a generated session secret for future restarts.
+On first run, choose `sqlite` and confirm initialization. Open `http://localhost:3000`. The development defaults allow local sign-in and mock panel operations.
 
 ## 正式建置 / Production Setup
 
@@ -30,11 +30,11 @@ Open `http://localhost:3000`. The development defaults allow local sign-in and m
 
    Run `npm run environment:discord` with your Discord application's client ID and secret. A blank redirect URI uses your public Dash URL plus `/auth/discord/callback`. Register that exact URI in the Developer Portal. For guild checks, auto-join or a terms role, add the bot to the guild and enter the token, guild ID and applicable role ID.
 
-3. **SQLite / SQLite database**
+3. **資料庫 / Database**
 
-   要使用持久化的自訂路徑，先執行 `npm run environment:database`。相對路徑以專案根目錄為基準，預設為 `data/dash.sqlite`。修改路徑只會切換 Dash 使用的檔案。若要自訂初始品牌、語言或新使用者資源，先執行 `npm run environment:defaults`。選好路徑後執行 `npm run db:init`，建立資料庫、套用 schema 更新及初始化預設資料。
+   要自訂初始品牌、語言或新使用者資源，可先執行 `npm run environment:defaults`。接著執行 `npm run environment:database`，選擇 SQLite 或 MySQL。全新資料庫在最後回答 `y` 建立資料表與預設資料。搬好的 SQLite 或已匯入的 MySQL 請回答 `n`，只儲存設定。詳見[資料庫設定與搬遷](#資料庫設定與搬遷--database-setup-and-moving-data)。
 
-   Use `npm run environment:database` for a custom persistent path. The default is `data/dash.sqlite`, relative to the project root. Changing the setting selects a different file. Run `npm run environment:defaults` before `npm run db:init` if you want to customize the initial branding, language or resources. Use the admin console to edit settings for an existing site.
+   To customize initial branding, language or resources, run `npm run environment:defaults` first. Run `npm run environment:database` and choose SQLite or MySQL. Answer `y` to initialize a new database or `n` to save the connection settings for a restored database. See [database setup and moving data](#資料庫設定與搬遷--database-setup-and-moving-data).
 
 4. **Pterodactyl 或 Pelican / Pterodactyl or Pelican**
 
@@ -44,9 +44,21 @@ Open `http://localhost:3000`. The development defaults allow local sign-in and m
 
 5. **啟動與驗證 / Start and verify**
 
-   執行 `npm start`。確認啟動訊息中的執行模式、Dash 網址、SQLite 路徑、Discord OAuth 與面板連線結果。用公開 HTTPS 網址實際登入一次，再執行 `npm run admin:promote -- <discord_id>` 將該帳號設為管理員。進入後台測試面板連線，同步節點與 Egg，確認使用者可以建立伺服器。其他上線檢查見 [安全規劃](SECURITY.md)。
+   執行 `npm start`。確認啟動訊息中的執行模式、Dash 網址、資料庫種類、Discord OAuth 與面板連線結果。用公開 HTTPS 網址實際登入一次，再執行 `npm run admin:promote -- <discord_id>` 將該帳號設為管理員。進入後台測試面板連線，同步節點與 Egg，確認使用者可以建立伺服器。其他上線檢查見 [安全規劃](SECURITY.md)。
 
-   Run `npm start` and check the startup output for runtime mode, URL, SQLite, Discord OAuth and panel connectivity. Sign in through the public HTTPS URL, then promote your account with `npm run admin:promote -- <discord_id>`. Test the panel connection in the admin console, sync nodes and Eggs, and verify server creation. See the [security guide](SECURITY.md) for deployment checks.
+   Run `npm start` and check the startup output for runtime mode, URL, database, Discord OAuth and panel connectivity. Sign in through the public HTTPS URL, then promote your account with `npm run admin:promote -- <discord_id>`. Test the panel connection in the admin console, sync nodes and Eggs, and verify server creation. See the [security guide](SECURITY.md) for deployment checks.
+
+## 資料庫設定與搬遷 / Database Setup and Moving Data
+
+- **SQLite** 預設使用 `data/dash.sqlite`，相對路徑以專案根目錄為基準。搬到新主機時，先停止原站並備份 SQLite，再將精靈指向搬好的檔案。
+- **MySQL** 使用 MySQL 8.0.19 以上。請輸入主機、連接埠（預設 `3306`）、資料庫名稱、使用者與密碼。跨主機連線可開啟 TLS，使用系統信任的 CA 或指定 PEM 檔。若確認初始化且資料庫不存在，Dash 會嘗試建立它。沒有建立資料庫權限時，可由管理員先建立資料庫，再授權 Dash 建表與存取。
+- 最後的初始化提示預設為否。回答 `n` 只更新 `.env`，也會關閉啟動時的自動初始化。Dash 啟動時會檢查現有 schema 與面板綁定。之後可從精靈補做，或明確執行 `npm run db:init` 更新 schema、寫入缺少的預設資料及執行清理。舊有 SQLite 站點在尚未使用精靈、也未設定 `DATABASE_AUTO_INIT` 時仍沿用自動初始化。
+- 從另一種引擎搬遷時，請先在外部完成轉換與匯入，保留原本的 `SESSION_SECRET`，再設定新資料庫並跳過初始化。精靈只處理連線與初始化。
+
+- **SQLite** defaults to `data/dash.sqlite`, relative to the project root. To move hosts, stop Dash, back up SQLite, and point the wizard at the restored file.
+- **MySQL** requires version 8.0.19 or newer. Enter the host, port (default `3306`), database name, user and password. For a remote connection, the wizard can enable verified TLS using the system trust store or a PEM CA file. With initialization approved, Dash can create a missing database if the account has permission. A database administrator can provision it in advance.
+- Initialization defaults to no. Choosing `n` saves `.env` and disables startup initialization. Startup checks the existing Dash schema and panel binding. To apply schema updates, fill in missing defaults and run cleanup later, rerun the wizard or use `npm run db:init`. Existing SQLite deployments retain startup initialization until configured through the wizard or via `DATABASE_AUTO_INIT`.
+- To switch engines, convert and import the data first, keep your existing `SESSION_SECRET`, then configure the connection and skip initialization.
 
 ## 設定指令 / Environment Commands
 
@@ -61,7 +73,7 @@ Open the menu with `npm run environment:setup` or run a category directly. Use `
 | `npm run environment:discord` | Discord OAuth、Bot、社群與條款身分組 / Discord OAuth, bot, guild and terms role |
 | `npm run environment:links` | 官網、文件、社群邀請與政策連結 / Website, docs, community invite and policy links |
 | `npm run environment:api` | API 開關、限流、代幣調整上限與 CORS / API availability, rate limit, coin adjustment limit and CORS |
-| `npm run environment:database` | SQLite 路徑 / SQLite path |
+| `npm run environment:database` | SQLite／MySQL 設定與選用初始化 / SQLite or MySQL configuration and optional initialization |
 | `npm run environment:defaults` | 初始品牌、語言與資源 / Initial branding, language and resources |
 | `npm run environment:panel` | 偵測、設定或切換託管面板 / Detect, configure or switch hosting panels |
 

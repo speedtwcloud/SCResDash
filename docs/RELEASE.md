@@ -1,12 +1,16 @@
 # 版本安裝與更新
 
-Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行不需額外 runtime 套件或編譯步驟；OpenWiki 是選用的開發相依套件。取得版本封包、設定 `.env`、初始化 SQLite 後即可執行。Release 的 `dash-vX.Y.Z.tar.gz` 是從同名 Git 標籤打包的程式碼，不含站點自己的 `.env` 和資料庫。
+Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行前請依版本的建置指南準備相依套件與資料庫。Release 的 `dash-vX.Y.Z.tar.gz` 是從同名 Git 標籤打包的程式碼，不含站點自己的 `.env` 和資料庫。
 
 此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
 
 目前原始碼的建置流程與 `environment:*` 指令見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
-## 目前版本 `v0.2.0`
+## 目前版本 `v0.3.0`
+
+本版加入 SQLite／MySQL 選擇與分類設定精靈。新站請依 [建置指南](SETUP.md) 設定與啟動。既有站請先備份，再依 [v0.3.0 升級與指令對照](releases/v0.3.0.md) 操作。封包、SHA-256 與驗證下載指令見 [v0.3.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.3.0)。
+
+## 歷史版本 `v0.2.0`
 
 發布內容、封包下載與 SHA-256 見 [v0.2.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.2.0)，詳細變更見 [v0.2.0 說明](releases/v0.2.0.md)。此版加入 Pelican 外部管理帳號、共用面板設定，以及互動設定／遷移精靈。
 
@@ -24,7 +28,7 @@ npm start
 
 既有站升級前停止所有 Dash 程序並備份 `.env`、SQLite 及當時的 WAL／SHM。先取得本版程式，若切換面板須先完成面板本身的遷移，再執行 `npm run panel:setup` 輸入目標，核對帳號與 server UUID／owner；成功後再執行 `npm run db:init` 並啟動。更換面板後重新同步及檢查節點／Egg，原密碼、代幣與配額保留。完整檢查、部分失敗重試與還原方式見 [面板設定與遷移指南](PANEL-MIGRATION.md)。不要用直接改 provider 或刪除資料庫繞過 binding 檢查。
 
-以下 `v0.1.0` 章節保留首版下載資訊，安裝或升級本版請以上述流程及本版發布頁為準。
+以下 `v0.1.0` 章節保留首版下載資訊。
 
 ## 首次安裝 `v0.1.0`
 
@@ -80,23 +84,22 @@ npm start
    git fetch origin --tags
    ```
 
-2. 停止 Dash 服務。備份 `.env` 和 `DATABASE_PATH` 指向的 SQLite 資料庫；若同目錄有 `-wal` 或 `-shm` 檔，也一併備份。請在服務已停止後複製，並把備份放在 checkout 之外。面板本身的資料與設定另按面板的方式備份。**切勿把 `.env` 或資料庫加入 Git 或公開的 Release 資產。**
+2. 停止 Dash 服務並備份 `.env` 與資料庫。SQLite 備份 `DATABASE_PATH` 指向的檔案與當時存在的 `-wal`／`-shm`。MySQL 備份 Dash 使用的 schema 與資料。請把備份放在 checkout 之外。面板本身的資料與設定另按面板的方式備份。**切勿把 `.env` 或資料庫加入 Git 或公開的 Release 資產。**
 3. 切換到已發布的新標籤。若 `git status` 顯示已追蹤檔案有修改而無法切換，先確認修改用途，勿強制覆蓋：
 
    ```sh
    git switch --detach vX.Y.Z
    npm run check
    npm test
-   npm run db:init
    ```
 
-4. 依新版建置文件補上**新增**的設定，保留現有密鑰與 `DATABASE_PATH`，避免用 `--force` 重設 `.env`。重新啟動服務並核對啟動訊息、Discord 登入、面板連線與主要功能。更新程式碼不會自動更新執行中的程序。
+4. 依新版建置文件補上新增設定，保留現有密鑰與資料庫連線。只有該版本需要 schema 更新時才執行 `npm run db:init`。重新啟動服務後，核對啟動訊息、Discord 登入、面板連線與主要功能。
 
-若用 Release 封包部署，先閱讀新版說明，使用該版的資產 ID 與上述 token／`curl` 流程下載新版 `.tar.gz`，依該版說明中的 SHA-256 驗證後解壓到**新的**目錄；停止舊版並完成上述備份後，把現有 `.env` 放入新版目錄，使用同一份持久化資料庫路徑，再執行檢查、`db:init` 與啟動。不要解壓覆蓋正在使用的程式碼或資料庫。資產 ID 與雜湊會隨版本更換，請以該版 Release 說明為準。
+若用 Release 封包部署，先閱讀新版說明，使用該版的資產 ID 與上述 token／`curl` 流程下載新版 `.tar.gz`，依該版說明中的 SHA-256 驗證後解壓到**新的**目錄。停止舊版並完成上述備份後，將現有 `.env` 放入新版目錄，使用同一份持久化資料庫，再依該版說明執行檢查、必要的 schema 更新與啟動。資產 ID 與雜湊會隨版本更換，請以該版 Release 說明為準。
 
 ### 更新失敗時
 
-停止服務，切回記錄的舊標籤或重新部署舊版原始碼，並從同一次更新前的備份還原 `.env` 與 SQLite 資料庫（包括當時存在的 `-wal`／`-shm` 檔），然後啟動舊版。資料庫 migration 不保證向下相容；只切回舊程式碼而不還原資料庫，不能視為完整回復。若新版已接收新使用者資料，還原舊備份會捨棄那段期間的變更，應先另存故障狀態供排查。
+停止服務，切回記錄的舊標籤或重新部署舊版原始碼。從同一次更新前的備份還原 `.env` 與對應資料庫，再啟動舊版。若新版已接收新使用者資料，請先另存故障狀態供排查，舊備份只包含備份當時的資料。
 
 ## 發布者流程
 

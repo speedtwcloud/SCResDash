@@ -5,7 +5,7 @@ description: 靜態 SPA 如何讀取 bootstrap、切換頁面與語言、套用�
 tags: [frontend, spa, localization, branding, development]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T13:33:30.516Z
+    at: 2026-11-22T14:19:32.394Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -21,7 +21,7 @@ sources:
     resource: repo://scripts/check.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
+generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
 ---
 
 # 前端、站點設定與多語言開發
@@ -57,7 +57,7 @@ generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
 
 ## 站點品牌與主題
 
-站點設定從 SQLite config 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
+站點設定從資料庫的 `config` 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
 
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；另一項測試檢查品牌 resolver 尊重已儲存的 icon/header。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
 

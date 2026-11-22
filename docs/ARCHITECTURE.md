@@ -3,12 +3,12 @@
 ## 分層
 
 - `src/server.js`：HTTP 入口、路由分派、靜態檔案與 SPA fallback。
-- `src/db.js`：SQLite schema、migration seed、資料存取函式。
+- `src/db.js`：共用 schema、migration、初始資料與資料存取函式。`src/database/` 提供 SQLite 與 MySQL 連線及 SQL 差異處理。
 - `src/services/auth.js`：Session、CSRF、登入狀態。
 - `src/services/discord.js`：Discord OAuth2 與 guild/role 檢查。
 - `src/externalApi.js`：通用 `/api/v1/*` endpoint、JSON 驗證、CORS、重試與錯誤處理。
 - `src/services/apiKeys.js`：API key 產生、雜湊驗證、scopes、期限與管理員資格檢查。
-- `src/apiStore.js`：與 Dash 共用 SQLite 連線，保存 key、限流、稽核與 idempotency receipts。
+- `src/apiStore.js`：與 Dash 共用資料庫連線，保存 key、限流、稽核與 idempotency receipts。
 - `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。
 - `src/services/panelAccounts.js`：建立面板帳號、產生初始登入提示並加密暫存登入資料。
 - `public/assets/app.js`：前端狀態、頁面渲染、API 呼叫、主題與語言切換。
@@ -19,7 +19,9 @@
 - Session cookie 設定 `HttpOnly`、`SameSite=Lax`。
 - 瀏覽器 API 的寫入動作需要 session 與 `x-csrf-token`。外部 `/api/v1/*` 只接受 API key，不使用登入 cookie。
 - API key 管理位於 `/api/admin/api-keys`，需要有效管理員 session 與寫入 CSRF；外部 key 無法管理其他 key。
-- v1 寫入需要 `Idempotency-Key`，業務變更、活動日誌與重試紀錄在同一 SQLite transaction 提交，重試保留 24 小時。
+- v1 寫入需要 `Idempotency-Key`，業務變更、活動日誌與重試紀錄在同一資料庫交易提交，重試保留 24 小時。
+
+MySQL 連線在 Worker 中以 mysql2 執行，資料層沿用同步 API。Dash 在每次查詢完成後繼續處理請求，因此資料庫延遲會影響同一程序中的請求。MySQL 的寫入交易使用資料庫層級的 Dash advisory lock，內層交易以 savepoint 管理。
 - 每把 key 有獨立的 scopes、到期日與每分鐘限流；驗證不信任 proxy 的來源 IP 標頭。設定與遷移請見 [api.md](api.md)。
 - OAuth state 存在 session，callback 會驗證。
 - 所選面板的 Application API key 只放在後端 `.env`，不送到前端。

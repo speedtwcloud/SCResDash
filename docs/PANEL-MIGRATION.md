@@ -15,7 +15,7 @@ SQLite migration 自動加入 `users.panel_username` 和 `panel_managed_external
 
 ## 互動設定精靈
 
-新站先依 [建置指南](SETUP.md) 設定 `.env` 與 SQLite。從 `npm --silent run environment:setup` 選擇面板，或直接執行以下指令。
+新站先依 [建置指南](SETUP.md) 設定 `.env` 與資料庫。從 `npm --silent run environment:setup` 選擇面板，或直接執行以下指令。
 
 ```sh
 npm --silent run environment:panel
@@ -28,7 +28,7 @@ npm --silent run environment:panel
 3. 實際呼叫 Application API，透過 Egg／Nest 能力和使用者欄位偵測 provider，不必自行指定類型。403、非 JSON 或無法區分的回應會停止。
 4. 若是 Pterodactyl，列出並核對可用 Location，詢問預設 Location ID；Pelican 跳過這一項。兩種面板都可選擇安裝完成後是否啟動新伺服器。Location 與啟動選項也在括號顯示目前值，留空沿用；舊 Location 在目標不存在時會要求重新選擇，不會默默改成另一個 ID。
 5. 唯讀預檢既有帳號與 server UUID／owner，顯示結果。確認已停止所有 Dash 程序／副本後，回答 `yes` 才套用；預設回答為否。
-6. 自動備份 SQLite／原始 `.env`，同步帳號、重綁資料，最後替換 `.env` 的面板設定。Discord、SESSION_SECRET、資料庫路徑等其他設定保留。
+6. 自動備份資料庫與原始 `.env`，同步帳號、重綁資料，最後替換 `.env` 的面板設定。Discord、SESSION_SECRET、資料庫連線等其他設定保留。
 
 若只想檢查，可執行 `npm run environment:panel -- --dry-run`；不會詢問最後套用，也不建立備份或修改資料。檢查失敗、最後回答否或輸入時 Ctrl+C 都不會提前寫入設定。
 
@@ -74,19 +74,23 @@ Pterodactyl 可另傳 `--location 9`，兩種面板都可傳 `--start-on-complet
 
 - 全部已連結的 Dash 帳號必須能用 Discord external ID，或無衝突的舊 UID username／email 找到唯一目標；不以相同的數字 panel ID 或顯示名稱猜測。未建面板帳號的使用者若目標也不存在，保持未連結，之後由正常登入建立。
 - 所有有效面板伺服器都必須以完整 UUID 找到唯一目標，且 owner 必須對應同一名 Discord 使用者。找不到、owner 不符、缺少 UUID、重複名稱或 email 佔用時停止，不會自動刪除或重建資源。
-- 套用更新既有面板帳號，不傳 password 或管理角色；重新 GET 驗證 external ID、名稱、email 與 Pelican 外部管理旗標，再於 SQLite 交易內更新使用者及伺服器／node／Egg ID 和 binding。代幣、配額、Dash 管理權限、伺服器資源與日誌保留。
+- 套用更新既有面板帳號，不傳 password 或管理角色。重新 GET 驗證 external ID、名稱、email 與 Pelican 外部管理旗標，再於資料庫交易內更新使用者及伺服器／node／Egg ID 和 binding。代幣、配額、Dash 管理權限、伺服器資源與日誌保留。
 - 切換面板綁定時清除 sessions 和待確認的加密初始憑證；現有密碼仍有效，忘記時可從 Dash 重設。同一 binding 的帳號修正會保留提示，讀取時使用最新名稱。
-- 預檢後本地使用者、伺服器、binding、目錄或憑證變更會使套用拒絕執行。工具取得 SQLite 寫入鎖；仍須先停 Dash，因為面板 HTTP 操作和 SQLite 不是跨系統交易。
+- 預檢後使用者、伺服器、binding、目錄或憑證變更會使套用拒絕執行。工具使用 SQLite 寫入鎖或 MySQL 的 Dash 交易鎖。請先停止 Dash，因為面板 HTTP 操作和資料庫分別提交。
 
 ## 備份、失敗與還原
 
-套用前，工具將原始 `.env` 與一致性的 SQLite 備份寫入 `DATABASE_PATH` 所在目錄的 `backups/panel-<timestamp>-<random>/`。輸出會列出路徑。預設的 `data/backups/` 已加入 Git 忽略；自訂路徑也請放在私有位置並排除版本控制。備份含機密資訊。
+套用前會備份原始 `.env` 與資料庫，終端會顯示備份位置。
 
-網路或面板驗證失敗時，SQLite 交易會回復，binding 不會提前變更；面板上已完成的帳號名稱／外部管理更新可能保留。修正原因後重跑相同命令即可繼續，更新具有冪等性。不要在失敗後直接重啟 Dash 指向未完成的目標。
+- SQLite 會在 `DATABASE_PATH` 所在目錄的 `backups/panel-<timestamp>-<random>/` 產生 `dash.sqlite`。
+- MySQL 會在 `data/backups/panel-<timestamp>-<random>/` 產生 `dash.sql`，包含 Dash 資料表與交易快照。
+- 請將備份存於私有位置並排除版本控制。預設的 `data/backups/` 已加入 Git 忽略。
 
-SQLite 與 `.env` 無法一起原子提交。資料庫已提交但 `.env` 寫入失敗時，工具會明確報告；保持服務停止，手動將 `.env` 的 provider、目標 URL/key 對齊偵測結果，或從備份還原。正常啟動的 binding 檢查會繼續阻止錯用另一套面板 ID。
+網路或面板驗證失敗時，資料庫交易會回復。面板上已完成的帳號名稱／外部管理更新可能保留。修正原因後重跑相同命令即可繼續，更新具有冪等性。保持 Dash 停止，直到確認目標綁定完成。
 
-需要還原時，停止 Dash，先保存失敗後的資料庫及當時的 `-wal`／`-shm` 檔，再以同一備份目錄內的 `dash.sqlite` 和 `.env` 還原至原位置，避免將失敗後的 WAL／SHM 留在還原資料庫旁。備份不會回復面板端修改或撤銷面板本身的遷移；若要退回原面板，需先確認原面板也已就緒。
+資料庫已提交但 `.env` 寫入失敗時，工具會明確報告。保持服務停止，將 `.env` 的 provider、目標 URL/key 對齊偵測結果，或從備份還原。
+
+還原前先停止 Dash 並保留失敗後的資料庫。SQLite 使用同一備份目錄內的 `dash.sqlite` 和 `.env`，並確認原本的 WAL／SHM 已移開。MySQL 將 `dash.sql` 匯入空的 MySQL 資料庫，再還原對應的 `.env` 並確認資料庫名稱與連線。面板端要另行確認帳號狀態與遷移結果。
 
 ## 驗證範圍
 
