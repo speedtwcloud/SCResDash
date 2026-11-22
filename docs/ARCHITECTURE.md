@@ -28,7 +28,7 @@
 
 登入時以 Discord ID 作為 `external_id` 搜尋所選面板的使用者，並以已保存的面板 ID、email、舊版 Discord ID username 補查；若已存在不同的 external ID，不能因 email 或 username 相同而接管。找不到才建立，資料變更時更新且保留密碼。Pterodactyl 使用 Discord ID username 與姓名欄位；Pelican 使用 `discord_name` username、`is_managed_externally = true`，不傳姓名欄位。Discord 顯示名稱不作為身分證明。
 
-SQLite `users.panel_username`、`panel_managed_externally` 保存最近一次面板同步結果，舊資料庫會補上欄位。待確認的初始憑證保留加密密碼，但讀取時使用最新同步名稱。`panel_binding` 繼續阻止直接更換已綁定的 provider／URL；`npm run panel:setup`（`panel:migrate` 同功能）互動收集網址／隱藏金鑰，偵測 provider 後只詢問需要的選項，再預檢 Discord 身分及 server UUID／owner；確認後備份並重綁，最後把 `.env` 舊前綴欄位轉為共用設定。`-- --dry-run` 僅檢查，`--non-interactive --apply` 供自動化使用。更換面板時清空舊目錄及 sessions／待確認憑證，保留代幣、配額與密碼，詳見 [面板遷移](PANEL-MIGRATION.md)。
+SQLite `users.panel_username`、`panel_managed_externally` 保存最近一次面板同步結果，舊資料庫會補上欄位。待確認的初始憑證保留加密密碼，讀取時使用最新同步名稱。`panel_binding` 會阻止直接更換已綁定的 provider／URL。`npm run environment:panel` 互動收集網址與隱藏金鑰，偵測 provider 後只詢問需要的選項，再預檢 Discord 身分及 server UUID／owner。確認後備份並重綁，最後把 `.env` 舊前綴欄位轉為共用設定。`-- --dry-run` 僅檢查，`--non-interactive --apply` 供自動化使用。更換面板時清空舊目錄及 sessions／待確認憑證，保留代幣、配額與密碼，詳見 [面板遷移](PANEL-MIGRATION.md)。
 
 建立伺服器時會先檢查 Dash 配額，再呼叫所選面板的 Application API；Pelican 會從選定節點挑選可用 allocation。
 

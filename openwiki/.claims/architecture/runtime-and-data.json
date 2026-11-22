@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ccbebeee4bd83cb5b22703b9ff05df38820846292d19694beb67d6d3a5d404af",
+  "pageVersion": "sha256:5276485c360b4c22caaa37318a3c18955a82c9a206e2c9197fbe5729d1c787c0",
   "claims": [
     {
       "id": "claim_77e5aa502c594ce7bb8869135c341dec",
@@ -90,11 +90,11 @@
     },
     {
       "id": "claim_4f8fb01bdfb648449414bcdefb11dd6a",
-      "statement": "panel:migrate 以 Discord 身分及伺服器 UUID／owner 核對目標，備份後在 SQLite 交易中重綁 IDs；切換 binding 清除目錄、sessions 和待確認憑證，保留配額、代幣與密碼。",
+      "statement": "environment:panel 以 Discord 身分及伺服器 UUID／owner 核對目標，備份後在 SQLite 交易中重綁 IDs；切換 binding 清除目錄、sessions 和待確認憑證，保留配額、代幣與密碼。",
       "evidence": [
         {
-          "resource": "repo://scripts/migrate-panel.js#L139-L196",
-          "version": "repo-lines-v1:sha256:56219a0c052df5281381d91c5e8d5e9358fb1cf4119bef6538b13877f7aa385a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0ZjQwNWYwMDc0ZGE3MGVjODJkZTY2NTczNzI4NGMwOTc4NTM3ODhmMmJjOTMyYTNlZTUwOWRjMjgwY2ZkNWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0MTE4OWVhMjBmZDMwNjYwY2Q5ZDQxMzlmOGVjMmYwYTkzOWQ5YWZiZjY0MGU5OGJkMmNjYmI2OGUxMjVmM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MTBjYzdhOTJlOTNmMTc2Njk2M2IxOWE2MTQ2YzU4M2M0ZGY2YjRjOTJjNDYzYTgzZTIxODg3OGUyM2YyZWQifQ"
+          "resource": "repo://scripts/migrate-panel.js#L123-L171",
+          "version": "repo-lines-v1:sha256:bf39606b2f59289539bbd87f1f31bed9d5425525a12ecef482eb0fb2f095f6cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMmZkMDM5NjFhMzQ4ZWFlZDVhZmYwOTdlZTY5YTc5OGJkNDcxMmZhZjI3YzFjNjIyYjc4OTQ2ZjAyMGUxOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5MDc5NDM5M2Y3ZjRkYjhjMjhmMWNkYTM5MjEwYjgyNWE1YjZhZWNmZjJlODcxODcxMmUxNTUxYzZlZWJjMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdjY2JjZDk0Yzg4MjUwNWQyMzkwMmRmOGQwMTljYTQ4N2YzNjI4YmMwNGFiODE5YjE0ODI0OTRjNzViZTc4NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5NTNkNTUyZjBiMDkwN2YyN2Y0YmY5M2FjNGM1YzY5ZWYwYmI1NjQyYmQzODc1YmNlNWJmOTg5N2FiOGFiMWUifQ"
         },
         {
           "resource": "repo://src/services/panelMigration.js#L80-L207",
@@ -107,7 +107,7 @@
       "statement": "兩種面板共用 PANEL_URL、PANEL_APPLICATION_API_KEY 與啟動選項；只有 Pterodactyl 讀取 Location。舊前綴只作相容讀取，共用 key 明確存在時不混用舊 URL／key。",
       "evidence": [
         {
-          "resource": "repo://src/env.js#L51-L77",
+          "resource": "repo://src/env.js#L39-L65",
           "version": "repo-lines-v1:sha256:e7912131fc1fdf6d6cee8202e57d55cd344cd2b145359c5791717fcae268860d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYjBlMTljZjhjZTkwYTAwMzQ4MjExYTU2MWE3Y2Q1MzQ4YWJiNzkxYTBiOTRlMzFkOWMyOTU2NTgzNDU5MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1ODFmYTUxMTkyZGI0MjQyNmUyMzMwMzkxMzlmZmMwZDg3MzY0YWI4OGU4ODM4Zjk4MzEyMGI3NjVhMGQ5ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMjUyZWI3ZmY2MWY2NGI3ZDZiM2EzNThhOTc1YjgxMzdmY2NiZmY2MjBiZDNjODE5ODY3OTA1YjE4ZWE5YWYifQ"
         },
         {
@@ -118,21 +118,39 @@
     },
     {
       "id": "claim_be6db09027074960957fdf5ffbf2548a",
-      "statement": "panel:setup 與 panel:migrate 執行同一互動精靈，預檢後確認才備份、遷移與更新共用環境設定；dry-run 只讀，無人值守需 non-interactive 並以 apply 套用。",
+      "statement": "environment:panel 執行互動精靈，預檢後確認才備份、遷移與更新共用環境設定；dry-run 只讀，無人值守需 non-interactive 並以 apply 套用。",
       "evidence": [
         {
-          "resource": "repo://package.json#L11-L18",
-          "version": "repo-lines-v1:sha256:45d0d08fe140d2775512b7d9d32906f91bab62b56075c8af77ab1317498063c0:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg0MDY5ODRiZGVmY2EzNGRkNmJjOTAwMjdmMWQxMWFiY2IxNzAzNGM1MjVjOWE1Y2VmYTFkODRmY2NkODFkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmFjYWRiMzAxNTg3MmFmYTVkYmNlMzgyYTdiMGM5NGE1N2E5NjI5MjBiN2VjMWNmM2I2YmRhOGM2MTlhYTI2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWM5ZWE3ZDIyZjRjN2RjODRmMTM4OTRlYmNhNmQ2MDMyYWNiZDJiNGQ2ODk2YmE5ZDA4ZTk1MGE3Yzc4YzI0MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTYxMjIzY2Q5MGQ2ZDQ2MjJiZGI4YTNhYzhlNDQxM2M5ZmUwZjkyNDUyNzJkNzg1YWI4NjNmNmJkZWNkYWRkOCJ9"
+          "resource": "repo://package.json#L19-L22",
+          "version": "repo-lines-v1:sha256:cd3c3c6b1cd212ea7bf3680aa01d4220f5973da267275cb5628cf8cf884626f9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjY0NDZlMGM3MmQ3MWI1MTMxNGQ1NGU3Zjc0YTkyMjQ0ZTFhNDk3ZDY4ZmQyYWIwOWE5OWJkZTFmMWE0NzhjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmFmYTU0MGJmMmMyNDMxZWYzZGQ5MjFiMGViNDdhOTA1Zjc3NjgyY2I5NDZjZjY5M2M5ZjhlNjZkNDdhNjFiNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWUxYzRlMTc2NjI0NTJiOWI0ZWY4NzI0Yzc1M2IzODA2ZGRiNmIyNWQ4N2NkOTM2Y2YzMmVlMzI4YTk3NWUzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTZmZDFmZTYyZmI5OTJhZjE4ZmRjMzNmZmZkYjhiYTNkMjMyMzI4YWIwZDA5NjFlZDA1ODE4NDAzYTg3NzJlNSJ9"
         },
         {
-          "resource": "repo://scripts/migrate-panel.js#L58-L196",
-          "version": "repo-lines-v1:sha256:c4111c918c773b880a750a892f6b069c7b7b568ab9c75a287f7792d4f9c5a7a7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTM5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkMTUwZGZhOWM0NjkzODE0NDIyNzIxZWE2ZGFkOTQ2MGRiZThiOTQ3MGVmNDcxMWJmZjFjMjk1MDUyNmIyMzIxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlMjJmYWE1MzViZDJlYTNkNTJlNzQxZWQ0NTQ0MzViN2ZlNDllODM1ODZlOTQzZDk4ZDgyYmJmYjI0ZDFmNWM1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkODRiOGIwN2M3N2JhY2JhOGU3Zjg4N2JhNTcwYjQ3MWY5NTVhZDY0ZGJkZjM4ZjRlYzAwMGM4ODgzOWQ2YmJlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1NjEwY2M3YTkyZTkzZjE3NjY5NjNiMTlhNjE0NmM1ODNjNGRmNmI0YzkyYzQ2M2E4M2UyMTg4NzhlMjNmMmVkIn0"
+          "resource": "repo://scripts/migrate-panel.js#L33-L172",
+          "version": "repo-lines-v1:sha256:2ecdf8b6dc095ad0c79fa55bf71db5550dbbc97039fca6e464a0b0750237f2be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJkMTUwZGZhOWM0NjkzODE0NDIyNzIxZWE2ZGFkOTQ2MGRiZThiOTQ3MGVmNDcxMWJmZjFjMjk1MDUyNmIyMzIxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZmQxMmIwZjAwYTAwYmQ1YTIwNzA1ZDBmM2JhYTRkMDMzNzU5YmI0MmU2MWEwYTE4MTEwYWE4ODdiZGI2MzE0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkODRiOGIwN2M3N2JhY2JhOGU3Zjg4N2JhNTcwYjQ3MWY5NTVhZDY0ZGJkZjM4ZjRlYzAwMGM4ODgzOWQ2YmJlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2NTYxN2M3YTUxODkxMmZhOTBhMzU3M2FkYmU4MzRlZTEzZmMwNDQ3Mjc3MDUwZmM3Yjc4NTU3MDJiMzE4YmUwIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f69fe287bc54f08b609269ebf9d153a",
+      "statement": "分類精靈與面板精靈共用 .env 寫入鎖及儲存前的原始內容核對，避免從過期快照覆蓋已更新的設定。",
+      "evidence": [
+        {
+          "resource": "repo://scripts/env-file.js#L34-L57",
+          "version": "repo-lines-v1:sha256:df5ed7cedb0313a431ba24f2b85f47d78b5f5026fa0f1344177496f0da504aa4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiMTlkMDFkNjAzOTBiY2VlNTY3Mjc0MmE4NTVjMGI0NmYzODlkMzQxM2ExYjU3ZjcyZWNmZGQwNzE1Y2UxMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhN2MxMjUxMDExOGFjMTNhYzJiMzgzNjkyZjQ0NDdkM2E2ZDQyMjkxMjUyOTlkNzYyZjkzM2ViYzM2OGI4NmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5OTEzNDIxMTMxNjlhYTkzZjgwMTY2ODA3NTVmODE3YTYyODVhM2I5YTBmMjAwM2ZlNmQxYTAyYjBkMzc5NWYifQ"
+        },
+        {
+          "resource": "repo://scripts/migrate-panel.js#L144-L167",
+          "version": "repo-lines-v1:sha256:a90d7b1319330a0307832cf3f339cf19593b241427bf62b1c59361ef3f8d61ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxNzdiM2Q5NzJlMjk2ODhjNDQzM2YzYzljZTc2YmQ3MWYzZjMwNmU5NDE2OWEzMzYyNDU1ODAxZWYzNTJmNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMDU5YzhjZmI1YTA3MmM2ZjY0ZGQzZDFiZmRiYzM1NmZiZWM5M2FlZWM4ODc5MWRhN2VkYmE4OWMwODg1ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYjIzYjcxZWYzYzU1OGRmMjgzYmRiZDU5ZTk4YWE4ZTgwMDg5OTdjOGM1NjE3NGNmOWMxNTY1ZTBlZDhkNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlZGQxNWFlMGViOTUwMzRiMzRjOTBhODBlMDc2NWUzNDNmMTNlZDA4YzYwOTNkNzZmNmRkMGQxMWFlOGE2M2EifQ"
+        },
+        {
+          "resource": "repo://scripts/setup-env.js#L90-L115",
+          "version": "repo-lines-v1:sha256:38875c55967d410b36e57dfdc83df242513be95e99f867b9d0db41b54fc426d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjMWYxODgxZGNiZGY4MWZmYTNjZjc3MmYxZjI5MjdkN2E4MWQzNjllMDViYWFiODdhYzYxN2QyYTQ0Mzg2ZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YjlhYmYwYmEyZTFiOTFjN2Q4N2EyODM2NDE3MTU1NzU2NjIyYjBlZjljYzEzNmFlYTY4NWU3NGIzYjE4MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyYzVjNzFjODQ2MzQ0YmE0ZWUwZWMxNGM2NmU2ZTlmMGY2ZjNhZGVkZWMwNDk5ODQyMTg0YjgxNDg4YmJhM2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk0ZDU2N2UxMDU2M2RlMjExODA2NTA4NDk3ZGVlNGJiZjQ1MTJhZWNmMzFjM2ZjMThmY2RkYTZhYTY2N2U2ZjkifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-21T10:44:12.174Z"
+    "at": "2026-11-22T13:33:30.516Z"
   }
 }

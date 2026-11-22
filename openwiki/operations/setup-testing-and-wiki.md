@@ -5,7 +5,7 @@ description: Dash 的環境設定與資料庫初始化、測試範圍、發布�
 tags: [operations, setup, testing, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-21T14:09:45.641Z
+    at: 2026-11-22T13:33:30.516Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -29,6 +29,8 @@ sources:
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
+  - id: openwiki-source-722e8927e01bfcd59d531b8a
+    resource: repo://scripts/env-settings.js
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
     resource: repo://scripts/init-db.js
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
@@ -43,8 +45,6 @@ sources:
     resource: repo://src/db.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
     resource: repo://src/env.js
-  - id: openwiki-source-2760d247b2a62964d14f9fe7
-    resource: repo://src/services/panelMigration.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
@@ -53,7 +53,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "codex", at: "2026-11-21T14:09:45.641Z" }
+generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
 ---
 
 # 安裝、驗證、發布與 Wiki 維護
@@ -62,27 +62,30 @@ Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接
 
 ## 安裝與環境設定
 
-在專案根目錄執行：
+在專案根目錄開啟分類設定選單。
 
 ```sh
 npm ci
-npm run setup:env
+npm --silent run environment:setup
 ```
 
-`setup:env` 從 `.env.example` 複製 `.env`，預設保留既有檔案；`--force` 才會覆寫。程序環境值優先於 `.env`。設定範例可以作為文件來源，真實密鑰與資料庫不應加入 Git 或 Wiki。
+也可直接執行 `environment:app`、`environment:discord`、`environment:links`、`environment:api`、`environment:database` 或 `environment:defaults`。留空保留目前值，`-` 可清除可選欄位，在 Session 金鑰提示則會產生新金鑰。機密欄位隱藏輸入。設定需在最後確認後才儲存，每次只更新所選類別。
 
-本機測試可使用 development 模式。正式環境須明確設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開 HTTPS `APP_URL`、固定長隨機 `SESSION_SECRET`、Discord OAuth，並用 `npm run panel:setup` 精靈設定面板的 Application API URL／key。公開網址本身不會設定反向代理；production cookie 使用 Secure，需要正確的 HTTPS 入口。
+`npm run environment:init` 在 `.env` 不存在時套用範例值並產生固定的隨機 Session 金鑰。明確傳入 `--force` 會整份重設。程序環境值優先於 `.env`，真實密鑰與資料庫不應加入 Git 或 Wiki。
+
+本機測試可使用 development 模式。正式環境須明確設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開 HTTPS `APP_URL`、固定長隨機 `SESSION_SECRET`、Discord OAuth，並用 `npm run environment:panel` 精靈設定面板的 Application API URL／key。公開網址本身不會設定反向代理；production cookie 使用 Secure，需要正確的 HTTPS 入口。
 
 `SESSION_SECRET` 缺省時每次啟動會隨機生成，影響 session 驗證與待確認面板憑證解密。面板 URL 或 key 不完整時，服務可能使用 mock mode；「HTTP 能啟動」不是正式面板可用的證明。
 
-編輯好預定環境後，再對預定資料庫執行：
+在精靈中完成資料庫路徑及初始預設值後，再執行以下指令。面板精靈需要已初始化的 SQLite。
 
 ```sh
 npm run db:init
+npm --silent run environment:panel
 npm start
 ```
 
-`db:init` 會建立資料庫、套用 schema 更新、seed 預設設定，並執行清理，不是唯讀查詢。`DATABASE_PATH` 相對目前工作目錄解析；持久化路徑及備份應與程式碼更新分開管理。`npm run setup` 是 setup:env 與 db:init 的串接。
+`db:init` 會建立資料庫、套用 schema 更新、寫入初始預設值，並執行清理。`DATABASE_PATH` 相對目前工作目錄解析。持久化路徑及備份應與程式碼更新分開管理。本機可先用 `npm run environment:init` 準備預設設定，再執行 `npm run db:init`。完整步驟見 [建置指南](../../docs/SETUP.md)。
 
 ## 啟動後確認
 
@@ -108,13 +111,16 @@ git diff --check
 | `panel-binding.test.js` | 已綁定 Pterodactyl ID 不可靜默切成 Pelican |
 | `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema、UUID／owner、備份與重試 |
 | `panel-env.test.js`、`panel-prompts.test.js` | 共用設定重啟載入、舊設定相容、金鑰不回顯及取消 |
+| `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
 
 相關測試使用臨時 SQLite、環境覆寫與 mock 上游；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
 
 ## 面板帳號與資料遷移
 
-新站先建立 .env／初始化 SQLite，既有站切換前先完成託管面板本身的遷移。執行 `npm run panel:setup` 或 `npm run panel:migrate`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 詢問並核對 Location，兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
+使用 `npm --silent run environment:panel` 可隱藏 npm 的開頭兩行。設定精靈的 Node 程序會略過 SQLite 的實驗功能警告，讓輸入提示保持完整。
+
+新站先建立 .env／初始化 SQLite，既有站切換前先完成託管面板本身的遷移。執行 `npm run environment:panel`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 詢問並核對 Location，兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
 
 預檢通過後，確認已停止全部 Dash 程序，最後回答 yes 才套用。`--dry-run` 不寫入；無人值守須明確 `--non-interactive`，未加 `--apply` 只預覽。API key 可由 `--key-env` 指定環境變數名稱，避免將金鑰直接放在參數。
 

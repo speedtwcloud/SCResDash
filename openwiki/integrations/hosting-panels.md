@@ -5,8 +5,10 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-21T10:44:12.174Z
+    at: 2026-11-22T13:33:30.516Z
 sources:
+  - id: openwiki-source-5b54a58d1b51cd490b0e7162
+    resource: repo://package.json
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
@@ -29,7 +31,7 @@ sources:
     resource: repo://tests/panel-binding.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "codex", at: "2026-11-21T10:44:12.174Z" }
+generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -81,7 +83,7 @@ generated: { by: "codex", at: "2026-11-21T10:44:12.174Z" }
 
 `isConfigured()` 只看所選面板 URL 與 key 是否都存在。缺少任一項時，部分 Dash 流程使用本地 mock 紀錄；例如建立伺服器不會真的向託管面板配置資源。填妥兩個欄位也只表示「已設定」，不是已驗證可連線。
 
-SQLite 的 `panel_binding` 保存 provider 與 URL。已有 linked panel user 或非 deleted 的面板伺服器時，直接改 provider／已記錄的非空 URL 會在啟動被拒絕。沒有綁定而允許切換時，舊 node／Egg 會停用，避免直接沿用另一面板的 catalog。正常啟動不自動遷移 IDs；應先完成面板本身的遷移，再執行 `npm run panel:setup`（與 panel:migrate 相同）輸入目標網址／隱藏金鑰，進行偵測與預檢。工具透過 Application API 能力與帳號欄位偵測面板，核對唯一 Discord 身分、完整 server UUID 及 owner；數字 ID 可以改變，UUID 或 owner 不符則停止。
+SQLite 的 `panel_binding` 保存 provider 與 URL。已有 linked panel user 或非 deleted 的面板伺服器時，直接改 provider／已記錄的非空 URL 會在啟動被拒絕。沒有綁定而允許切換時，舊 node／Egg 會停用，避免直接沿用另一面板的 catalog。正常啟動不自動遷移 IDs；應先完成面板本身的遷移，再執行 `npm run environment:panel`輸入目標網址／隱藏金鑰，進行偵測與預檢。工具透過 Application API 能力與帳號欄位偵測面板，核對唯一 Discord 身分、完整 server UUID 及 owner；數字 ID 可以改變，UUID 或 owner 不符則停止。
 
 精靈在偵測為 Pterodactyl 時才讀取並詢問可用 Location，兩種 provider 都可設定安裝完成後啟動。各設定提示以括號顯示目前值，既有金鑰只顯示遮罩，留空沿用原值（即使另改網址也保留留空的金鑰）；若原 Location 在目標不存在則要求重選，不會自動換 ID。停止所有 Dash 程序並確認最後套用後，工具會先備份 SQLite／`.env`，同步既有帳號而不改密碼，再更新 user/server/node/Egg IDs、binding 和 `.env` 的共用 PANEL_* 欄位，移除舊前綴與重複面板賦值，保留其他設定。切換 binding 時清除舊目錄、sessions 與待確認憑證；需重啟後同步並檢查節點／Egg。HTTP 更新和 SQLite 不具跨系統原子性，遠端部分成功後可重跑；`.env` 提交失敗需保持停止並對齊設定或還原。`--dry-run` 只讀，無人值守需 `--non-interactive --apply`；取消或預檢失敗不會寫檔。完整目標選擇、撞名處理與回復方式見 [面板遷移指南](../../docs/PANEL-MIGRATION.md)。
 

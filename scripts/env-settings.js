@@ -1,0 +1,138 @@
+function choice(...choices) {
+  return (value) => {
+    const answer = value.toLowerCase();
+    if (!choices.includes(answer)) throw new Error(`Choose ${choices.join(' or ')}.`);
+    return answer;
+  };
+}
+
+function yesNo(value) {
+  const answer = value.toLowerCase();
+  if (['y', 'yes', 'true', 'on', '1'].includes(answer)) return 'true';
+  if (['n', 'no', 'false', 'off', '0'].includes(answer)) return 'false';
+  throw new Error('Enter yes or no.');
+}
+
+function integer(min, max = Number.MAX_SAFE_INTEGER) {
+  return (value) => {
+    const number = Number(value);
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(number) || number < min || number > max) {
+      throw new Error(max === Number.MAX_SAFE_INTEGER ? `Enter a whole number of at least ${min}.` : `Enter a whole number from ${min} to ${max}.`);
+    }
+    return String(number);
+  };
+}
+
+function httpUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { /* Handled below. */ }
+  if (!url || !/^https?:\/\//i.test(value) || url.username || url.password) {
+    throw new Error('Enter an HTTP(S) URL without credentials.');
+  }
+  return url;
+}
+
+function origin(value) {
+  const url = httpUrl(value);
+  if (url.pathname !== '/' || url.search || url.hash || url.hostname.includes('*')) {
+    throw new Error('Enter an HTTP(S) origin without a path, query, fragment or wildcard.');
+  }
+  return url.origin;
+}
+
+function link(value) {
+  if (value !== '#') httpUrl(value);
+  return value;
+}
+
+function discordId(value) {
+  if (!/^\d+$/.test(value)) throw new Error('Enter a numeric Discord ID.');
+  return value;
+}
+
+function hexColor(value) {
+  if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error('Enter a hex color such as #eef7f8.');
+  return value;
+}
+
+function field(key, label, options = {}) {
+  return { key, label, ...options };
+}
+
+function appUrl(values) {
+  return (values.APP_URL || `http://localhost:${values.PORT || 3000}`).replace(/\/+$/, '');
+}
+
+const categories = {
+  app: {
+    title: 'Website and server',
+    fields: [
+      field('NODE_ENV', 'Runtime mode (development/production)', { validate: choice('development', 'production') }),
+      field('PORT', 'HTTP port', { validate: integer(1, 65535) }),
+      field('APP_URL', 'Public Dash URL', { validate: origin, clear: true, fallback: appUrl }),
+      field('ALLOW_DEV_LOGIN', 'Enable development login? [y/n]', { validate: yesNo }),
+      field('SESSION_SECRET', 'Session signing secret (- to generate)', { secret: true }),
+    ],
+  },
+  discord: {
+    title: 'Discord OAuth and bot',
+    fields: [
+      field('DISCORD_CLIENT_ID', 'OAuth client ID', { validate: discordId, clear: true }),
+      field('DISCORD_CLIENT_SECRET', 'OAuth client secret', { secret: true, clear: true }),
+      field('DISCORD_REDIRECT_URI', 'OAuth redirect URI', {
+        validate: (value) => { httpUrl(value); return value; },
+        clear: true,
+        fallback: (values) => `${appUrl(values)}/auth/discord/callback`,
+      }),
+      field('DISCORD_GUILD_ID', 'Discord server ID', { validate: discordId, clear: true }),
+      field('DISCORD_TERMS_ROLE_ID', 'Terms role ID', { validate: discordId, clear: true }),
+      field('DISCORD_BOT_TOKEN', 'Bot token', { secret: true, clear: true }),
+    ],
+  },
+  links: {
+    title: 'Website links',
+    fields: [
+      field('OFFICIAL_SITE_URL', 'Official website'),
+      field('DISCORD_INVITE_URL', 'Discord invite'),
+      field('DOCS_URL', 'Documentation'),
+      field('TERMS_URL', 'Terms of service'),
+      field('PRIVACY_URL', 'Privacy policy'),
+      field('DISCORD_TERMS_CHANNEL_URL', 'Discord terms channel'),
+    ].map((item) => ({ ...item, validate: link, clear: true })),
+  },
+  api: {
+    title: 'Dash API',
+    fields: [
+      field('DASH_API_ENABLED', 'Enable API? [y/n]', { validate: yesNo }),
+      field('DASH_API_RATE_LIMIT', 'Default requests per minute for new keys', { validate: integer(1, 6000) }),
+      field('DASH_API_MAX_COIN_ADJUSTMENT', 'Max absolute coin adjustment per call', { validate: integer(1, 1000000000) }),
+      field('DASH_API_CORS_ORIGINS', 'Allowed browser origins (comma-separated)', {
+        validate: (value) => value.split(',').map((item) => origin(item.trim())).join(','), clear: true,
+      }),
+    ],
+  },
+  database: {
+    title: 'SQLite database path',
+    note: 'Changing the path does not move the existing database.',
+    fields: [field('DATABASE_PATH', 'Database file')],
+  },
+  defaults: {
+    title: 'Initial database defaults',
+    note: 'Set defaults before initializing SQLite. Edit existing site settings in the Admin Console.',
+    fields: [
+      field('DASH_NAME', 'Site name', { clear: true }),
+      field('DASH_DEFAULT_LANGUAGE', 'Language (zh-TW/en-US)', {
+        validate: (value) => ({ 'zh-tw': 'zh-TW', 'en-us': 'en-US' })[choice('zh-tw', 'en-us')(value)], clear: true,
+      }),
+      field('DASH_LIGHT_HEX', 'Light hex color', { validate: hexColor, clear: true }),
+      field('DASH_DARK_HEX', 'Dark hex color', { validate: hexColor, clear: true }),
+      ...[
+        ['COIN', 'Coins'], ['CPU', 'CPU (%)'], ['RAM', 'RAM (MB)'], ['DISK', 'Disk (MB)'],
+        ['DATABASES', 'Databases'], ['BACKUP', 'Backups'], ['ADDITIONAL_PORT', 'Additional ports'], ['MAX_SERVER', 'Servers'],
+      ].map(([name, label]) => field(`DASH_DEFAULT_${name}`, label, { validate: integer(0), clear: true })),
+    ],
+  },
+  panel: { title: 'Pterodactyl or Pelican panel' },
+};
+
+module.exports = { categories };

@@ -4,6 +4,8 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行�
 
 此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
 
+目前原始碼的建置流程與 `environment:*` 指令見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
+
 ## 目前版本 `v0.2.0`
 
 發布內容、封包下載與 SHA-256 見 [v0.2.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.2.0)，詳細變更見 [v0.2.0 說明](releases/v0.2.0.md)。此版加入 Pelican 外部管理帳號、共用面板設定，以及互動設定／遷移精靈。
@@ -54,7 +56,7 @@ npm start
    npm run setup:env
    ```
 
-4. 編輯 `.env`。正式服務至少設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開的 HTTPS `APP_URL`、固定的長隨機 `SESSION_SECRET`、Discord OAuth 資料，以及所選 Pterodactyl 或 Pelican 面板的 Application API URL 與 key。Discord Developer Portal 的 Redirect URI 必須與 `DISCORD_REDIRECT_URI` 完全相同。建議把 `DATABASE_PATH` 設為程式碼目錄外的持久化絕對路徑；若使用預設 `data/dash.sqlite`，更新時必須保留 `data/`。完整欄位見 [`.env.example`](../.env.example) 與 [README](../README.md#環境設定--environment-settings)。
+4. 編輯 `.env`。正式服務至少設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開的 HTTPS `APP_URL`、固定的長隨機 `SESSION_SECRET`、Discord OAuth 資料，以及所選面板的 Application API URL 與 key。Discord Developer Portal 的 Redirect URI 必須與 `DISCORD_REDIRECT_URI` 完全相同。建議把 `DATABASE_PATH` 設為程式碼目錄外的持久化絕對路徑；若使用預設 `data/dash.sqlite`，更新時必須保留 `data/`。完整欄位見解壓後的 `.env.example`。
 5. 檢查版本並初始化資料庫：
 
    ```sh
@@ -88,7 +90,7 @@ npm start
    npm run db:init
    ```
 
-4. 對照新版 `.env.example` 補上**新增**的設定，保留現有密鑰與 `DATABASE_PATH`，勿執行 `npm run setup:env -- --force`。重新啟動服務並核對啟動訊息、Discord 登入、面板連線與主要功能。更新程式碼不會自動更新執行中的程序。
+4. 依新版建置文件補上**新增**的設定，保留現有密鑰與 `DATABASE_PATH`，避免用 `--force` 重設 `.env`。重新啟動服務並核對啟動訊息、Discord 登入、面板連線與主要功能。更新程式碼不會自動更新執行中的程序。
 
 若用 Release 封包部署，先閱讀新版說明，使用該版的資產 ID 與上述 token／`curl` 流程下載新版 `.tar.gz`，依該版說明中的 SHA-256 驗證後解壓到**新的**目錄；停止舊版並完成上述備份後，把現有 `.env` 放入新版目錄，使用同一份持久化資料庫路徑，再執行檢查、`db:init` 與啟動。不要解壓覆蓋正在使用的程式碼或資料庫。資產 ID 與雜湊會隨版本更換，請以該版 Release 說明為準。
 

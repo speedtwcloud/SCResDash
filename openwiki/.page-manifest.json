@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "pages": {
     "/openwiki/architecture/runtime-and-data.md": {
-      "gitHead": "4a7f67cdcce0e9ce6e7b93cbe0a90c209c49b82a",
-      "sourceFingerprint": "sha256:faa57e8eab7c7f63272bc5d59ac5d133471bde82c5efb5b84107932a3822fcf4",
-      "pageVersion": "sha256:ccbebeee4bd83cb5b22703b9ff05df38820846292d19694beb67d6d3a5d404af",
+      "pageVersion": "sha256:5276485c360b4c22caaa37318a3c18955a82c9a206e2c9197fbe5729d1c787c0",
       "completedBy": "codex",
-      "completedRunId": "193a7399-9887-450e-8d91-6c1ef7565580"
+      "completedRunId": "5abcc1ce-2b2e-4abd-a397-b31f650c41ab",
+      "gitHead": "ea41e2495053786801362e0c4fc60485cc6b055b",
+      "sourceFingerprint": "sha256:04abb209263e157a5e4284a5ffe0d46b04a9fce0f22169407c7efd389b48e33c"
     },
     "/openwiki/development/frontend-and-locales.md": {
-      "gitHead": "4a7f67cdcce0e9ce6e7b93cbe0a90c209c49b82a",
-      "sourceFingerprint": "sha256:28c6fef42de94e162dd32513241f046365a6dac7ca702758b7ce4092b9e656fc",
-      "pageVersion": "sha256:a94d669e841f80ed7f89c08b8de6f6dbebeab75cdc8af1e0ce5212b3849a7359",
+      "pageVersion": "sha256:bd8c33bf501a83170aacfde47750b52496cf8d9d12dc552bf55da9a35a4f75b5",
       "completedBy": "codex",
-      "completedRunId": "ac33ecca-0dab-4f8f-ae60-3568480b57b1"
+      "completedRunId": "5abcc1ce-2b2e-4abd-a397-b31f650c41ab",
+      "gitHead": "ea41e2495053786801362e0c4fc60485cc6b055b",
+      "sourceFingerprint": "sha256:04abb209263e157a5e4284a5ffe0d46b04a9fce0f22169407c7efd389b48e33c"
     },
     "/openwiki/integrations/dash-api.md": {
       "gitHead": "4de6d836648eedac1b4dd08427afd8608902f777",
@@ -23,32 +23,32 @@
       "completedRunId": "34d6d8b9-c1e9-42e3-a3bb-04b27c14c8fd"
     },
     "/openwiki/integrations/hosting-panels.md": {
-      "gitHead": "4a7f67cdcce0e9ce6e7b93cbe0a90c209c49b82a",
-      "sourceFingerprint": "sha256:faa57e8eab7c7f63272bc5d59ac5d133471bde82c5efb5b84107932a3822fcf4",
-      "pageVersion": "sha256:de3688961abe50d09e0f136709c675e3d74fa20c732d917e81f66992553c5236",
+      "pageVersion": "sha256:0d14355e4d41d320513aeddc9e6149bd5ffaed0059de0962dbcd262deecf9b34",
       "completedBy": "codex",
-      "completedRunId": "193a7399-9887-450e-8d91-6c1ef7565580"
+      "completedRunId": "5abcc1ce-2b2e-4abd-a397-b31f650c41ab",
+      "gitHead": "ea41e2495053786801362e0c4fc60485cc6b055b",
+      "sourceFingerprint": "sha256:04abb209263e157a5e4284a5ffe0d46b04a9fce0f22169407c7efd389b48e33c"
     },
     "/openwiki/operations/setup-testing-and-wiki.md": {
-      "pageVersion": "sha256:f1b4a5b1fa6bda8867483e57f23df479b14bb11fbff291a266e572a023b5db3f",
+      "pageVersion": "sha256:8afc8f2b2ccb9793873a80288ad03b0f330f32252a52b5e74038488d3baeb823",
       "completedBy": "codex",
-      "completedRunId": "e4ff2ab4-06f0-4e13-aadb-443d95830c60",
-      "gitHead": "4a7f67cdcce0e9ce6e7b93cbe0a90c209c49b82a",
-      "sourceFingerprint": "sha256:cdcc36dc3055717fa774796e221874a6e3ff92142cf87991e9b0430636330a57"
+      "completedRunId": "5abcc1ce-2b2e-4abd-a397-b31f650c41ab",
+      "gitHead": "ea41e2495053786801362e0c4fc60485cc6b055b",
+      "sourceFingerprint": "sha256:04abb209263e157a5e4284a5ffe0d46b04a9fce0f22169407c7efd389b48e33c"
     },
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:f8885b7ddfe97b32d36d4e9a8e56d2ced2fd59fee0a577acd5d7164669166c15",
+      "pageVersion": "sha256:01fbdf21425f0dd6d630da3e8bdb32932567b24cb16b33838885a166c2f98722",
       "completedBy": "codex",
-      "completedRunId": "e4ff2ab4-06f0-4e13-aadb-443d95830c60",
-      "gitHead": "4a7f67cdcce0e9ce6e7b93cbe0a90c209c49b82a",
-      "sourceFingerprint": "sha256:cdcc36dc3055717fa774796e221874a6e3ff92142cf87991e9b0430636330a57"
+      "completedRunId": "5abcc1ce-2b2e-4abd-a397-b31f650c41ab",
+      "gitHead": "ea41e2495053786801362e0c4fc60485cc6b055b",
+      "sourceFingerprint": "sha256:04abb209263e157a5e4284a5ffe0d46b04a9fce0f22169407c7efd389b48e33c"
     },
     "/openwiki/workflows/identity-and-panel-accounts.md": {
-      "gitHead": "4a7f67cdcce0e9ce6e7b93cbe0a90c209c49b82a",
-      "sourceFingerprint": "sha256:faa57e8eab7c7f63272bc5d59ac5d133471bde82c5efb5b84107932a3822fcf4",
-      "pageVersion": "sha256:107d63951ef130e523c4388d357e55c6a0393de3d38d021d08a05184d47575d1",
+      "pageVersion": "sha256:742668aa4210b43e2de84d86c297980f60f4db297fabf13eb566f1f1032b1143",
       "completedBy": "codex",
-      "completedRunId": "193a7399-9887-450e-8d91-6c1ef7565580"
+      "completedRunId": "5abcc1ce-2b2e-4abd-a397-b31f650c41ab",
+      "gitHead": "ea41e2495053786801362e0c4fc60485cc6b055b",
+      "sourceFingerprint": "sha256:04abb209263e157a5e4284a5ffe0d46b04a9fce0f22169407c7efd389b48e33c"
     },
     "/openwiki/workflows/servers-and-resources.md": {
       "gitHead": "4de6d836648eedac1b4dd08427afd8608902f777",

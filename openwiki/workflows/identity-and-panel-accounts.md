@@ -5,8 +5,10 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-21T10:44:12.174Z
+    at: 2026-11-22T13:33:30.516Z
 sources:
+  - id: openwiki-source-5b54a58d1b51cd490b0e7162
+    resource: repo://package.json
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
@@ -29,7 +31,7 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-21T10:19:53.362Z" }
+generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -82,7 +84,7 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 ## 切換面板與批次修正
 
-先完成託管面板本身的遷移後，執行 `npm run panel:setup`（panel:migrate 同功能），互動輸入目標網址與隱藏金鑰；工具偵測 provider 並詢問需要的選項，再預檢帳號身分、伺服器 UUID／owner 與名稱衝突。確認已停止 Dash 後，最後回答 yes 才套用；工具先備份，再更新既有帳號與本地綁定，不改密碼或管理角色。切換 binding 會清除 sessions 與待確認憑證，原密碼仍保留。最後將 .env 面板設定轉為共用 PANEL_* 欄位並清除舊前綴，Discord 與其他設定保留；dry-run 只檢查，無人值守須明確加 non-interactive／apply。相同 Pelican binding 可用此命令批次修正舊 UID username 與外部管理旗標，保留待確認提示。詳見 [面板遷移指南](../../docs/PANEL-MIGRATION.md)。
+先完成託管面板本身的遷移後，執行 `npm run environment:panel`，互動輸入目標網址與隱藏金鑰；工具偵測 provider 並詢問需要的選項，再預檢帳號身分、伺服器 UUID／owner 與名稱衝突。確認已停止 Dash 後，最後回答 yes 才套用；工具先備份，再更新既有帳號與本地綁定，不改密碼或管理角色。切換 binding 會清除 sessions 與待確認憑證，原密碼仍保留。最後將 .env 面板設定轉為共用 PANEL_* 欄位並清除舊前綴，Discord 與其他設定保留；dry-run 只檢查，無人值守須明確加 non-interactive／apply。相同 Pelican binding 可用此命令批次修正舊 UID username 與外部管理旗標，保留待確認提示。詳見 [面板遷移指南](../../docs/PANEL-MIGRATION.md)。
 
 ## 測試與修改入口
 

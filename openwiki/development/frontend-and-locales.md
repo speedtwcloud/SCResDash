@@ -5,7 +5,7 @@ description: 靜態 SPA 如何讀取 bootstrap、切換頁面與語言、套用�
 tags: [frontend, spa, localization, branding, development]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-21T10:19:53.362Z
+    at: 2026-11-22T13:33:30.516Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -21,7 +21,7 @@ sources:
     resource: repo://scripts/check.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-11-21T10:19:53.362Z" }
+generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
 ---
 
 # 前端、站點設定與多語言開發
@@ -63,7 +63,7 @@ generated: { by: "codex", at: "2026-11-21T10:19:53.362Z" }
 
 ## 面板設定提示
 
-管理員面板設定頁顯示實際 provider、URL、已遮罩金鑰狀態及目錄數量。取得 Application API Key 的說明在 zh-TW／en-US 都改為執行 `npm run panel:setup`，不再引導分別手填 Pterodactyl／Pelican 環境欄位。這是管理員的主機操作指引，API key 本身不會由前端修改或顯示。修改指引時同步更新兩個語言包，並更新 HTML 中 app.js 的版本 query。
+管理員面板設定頁顯示實際 provider、URL、已遮罩金鑰狀態及目錄數量。取得 Application API Key 的說明在 zh-TW／en-US 都改為執行 `npm run environment:panel`，不再引導分別手填 Pterodactyl／Pelican 環境欄位。這是管理員的主機操作指引，API key 本身不會由前端修改或顯示。修改指引時同步更新兩個語言包，並更新 HTML 中 app.js 的版本 query。
 
 ## 延伸與驗證邊界
 

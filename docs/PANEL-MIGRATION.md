@@ -15,12 +15,10 @@ SQLite migration 自動加入 `users.panel_username` 和 `panel_managed_external
 
 ## 互動設定精靈
 
-先依 README 執行 `npm run setup` 建立 `.env`／SQLite，並確認 `DATABASE_PATH`。面板設定不需手填 `.env`，執行：
+新站先依 [建置指南](SETUP.md) 設定 `.env` 與 SQLite。從 `npm --silent run environment:setup` 選擇面板，或直接執行以下指令。
 
 ```sh
-npm run panel:setup
-# 舊命令仍可使用，兩者執行相同精靈：
-npm run panel:migrate
+npm --silent run environment:panel
 ```
 
 精靈依序進行：
@@ -32,7 +30,7 @@ npm run panel:migrate
 5. 唯讀預檢既有帳號與 server UUID／owner，顯示結果。確認已停止所有 Dash 程序／副本後，回答 `yes` 才套用；預設回答為否。
 6. 自動備份 SQLite／原始 `.env`，同步帳號、重綁資料，最後替換 `.env` 的面板設定。Discord、SESSION_SECRET、資料庫路徑等其他設定保留。
 
-若只想檢查，可執行 `npm run panel:setup -- --dry-run`；不會詢問最後套用，也不建立備份或修改資料。檢查失敗、最後回答否或輸入時 Ctrl+C 都不會提前寫入設定。
+若只想檢查，可執行 `npm run environment:panel -- --dry-run`；不會詢問最後套用，也不建立備份或修改資料。檢查失敗、最後回答否或輸入時 Ctrl+C 都不會提前寫入設定。
 
 API key 需具備讀取 users、servers、Egg／Nest 與更新 users 的權限；Pterodactyl 另需讀取 locations。預檢不能證明寫入權限，更新權限和外部管理欄位的支援在套用時驗證。新帳號正常登入建立時仍會收到初始密碼，既有帳號不會被重設密碼。
 
@@ -66,8 +64,8 @@ PANEL_SERVER_START_ON_COMPLETION=true
 自動化或沒有 TTY 的環境須明確加上 `--non-interactive`。API key 放在環境變數或 `.env`，參數只傳變數名稱，不直接傳金鑰：
 
 ```sh
-npm run panel:setup -- --non-interactive --url https://target.example.com --key-env PANEL_APPLICATION_API_KEY --dry-run
-npm run panel:setup -- --non-interactive --url https://target.example.com --key-env PANEL_APPLICATION_API_KEY --apply
+npm run environment:panel -- --non-interactive --url https://target.example.com --key-env PANEL_APPLICATION_API_KEY --dry-run
+npm run environment:panel -- --non-interactive --url https://target.example.com --key-env PANEL_APPLICATION_API_KEY --apply
 ```
 
 Pterodactyl 可另傳 `--location 9`，兩種面板都可傳 `--start-on-completion false`。工具會核對實際 provider 和 Location；Pelican 若收到 `--location` 會拒絕。未傳 `--apply` 時無人值守模式只預覽；`--apply` 代表略過最後確認，執行前須自行確定所有 Dash 程序已停止。單純 `--apply` 在互動終端仍會詢問網址／key 和相關選項。

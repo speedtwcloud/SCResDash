@@ -351,10 +351,11 @@ test('blank answers display and retain all existing settings without printing th
     assert.match(updated, /^PANEL_APPLICATION_API_KEY=test-key$/m);
     assert.match(updated, /^PANEL_DEFAULT_LOCATION_ID=9$/m);
     assert.match(updated, /^PANEL_SERVER_START_ON_COMPLETION=false$/m);
-    assert.match(prompts.labels[0].label, /\(https:\/\/target.example.test;/);
-    assert.match(prompts.labels[1].label, /\(\*{12}; Enter to keep/);
-    assert.match(prompts.labels[2].label, /\(9;/);
-    assert.match(prompts.labels[3].label, /\(no;/);
+    assert.match(prompts.labels[0].label, /\(https:\/\/target\.example\.test\)/);
+    assert.match(prompts.labels[1].label, /\(\*{12}\)/);
+    assert.match(prompts.labels[2].label, /\(9\)/);
+    assert.match(prompts.labels[3].label, /\(no\)/);
+    assert.equal(prompts.labels.some((item) => item.label.includes('Enter to keep')), false);
     assert.equal([...prompts.labels.map((item) => item.label), ...output].some((line) => line.includes('test-key')), false);
   } finally { process.chdir(cwd); }
 });
@@ -388,7 +389,7 @@ test('an unavailable saved Location is shown and blank input does not silently s
     await main(['--dry-run'], { prompts });
     const locationLabels = prompts.labels.filter((item) => item.label.includes('Location ID'));
     assert.equal(locationLabels.length, 2);
-    assert.equal(locationLabels.every((item) => item.label.includes('(99;')), true);
+    assert.equal(locationLabels.every((item) => item.label.includes('(99)')), true);
     assert.equal(fs.existsSync('backups'), false);
   } finally { process.chdir(cwd); }
 });

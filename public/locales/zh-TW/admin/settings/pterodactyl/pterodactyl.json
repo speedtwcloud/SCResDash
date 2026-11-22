@@ -2,7 +2,7 @@
   "admin.pterodactyl.apiKey": "API KEY",
   "admin.pterodactyl.apiKeyConfigured": "已設定",
   "admin.pterodactyl.apiKeyMissing": "未設置",
-  "admin.pterodactyl.apiKeyGuide": "請到 {provider} 管理員後台建立 Application API Key，授予使用者、節點、端口配置（Allocations）、Egg 與伺服器所需權限；Pterodactyl 另需讀取 Locations。停止 Dash 後執行 npm run panel:setup，依提示輸入網址與金鑰，通過檢查後確認儲存設定。",
+  "admin.pterodactyl.apiKeyGuide": "請到 {provider} 管理員後台建立 Application API Key，授予使用者、節點、端口配置（Allocations）、Egg 與伺服器所需權限；Pterodactyl 另需讀取 Locations。停止 Dash 後執行 npm run environment:panel，依提示輸入網址與金鑰，通過檢查後確認儲存設定。",
   "admin.pterodactyl.apiKeyGuideTitle": "API KEY 取得方式",
   "admin.pterodactyl.connectionFailed": "{provider} 連接失敗",
   "admin.pterodactyl.connectionOk": "{provider} 連接正常",

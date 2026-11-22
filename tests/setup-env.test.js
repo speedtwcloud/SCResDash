@@ -1,0 +1,94 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { main } = require('../scripts/setup-env');
+const { categories } = require('../scripts/env-settings');
+const { parseEnv } = require('../src/envFile');
+
+async function inTemporaryDirectory(run) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-setup-env-'));
+  const previous = process.cwd();
+  try {
+    process.chdir(directory);
+    await run();
+  } finally {
+    process.chdir(previous);
+    assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function answers(values) {
+  const questions = [];
+  function next(label, secret) {
+    questions.push({ label, secret });
+    assert(values.length, `Unexpected question: ${label}`);
+    const response = values.shift();
+    return typeof response === 'function' ? response() : response;
+  }
+  return {
+    questions,
+    ask: (label) => next(label, false),
+    secret: (label) => next(label, true),
+    close() {},
+  };
+}
+
+test('non-interactive initialization generates a persistent secret and keeps existing .env', async () => {
+  await inTemporaryDirectory(async () => {
+    await main(['--init']);
+    const original = fs.readFileSync('.env', 'utf8');
+    assert.match(parseEnv(original).SESSION_SECRET, /^[a-f0-9]{64}$/);
+    await main(['--init']);
+    assert.equal(fs.readFileSync('.env', 'utf8'), original);
+    await main(['--init', '--force']);
+    assert.notEqual(parseEnv(fs.readFileSync('.env', 'utf8')).SESSION_SECRET, parseEnv(original).SESSION_SECRET);
+    assert.deepEqual(fs.readdirSync('.'), ['.env']);
+  });
+});
+
+test('menu saves a validated Discord category with hidden prompts and preserves other settings', async () => {
+  await inTemporaryDirectory(async () => {
+    const unchanged = '# Custom comment\r\nAPP_URL=https://dash.example.test\r\nPANEL_PROVIDER=pelican\r\n' +
+      'PANEL_APPLICATION_API_KEY=panel-key\r\nCUSTOM_KEY="untouched value"\r\n';
+    fs.writeFileSync('.env', unchanged + 'DISCORD_CLIENT_SECRET=old-secret\r\nDISCORD_BOT_TOKEN=old-bot-token\r\n');
+    const prompts = answers(['2', 'invalid', '123456789012345678', 'new-secret', '', '', '', '-', 'yes']);
+    await main([], { prompts });
+    const result = fs.readFileSync('.env', 'utf8');
+    assert(result.startsWith(unchanged));
+    assert(!/(?<!\r)\n/.test(result));
+    const env = parseEnv(result);
+    assert.equal(env.DISCORD_CLIENT_ID, '123456789012345678');
+    assert.equal(env.DISCORD_CLIENT_SECRET, 'new-secret');
+    assert.equal(env.DISCORD_BOT_TOKEN, '');
+    assert.equal(env.DISCORD_REDIRECT_URI, undefined);
+    assert(prompts.questions.some(({ label }) => label.includes('https://dash.example.test/auth/discord/callback')));
+    assert.deepEqual(prompts.questions.filter(({ secret }) => secret).map(({ label }) => label), [
+      'OAuth client secret (saved): ', 'Bot token (saved): ',
+    ]);
+    assert(!prompts.questions.some(({ label }) => /old-secret|new-secret|old-bot-token|panel-key/.test(label)));
+  });
+});
+
+test('cancelled setup and a concurrent change leave .env intact', async () => {
+  await inTemporaryDirectory(async () => {
+    await main(['database'], { prompts: answers(['other/site.sqlite', 'no']) });
+    assert(!fs.existsSync('.env'));
+    fs.writeFileSync('.env', 'DATABASE_PATH=data/site.sqlite\n');
+    const concurrent = 'DATABASE_PATH=data/site.sqlite\nCUSTOM_KEY=added-during-setup\n';
+    const prompts = answers(['other/site.sqlite', () => { fs.writeFileSync('.env', concurrent); return 'yes'; }]);
+    await assert.rejects(main(['database'], { prompts }), /\.env changed during setup/);
+    assert.equal(fs.readFileSync('.env', 'utf8'), concurrent);
+    assert.deepEqual(fs.readdirSync('.'), ['.env']);
+  });
+});
+
+test('the wizard categories cover every current runtime setting outside the panel wizard', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/env.js'), 'utf8');
+  const runtimeFields = [...new Set([...source.matchAll(/process\.env\.([A-Z_0-9]+)/g)].map((match) => match[1]))];
+  const nonPanel = runtimeFields.filter((name) => !/^(PANEL|PTERODACTYL|PELICAN)_/.test(name));
+  const wizardFields = Object.values(categories).flatMap(({ fields = [] }) => fields.map(({ key }) => key));
+  assert.deepEqual(wizardFields.sort(), nonPanel.sort());
+});

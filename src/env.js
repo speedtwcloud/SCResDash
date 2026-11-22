@@ -1,25 +1,13 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { parseEnv } = require('./envFile');
 
 function loadDotEnv(filePath) {
   if (!fs.existsSync(filePath)) return;
-  const text = fs.readFileSync(filePath, 'utf8');
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith('#')) continue;
-    const match = line.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
-    if (!match) continue;
-    const [, key, rawValue] = match;
-    if (Object.prototype.hasOwnProperty.call(process.env, key)) continue;
-    let value = rawValue.trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    process.env[key] = value;
+  const values = parseEnv(fs.readFileSync(filePath, 'utf8'));
+  for (const [key, value] of Object.entries(values)) {
+    if (!Object.hasOwn(process.env, key)) process.env[key] = value;
   }
 }
 

@@ -5,12 +5,16 @@ description: Dash 的 HTTP 入口、路由分派、設定來源與 SQLite 共用
 tags: [architecture, http, sqlite, configuration, persistence]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-21T10:44:12.174Z
+    at: 2026-11-22T13:33:30.516Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
+  - id: openwiki-source-2feb538ae98643b8319b980c
+    resource: repo://scripts/env-file.js
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
+  - id: openwiki-source-4fac386f1e8aa8d085bcb4a0
+    resource: repo://scripts/setup-env.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-25d6cfb900dcbe8fcfd5dabe
@@ -29,7 +33,7 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
     resource: repo://tests/panel-env.test.js
-generated: { by: "codex", at: "2026-11-21T10:19:53.362Z" }
+generated: { by: "codex", at: "2026-11-22T13:33:30.516Z" }
 ---
 
 # HTTP 執行架構與 SQLite 資料所有權
@@ -52,7 +56,9 @@ Dash 是 Node.js CommonJS 服務，後端直接使用內建 HTTP、檔案系統�
 
 ## 設定與狀態所有權
 
-`src/env.js` 從目前工作目錄載入 `.env`；已存在於程序環境的同名值優先。它整理 HTTP、Discord、API、面板與初始品牌設定，並驗證 `PANEL_PROVIDER`。兩種 provider 共用 PANEL_URL、PANEL_APPLICATION_API_KEY 與 PANEL_SERVER_START_ON_COMPLETION；只有 Pterodactyl 讀取 PANEL_DEFAULT_LOCATION_ID。舊前綴設定只作相容讀取，共用 key 明確存在（包含空值）時整組採新欄位，避免混用新舊 URL／key。資料庫路徑與 `public/` 都受到目前工作目錄影響，因此應從專案根目錄啟動。
+`src/env.js` 從目前工作目錄載入 `.env`，程序環境的同名值優先。它整理 HTTP、Discord、API、面板與初始品牌設定，並驗證 `PANEL_PROVIDER`。兩種 provider 共用 PANEL_URL、PANEL_APPLICATION_API_KEY 與 PANEL_SERVER_START_ON_COMPLETION，只有 Pterodactyl 讀取 PANEL_DEFAULT_LOCATION_ID。舊前綴保留讀取相容，共用 key 明確存在（包含空值）時整組採新欄位，避免混用新舊 URL／key。資料庫路徑與 `public/` 都受到目前工作目錄影響，因此應從專案根目錄啟動。
+
+分類設定精靈和執行時共用 `.env` 解析規則。分類精靈與面板精靈儲存時共用 `.env.lock`，並比對目前檔案與開始時的內容。若別的程序已修改 `.env`，精靈會停止並要求重跑，避免覆蓋其他設定。面板遷移另在 SQLite 提交後核對 `.env`，失敗時提供對齊設定或復原的提示。
 
 | 狀態 | 所有者與用途 |
 | --- | --- |
@@ -80,7 +86,7 @@ Dash 是 Node.js CommonJS 服務，後端直接使用內建 HTTP、檔案系統�
 
 HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、SQLite 與 Discord 設定狀態。面板 Application API 連線測試在背景執行，失敗只輸出警告，不阻擋 HTTP listener。`APP_URL` 與 OAuth「已設定」都不表示外部使用者已能成功連線或登入。
 
-`npm run panel:setup` 與 `panel:migrate` 執行同一互動精靈，不需正常啟動 Dash；收集面板網址與隱藏 API Key，偵測 provider 並只詢問需要的選項，再預檢及要求最後套用確認。`--dry-run` 只讀；無人值守須加 `--non-interactive`，並由 `--apply` 明確套用。精靈在備份 SQLite／`.env` 後，用 Discord external ID 或無衝突的舊 UID username／email 核對帳號，用完整 UUID 與 owner 核對伺服器，再於本地交易中更新 ID 與 binding，最後將 `.env` 面板設定轉為共用 PANEL_* 欄位並移除舊前綴。切換 binding 時清空舊 node／Egg 目錄、sessions 與待確認憑證，保留代幣、配額和密碼。面板 HTTP 與 `.env` 不能和 SQLite 一起原子提交，需停止所有 Dash 程序後操作；失敗時保持停止並依 [面板遷移指南](../../docs/PANEL-MIGRATION.md) 重試或還原。
+`npm run environment:panel` 執行互動精靈，不需正常啟動 Dash；收集面板網址與隱藏 API Key，偵測 provider 並只詢問需要的選項，再預檢及要求最後套用確認。`--dry-run` 只讀；無人值守須加 `--non-interactive`，並由 `--apply` 明確套用。精靈在備份 SQLite／`.env` 後，用 Discord external ID 或無衝突的舊 UID username／email 核對帳號，用完整 UUID 與 owner 核對伺服器，再於本地交易中更新 ID 與 binding，最後將 `.env` 面板設定轉為共用 PANEL_* 欄位並移除舊前綴。切換 binding 時清空舊 node／Egg 目錄、sessions 與待確認憑證，保留代幣、配額和密碼。面板 HTTP 與 `.env` 不能和 SQLite 一起原子提交，需停止所有 Dash 程序後操作；失敗時保持停止並依 [面板遷移指南](../../docs/PANEL-MIGRATION.md) 重試或還原。
 
 ## 修改與驗證入口
 
