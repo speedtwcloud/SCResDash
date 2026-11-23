@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b97bcb2cd6ac376808c61e69422fa132e12dc8ff1a29c3921a9f52be113683cf",
+  "pageVersion": "sha256:2566674efc9d6cf512e7f2293aa9c5aabda4b10e547b95c3be419fd3ff9ed4d7",
   "claims": [
     {
       "id": "claim_7023ade50f7040649ff8470ed799752d",
@@ -289,10 +289,20 @@
           "version": "repo-file-v1:sha256:27834a1996d01dfc9ba7963519838830fe828d70e28abf2d50e5b6df85dcbf0b"
         }
       ]
+    },
+    {
+      "id": "claim_0690ca45eefb477688ae72e21ac7b09d",
+      "statement": "Dash 的 AGENTS.md 將 Git 工作約定套用於新舊對話：驗證後提交與推送，獨立新功能從分支開發並合回 main；適合發布時先告知建議版號，收到發布指示再建立版本。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md#L15-L22",
+          "version": "repo-lines-v1:sha256:2ed73527f90331101a8216524a97fe6c78c286d7d785902a58f5584f88ba9649:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBmOWZmYWY4ZjQyMmMxMTZmNGY1MDRhM2QzYWVkNDFhYzgyMTk0NTIzZDczM2U0N2JlOGZmMjVjOTQ3NTY0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjJhNjY3MjQ5YjIzNzc2MDNhNTVkZGI4N2U5NmQyZTg0MTM2ZTEzZmUxMWVkMzcwYWZjYzdiYmEyNGU5MjM4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTliNDhjMWM5M2FmNjMyZDBkNTRmMzc1ZjM0YmU2M2JmZTA4NGRhMjFkYmY5OGQ4OWYyYzUxNzRmNGY1NjZlYSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-23T12:39:38.087Z"
+    "at": "2026-11-23T12:53:40.702Z"
   }
 }

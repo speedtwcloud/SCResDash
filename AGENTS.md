@@ -12,6 +12,14 @@ These owner-authored instructions apply to every coding agent working on this re
 
 For repository context loading, this required startup policy takes precedence over the optional/on-demand wording in the OpenWiki-managed block below and its bundled skill. Keep this policy outside the managed markers so OpenWiki updates preserve it. Higher-priority host instructions and the user's current request still apply.
 
+## Git workflow for Dash
+
+This standing instruction applies to Dash work in every chat, including when an earlier Dash chat resumes. Keep it outside the OpenWiki-managed markers.
+
+- When a task with file changes is complete and verified, commit the task's changes and push them to the configured remote. The owner authorizes these routine Git operations for Dash. Stage only changes that belong to the task and preserve unrelated local work. Write concise commit messages in Traditional Chinese.
+- Before implementing a separate new feature, create a feature branch from the current default branch. When the feature is complete and verified, commit and push the feature branch, merge it into `main`, then push `main`. Follow any applicable branch protections.
+- When the completed changes are a good candidate for a release, tell the owner the suggested version and why. Create the version tag and publish a release after the owner asks to publish.
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki

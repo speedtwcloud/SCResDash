@@ -5,7 +5,7 @@ description: Dash 的環境設定與資料庫初始化、測試範圍、發布�
 tags: [operations, setup, testing, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-23T12:39:38.087Z
+    at: 2026-11-23T12:53:40.702Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -61,7 +61,7 @@ sources:
     resource: repo://tests/setup-env.test.js
   - id: openwiki-source-3baa963f52d2c996ad87291c
     resource: repo://tests/user-admin.test.js
-generated: { by: "codex", at: "2026-11-23T12:39:38.087Z" }
+generated: { by: "codex", at: "2026-11-23T12:53:40.702Z" }
 ---
 
 # 安裝、驗證、發布與 Wiki 維護
@@ -135,6 +135,8 @@ git diff --check
 工具不改密碼、代幣及配額；binding 改變時清空舊目錄與 sessions／待確認憑證，重啟後須重新同步及檢查目錄。取消或預檢失敗不提前寫檔；套用中失敗可能留下遠端部分更新，本地交易回復後可重試。資料庫已提交而 `.env` 替換失敗時需保持停止並對齊設定或還原。詳見 [面板設定與遷移指南](../../docs/PANEL-MIGRATION.md)。
 
 ## 發布、更新與回復
+
+Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
 目前套件版本為 `v0.4.0`，管理員選單與升級說明見 [v0.4.0 說明](../../docs/releases/v0.4.0.md)。歷史版本的安裝指令與更新流程見 [版本安裝與更新](../../docs/RELEASE.md)。發布時從固定 Git 標籤打包 tar.gz，並檢查封包排除站點 `.env`、資料庫及 node_modules。
 

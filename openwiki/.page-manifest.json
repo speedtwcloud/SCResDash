@@ -30,18 +30,18 @@
       "completedRunId": "742387f2-10ac-487e-8c79-ff009270a32c"
     },
     "/openwiki/operations/setup-testing-and-wiki.md": {
-      "pageVersion": "sha256:b97bcb2cd6ac376808c61e69422fa132e12dc8ff1a29c3921a9f52be113683cf",
+      "pageVersion": "sha256:2566674efc9d6cf512e7f2293aa9c5aabda4b10e547b95c3be419fd3ff9ed4d7",
       "completedBy": "codex",
-      "completedRunId": "effdb3ce-89df-4ae9-a2a1-2fdaf83665f8",
-      "gitHead": "6f2dfbe685782e2ee2d8273105e71bfd3019585d",
-      "sourceFingerprint": "sha256:e1bf0f0bde7019821aa6c9fdd4fddbd4eeb2ce840bb7618fedafca92e0423f50"
+      "completedRunId": "4abdddf2-0efd-429b-820d-3b27bba222ff",
+      "gitHead": "8e4cef15f5b33ecadc279b8f28133f7d927504f3",
+      "sourceFingerprint": "sha256:12085de7f3642d05983738290641f28a7561644235f4d80420efb0b5a8556aa1"
     },
     "/openwiki/quickstart.md": {
+      "gitHead": "6f2dfbe685782e2ee2d8273105e71bfd3019585d",
+      "sourceFingerprint": "sha256:e1bf0f0bde7019821aa6c9fdd4fddbd4eeb2ce840bb7618fedafca92e0423f50",
       "pageVersion": "sha256:a5dad4e07e300db761b4f610bf04f6c48966d120f7675e77f5ca223b20dec5dd",
       "completedBy": "codex",
-      "completedRunId": "effdb3ce-89df-4ae9-a2a1-2fdaf83665f8",
-      "gitHead": "6f2dfbe685782e2ee2d8273105e71bfd3019585d",
-      "sourceFingerprint": "sha256:e1bf0f0bde7019821aa6c9fdd4fddbd4eeb2ce840bb7618fedafca92e0423f50"
+      "completedRunId": "effdb3ce-89df-4ae9-a2a1-2fdaf83665f8"
     },
     "/openwiki/workflows/identity-and-panel-accounts.md": {
       "gitHead": "d1db47a4a9972ada0a2fe8190ff7c24938a22ff0",
