@@ -28,11 +28,11 @@
     "wiki:visualize": "openwiki visualize",
     "wiki:export": "openwiki visualize openwiki --export dist/openwiki",
     "api:keys": "node --no-warnings scripts/api-keys.js",
-    "admin": "node --no-warnings scripts/user-admin.js",
-    "admin:promote": "node --no-warnings scripts/user-admin.js promote",
-    "admin:demote": "node --no-warnings scripts/user-admin.js demote",
-    "admin:list": "node --no-warnings scripts/user-admin.js list",
-    "admin:status": "node --no-warnings scripts/user-admin.js status"
+    "admin": "node --disable-warning=ExperimentalWarning scripts/user-admin.js",
+    "admin:promote": "node --disable-warning=ExperimentalWarning scripts/user-admin.js promote",
+    "admin:demote": "node --disable-warning=ExperimentalWarning scripts/user-admin.js demote",
+    "admin:list": "node --disable-warning=ExperimentalWarning scripts/user-admin.js list",
+    "admin:status": "node --disable-warning=ExperimentalWarning scripts/user-admin.js status"
   },
   "keywords": [
     "pterodactyl",

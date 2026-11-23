@@ -44,9 +44,9 @@ On first run, choose `sqlite` and confirm initialization. Open `http://localhost
 
 5. **啟動與驗證 / Start and verify**
 
-   執行 `npm start`。確認啟動訊息中的執行模式、Dash 網址、資料庫種類、Discord OAuth 與面板連線結果。用公開 HTTPS 網址實際登入一次，再執行 `npm run admin`，選擇新增管理員並輸入該帳號的 Discord ID。進入後台測試面板連線，同步節點與 Egg，確認使用者可以建立伺服器。其他上線檢查見 [安全規劃](SECURITY.md)。
+   執行 `npm start`。確認啟動訊息中的執行模式、Dash 網址、資料庫種類、Discord OAuth 與面板連線結果。用公開 HTTPS 網址實際登入一次，再執行 `npm --silent run admin`，選擇 **Add admin** 並輸入該帳號的 Discord ID。進入後台測試面板連線，同步節點與 Egg，確認使用者可以建立伺服器。其他上線檢查見 [安全規劃](SECURITY.md)。
 
-   Run `npm start` and check the startup output for runtime mode, URL, database, Discord OAuth and panel connectivity. Sign in through the public HTTPS URL, then open `npm run admin`, choose Add administrator, and enter your Discord ID. Test the panel connection in the admin console, sync nodes and Eggs, and verify server creation. See the [security guide](SECURITY.md) for deployment checks.
+   Run `npm start` and check the startup output for runtime mode, URL, database, Discord OAuth and panel connectivity. Sign in through the public HTTPS URL, then open `npm --silent run admin`, choose **Add admin**, and enter your Discord ID. Test the panel connection in the admin console, sync nodes and Eggs, and verify server creation. See the [security guide](SECURITY.md) for deployment checks.
 
 ## 資料庫設定與搬遷 / Database Setup and Moving Data
 

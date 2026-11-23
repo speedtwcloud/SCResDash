@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2566674efc9d6cf512e7f2293aa9c5aabda4b10e547b95c3be419fd3ff9ed4d7",
+  "pageVersion": "sha256:9a16d982d372bc7e899b21827cdc0a69459c0883ad3eb1ad1d96ffb54433511b",
   "claims": [
     {
       "id": "claim_7023ade50f7040649ff8470ed799752d",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:3967c239c6589170e1976d41a08271580966cb34a62bbcd1dbff9ab87017de26"
+          "version": "repo-file-v1:sha256:932e1a4c22e5f1505c785a79d9c7d4d928d247218a53770a1a3dad6cd75825fb"
         }
       ]
     },
@@ -270,23 +270,23 @@
     },
     {
       "id": "claim_2931aed2dcf0468aad4ab1fba4657934",
-      "statement": "npm run admin 提供互動式增減、列出與查詢管理員權限。權限變更與日誌一併提交，獨立的 npm 子指令提供自動化入口。",
+      "statement": "npm --silent run admin 直接顯示 Dash Admin 選單，可增減、列出管理員與查詢角色。無效 Discord ID 可在原提示重試。權限變更與日誌一併提交，獨立 npm 子指令提供自動化入口。",
       "evidence": [
         {
-          "resource": "repo://package.json#L28-L36",
-          "version": "repo-lines-v1:sha256:4c1a096a4175f8213340c015745131b8529d0920f025a586ba6c608cfc979994:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg0MjI1MzYwOTYwYTg4OGYzZjVkZjc0MDAxNTBiMmI3NmYxZGRmODQ5ZTQyZTExNGI2YmE4ZGNkY2IyOTg0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBjOTQ5ODU1MjZjMWM1N2VmMDBjMDBkM2Y0ZGM5MDYxNTY3N2EwYTM2YThiNzk1ZGZmOWFmZmQ1MGZlOWY1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2M5ZTZjM2E0Mzk4MzQ0MTIxZWQyMGU4ZGJkYjFjNDIyYjMwZTNjYWU0ZmQ5YjBiMThlYWY2MzBkYTIzYTllNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODliZGRjNDlmOTU1NjBmZWIxYmNlZjY4YjZjYTkyMTZkNWYwOTU2MDBmNGUzZDU0ZTgyYTJhZTFhNGU0YjA5YSJ9"
+          "resource": "repo://README.md#L57-L75",
+          "version": "repo-lines-v1:sha256:a6038a076412ee028bae53aa7e847ef7d094bf85a0030858b91e344128508bcd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMjQyMTRhNmI5ZGRjNDhjODU1MWVmOWU4MDA1YjVmNjJiMGU2NGRjNzZiYmQ2NWNmNjI2ODEzZGU2OTJhMmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhYmVlZjI0YTA1MmMzMzYzNmM0NTZkZjAyNWE2ZTVmMWZmZDhhMGI1YWRiNGRjYzI1NjJkMDYwYmNmM2VmNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiZmVjYWFmZmQ3YzkzMGUzZjc5ZmY0OTVlZjZhYjI1ZTBhZjViZjdjZjU5MDBmOWU3ZDRkNDQ5NTZjZDFmNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhNmMwMmM5OGQwNGFmMzI2MWRjMTUzNmU4YjcyMzQ0ZTAwZmQ5MDgxOTBkNmEwYTlmZmEyMjExOTYwMWIxZDkifQ"
         },
         {
-          "resource": "repo://scripts/user-admin.js#L38-L113",
-          "version": "repo-lines-v1:sha256:48a5c15001caf165a656880c5bf6b190a5e7b032093a479a77804e0a13a45ab0:eyJzZWxlY3RlZExpbmVDb3VudCI6NzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxNzgwYjNkMTU4MTcxOWMxOWNjNWIzN2I3YmE4YjJmZDYwNWZmODYzOTc0ODQxOTQwZmQwOWUwYTk3MGY5MzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NjIzNTFkODMyYWEzNWEwZDhlMWQxNzBmNDkyZDBmOGExNzFlYTczMGFlZjc5NWQ3NTkyMTQ1NmMwOGU2ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3MDE1MzcwMGQ2Nzk4ZjdlZWU5YjQ0YTM3NzA3MmQ0OGQ0MGZhYjE4NDg5NTZlZGIyYjlhNDAxMTAxMDFhNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxNzk4ZmIzNjMxZDgyODM1ZGI4ODliMTMwZjc3OTYwZjdiMmNmYjM4ODRjYzZmZDRjOTdjNjMxYzAxMWNlMTkifQ"
+          "resource": "repo://package.json#L29-L36",
+          "version": "repo-lines-v1:sha256:53bf1ee57e5dcfcbf84fc8831a98c301ebb634d3ce718ae38c9a437423f87db0:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY2MjIwZGJmMjBlODdkZWMyMzRlYWZkMzNjNTQwYmQ1NWZiNDgwZjNlYjllNjZlOWE3YWUzZmIxYTE5Y2Y5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBjOTQ5ODU1MjZjMWM1N2VmMDBjMDBkM2Y0ZGM5MDYxNTY3N2EwYTM2YThiNzk1ZGZmOWFmZmQ1MGZlOWY1OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2E0MDM2ZWE2OWQ5MDVjMDA5YTgyMDM2MDNhNjNmZjgyNzBhZjFhM2RjM2Y5MmFkZTI1ZTE5NjRhYjQ2NjhlOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODliZGRjNDlmOTU1NjBmZWIxYmNlZjY4YjZjYTkyMTZkNWYwOTU2MDBmNGUzZDU0ZTgyYTJhZTFhNGU0YjA5YSJ9"
         },
         {
-          "resource": "repo://src/db.js#L741-L753",
-          "version": "repo-lines-v1:sha256:511d6bf4bf9a10ebba1620ded5319a5be52ad542d2bee6a5cb4b5cde7dc53f4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkYzY2ZTBkMmIyOTAyZjZjYTU3N2Y3YThhMjg0ZDBkNzgwYTMwMzFiZjc2ZWNmOWU3ODBhZTliOGRhOGZhN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViMWI1MjlmMmQ0NmVhYTAyYWIxY2Y2Mjc0NjMxODcwZTg5NmEzMzBkNDBjNmRmNTZhMmRmZTJmMmE0YWJjMDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3OGMzOTNiZmMxODFlMDYyN2QwNmZjNjYwNzUxMzgwYzU4ZWE4MjkyMTQ2MGRmZDYwZGY4NzI3MTI1M2I2ZjkifQ"
+          "resource": "repo://scripts/user-admin.js#L40-L125",
+          "version": "repo-lines-v1:sha256:a53b68103e727128d8dfaedff598b83e9a734394f6016a1788dac506309b5693:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MWIxMDVkZDVhNDY0MDYyNGMwZTU5Mzg1MDdlOTYxZjg2ZTcyYjUwMGM5ODIxNTI2YTAyOGY5MTJjMjRiOTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlYzNjNTJhN2JiMDUyMWZkYzMxZGNkNDQ5NDdlYjVkODUwMzY2MDM2OWM3MDQ5NzU5NmY3NDFhMzFkOTNlNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlNzU3YTRiNzY3MzFhYzdmY2Q0MWQzNzRjOWRjZDcxNmExMGI4NDcyNmU1MDg2YzZhODVjNTc3ZDE0NjY0NjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4M2ViZDliZDk3YjlmZTcyYTI1ZjEwMmVlZWMzMjAwMjk3ZDBkZDI5NmQ4NjgxNDZmY2RiNjRhMjNiMGNjOGYifQ"
         },
         {
           "resource": "repo://tests/user-admin.test.js",
-          "version": "repo-file-v1:sha256:27834a1996d01dfc9ba7963519838830fe828d70e28abf2d50e5b6df85dcbf0b"
+          "version": "repo-file-v1:sha256:045c0eff8e4a63f45c0f1faf7ecd0e58d81a51047d5d80a1f592779014812042"
         }
       ]
     },
@@ -303,6 +303,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-11-23T12:53:40.702Z"
+    "at": "2026-11-23T13:00:31.491Z"
   }
 }

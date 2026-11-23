@@ -27,10 +27,12 @@ test('admin menu lists, grants, checks, and removes roles in an existing databas
   const errors = [];
   t.mock.method(console, 'log', (line) => output.push(line));
   t.mock.method(console, 'error', (line) => errors.push(line));
-  const answers = ['3', '1', 'bad-id', '1', '', '1', userId, '3', '4', userId, '2', userId, '3', '0'];
+  const answers = ['9', '3', '1', 'bad-id', '', '1', userId, '1', userId, '3', '4', userId, '2', userId, '3', '0'];
+  const prompts = [];
   let closed = false;
   await main([], { prompts: {
-    ask: async () => {
+    ask: async (label) => {
+      prompts.push(label);
       assert(answers.length, 'Unexpected prompt');
       return answers.shift();
     },
@@ -38,11 +40,17 @@ test('admin menu lists, grants, checks, and removes roles in an existing databas
   } });
   assert(closed);
   assert.equal(answers.length, 0);
-  assert.equal(output.filter((line) => line === 'No administrators found.').length, 2);
+  assert.equal(output[0], 'Dash Admin');
+  assert(output.includes('  1. Add admin'));
+  assert(output.includes('  3. Admin list'));
+  assert(output.includes('Choose a listed number.'));
+  assert.equal(output.filter((line) => line === 'No admins found.').length, 2);
   assert(output.includes(`${userId}  Example member`));
-  assert(output.includes(`[status] Example member (${userId}) is now admin.`));
+  assert(output.includes(`Example member (${userId}): admin`));
+  assert(output.includes(`Example member (${userId}) already has this role (admin).`));
+  assert.deepEqual(prompts.slice(3, 5), Array(2).fill('Discord ID (Enter to go back): '));
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /Invalid discord_id/);
+  assert.match(errors[0], /numeric Discord user ID/);
   db.init();
   assert.equal(db.getUser(userId).admin, 0);
   assert.deepEqual(db.listAdminLogs().map((entry) => entry.operate_type).sort(), ['admin_demote', 'admin_promote']);

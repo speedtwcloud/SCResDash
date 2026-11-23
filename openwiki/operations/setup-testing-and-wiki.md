@@ -5,7 +5,7 @@ description: Dash 的環境設定與資料庫初始化、測試範圍、發布�
 tags: [operations, setup, testing, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-23T12:53:40.702Z
+    at: 2026-11-23T13:00:31.491Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -29,6 +29,8 @@ sources:
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
+  - id: openwiki-source-23775c3de52f3ab95a13cb8b
+    resource: repo://README.md
   - id: openwiki-source-722e8927e01bfcd59d531b8a
     resource: repo://scripts/env-settings.js
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
@@ -61,7 +63,7 @@ sources:
     resource: repo://tests/setup-env.test.js
   - id: openwiki-source-3baa963f52d2c996ad87291c
     resource: repo://tests/user-admin.test.js
-generated: { by: "codex", at: "2026-11-23T12:53:40.702Z" }
+generated: { by: "codex", at: "2026-11-23T13:00:31.491Z" }
 ---
 
 # 安裝、驗證、發布與 Wiki 維護
@@ -97,7 +99,7 @@ npm --silent run environment:setup
 
 ## 管理員命令
 
-使用 `npm run admin` 開啟互動選單，可新增、移除、列出管理員或查詢使用者權限。新增和移除以既有使用者的 Discord ID 操作，權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。
+使用 `npm --silent run admin` 開啟 **Dash Admin**，可新增、移除、列出管理員或查詢使用者權限。輸入無效的 Discord ID，可在原提示重試，留空則回到選單。權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。
 
 ## 檢查與測試
 

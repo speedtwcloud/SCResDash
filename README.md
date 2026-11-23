@@ -61,7 +61,7 @@ See [API documentation](docs/api.md) for endpoints, JavaScript/Python examples, 
 Open the menu to add, remove or list administrators, or check a user's role. To grant access, enter the Discord ID of a user who has signed in to Dash.
 
 ```powershell
-npm run admin
+npm --silent run admin
 ```
 
 部署腳本可直接執行以下指令。Windows PowerShell 若限制 `npm.ps1`，可改用 `npm.cmd`。
