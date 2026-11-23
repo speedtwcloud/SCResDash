@@ -5,7 +5,7 @@ description: SpeedCloud Resource Dash 的產品範圍、Node.js 與資料庫架�
 tags: [overview, quickstart, architecture, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-23T13:00:31.491Z
+    at: 2026-11-23T13:08:57.700Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
