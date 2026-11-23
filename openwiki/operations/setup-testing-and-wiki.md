@@ -5,7 +5,7 @@ description: Dash 的環境設定與資料庫初始化、測試範圍、發布�
 tags: [operations, setup, testing, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T14:38:13.358Z
+    at: 2026-11-23T12:39:38.087Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -23,8 +23,8 @@ sources:
     resource: repo://docs/PANEL-MIGRATION.md
   - id: openwiki-source-774b24653dd5fb423bd74c02
     resource: repo://docs/RELEASE.md
-  - id: openwiki-source-3fc4870361c5d6b52d66a5c0
-    resource: repo://docs/releases/v0.3.0.md
+  - id: openwiki-source-ff05d2e242b8f5b21b8c9d1a
+    resource: repo://docs/releases/v0.4.0.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -41,6 +41,8 @@ sources:
     resource: repo://scripts/setup-env.js
   - id: openwiki-source-322b3f4c2edca81845ca524b
     resource: repo://scripts/setup-openwiki.js
+  - id: openwiki-source-6f42bca38faf36f549dd6d56
+    resource: repo://scripts/user-admin.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
@@ -57,7 +59,9 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-483a2f8533cf61b0c6ced0c6
     resource: repo://tests/setup-env.test.js
-generated: { by: "codex", at: "2026-11-22T14:38:13.358Z" }
+  - id: openwiki-source-3baa963f52d2c996ad87291c
+    resource: repo://tests/user-admin.test.js
+generated: { by: "codex", at: "2026-11-23T12:39:38.087Z" }
 ---
 
 # 安裝、驗證、發布與 Wiki 維護
@@ -90,6 +94,10 @@ npm --silent run environment:setup
 啟動訊息會列出站點與 provider、port、模式、APP_URL、資料庫種類、OAuth 設定與背景面板連線測試。核對模式與網址後，仍需以瀏覽器驗證登入、管理員連線測試、節點與 Egg 同步及主要功能。npm 顯示的套件名稱／版本來自 `package.json`；動態站點名稱在 `[Dash] Service:` 行。
 
 完整部署與防濫用待辦見[安全規劃](../../docs/SECURITY.md)。瀏覽器 API 的使用者限流、敏感操作冷卻與反向代理來源限流仍屬該文件的上線工作，不能因為 v1 有每 key 限流就視為全部完成。
+
+## 管理員命令
+
+使用 `npm run admin` 開啟互動選單，可新增、移除、列出管理員或查詢使用者權限。新增和移除以既有使用者的 Discord ID 操作，權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。
 
 ## 檢查與測試
 
@@ -128,7 +136,7 @@ git diff --check
 
 ## 發布、更新與回復
 
-目前套件版本為 `v0.3.0`，分類設定精靈、SQLite／MySQL 與指令對照見 [v0.3.0 說明](../../docs/releases/v0.3.0.md)。歷史版本的安裝指令與更新流程見 [版本安裝與更新](../../docs/RELEASE.md)。發布時從固定 Git 標籤打包 tar.gz，並檢查封包排除站點 `.env`、資料庫及 node_modules。
+目前套件版本為 `v0.4.0`，管理員選單與升級說明見 [v0.4.0 說明](../../docs/releases/v0.4.0.md)。歷史版本的安裝指令與更新流程見 [版本安裝與更新](../../docs/RELEASE.md)。發布時從固定 Git 標籤打包 tar.gz，並檢查封包排除站點 `.env`、資料庫及 node_modules。
 
 更新前停止服務，備份 `.env` 與使用中的資料庫。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 

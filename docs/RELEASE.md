@@ -6,7 +6,11 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行�
 
 目前原始碼的建置流程與 `environment:*` 指令見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
-## 目前版本 `v0.3.0`
+## 目前版本 `v0.4.0`
+
+本版加入互動式管理員選單 `npm run admin`，與可直接執行的 `npm run admin:list`。從 v0.3.0 升級可沿用既有資料表。詳情見 [v0.4.0 說明](releases/v0.4.0.md)，封包和 SHA-256 見 [v0.4.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.0)。
+
+## 歷史版本 `v0.3.0`
 
 本版加入 SQLite／MySQL 選擇與分類設定精靈。新站請依 [建置指南](SETUP.md) 設定與啟動。既有站請先備份，再依 [v0.3.0 升級與指令對照](releases/v0.3.0.md) 操作。封包、SHA-256 與驗證下載指令見 [v0.3.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.3.0)。
 

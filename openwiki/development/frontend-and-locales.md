@@ -5,7 +5,7 @@ description: 靜態 SPA 如何讀取 bootstrap、切換頁面與語言、套用�
 tags: [frontend, spa, localization, branding, development]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T14:19:32.394Z
+    at: 2026-11-23T12:26:20.213Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json

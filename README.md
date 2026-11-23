@@ -56,46 +56,23 @@ See [API documentation](docs/api.md) for endpoints, JavaScript/Python examples, 
 
 ## 管理員命令 / Admin CLI
 
-使用者至少登入過一次後，可以用 Discord ID 將他設為管理員：
+開啟管理員選單，可新增、移除、列出管理員，或查詢使用者的權限。新增管理員需輸入已登入過 Dash 的使用者 Discord ID。
 
-After a user signs in once, promote them with their Discord ID:
+Open the menu to add, remove or list administrators, or check a user's role. To grant access, enter the Discord ID of a user who has signed in to Dash.
+
+```powershell
+npm run admin
+```
+
+部署腳本可直接執行以下指令。Windows PowerShell 若限制 `npm.ps1`，可改用 `npm.cmd`。
+
+Use these commands in deployment scripts. If Windows PowerShell blocks `npm.ps1`, use `npm.cmd`.
 
 ```powershell
 npm run admin:promote -- <discord_id>
-```
-
-移除管理員權限：
-
-Remove admin permission:
-
-```powershell
 npm run admin:demote -- <discord_id>
-```
-
-查看狀態：
-
-Check status:
-
-```powershell
+npm run admin:list
 npm run admin:status -- <discord_id>
-```
-
-也可以直接執行腳本：
-
-Direct script usage also works:
-
-```powershell
-node scripts/user-admin.js promote <discord_id>
-node scripts/user-admin.js demote <discord_id>
-node scripts/user-admin.js status <discord_id>
-```
-
-如果 Windows PowerShell 擋下 `npm.ps1`，可以改用 `npm.cmd`：
-
-If Windows PowerShell blocks `npm.ps1`, use `npm.cmd`:
-
-```powershell
-npm.cmd run admin:promote -- 1097430641915744278
 ```
 
 ## 語言包 / Language Packs

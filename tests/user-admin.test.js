@@ -1,0 +1,49 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { main } = require('../scripts/user-admin');
+
+test('admin menu lists, grants, checks, and removes roles in an existing database', async (t) => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-admin-menu-'));
+  Object.assign(process.env, {
+    DATABASE_DRIVER: 'sqlite', DATABASE_PATH: path.join(directory, 'dash.sqlite'), DATABASE_AUTO_INIT: 'false',
+    PANEL_PROVIDER: 'pterodactyl', PANEL_URL: '', PANEL_APPLICATION_API_KEY: '',
+  });
+  const db = require('../src/db');
+  t.after(() => {
+    db.close();
+    assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+
+  db.init({ initialize: true });
+  const userId = '100000000000000001';
+  db.upsertUserFromDiscord({ discord_id: userId, discord_name: 'Example member', email: 'member@example.test' });
+  db.close();
+
+  const output = [];
+  const errors = [];
+  t.mock.method(console, 'log', (line) => output.push(line));
+  t.mock.method(console, 'error', (line) => errors.push(line));
+  const answers = ['3', '1', 'bad-id', '1', '', '1', userId, '3', '4', userId, '2', userId, '3', '0'];
+  let closed = false;
+  await main([], { prompts: {
+    ask: async () => {
+      assert(answers.length, 'Unexpected prompt');
+      return answers.shift();
+    },
+    close: () => { closed = true; },
+  } });
+  assert(closed);
+  assert.equal(answers.length, 0);
+  assert.equal(output.filter((line) => line === 'No administrators found.').length, 2);
+  assert(output.includes(`${userId}  Example member`));
+  assert(output.includes(`[status] Example member (${userId}) is now admin.`));
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /Invalid discord_id/);
+  db.init();
+  assert.equal(db.getUser(userId).admin, 0);
+  assert.deepEqual(db.listAdminLogs().map((entry) => entry.operate_type).sort(), ['admin_demote', 'admin_promote']);
+});

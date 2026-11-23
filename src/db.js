@@ -747,6 +747,10 @@ function updateUserAdmin(discordId, admin) {
   return getUser(discordId);
 }
 
+function listAdministrators() {
+  return db().prepare('SELECT discord_id, discord_name FROM users WHERE admin = 1 ORDER BY discord_name, discord_id').all();
+}
+
 function getAdminUserByIdentity(identity) {
   const value = String(identity || '').trim();
   if (!value) return null;
@@ -1790,6 +1794,7 @@ module.exports = {
   init,
   isBanActive,
   listAdminEggs,
+  listAdministrators,
   listAdminLogs,
   listAdminNodes,
   listAdminRedeemCodes,
