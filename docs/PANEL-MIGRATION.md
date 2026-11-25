@@ -13,6 +13,8 @@
 
 Application API 回傳 `root_admin: true` 時，登入與遷移只核對身分並保存實際的面板帳號 ID、使用者名稱和外部管理狀態。Root 管理員的帳號資料與密碼請在託管面板管理。
 
+Root 管理員登入 Dash 時，若尚未綁定 Discord external ID，或面板使用者名稱與應用的格式不同，儀表板會列出建議值。可關閉提示繼續使用 Dash，或前往面板後台手動更新。開啟「由外部管理」並非必要。
+
 SQLite migration 自動加入 `users.panel_username` 和 `panel_managed_externally`，保存實際同步結果。Discord UID 繼續使用文字欄位，避免 JavaScript 大整數精度問題。伺服器與節點的既有 `ptero_*` 欄位名稱保留，兩種 provider 都透過同一組欄位操作，面板身分由 `panel_binding` 區隔。
 
 ## 互動設定精靈

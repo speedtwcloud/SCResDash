@@ -5,7 +5,7 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-25T14:04:01.462Z
+    at: 2026-11-25T14:23:39.545Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -33,7 +33,7 @@ sources:
     resource: repo://src/services/pterodactyl.js
   - id: openwiki-source-1225e75baf43a14232997634
     resource: repo://tests/panel-login.test.js
-generated: { by: "codex", at: "2026-11-25T14:04:01.462Z" }
+generated: { by: "codex", at: "2026-11-25T14:23:39.545Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -69,6 +69,8 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 找到既有帳號時，只在欄位需要更新時 PATCH，payload 不包含 password，因此回訪不會重設密碼。找不到時才建立帳號、隨機產生獨立密碼；`panelIdentity.js` 區分 provider：Pterodactyl 保持 Discord ID username 與 first_name／last_name；Pelican 使用 discord_name username、Discord ID external_id 與 is_managed_externally=true，不傳姓名欄位。Pelican 未確認外部管理時同步失敗，撞名交由面板驗證拒絕，不自動加 UID 後綴。`panelAccounts.ensurePanelUser()` 保存對應 panel_id、panel_username 與 panel_managed_externally，並只在確實收到新建帳號的 initialPassword 時建立密碼提示。
 
 面板回傳 `root_admin: true` 時，Dash 核對身分後沿用面板帳號 ID、username 與實際外部管理狀態，可以完成 Discord 登入。帳號資料由託管面板管理。
+
+Root 管理員成功登入後，若面板缺少 Discord external ID 或 username 與面板格式不同，儀表板顯示可關閉的手動更新建議。`GET /api/panel/profile-review` 根據目前 session 讀取本人帳號，再次核對 root 身分與綁定，回傳仍需調整的欄位。Pelican 建議小寫 Discord 顯示名稱，Pterodactyl 建議 Discord ID；若兩個欄位都需更新，先填 external ID 再改 username。
 
 ## 初始密碼提示的保存與交付
 

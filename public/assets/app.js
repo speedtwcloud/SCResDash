@@ -565,6 +565,39 @@ async function confirmDialog(title, text, confirmButtonText = t('common.confirm'
   });
 }
 
+async function showRootAdminProfileReview() {
+  const userId = state.bootstrap?.user?.discord_id;
+  const url = new URL(location.href);
+  if (!userId || url.pathname !== '/dashboard' || url.searchParams.get('review-panel-profile') !== '1') return;
+
+  url.searchParams.delete('review-panel-profile');
+  history.replaceState(history.state, '', url);
+  const { review } = await api('/api/panel/profile-review');
+  if (!review || state.bootstrap?.user?.discord_id !== userId || location.pathname !== '/dashboard') return;
+
+  const fields = [
+    [t('dashboard.rootAdminExternalId'), review.externalId],
+    [t('dashboard.panelUsername'), review.username],
+  ].filter(([, value]) => value);
+  const instructions = [t('dashboard.rootAdminProfileBody')];
+  if (review.externalId && review.username) instructions.push(t('dashboard.rootAdminExternalIdFirst'));
+  const panelUrl = /^https?:\/\//i.test(review.panelUrl) ? review.panelUrl : '';
+  await dialog({
+    icon: 'info',
+    title: t('dashboard.rootAdminProfileTitle'),
+    ...(getSwal() ? {
+      html: `${instructions.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}
+        <div class="swal-form-grid single panel-credentials-details">
+          ${fields.map(([label, value]) => `<div><strong>${escapeHtml(label)}</strong><span class="swal-password">${escapeHtml(value)}</span></div>`).join('')}
+        </div>`,
+      footer: panelUrl ? `<a class="button ghost" href="${escapeHtml(panelUrl)}" target="_blank" rel="noopener noreferrer">${t('dashboard.openPanel')}</a>` : '',
+    } : {
+      text: [...instructions, ...fields.map(([label, value]) => `${label}: ${value}`), panelUrl].filter(Boolean).join('\n'),
+    }),
+    confirmButtonText: t('common.later'),
+  });
+}
+
 async function showInitialPanelCredentials() {
   if (!state.bootstrap?.user || location.pathname.startsWith('/auth/')) return;
   const { credentials } = await api('/api/panel/initial-credentials');
@@ -4582,6 +4615,7 @@ async function start() {
   await showInitialPanelCredentials().catch((error) => {
     if (error.message !== 'AUTH_REQUIRED') notify(error.message, 'error');
   });
+  await showRootAdminProfileReview().catch(() => {});
 }
 
 function showStartupError(error) {

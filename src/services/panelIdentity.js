@@ -43,4 +43,16 @@ function needsUserUpdate(panelUser, user, provider, brandingName) {
       : panelUser.first_name !== brandingName || panelUser.last_name !== user.discord_name);
 }
 
-module.exports = { canonical, panelUsername, samePanelIdentity, isRootAdmin, userPayload, needsUserUpdate };
+function rootAdminProfileSuggestions(panelUser, user, provider) {
+  if (!isRootAdmin(panelUser) || !samePanelIdentity(panelUser, user)) return null;
+
+  const suggestions = {};
+  if (!panelUser.external_id) suggestions.externalId = String(user.discord_id);
+  const username = provider === 'pelican' && !canonical(user.discord_name) ? '' : panelUsername(user, provider);
+  if (username && canonical(panelUser.username) !== canonical(username)) {
+    suggestions.username = provider === 'pelican' ? canonical(username) : username;
+  }
+  return Object.keys(suggestions).length ? suggestions : null;
+}
+
+module.exports = { canonical, panelUsername, samePanelIdentity, isRootAdmin, userPayload, needsUserUpdate, rootAdminProfileSuggestions };

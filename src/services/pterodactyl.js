@@ -298,6 +298,13 @@ async function ensurePanelUser(user) {
   return panelUser;
 }
 
+async function getRootAdminProfileReview(user) {
+  if (!isConfigured() || !user.panel_id) return null;
+  const panelUser = await findUserByPanelId(user.panel_id);
+  const suggestions = identity.rootAdminProfileSuggestions(panelUser, user, env.panelProvider);
+  return suggestions ? { ...suggestions, panelUrl: env.activePanel.panelUrl } : null;
+}
+
 async function resetPassword(panelId, password) {
   const current = await getUser(panelId);
   if (identity.isRootAdmin(current)) throw new PterodactylError('Reset root administrator passwords in the hosting panel.', 403);
@@ -430,6 +437,7 @@ module.exports = {
   createServer,
   ensurePanelUser,
   generatePassword,
+  getRootAdminProfileReview,
   getServer,
   isConfigured,
   listNestsWithEggs,

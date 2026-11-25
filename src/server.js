@@ -6,6 +6,7 @@ const auth = require('./services/auth');
 const discord = require('./services/discord');
 const pterodactyl = require('./services/pterodactyl');
 const panelAccounts = require('./services/panelAccounts');
+const { rootAdminProfileSuggestions } = require('./services/panelIdentity');
 const { handleApi } = require('./api');
 const { redirect, sendFile, sendJson, serveStatic } = require('./lib/http');
 
@@ -32,6 +33,7 @@ function devProfile() {
 
 async function completeLogin(profile, flags, session, res, options = {}) {
   let user = db.upsertUserFromDiscord(profile, flags);
+  let reviewPanelProfile = false;
 
   if (db.isBanActive(user)) {
     auth.clearSessionUser(session);
@@ -60,7 +62,8 @@ async function completeLogin(profile, flags, session, res, options = {}) {
 
   if (pterodactyl.isConfigured() && !options.skipPanelSync) {
     try {
-      await panelAccounts.ensurePanelUser(user);
+      const panelUser = await panelAccounts.ensurePanelUser(user);
+      reviewPanelProfile = Boolean(rootAdminProfileSuggestions(panelUser, user, env.panelProvider));
       user = db.getUser(user.discord_id);
     } catch (error) {
       console.error('Panel user sync failed:', error);
@@ -72,7 +75,7 @@ async function completeLogin(profile, flags, session, res, options = {}) {
 
   auth.loginSession(session, user.discord_id);
   db.logUserAction(user.discord_id, 'login', '登入 Dash');
-  redirect(res, '/dashboard');
+  redirect(res, reviewPanelProfile ? '/dashboard?review-panel-profile=1' : '/dashboard');
 }
 
 async function handleAuthStart(req, res) {

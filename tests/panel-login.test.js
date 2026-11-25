@@ -224,23 +224,43 @@ test('matching existing accounts by external ID, panel ID, email or username nev
   }
 });
 
-test('OAuth can link a verified root admin without editing the panel account', async () => {
+test('OAuth links root admins read-only and recommends provider-specific corrections after login', async () => {
   const id = nextPanelId++;
-  panelUsers.set(id, { id, username: 'panel-admin', email: profile.email, root_admin: true, is_managed_externally: false });
+  const original = { id, username: 'panel-admin', email: profile.email, root_admin: true, is_managed_externally: false };
+  const panelUser = { ...original };
+  panelUsers.set(id, panelUser);
+  const reviewPath = '/api/panel/profile-review';
+  assert.equal((await request(reviewPath)).status, 401);
   const originalProvider = env.panelProvider;
   try {
     for (const provider of ['pterodactyl', 'pelican']) {
       env.panelProvider = provider;
       const session = await login();
-      assert.equal(session.location, '/dashboard');
+      assert.equal(session.location, '/dashboard?review-panel-profile=1');
       const stored = db.getUser(profile.discord_id);
       assert.equal(stored.panel_id, id);
       assert.equal(stored.panel_username, 'panel-admin');
       assert.equal(stored.panel_managed_externally, 0);
       assert.equal(stored.admin, 0);
       assert.equal(await credentials(session), null);
+      const result = await request(reviewPath, session);
+      assert.equal(result.status, 200);
+      assert.equal(result.headers.get('cache-control'), 'no-store');
+      const username = provider === 'pelican' ? profile.discord_name.toLowerCase() : profile.discord_id;
+      assert.deepEqual(result.body.review, { externalId: profile.discord_id, username, panelUrl: env.activePanel.panelUrl });
       const reset = await request('/api/panel/reset-password', session, { method: 'POST', body: '{}' });
       assert.equal(reset.status, 403);
+      assert.deepEqual(panelUser, original);
+
+      panelUser.external_id = 'another-user';
+      assert.equal((await request(reviewPath, session)).body.review, null);
+      panelUser.external_id = profile.discord_id;
+      assert.deepEqual((await request(reviewPath, session)).body.review, { username, panelUrl: env.activePanel.panelUrl });
+      panelUser.username = username;
+      assert.equal((await login()).location, '/dashboard');
+      assert.equal((await request(reviewPath, session)).body.review, null);
+      delete panelUser.external_id;
+      panelUser.username = original.username;
     }
     assert.ok(panelRequests.every((item) => item.method === 'GET'));
   } finally { env.panelProvider = originalProvider; }

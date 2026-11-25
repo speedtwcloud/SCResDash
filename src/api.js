@@ -1769,6 +1769,15 @@ async function handleApi(req, res, url) {
       return true;
     }
 
+    if (req.method === 'GET' && url.pathname === '/api/panel/profile-review') {
+      if (db.isBanActive(user) || !user.in_dc_server || !user.agree_terms) {
+        sendJson(res, 403, { error: 'AUTH_REQUIRED' });
+        return true;
+      }
+      sendJson(res, 200, { review: await pterodactyl.getRootAdminProfileReview(user) });
+      return true;
+    }
+
     if (url.pathname === '/api/panel/initial-credentials' && ['GET', 'DELETE'].includes(req.method)) {
       if (db.isBanActive(user) || !user.in_dc_server || !user.agree_terms) {
         sendJson(res, 403, { error: 'AUTH_REQUIRED' });

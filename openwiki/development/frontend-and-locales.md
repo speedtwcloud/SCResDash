@@ -5,7 +5,7 @@ description: 靜態 SPA 如何讀取 bootstrap、切換頁面與語言、套用�
 tags: [frontend, spa, localization, branding, development]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-23T13:00:31.491Z
+    at: 2026-11-25T14:23:39.545Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -15,13 +15,17 @@ sources:
     resource: repo://public/index.html
   - id: openwiki-source-f5ef6f95bf9d9666910ccee5
     resource: repo://public/locales/en-US/admin/settings/pterodactyl/pterodactyl.json
+  - id: openwiki-source-b6e0b62053e8d546d4affa75
+    resource: repo://public/locales/en-US/dash/dashboard.json
   - id: openwiki-source-fea5c6b6bdf7b2fb894c5413
     resource: repo://public/locales/zh-TW/admin/settings/pterodactyl/pterodactyl.json
+  - id: openwiki-source-88d41bf83405c2495b7c8666
+    resource: repo://public/locales/zh-TW/dash/dashboard.json
   - id: openwiki-source-035bd87851aea3b606512615
     resource: repo://scripts/check.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
+generated: { by: "codex", at: "2026-11-25T14:23:39.545Z" }
 ---
 
 # 前端、站點設定與多語言開發
@@ -33,6 +37,8 @@ generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
 `refreshBootstrap()` 以 `no-store` 取得 `/api/bootstrap`，內容包含可公開的站點設定、目前使用者、資源、語言清單、價格與 session 的 CSRF token。初始面板密碼不在這份資料中，必須由另外的本人專用 endpoint 取得。
 
 `app.js` 保存頁面狀態並以 History API 切換路徑；`navigate()` 更新網址後呼叫 `render()`，瀏覽器返回／前進也有 `popstate` 處理。頁面渲染或導覽特效不是授權邊界：後端依然要檢查 session、使用者歸屬與管理員資格。
+
+Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，前端移除該參數並讀取本人面板帳號的建議值。有差異才顯示可關閉的雙語對話框，提供面板連結和可選取的建議值。重新整理儀表板時不會再次彈出。
 
 共用 `api()` helper 在需要時設定 JSON content type，對寫入加入 bootstrap 中的 `x-csrf-token`，GET 使用 `no-store`。收到 401 時清空前端使用者狀態並切回登入頁；其他失敗經 `localizeApiMessage()` 轉譯後拋出，交由頁面或對話框處理。
 
