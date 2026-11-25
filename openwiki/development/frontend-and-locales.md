@@ -25,7 +25,7 @@ sources:
     resource: repo://scripts/check.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-11-25T14:23:39.545Z" }
+generated: { by: "codex", at: "2026-11-25T14:27:16.943Z" }
 ---
 
 # 前端、站點設定與多語言開發

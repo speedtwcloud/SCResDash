@@ -33,7 +33,7 @@ sources:
     resource: repo://src/services/pterodactyl.js
   - id: openwiki-source-1225e75baf43a14232997634
     resource: repo://tests/panel-login.test.js
-generated: { by: "codex", at: "2026-11-25T14:23:39.545Z" }
+generated: { by: "codex", at: "2026-11-25T14:27:16.943Z" }
 ---
 
 # Discord 登入與面板帳號生命週期

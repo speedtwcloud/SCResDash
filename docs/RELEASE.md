@@ -6,7 +6,11 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行�
 
 目前原始碼的建置流程與 `environment:*` 指令見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
-## 目前版本 `v0.4.1`
+## 目前版本 `v0.4.2`
+
+本版修正 root 管理員在 Discord 登入和面板遷移時遇到的 403，並在登入後提示可手動調整的帳號欄位。詳情見 [v0.4.2 說明](releases/v0.4.2.md)，封包與 SHA-256 見 [v0.4.2 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.2)。
+
+## 歷史版本 `v0.4.1`
 
 本版精簡 Admin CLI 的選單和輸入提示。執行 `npm --silent run admin` 可直接開啟選單。詳情見 [v0.4.1 說明](releases/v0.4.1.md)，封包和 SHA-256 見 [v0.4.1 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.1)。
 
