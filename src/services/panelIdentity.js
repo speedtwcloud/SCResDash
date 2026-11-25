@@ -17,6 +17,10 @@ function samePanelIdentity(panelUser, user) {
     Boolean(canonical(panelUser.email) && canonical(panelUser.email) === canonical(user.email));
 }
 
+function isRootAdmin(panelUser) {
+  return panelUser?.root_admin === true;
+}
+
 function userPayload(user, provider, brandingName, current = {}) {
   return {
     email: user.email || current.email,
@@ -30,6 +34,7 @@ function userPayload(user, provider, brandingName, current = {}) {
 }
 
 function needsUserUpdate(panelUser, user, provider, brandingName) {
+  if (isRootAdmin(panelUser)) return false;
   return canonical(panelUser.email) !== canonical(user.email) ||
     canonical(panelUser.username) !== canonical(panelUsername(user, provider)) ||
     String(panelUser.external_id || '') !== String(user.discord_id) ||
@@ -38,4 +43,4 @@ function needsUserUpdate(panelUser, user, provider, brandingName) {
       : panelUser.first_name !== brandingName || panelUser.last_name !== user.discord_name);
 }
 
-module.exports = { canonical, panelUsername, samePanelIdentity, userPayload, needsUserUpdate };
+module.exports = { canonical, panelUsername, samePanelIdentity, isRootAdmin, userPayload, needsUserUpdate };

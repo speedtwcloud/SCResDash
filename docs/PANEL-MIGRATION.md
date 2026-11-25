@@ -11,6 +11,8 @@
 
 `discord_name` 目前來自 Discord `global_name`，沒有時使用 `username`。Pelican 會將 username 轉成小寫；Dash 不額外加 UID 後綴。顯示名稱可能重複，若撞名必須先調整 Discord 顯示名稱或處理面板上的佔用帳號。登入同步會跟隨名稱變動，保留既有密碼與面板權限。名稱不作為歸屬證明；external ID 優先，沒有 external ID 時才相容舊版 UID username／email。不同 external ID 的帳號不會被接管。
 
+Application API 回傳 `root_admin: true` 時，登入與遷移只核對身分並保存實際的面板帳號 ID、使用者名稱和外部管理狀態。Root 管理員的帳號資料與密碼請在託管面板管理。
+
 SQLite migration 自動加入 `users.panel_username` 和 `panel_managed_externally`，保存實際同步結果。Discord UID 繼續使用文字欄位，避免 JavaScript 大整數精度問題。伺服器與節點的既有 `ptero_*` 欄位名稱保留，兩種 provider 都透過同一組欄位操作，面板身分由 `panel_binding` 區隔。
 
 ## 互動設定精靈

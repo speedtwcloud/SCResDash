@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T14:19:32.394Z
+    at: 2026-11-25T14:04:01.462Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -35,7 +35,7 @@ sources:
     resource: repo://tests/panel-binding.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
+generated: { by: "codex", at: "2026-11-25T14:04:01.462Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -79,6 +79,8 @@ generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
 
 帳號查找依 external Discord ID、既有 panel ID、email、舊版 UID username 進行；panel ID／email／username 命中仍需符合身分比對條件。非空且不同的 external ID 不能因 email 相同而被接管；可變且不唯一的 Discord 顯示名稱不作為歸屬證明。Pelican 同步 discord_name 與外部管理旗標，未確認外部管理時拒絕完成同步；Pterodactyl 保持 UID username。只有找不到可用帳號才建立隨機密碼，更新既有帳號不包含 password。初始密碼的保存與提示交由 `panelAccounts.js`，見[帳號生命週期](../workflows/identity-and-panel-accounts.md)。
 
+Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結。登入與遷移保存面板回傳的 username 和外部管理狀態，帳號資料與密碼由託管面板管理。
+
 建立伺服器使用已連結使用者、Egg 的 image／startup／environment、資源 limits 與 feature limits。明確提供 allocation 時直接使用；否則 Pelican 從選定節點挑未使用 allocation，沒有可用項目就以 409 拒絕，尚未 POST 建立。Pterodactyl 使用 location deploy，不能據此認定這條分支一定鎖定使用者挑選的單一 node。
 
 伺服器細節、build、startup 與 suspend／unsuspend／reinstall／delete 也經 wrapper。Dash 本地配額與扣款流程位於 `src/api.js`，見[伺服器與資源](../workflows/servers-and-resources.md)。
@@ -92,6 +94,8 @@ generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
 精靈在偵測為 Pterodactyl 時才讀取並詢問可用 Location，兩種 provider 都可設定安裝完成後啟動。各設定提示以括號顯示目前值，既有金鑰只顯示遮罩，留空沿用原值（即使另改網址也保留留空的金鑰）；若原 Location 在目標不存在則要求重選，不會自動換 ID。停止所有 Dash 程序並確認最後套用後，工具會先備份 SQLite 的 `dash.sqlite` 或 MySQL 的 `dash.sql`，以及 `.env`，同步既有帳號而不改密碼，再更新 user/server/node/Egg IDs、binding 和 `.env` 的共用 PANEL_* 欄位，移除舊前綴與重複面板賦值，保留其他設定。切換 binding 時清除舊目錄、sessions 與待確認憑證；需重啟後同步並檢查節點／Egg。HTTP 更新和資料庫交易分別提交，遠端部分成功後可重跑；`.env` 提交失敗需保持停止並對齊設定或還原。`--dry-run` 只讀，無人值守需 `--non-interactive --apply`；取消或預檢失敗不會寫檔。完整目標選擇、撞名處理與回復方式見 [面板遷移指南](../../docs/PANEL-MIGRATION.md)。
 
 ## 驗證與擴充
+
+遷移預檢會顯示只需重新綁定的 root 管理員數量。套用時重新確認每個帳號的身分及 root 狀態，狀態若已變動便停止並要求重新預檢。由 root 管理員持有的伺服器同樣需要核對完整 UUID 與 owner。
 
 `tests/panel-provider.test.js` 用 mock fetch 驗證 Pelican headers、Egg、帳號欄位、選定 node 的 allocation、沒有 allocation 的拒絕與 build payload。`tests/panel-binding.test.js` 驗證既有 Pterodactyl 帳號不能靜默接到 Pelican。`tests/panel-migration.test.js` 另驗證唯讀預檢、舊 schema 升級、備份、UUID／owner／撞名拒絕、失敗回復及重試；`panel-login.test.js` 包含 Pelican 名稱更新且保留初始密碼的 OAuth 流程。`panel-env.test.js` 檢查共用欄位、舊設定相容及程序環境優先；`panel-prompts.test.js` 檢查隱藏金鑰及 Ctrl+C。這些測試沒有連 live panel；新增 provider 或上游版本差異需要另外驗證真實部署。
 

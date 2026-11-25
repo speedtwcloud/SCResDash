@@ -4,7 +4,7 @@ const path = require('node:path');
 const { openDatabase, tableNames, columnNames, ensureColumns } = require('../database');
 const { writeMysqlBackup } = require('../database/mysqlBackup');
 const { panelRequest } = require('./panelRequest');
-const { canonical, panelUsername, samePanelIdentity, userPayload, needsUserUpdate } = require('./panelIdentity');
+const { canonical, samePanelIdentity, isRootAdmin, userPayload, needsUserUpdate } = require('./panelIdentity');
 
 const attrs = (item) => item?.attributes || item;
 
@@ -97,16 +97,19 @@ function buildPlan(source, panelUsers, panelServers, config, brandingName) {
     if (!Number.isSafeInteger(Number(legacy.id)) || Number(legacy.id) <= 0) throw new Error('Invalid target user ID.');
     if (claimedIds.has(Number(legacy.id))) throw new Error('Multiple Dash users would share one panel account.');
     claimedIds.add(Number(legacy.id));
-    const desiredName = canonical(panelUsername(user, config.provider));
-    if (desiredNames.has(desiredName)) throw new Error(`Duplicate target username for Discord ID ${user.discord_id}. Resolve Discord display names first.`);
-    desiredNames.add(desiredName);
-    const collision = panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.username) === desiredName);
-    if (collision) throw new Error(`Target username is already used by panel user ${collision.id}.`);
-    const emailCollision = panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.email) === canonical(user.email));
-    if (emailCollision) throw new Error(`Target email is already used by panel user ${emailCollision.id}.`);
+    const rootAdmin = isRootAdmin(legacy);
+    const desired = rootAdmin ? null : userPayload(user, config.provider, brandingName, legacy);
+    if (desired) {
+      const desiredName = canonical(desired.username);
+      if (desiredNames.has(desiredName)) throw new Error(`Duplicate target username for Discord ID ${user.discord_id}. Resolve Discord display names first.`);
+      desiredNames.add(desiredName);
+      const collision = panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.username) === desiredName);
+      if (collision) throw new Error(`Target username is already used by panel user ${collision.id}.`);
+      const emailCollision = panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.email) === canonical(desired.email));
+      if (emailCollision) throw new Error(`Target email is already used by panel user ${emailCollision.id}.`);
+    }
     userMappings.push({ discordId: user.discord_id, panelId: Number(legacy.id),
-      current: legacy, desired: userPayload(user, config.provider, brandingName, legacy),
-      update: needsUserUpdate(legacy, user, config.provider, brandingName) });
+      rootAdmin, desired, update: needsUserUpdate(legacy, user, config.provider, brandingName) });
   }
 
   const byDiscord = new Map(userMappings.map((item) => [item.discordId, item]));
@@ -165,21 +168,27 @@ async function applyMigration(sourceDatabase, plan, backupDirectory) {
     if (mysql) writeMysqlBackup(database, path.join(backupDirectory, 'dash.sql'));
     // Remote updates are idempotent and never include passwords or administrative roles.
     // If a later request fails, local IDs remain unchanged and rerunning safely resumes the updates.
+    const usersByDiscord = new Map(source.users.map((user) => [user.discord_id, user]));
     for (const mapping of plan.users) {
-      if (mapping.update) {
-        const current = attrs(await panelRequest(plan.config, 'GET', `/users/${mapping.panelId}`));
-        if (!samePanelIdentity(current, { discord_id: mapping.discordId, email: mapping.desired.email })) {
-          throw new Error(`Panel account ${mapping.panelId} changed identity after preflight.`);
-        }
-        await panelRequest(plan.config, 'PATCH', `/users/${mapping.panelId}`, mapping.desired);
+      const endpoint = `/users/${mapping.panelId}`;
+      let actual = attrs(await panelRequest(plan.config, 'GET', endpoint));
+      if (!samePanelIdentity(actual, usersByDiscord.get(mapping.discordId))) {
+        throw new Error(`Panel account ${mapping.panelId} changed identity after preflight.`);
       }
-      const actual = attrs(await panelRequest(plan.config, 'GET', `/users/${mapping.panelId}`));
-      if (String(actual?.external_id) !== mapping.discordId || canonical(actual?.username) !== canonical(mapping.desired.username) ||
+      if (isRootAdmin(actual) !== mapping.rootAdmin) {
+        throw new Error(`Panel account ${mapping.panelId} changed root admin status after preflight. Run migration again.`);
+      }
+      if (mapping.update) {
+        await panelRequest(plan.config, 'PATCH', endpoint, mapping.desired);
+        actual = attrs(await panelRequest(plan.config, 'GET', endpoint));
+      }
+      if (mapping.desired && (String(actual?.external_id) !== mapping.discordId || canonical(actual?.username) !== canonical(mapping.desired.username) ||
           canonical(actual?.email) !== canonical(mapping.desired.email) ||
-          (plan.config.provider === 'pelican' && actual?.is_managed_externally !== true)) {
+          (plan.config.provider === 'pelican' && actual?.is_managed_externally !== true))) {
         throw new Error(`Panel did not retain the required identity fields for user ${mapping.panelId}. Local migration was rolled back.`);
       }
       mapping.actualUsername = actual.username;
+      mapping.actualManagedExternally = actual.is_managed_externally === true ? 1 : 0;
     }
     // Verify ownership and UUID again before committing IDs from the read-only preflight.
     for (const mapping of plan.servers) {
@@ -200,7 +209,7 @@ async function applyMigration(sourceDatabase, plan, backupDirectory) {
     }
     for (const mapping of plan.users) {
       database.prepare('UPDATE users SET panel_id = ?, panel_username = ?, panel_managed_externally = ? WHERE discord_id = ?')
-        .run(mapping.panelId, mapping.actualUsername, plan.config.provider === 'pelican' ? 1 : 0, mapping.discordId);
+        .run(mapping.panelId, mapping.actualUsername, mapping.actualManagedExternally, mapping.discordId);
     }
     for (const mapping of plan.servers) {
       database.prepare('UPDATE server_records SET ptero_server_id = ?, uuid = ?, identifier = ?, node_id = ?, egg_id = ? WHERE id = ?')

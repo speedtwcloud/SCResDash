@@ -124,6 +124,8 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
     const plan = await migration.prepareMigration(env.database, config, env.branding.name);
     if (plan.config.provider !== detected.provider) throw new Error('Panel type changed during setup. Run the wizard again.');
     console.log(`[environment:panel] Verified accounts: ${plan.users.length}; account updates: ${plan.users.filter((item) => item.update).length}; verified servers: ${plan.servers.length}.`);
+    const rootAdmins = plan.users.filter((item) => item.rootAdmin).length;
+    if (rootAdmins) console.log(`[environment:panel] Root admins to link without profile updates: ${rootAdmins}.`);
     console.log(`[environment:panel] Start on completion: ${start}${detected.provider === 'pterodactyl' ? `; Location ID: ${location}` : ''}.`);
     if (plan.catalogChanged) console.log('[environment:panel] Old node/Egg catalog will be cleared. Sync it in Dash admin after migration.');
     if (dryRun || (!interactive && !apply)) {

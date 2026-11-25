@@ -255,6 +255,7 @@ async function createUser(user) {
 async function updateUser(panelId, user) {
   const current = await getUser(panelId);
   if (!identity.samePanelIdentity(current, user)) throw new PterodactylError('Panel account identity changed during synchronization.', 409);
+  if (!needsUserUpdate(current, user)) return current;
   const payload = await request('PATCH', `/users/${panelId}`, identity.userPayload(user, env.panelProvider, env.branding.name, current));
   return attrs(payload);
 }
@@ -291,7 +292,7 @@ async function findOrCreatePanelUser(user) {
 
 async function ensurePanelUser(user) {
   const panelUser = await findOrCreatePanelUser(user);
-  if (env.panelProvider === 'pelican' && panelUser.is_managed_externally !== true) {
+  if (env.panelProvider === 'pelican' && !identity.isRootAdmin(panelUser) && panelUser.is_managed_externally !== true) {
     throw new PterodactylError('Pelican did not confirm external account management. Check the panel version and API permissions.', 502);
   }
   return panelUser;
@@ -299,6 +300,7 @@ async function ensurePanelUser(user) {
 
 async function resetPassword(panelId, password) {
   const current = await getUser(panelId);
+  if (identity.isRootAdmin(current)) throw new PterodactylError('Reset root administrator passwords in the hosting panel.', 403);
   const payload = await request('PATCH', `/users/${panelId}`, {
     email: current.email,
     username: current.username,

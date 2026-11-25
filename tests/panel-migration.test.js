@@ -72,6 +72,7 @@ function fixture(t, provider = 'pelican') {
     const user = state.users.find((item) => endpoint === `/users/${item.id}`);
     if (user) {
       if (method === 'PATCH') {
+        if (user.root_admin) return json({ errors: [{ detail: 'Root admins cannot be edited via the application API.' }] }, 403);
         if (user.id === state.failId) return json({ message: 'Simulated write failure' }, 500);
         const previousManaged = user.is_managed_externally;
         Object.assign(user, body, { username: body.username.toLowerCase() });
@@ -134,6 +135,37 @@ test('Pterodactyl detection preserves its ID usernames and name fields', async (
   assert.equal(patch.body.first_name, 'Brand');
   assert.equal(patch.body.last_name, 'Member');
   assert.equal(Object.hasOwn(patch.body, 'is_managed_externally'), false);
+});
+
+test('Pelican migration rebinds verified root admins and their servers without editing the admin profile', async (t) => {
+  const f = fixture(t);
+  const admin = f.state.users[0];
+  Object.assign(admin, { root_admin: true, external_id: null, username: 'panel-admin' });
+  const database = new DatabaseSync(f.databasePath);
+  database.exec("UPDATE users SET discord_name = 'Other Member' WHERE discord_id = '123'");
+  database.close();
+  const before = { ...admin };
+  const plan = await prepare(f);
+  assert.deepEqual(plan.users.filter((user) => user.update).map((user) => user.panelId), [12]);
+  await migration.applyMigration(f.databasePath, plan, backupDir(f));
+  assert.deepEqual(admin, before);
+  assert.deepEqual(f.state.requests.filter((item) => item.method === 'PATCH').map((item) => item.path), ['/api/application/users/12']);
+  const migrated = migration.readSnapshot(f.databasePath);
+  assert.equal(migrated.users[0].panel_id, admin.id);
+  assert.equal(migrated.users[0].panel_username, admin.username);
+  assert.equal(migrated.users[0].panel_managed_externally, 0);
+  assert.equal(migrated.users[1].panel_managed_externally, 1);
+  assert.equal(migrated.servers[0].ptero_server_id, 70);
+  assert.equal((await prepare(f)).users.some((item) => item.update), false);
+});
+
+test('promotion after preflight requires a fresh plan before editing the account', async (t) => {
+  const f = fixture(t);
+  const plan = await prepare(f);
+  f.state.users[0].root_admin = true;
+  await assert.rejects(() => migration.applyMigration(f.databasePath, plan, backupDir(f)), /root admin status after preflight/);
+  assert.ok(f.state.requests.every((item) => item.method === 'GET'));
+  assert.equal(migration.readSnapshot(f.databasePath).binding[0].provider, 'pterodactyl');
 });
 
 test('migrates legacy SQLite without the new account columns', async (t) => {

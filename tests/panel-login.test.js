@@ -59,6 +59,7 @@ before(async () => {
       const id = Number(suffix.slice(1));
       const current = panelUsers.get(id);
       if (!current) return response({}, 404);
+      if (current.root_admin) return response({ errors: [{ detail: 'Root admins cannot be edited via the application API.' }] }, 403);
       const { password, ...attributes } = body;
       Object.assign(current, attributes);
       if (password) panelPasswords.set(id, password);
@@ -221,6 +222,28 @@ test('matching existing accounts by external ID, panel ID, email or username nev
     assert.ok(panelRequests.every((item) => item.method !== 'POST' && !item.body?.password), match);
     assert.equal(panelPasswords.get(id), 'Existing-password-kept');
   }
+});
+
+test('OAuth can link a verified root admin without editing the panel account', async () => {
+  const id = nextPanelId++;
+  panelUsers.set(id, { id, username: 'panel-admin', email: profile.email, root_admin: true, is_managed_externally: false });
+  const originalProvider = env.panelProvider;
+  try {
+    for (const provider of ['pterodactyl', 'pelican']) {
+      env.panelProvider = provider;
+      const session = await login();
+      assert.equal(session.location, '/dashboard');
+      const stored = db.getUser(profile.discord_id);
+      assert.equal(stored.panel_id, id);
+      assert.equal(stored.panel_username, 'panel-admin');
+      assert.equal(stored.panel_managed_externally, 0);
+      assert.equal(stored.admin, 0);
+      assert.equal(await credentials(session), null);
+      const reset = await request('/api/panel/reset-password', session, { method: 'POST', body: '{}' });
+      assert.equal(reset.status, 403);
+    }
+    assert.ok(panelRequests.every((item) => item.method === 'GET'));
+  } finally { env.panelProvider = originalProvider; }
 });
 
 test('failed creation does not log in or retain a password and errors redact submitted passwords', async (t) => {

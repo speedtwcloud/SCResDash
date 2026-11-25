@@ -5,7 +5,7 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T14:19:32.394Z
+    at: 2026-11-25T14:04:01.462Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -31,7 +31,9 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
+  - id: openwiki-source-1225e75baf43a14232997634
+    resource: repo://tests/panel-login.test.js
+generated: { by: "codex", at: "2026-11-25T14:04:01.462Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -66,6 +68,8 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 找到既有帳號時，只在欄位需要更新時 PATCH，payload 不包含 password，因此回訪不會重設密碼。找不到時才建立帳號、隨機產生獨立密碼；`panelIdentity.js` 區分 provider：Pterodactyl 保持 Discord ID username 與 first_name／last_name；Pelican 使用 discord_name username、Discord ID external_id 與 is_managed_externally=true，不傳姓名欄位。Pelican 未確認外部管理時同步失敗，撞名交由面板驗證拒絕，不自動加 UID 後綴。`panelAccounts.ensurePanelUser()` 保存對應 panel_id、panel_username 與 panel_managed_externally，並只在確實收到新建帳號的 initialPassword 時建立密碼提示。
 
+面板回傳 `root_admin: true` 時，Dash 核對身分後沿用面板帳號 ID、username 與實際外部管理狀態，可以完成 Discord 登入。帳號資料由託管面板管理。
+
 ## 初始密碼提示的保存與交付
 
 新帳號的 username、email、password 會序列化，使用由 `SESSION_SECRET` 衍生的 key 做 AES-256-GCM 加密。AAD 綁定 Discord ID、panel ID 與憑證 UUID，最長保存 24 小時。資料庫保存加密後的初始密碼。
@@ -77,6 +81,8 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 使用者確認保存時，以 DELETE 與 matching credential ID 刪除，並通過 CSRF。過期、panel_id 不符、解密失敗或換 secret 時，內容不會被交付；損壞密文可被刪除而不阻擋登入。以 UUID 比對刪除也避免舊對話框的延遲確認刪掉新的提示。
 
 ## 重設密碼
+
+Root 管理員的密碼須在託管面板重設。Dash 確認面板帳號為 root 管理員後回 403。
 
 `POST /api/panel/reset-password` 產生新密碼；設定面板時，必要時先確保面板帳號存在，再呼叫面板 PATCH。上游成功後才刪除原提示並寫入重設日誌，回傳新密碼交由前端呈現。上游失敗保留既有提示；不會提前宣告舊提示已確認。
 
