@@ -4,9 +4,13 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 
 
 此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
 
-新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。開發環境請見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
+新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
-## 目前版本 `v0.4.4`
+## 目前版本 `v0.4.5`
+
+本版將操作文件集中於 GitHub，部署封包保留執行檔案與 README。安裝指南的 `curl` 指令會自動下載最新版並驗證 SHA-256。詳情見 [v0.4.5 說明](releases/v0.4.5.md) 與 [v0.4.5 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.5)。
+
+## 歷史版本 `v0.4.4`
 
 本版更新正式部署封包與建置文件。新封包排除 Git 維護設定、AI 指令與 OpenWiki。SQLite 部署範例將設定與資料集中於 `/var/www/dash`。詳情見 [v0.4.4 說明](releases/v0.4.4.md) 與 [v0.4.4 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.4)。
 
