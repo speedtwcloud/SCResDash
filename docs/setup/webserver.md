@@ -12,7 +12,7 @@
 | Cloudflare Tunnel 提供 HTTPS | `https://dash.example.com` | `cloudflared` 以 HTTP 連到網頁伺服器的 `127.0.0.1:8080` |
 | 僅測試 HTTP | 在主機上測試 `127.0.0.1:8080` | 網頁伺服器只在本機提供 HTTP |
 
-正式部署使用前兩種方式，Dash 的 `APP_URL` 和 Discord callback 都使用公開的 `https://` 網址。即使 Tunnel 到來源走 HTTP，Dash 在正式模式仍會設置 `Secure` Cookie，須從公開 HTTPS 網址完成登入。僅測試 HTTP 可確認反向代理是否工作。本機開發登入請參閱 [本機試跑](../SETUP.md#本機試跑--local-development)。
+正式部署使用前兩種方式，Dash 的 `APP_URL` 和 Discord callback 都使用公開的 `https://` 網址。即使 Tunnel 到來源走 HTTP，Dash 在正式模式仍會設置 `Secure` Cookie，須從公開 HTTPS 網址完成登入。僅測試 HTTP 可確認反向代理是否工作。本機開發登入請參閱 [本機試跑](getting-started.md#本機試跑--local-development)。
 
 ### 網頁伺服器直接對外
 
