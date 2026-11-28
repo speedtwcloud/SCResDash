@@ -4,7 +4,7 @@
 
 ## 開始前準備
 
-- 一台有 `sudo` 權限的 Ubuntu Server 24.04 LTS 主機。指令使用 Bash、APT 與 systemd。
+- 一台可執行 Node.js 24 以上的 Linux 主機，以及安裝套件和管理服務所需的權限。
 - 一個可管理 DNS 的 Dash 專用網域，例如 `dash.example.com`。請依選擇的 [HTTPS 入口](webserver.md#選擇-https-入口) 建立 DNS。
 - 一套可運作的 Pterodactyl 或 Pelican，含可用的 Wings 節點、Egg 和未使用的 Allocation。準備可建立 Application API Key 的面板管理員帳號。
 - Discord Developer Portal 帳號，以及可讀取 Dash 私人 GitHub 儲存庫的帳號。
@@ -23,7 +23,7 @@
 
 ## 依賴套件安裝
 
-以下指令適用於全新安裝的 Ubuntu Server 24.04 LTS。Dash 需要 Node.js 24 或以上，範例透過 NodeSource 安裝 Node.js 24 LTS 與隨附的 npm。 [Node.js 發布狀態](https://nodejs.org/en/about/previous-releases) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
+以下以全新安裝的 Ubuntu Server 24.04 LTS 為例，使用 Bash、APT 和 NodeSource 安裝 Node.js 24 LTS 與 npm。其他 Linux 發行版請依各自的套件管理方式安裝 Node.js 24 以上與 npm。 [Node.js 安裝方式](https://nodejs.org/en/download) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
 
 ```bash
 # 更新 APT 套件清單

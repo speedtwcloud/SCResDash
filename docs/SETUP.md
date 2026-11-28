@@ -1,6 +1,6 @@
 # Dash 建置指南 / Setup Guide
 
-從空白 Linux 主機完成安裝、開機自啟、公開 HTTPS 與首次登入。範例以 Ubuntu Server 24.04 LTS 為基準，可沿用同一台主機上部署面板時選用的網頁伺服器。
+Dash 需要 Node.js 24 以上。本指南以 Ubuntu Server 24.04 LTS 示範從空白 Linux 主機完成安裝、開機自啟、公開 HTTPS 與首次登入。若使用 Debian 或其他 Linux 發行版，請依系統調整套件安裝、網頁伺服器設定檔位置與服務管理方式。Dash 和面板在同一台主機時，可沿用面板選用的網頁伺服器。
 
 | 章節 | 完成事項 |
 | --- | --- |
