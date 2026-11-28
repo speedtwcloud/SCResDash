@@ -1,6 +1,6 @@
 # 開始與安裝
 
-[建置指南](../SETUP.md) · [下一步：Dash 設定](configuration.md) · [本機試跑](#本機試跑--local-development)
+[建置指南](../SETUP.md) · [下一步：Dash 設定](configuration.md)
 
 ## 開始前準備
 
@@ -114,20 +114,3 @@ sudo -u dash -H bash -c 'cd /var/www/dash && npm ci --omit=dev'
 ```
 
 繼續 [Dash 設定](configuration.md)。
-
-## 本機試跑 / Local Development
-
-使用 Node.js 24 以上，在專案根目錄執行。全新本機環境請在資料庫精靈選擇 `sqlite` 並確認初始化，再開啟 `http://localhost:3000`。開發模式可使用開發登入與模擬面板操作。
-
-Use Node.js 24 or newer. Run these commands from the project root. On a fresh setup, choose `sqlite`, confirm initialization, and open `http://localhost:3000`. Development mode supports local sign-in and mock panel operations.
-
-```sh
-npm ci
-npm run environment:init
-npm run environment:database
-npm run dev
-```
-
-Windows PowerShell 若限制 `npm.ps1`，可將指令中的 `npm` 改為 `npm.cmd`。
-
-If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm`.

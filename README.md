@@ -36,9 +36,9 @@ Start with the [OpenWiki quickstart](https://github.com/speedtwcloud/dash/blob/v
 
 ## 快速建置 / Quick Setup
 
-需要 Node.js 24 以上。[建置指南](docs/SETUP.md) 提供本機試跑與正式上線流程。
+需要 Node.js 24 以上。正式部署請從 [建置指南](docs/SETUP.md) 開始。
 
-Requires Node.js 24 or newer. The [setup guide](docs/SETUP.md) covers local development and production deployment.
+Requires Node.js 24 or newer. See the [setup guide](docs/SETUP.md) for production deployment.
 
 - [開始與安裝](docs/setup/getting-started.md)
 - [Dash 設定](docs/setup/configuration.md)
