@@ -62,9 +62,12 @@ sudo ufw status verbose
 
 ## 建立執行帳號
 
+全新主機使用下方指令建立 Dash 專用系統帳號。帳號以 `nologin` 停用直接登入，家目錄設在站點內的 `data/`。若主機已有專供 Dash 的帳號，可先用 `id dash` 和 `getent passwd dash` 核對群組、家目錄和登入 Shell，再沿用該帳號。 [Ubuntu useradd 手冊](https://manpages.ubuntu.com/manpages/noble/man8/useradd.8.html)
+
 ```bash
-sudo useradd --system --user-group --no-create-home --home-dir /var/www/dash/data --shell /usr/sbin/nologin dash
-sudo install -d -m 0750 -o dash -g dash /var/www/dash
+sudo useradd --system --user-group \
+  --home-dir /var/www/dash/data --shell /usr/sbin/nologin dash &&
+  sudo install -d -m 0750 -o dash -g dash /var/www/dash /var/www/dash/data
 ```
 
 ## 取得 Dash 並安裝依賴
@@ -82,11 +85,10 @@ git clone --branch v0.4.4 --depth 1 https://github.com/speedtwcloud/dash.git das
 git -C dash-source archive --format=tar.gz --prefix=dash-v0.4.4/ -o "$PWD/dash-v0.4.4.tar.gz" v0.4.4
 ```
 
-確認 `/var/www/dash` 是此次安裝準備的空目錄。下方指令會解壓封包、建立站點內的 `data/` 並安裝正式環境依賴。`data/` 同時是 `dash` 帳號的家目錄，npm 快取也會放在其中。
+全新安裝時，確認 `/var/www/dash` 裡只有前一步建立的 `data/`，再解壓封包並安裝正式環境依賴。npm 快取會存放在 `dash` 帳號的家目錄。
 
 ```bash
 sudo -u dash tar -xzf - --strip-components=1 -C /var/www/dash < dash-v0.4.4.tar.gz
-sudo install -d -m 0750 -o dash -g dash /var/www/dash/data
 sudo -u dash -H bash -c 'cd /var/www/dash && npm ci --omit=dev'
 ```
 
