@@ -6,7 +6,11 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行�
 
 新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。開發環境請見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
-## 目前版本 `v0.4.2`
+## 目前版本 `v0.4.3`
+
+本版補齊正式部署指南，涵蓋 `/var/www/dash` 安裝、systemd 開機自啟，以及 Nginx、Apache、Caddy 和 Cloudflare Tunnel。詳情見 [v0.4.3 說明](releases/v0.4.3.md)，封包與 SHA-256 見 [v0.4.3 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.3)。
+
+## 歷史版本 `v0.4.2`
 
 本版修正 root 管理員在 Discord 登入和面板遷移時遇到的 403，並在登入後提示可手動調整的帳號欄位。詳情見 [v0.4.2 說明](releases/v0.4.2.md)，封包與 SHA-256 見 [v0.4.2 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.2)。
 
