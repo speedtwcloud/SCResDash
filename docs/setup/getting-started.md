@@ -21,33 +21,35 @@
 | 執行帳號 | `dash` |
 | Dash HTTP 埠 | `3000` |
 
-## 安裝系統套件
+## 依賴套件安裝
+
+以下指令適用於全新安裝的 Ubuntu Server 24.04 LTS。Dash 需要 Node.js 24 或以上，範例透過 NodeSource 安裝 Node.js 24 LTS 與隨附的 npm。 [Node.js 發布狀態](https://nodejs.org/en/about/previous-releases) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
 
 ```bash
+# 更新 APT 套件清單
 sudo apt update
-sudo apt install -y ca-certificates curl git tar
-```
 
-網頁伺服器與憑證套件請到 [網頁伺服器配置](webserver.md)，依選擇的伺服器和 HTTPS 入口安裝。
+# 安裝 HTTPS 下載、套件簽章驗證、Git 和解壓縮工具
+sudo apt install -y apt-transport-https ca-certificates curl gnupg git tar gzip
 
-Dash 需要 Node.js 24 或以上，正式環境可用 Node.js 24 LTS。已有符合版本的系統層級 Node.js 和 npm 時可沿用，並記錄 `command -v node` 顯示的路徑，後續用於 systemd。以下使用 NodeSource 的 APT 套件。 [Node.js 發布狀態](https://nodejs.org/en/about/previous-releases) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
+# 加入 Node.js 24 的 APT 來源並安裝 Node.js 和 npm
+curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh &&
+  sudo bash nodesource_setup.sh &&
+  sudo apt install -y nodejs
 
-```bash
-curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh
-sudo bash nodesource_setup.sh
-sudo apt install -y nodejs
+# 確認版本，並記下 systemd 服務要使用的 Node.js 路徑
 node --version
 npm --version
 command -v node
 ```
 
-預設使用 Node.js 內建的 SQLite，無需另裝資料庫服務。要用 MySQL 時，請見 [MySQL 設定](configuration.md#mysql)。Dash 會直接提供 `public/` 內的靜態前端。
+預設使用 Node.js 內建的 SQLite。若選用 MySQL，請依 [MySQL 設定](configuration.md#mysql) 準備資料庫。網頁伺服器與憑證套件請依所選方案安裝，參閱 [網頁伺服器配置](webserver.md)。Dash 會直接提供 `public/` 內的靜態前端。
 
-## 開放網頁連線
+## 開放網頁連線（可選）
 
 在雲端安全群組和主機防火牆保留原有的管理連線。Dash 依 `PORT` 在主機可用介面監聽，`APP_URL` 只設定公開網址。請封鎖外部連入 Dash 的 TCP 3000，並限制 MySQL 的 TCP 3306 只接受需要存取的主機。公開 TCP 80、443 依所選 [HTTPS 入口](webserver.md#選擇-https-入口) 設定。
 
-若是全新 Ubuntu 主機且準備使用 UFW，可依下列方式設定。範例假設 SSH 使用 TCP 22。SSH 使用自訂埠時，先將 `OpenSSH` 那一行改成允許實際埠。啟用後保留原有 SSH 連線，另開一個連線確認可登入。既有主機請在原防火牆增修規則，並確認 IPv4 與 IPv6 都沒有開放 Dash 的埠。 [Ubuntu 防火牆文件](https://ubuntu.com/server/docs/how-to/security/firewalls/)
+若已透過主機或雲端防火牆限制連線，可沿用現有規則。下方指令適用於準備在全新 Ubuntu 主機使用 UFW 的情況。範例假設 SSH 使用 TCP 22。SSH 使用自訂埠時，先將 `OpenSSH` 那一行改成允許實際埠。啟用後保留原有 SSH 連線，另開一個連線確認可登入，並檢查 IPv4 和 IPv6 的規則。 [Ubuntu 防火牆文件](https://ubuntu.com/server/docs/how-to/security/firewalls/)
 
 ```bash
 sudo apt install -y ufw
