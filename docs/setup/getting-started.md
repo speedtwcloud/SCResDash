@@ -72,10 +72,31 @@ sudo useradd --system --user-group \
 
 ## 取得 Dash 並安裝依賴
 
-從 [GitHub Releases](https://github.com/speedtwcloud/dash/releases) 下載要安裝的 `dash-vX.Y.Z.tar.gz`。私人儲存庫請先以有讀取權限的帳號登入。若從終端下載，使用該版發布說明提供的驗證下載指令。以下以 `v0.4.4` 為例，請按所選版本調整檔名，並與該版公布的 SHA-256 核對。 [版本下載說明](../RELEASE.md)
+從 [GitHub Releases](https://github.com/speedtwcloud/dash/releases) 選擇版本。可以登入 GitHub 後下載 `dash-vX.Y.Z.tar.gz`，也可以在 Bash 用 `curl` 下載。以下以 `v0.4.4` 為例，安裝其他版本時請調整檔名與版本標籤。 [版本下載說明](../RELEASE.md)
+
+使用 `curl` 前，從該版發布頁取得 **GitHub Asset ID**，並準備可讀取 Dash 私人儲存庫的 GitHub token。細粒度 token 需要授予該儲存庫 `Contents: Read`。 [GitHub Release 資產文件](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)
 
 ```bash
-sha256sum dash-v0.4.4.tar.gz
+# 輸入發布頁上的 Asset ID 與 GitHub token
+read -rp 'GitHub Asset ID: ' DASH_ASSET_ID
+read -rsp 'GitHub token: ' DASH_GITHUB_TOKEN
+printf '\n'
+
+# 下載封包
+printf 'Authorization: Bearer %s\n' "$DASH_GITHUB_TOKEN" |
+  curl -fL -H @- \
+    -H 'Accept: application/octet-stream' \
+    -o dash-v0.4.4.tar.gz \
+    "https://api.github.com/repos/speedtwcloud/dash/releases/assets/$DASH_ASSET_ID"
+unset DASH_GITHUB_TOKEN DASH_ASSET_ID
+```
+
+下載後，輸入同一個發布頁上的 SHA-256。顯示 `OK` 後再解壓。
+
+```bash
+read -rp 'Release SHA-256: ' DASH_SHA256
+printf '%s  %s\n' "$DASH_SHA256" 'dash-v0.4.4.tar.gz' | sha256sum -c -
+unset DASH_SHA256
 ```
 
 如要從 Git 取得同版程式，使用具讀取權限的帳號執行以下指令，即可產生下方可用的同版封包。
