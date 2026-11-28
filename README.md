@@ -36,13 +36,14 @@ Start with the [OpenWiki quickstart](openwiki/quickstart.md) for architecture, w
 
 ## 快速建置 / Quick Setup
 
-需要 Node.js 24 以上。請依 [建置指南](docs/SETUP.md) 設定 Discord、資料庫與面板，再啟動 Dash。
+需要 Node.js 24 以上。[建置指南](docs/SETUP.md) 提供本機試跑與正式上線流程。
 
-Requires Node.js 24 or newer. Follow the [setup guide](docs/SETUP.md) to configure Discord, the database and your hosting panel before starting Dash.
+Requires Node.js 24 or newer. The [setup guide](docs/SETUP.md) covers local development and production deployment.
 
-```sh
-npm run environment:setup
-```
+- [開始與安裝](docs/setup/getting-started.md)
+- [Dash 設定](docs/setup/configuration.md)
+- [系統服務與自動啟動](docs/setup/service.md)
+- [網頁伺服器配置](docs/setup/webserver.md)
 
 ## Dash API
 

@@ -4,7 +4,7 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行�
 
 此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
 
-目前原始碼的建置流程與 `environment:*` 指令見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
+新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 Nginx HTTPS。開發環境請見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
 ## 目前版本 `v0.4.2`
 
@@ -101,13 +101,14 @@ npm start
 
    ```sh
    git switch --detach vX.Y.Z
+   npm ci --omit=dev
    npm run check
    npm test
    ```
 
 4. 依新版建置文件補上新增設定，保留現有密鑰與資料庫連線。只有該版本需要 schema 更新時才執行 `npm run db:init`。重新啟動服務後，核對啟動訊息、Discord 登入、面板連線與主要功能。
 
-若用 Release 封包部署，先閱讀新版說明，使用該版的資產 ID 與上述 token／`curl` 流程下載新版 `.tar.gz`，依該版說明中的 SHA-256 驗證後解壓到**新的**目錄。停止舊版並完成上述備份後，將現有 `.env` 放入新版目錄，使用同一份持久化資料庫，再依該版說明執行檢查、必要的 schema 更新與啟動。資產 ID 與雜湊會隨版本更換，請以該版 Release 說明為準。
+若用 Release 封包部署，先閱讀新版說明，使用該版的資產 ID 與上述 token／`curl` 流程下載新版 `.tar.gz`，依該版說明中的 SHA-256 驗證後解壓到**新的**目錄。停止舊版並完成上述備份後，將現有 `.env` 放入新版目錄，使用同一份持久化資料庫，再依該版說明安裝依賴、執行檢查與必要的 schema 更新。若新版目錄路徑不同，將 [systemd 服務](setup/service.md) 的 `WorkingDirectory` 和 `ExecStart` 改為新版路徑，重新載入 unit 後啟動。資產 ID 與雜湊會隨版本更換，請以該版 Release 說明為準。
 
 ### 更新失敗時
 

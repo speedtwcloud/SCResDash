@@ -1,0 +1,90 @@
+# 開始與安裝
+
+[建置指南](../SETUP.md) · [下一步：Dash 設定](configuration.md)
+
+## 開始前準備
+
+- 一台有 `sudo` 權限的 Ubuntu Server 24.04 LTS 主機。指令使用 Bash、APT 與 systemd。
+- 一個 Dash 專用網域，例如 `dash.example.com`。在 DNS 建立指向主機公開 IPv4 的 A 記錄。有可用的公開 IPv6 才建立 AAAA 記錄。
+- 一套可運作的 Pterodactyl 或 Pelican，含可用的 Wings 節點、Egg 和未使用的 Allocation。準備可建立 Application API Key 的面板管理員帳號。
+- Discord Developer Portal 帳號，以及可讀取 Dash 私人 GitHub 儲存庫的帳號。
+
+流量由 Nginx 在 TCP 80 和 443 接收，再轉送至同一台主機上的 `127.0.0.1:3000`。Dash 主機需要連到 Discord 和託管面板的 HTTPS API。選用遠端 MySQL 時，也要允許 Dash 主機連到該資料庫。
+
+後續範例統一使用以下值。更換網域或連接埠時，請同步修改對應設定。
+
+| 項目 | 範例 |
+| --- | --- |
+| 公開網址 | `https://dash.example.com` |
+| 安裝目錄 | `/opt/dash` |
+| 資料目錄 | `/var/lib/dash` |
+| 執行帳號 | `dash` |
+| Dash HTTP 埠 | `3000` |
+
+## 安裝系統套件
+
+```bash
+sudo apt update
+sudo apt install -y ca-certificates curl git tar nginx certbot python3-certbot-nginx
+```
+
+Dash 需要 Node.js 24 或以上，正式環境可用 Node.js 24 LTS。已有符合版本的系統層級 Node.js 和 npm 時可沿用，並記錄 `command -v node` 顯示的路徑，後續用於 systemd。以下使用 NodeSource 的 APT 套件。 [Node.js 發布狀態](https://nodejs.org/en/about/previous-releases) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh
+sudo bash nodesource_setup.sh
+sudo apt install -y nodejs
+node --version
+npm --version
+command -v node
+```
+
+預設使用 Node.js 內建的 SQLite，無需另裝資料庫服務。要用 MySQL 時，請見 [MySQL 設定](configuration.md#mysql)。Dash 會直接提供 `public/` 內的靜態前端。
+
+## 開放網頁連線
+
+在雲端安全群組和主機防火牆允許 TCP 80、443，以及原有的管理連線。Dash 目前依 `PORT` 在主機可用介面監聽，`APP_URL` 只設定公開網址。請封鎖外部連入 Dash 的 TCP 3000，並限制 MySQL 的 TCP 3306 只接受需要存取的主機。
+
+若是全新 Ubuntu 主機且準備使用 UFW，可依下列方式設定。範例假設 SSH 使用 TCP 22。SSH 使用自訂埠時，先將 `OpenSSH` 那一行改成允許實際埠。啟用後保留原有 SSH 連線，另開一個連線確認可登入。既有主機請在原防火牆增修規則，並確認 IPv4 與 IPv6 都沒有開放 Dash 的埠。 [Ubuntu 防火牆文件](https://ubuntu.com/server/docs/how-to/security/firewalls/)
+
+```bash
+sudo apt install -y ufw
+sudo ufw allow OpenSSH
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw default deny incoming
+sudo ufw enable
+sudo ufw status verbose
+```
+
+## 建立執行帳號
+
+```bash
+sudo useradd --system --user-group --create-home --home-dir /var/lib/dash --shell /usr/sbin/nologin dash
+sudo chmod 0750 /var/lib/dash
+sudo install -d -m 0750 -o dash -g dash /opt/dash
+```
+
+## 取得 Dash 並安裝依賴
+
+從 [GitHub Releases](https://github.com/speedtwcloud/dash/releases) 下載要安裝的 `dash-vX.Y.Z.tar.gz`。私人儲存庫請先以有讀取權限的帳號登入。若從終端下載，使用該版發布說明提供的驗證下載指令。以下以 `v0.4.2` 為例，請按所選版本調整檔名，並與該版公布的 SHA-256 核對。 [版本下載說明](../RELEASE.md)
+
+```bash
+sha256sum dash-v0.4.2.tar.gz
+```
+
+如要從 Git 取得同版程式，使用具讀取權限的帳號執行以下指令，即可產生下方可用的同版封包。
+
+```bash
+git clone --branch v0.4.2 --depth 1 https://github.com/speedtwcloud/dash.git dash-source
+git -C dash-source archive --format=tar.gz --prefix=dash-v0.4.2/ -o "$PWD/dash-v0.4.2.tar.gz" v0.4.2
+```
+
+確認 `/opt/dash` 是此次安裝準備的空目錄。以下從目前目錄讀取封包，以 `dash` 帳號解壓與安裝正式環境依賴。
+
+```bash
+sudo -u dash tar -xzf - --strip-components=1 -C /opt/dash < dash-v0.4.2.tar.gz
+sudo -u dash -H bash -c 'cd /opt/dash && npm ci --omit=dev'
+```
+
+繼續 [Dash 設定](configuration.md)。
