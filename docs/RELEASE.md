@@ -131,7 +131,7 @@ npm start
 
 ## 發布者流程
 
-1. 更新 `package.json`、`package-lock.json`、版本說明、安裝範例與 README 內的 OpenWiki 版本連結。執行 `npm run check`、`npm test` 和 `git diff --check`。
+1. 更新 `package.json`、`package-lock.json`、版本說明與 README 內的 OpenWiki 版本連結。執行 `npm run check`、`npm test` 和 `git diff --check`。
 2. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/` 後，從標籤執行 `git archive --format=tar.gz --prefix=dash-vX.Y.Z/ -o dist/dash-vX.Y.Z.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除維護設定、AI 指令與 OpenWiki。
 3. 檢查封包保留 `.env.example`、執行檔案及建置指南，並排除 `.env`、資料庫、私密金鑰與開發專用檔案。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
 4. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題使用 `dash vX.X.X`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。上傳一個 `.tar.gz`，用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
