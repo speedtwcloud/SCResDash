@@ -13,7 +13,7 @@ function check(directory) {
     } else if (file.endsWith('.json')) JSON.parse(fs.readFileSync(file, 'utf8'));
   }
 }
-for (const directory of ['src', 'scripts', 'tests', 'public/assets', 'public/locales', 'docs']) check(directory);
+for (const directory of ['src', 'scripts', 'tests', 'public/assets', 'public/locales']) check(directory);
 const localeRoot = path.join('public', 'locales');
 const bundles = Object.fromEntries(['zh-TW', 'en-US'].map((lang) => {
   const directory = path.join(localeRoot, lang);

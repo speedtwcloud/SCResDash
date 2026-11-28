@@ -36,14 +36,14 @@ Start with the [OpenWiki quickstart](https://github.com/speedtwcloud/dash/blob/v
 
 ## 快速建置 / Quick Setup
 
-需要 Node.js 24 以上。正式部署請從 [建置指南](docs/SETUP.md) 開始。
+需要 Node.js 24 以上。正式部署請從 GitHub 上的 [建置指南](https://github.com/speedtwcloud/dash/blob/main/docs/SETUP.md) 開始。
 
-Requires Node.js 24 or newer. See the [setup guide](docs/SETUP.md) for production deployment.
+Requires Node.js 24 or newer. See the [setup guide on GitHub](https://github.com/speedtwcloud/dash/blob/main/docs/SETUP.md) for production deployment.
 
-- [開始與安裝](docs/setup/getting-started.md)
-- [Dash 設定](docs/setup/configuration.md)
-- [系統服務與自動啟動](docs/setup/service.md)
-- [網頁伺服器配置](docs/setup/webserver.md)
+- [開始與安裝](https://github.com/speedtwcloud/dash/blob/main/docs/setup/getting-started.md)
+- [Dash 設定](https://github.com/speedtwcloud/dash/blob/main/docs/setup/configuration.md)
+- [系統服務與自動啟動](https://github.com/speedtwcloud/dash/blob/main/docs/setup/service.md)
+- [網頁伺服器配置](https://github.com/speedtwcloud/dash/blob/main/docs/setup/webserver.md)
 
 ## Dash API
 
@@ -51,9 +51,9 @@ Requires Node.js 24 or newer. See the [setup guide](docs/SETUP.md) for productio
 
 External services call `/api/v1/*` with `Authorization: Bearer <API_KEY>` or `X-API-Key`. Keys have individual permissions, expiry, rate limits, and audit records. POST requests require JSON and an `Idempotency-Key` to prevent duplicate writes during retries.
 
-完整端點、範例與舊版遷移說明：[docs/api.md](docs/api.md)。機器可讀規格：[OpenAPI](docs/openapi.json)。舊 `/api/bot/*` 已移除，呼叫端需改用新版 endpoint 與新 key。
+完整端點、範例與舊版遷移說明見 [API 文件](https://github.com/speedtwcloud/dash/blob/main/docs/api.md)。機器可讀規格見 [OpenAPI](src/openapi.json)。舊 `/api/bot/*` 已移除，呼叫端需改用新版 endpoint 與新 key。
 
-See [API documentation](docs/api.md) for endpoints, JavaScript/Python examples, limits and migration steps. The former API routes and shared token are retired. Use `npm run api:keys -- --help` for local key administration.
+See [API documentation](https://github.com/speedtwcloud/dash/blob/main/docs/api.md) for endpoints, JavaScript/Python examples, limits and migration steps. The former API routes and shared token are retired. Use `npm run api:keys -- --help` for local key administration.
 
 ## 管理員命令 / Admin CLI
 
@@ -128,10 +128,10 @@ See [public/locales/README.md](public/locales/README.md) for locale layout and k
 
 Run `npm run check` for JavaScript, JSON and locale parity, then `npm test` for automated tests. Tests use isolated local databases and HTTP servers.
 
-- [版本安裝與更新 / Release installation and updates](docs/RELEASE.md)：從 Release 封包或版本標籤安裝、正式環境設定、資料備份、升級與回復。此專案沒有編譯步驟，原始碼即為可執行版本。
-- [架構筆記 / Architecture](docs/ARCHITECTURE.md)：服務分層、面板同步與資料儲存。
-- [安全規劃 / Security](docs/SECURITY.md)：已實作保護與上線前檢查。
-- [API 文件 / API documentation](docs/api.md)：外部 API 欄位、單位、範例與限制。
+- [版本安裝與更新 / Release installation and updates](https://github.com/speedtwcloud/dash/blob/main/docs/RELEASE.md)：從 Release 封包或版本標籤安裝、正式環境設定、資料備份、升級與回復。此專案沒有編譯步驟，原始碼即為可執行版本。
+- [架構筆記 / Architecture](https://github.com/speedtwcloud/dash/blob/main/docs/ARCHITECTURE.md)：服務分層、面板同步與資料儲存。
+- [安全規劃 / Security](https://github.com/speedtwcloud/dash/blob/main/docs/SECURITY.md)：已實作保護與上線前檢查。
+- [API 文件 / API documentation](https://github.com/speedtwcloud/dash/blob/main/docs/api.md)：外部 API 欄位、單位、範例與限制。
 - [品牌素材 / Brand assets](public/assets/brand/README.md)：內建品牌圖片及選擇規則。
 
 `docs/community-redesign.md`、`docs/sky-club-redesign.md`、`docs/orbit-navigation.md` 是改版當時的設計與驗證紀錄；其中提到的 `tmp/community-qa/` 產物不隨版本庫提供。

@@ -5,7 +5,7 @@ description: Dash API v1 的金鑰、scopes、驗證順序、持久化限流、�
 tags: [api, authentication, scopes, idempotency, rate-limiting]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T14:19:32.394Z
+    at: 2026-11-28T13:18:11.324Z
 sources:
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
@@ -15,7 +15,7 @@ sources:
     resource: repo://src/externalApi.js
   - id: openwiki-source-b24d56f76a6e141fa06dfd86
     resource: repo://src/services/apiKeys.js
-generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
+generated: { by: "codex", at: "2026-11-28T13:18:11.324Z" }
 ---
 
 # Dash 對外 API 與金鑰授權
@@ -54,7 +54,7 @@ Token 包含隨機 ID 與 32-byte 隨機 secret。驗證會檢查格式、固定
 
 沒有以對外 v1 建立面板伺服器或管理 API key 的 endpoint。使用者與伺服器回應採明確序列化，省略 email、上游敏感資料與 key secret。伺服器狀態來自 Dash 紀錄，不保證是當下的遠端狀態。
 
-完整欄位、範例與單位請查 [API 指南](../../docs/api.md) 與 [OpenAPI](../../docs/openapi.json)。Discord ID 應保持字串，不轉成可能失去精度的 JavaScript number。
+完整欄位、範例與單位請查 [API 指南](../../docs/api.md) 與 [OpenAPI](../../src/openapi.json)。Discord ID 應保持字串，不轉成可能失去精度的 JavaScript number。
 
 ## 請求處理順序
 

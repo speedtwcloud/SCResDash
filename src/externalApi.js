@@ -12,7 +12,7 @@ const routes = [
   }) },
   { method: 'GET', path: '/auth/verify', scope: null, pattern: /^\/auth\/verify$/, action: ({ key }) => ({ key: keys.publicKey(key) }) },
   { method: 'GET', path: '/openapi.json', scope: null, pattern: /^\/openapi\.json$/, action: () => ({
-    ...require('../docs/openapi.json'), servers: [{ url: `${env.appUrl}/api/v1` }],
+    ...require('./openapi.json'), servers: [{ url: `${env.appUrl}/api/v1` }],
   }) },
   { method: 'GET', path: '/users/{discord_id}', scope: 'users:read', pattern: /^\/users\/([^/]+)$/,
     action: ({ match }) => ({ user: serializeUser(requireUser(match[1])) }) },

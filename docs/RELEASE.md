@@ -1,6 +1,6 @@
 # 版本安裝與更新
 
-Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行前請依版本的建置指南準備相依套件與資料庫。Release 的 `dash-vX.Y.Z.tar.gz` 是從同名 Git 標籤打包的程式碼，不含站點自己的 `.env` 和資料庫。
+Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 的 `dash-vX.Y.Z.tar.gz` 是從同名 Git 標籤打包的程式碼，不含站點自己的 `.env` 和資料庫。安裝與維護文件可在 GitHub 儲存庫查閱。
 
 此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
 
@@ -132,8 +132,8 @@ npm start
 ## 發布者流程
 
 1. 更新 `package.json`、`package-lock.json`、版本說明與 README 內的 OpenWiki 版本連結。執行 `npm run check`、`npm test` 和 `git diff --check`。
-2. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/` 後，從標籤執行 `git archive --format=tar.gz --prefix=dash-vX.Y.Z/ -o dist/dash-vX.Y.Z.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除維護設定、AI 指令與 OpenWiki。
-3. 檢查封包保留 `.env.example`、執行檔案及建置指南，並排除 `.env`、資料庫、私密金鑰與開發專用檔案。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
+2. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/` 後，從標籤執行 `git archive --format=tar.gz --prefix=dash-vX.Y.Z/ -o dist/dash-vX.Y.Z.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、維護設定、AI 指令與 OpenWiki。
+3. 檢查封包包含 `.env.example`、執行檔案及附有 GitHub 文件連結的 README，並排除 `.env`、資料庫、私密金鑰與開發專用檔案。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
 4. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題使用 `dash vX.X.X`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。上傳一個 `.tar.gz`，用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
 
 - [ ] 儲存庫公開後，[開始與安裝](setup/getting-started.md)只保留 `curl` 下載方式。

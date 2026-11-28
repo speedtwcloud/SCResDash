@@ -77,7 +77,7 @@ curl "$DASH_URL/api/v1/status" \
 
 `discord_id` 是 16–22 位數字字串；請保持字串形式，避免 JavaScript 整數精度遺失。這是既有使用者的識別欄位，不代表呼叫端必須是 Discord 應用。資源與伺服器資料來自 Dash 本機紀錄，並非即時查詢 Panel。沒有查詢參數；未知 query 欄位會回傳 400。
 
-`/auth/verify` returns `{ "key": { "id", "name", "scopes", "expires_at", "rate_limit", ... }, "request_id" }`. It never returns a secret or hash. `/openapi.json` returns the [OpenAPI 3.1 specification](openapi.json) with the configured public server URL.
+`/auth/verify` returns `{ "key": { "id", "name", "scopes", "expires_at", "rate_limit", ... }, "request_id" }`. It never returns a secret or hash. `/openapi.json` returns the [OpenAPI 3.1 specification](../src/openapi.json) with the configured public server URL.
 
 ### 讀取資料的欄位與單位 / Read response fields and units
 
