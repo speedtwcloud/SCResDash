@@ -76,7 +76,7 @@ npm start
    npm run setup:env
    ```
 
-4. 編輯 `.env`。正式服務至少設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開的 HTTPS `APP_URL`、固定的長隨機 `SESSION_SECRET`、Discord OAuth 資料，以及所選面板的 Application API URL 與 key。Discord Developer Portal 的 Redirect URI 必須與 `DISCORD_REDIRECT_URI` 完全相同。建議把 `DATABASE_PATH` 設為程式碼目錄外的持久化絕對路徑；若使用預設 `data/dash.sqlite`，更新時必須保留 `data/`。完整欄位見解壓後的 `.env.example`。
+4. 編輯 `.env`。正式服務至少設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開的 HTTPS `APP_URL`、固定的長隨機 `SESSION_SECRET`、Discord OAuth 資料，以及所選面板的 Application API URL 與 key。Discord Developer Portal 的 Redirect URI 必須與 `DISCORD_REDIRECT_URI` 完全相同。使用預設 `data/dash.sqlite` 時，更新程式前請備份並保留 `data/`。完整欄位見解壓後的 `.env.example`。
 5. 檢查版本並初始化資料庫：
 
    ```sh
@@ -100,7 +100,7 @@ npm start
    git fetch origin --tags
    ```
 
-2. 停止 Dash 服務並備份 `.env` 與資料庫。SQLite 備份 `DATABASE_PATH` 指向的檔案與當時存在的 `-wal`／`-shm`。MySQL 備份 Dash 使用的 schema 與資料。請把備份放在 checkout 之外。面板本身的資料與設定另按面板的方式備份。**切勿把 `.env` 或資料庫加入 Git 或公開的 Release 資產。**
+2. 停止 Dash 服務並將 `.env` 與資料庫備份至安裝目錄下的 `data/backups/`，並限制備份的存取權限。SQLite 備份 `DATABASE_PATH` 指向的檔案與當時存在的 `-wal`／`-shm`。MySQL 備份 Dash 使用的 schema 與資料。面板本身的資料與設定另按面板的方式備份。**切勿把 `.env`、資料庫或備份加入 Git 或 Release 資產。**
 3. 切換到已發布的新標籤。若 `git status` 顯示已追蹤檔案有修改而無法切換，先確認修改用途，勿強制覆蓋：
 
    ```sh
@@ -112,7 +112,12 @@ npm start
 
 4. 依新版建置文件補上新增設定，保留現有密鑰與資料庫連線。只有該版本需要 schema 更新時才執行 `npm run db:init`。重新啟動服務後，核對啟動訊息、Discord 登入、面板連線與主要功能。
 
-若用 Release 封包部署，先閱讀新版說明，使用該版的資產 ID 與上述 token／`curl` 流程下載新版 `.tar.gz`，依該版說明中的 SHA-256 驗證後解壓到**新的**目錄。停止舊版並完成上述備份後，將現有 `.env` 放入新版目錄，使用同一份持久化資料庫，再依該版說明安裝依賴、執行檢查與必要的 schema 更新。若新版目錄路徑不同，將 [systemd 服務](setup/service.md) 的 `WorkingDirectory` 和 `ExecStart` 改為新版路徑，重新載入 unit 後啟動。資產 ID 與雜湊會隨版本更換，請以該版 Release 說明為準。
+### 使用 Release 封包的站點
+
+1. 依新版發布說明下載 `.tar.gz`、核對 SHA-256，並解壓至暫存的新目錄。
+2. 停止 Dash 並依上方方式備份，再將原安裝目錄的 `.env` 和 `data/` 搬到新目錄。使用自訂資料庫路徑時，確認新版仍可存取同一份資料庫。
+3. 將舊的程式目錄改名保留，再讓新版接手原本的安裝路徑（如 `/var/www/dash`）。確認新版目錄由 `dash` 帳號持有，且可以讀取設定和寫入 `data/`。
+4. 依新版說明安裝依賴、執行檢查和必要的 schema 更新，再啟動 Dash 並完成登入及面板連線驗證。若自行更換安裝路徑，請同步調整 [systemd 服務](setup/service.md) 的 `WorkingDirectory` 和 `ExecStart`。
 
 ### 更新失敗時
 

@@ -49,17 +49,17 @@ npm --silent run environment:discord
 
 ### SQLite
 
-SQLite 適合資料庫與 Dash 同主機的部署，使用 Node.js 內建模組。
+要讓整個 Dash 站點集中在 `/var/www/dash`，請選用 Node.js 內建的 SQLite。
 
 ```bash
 npm --silent run environment:database
 ```
 
-選擇 `sqlite`，將資料庫路徑設為 `/var/lib/dash/dash.sqlite`。這個目錄可跨程式版本保留。相對路徑如預設的 `data/dash.sqlite` 則以專案根目錄為基準。全新站點在 **Save settings?** 和 **Initialize the database now?** 都輸入 `y`。
+選擇 `sqlite` 並保留預設路徑 `data/dash.sqlite`。以本指南的安裝路徑執行時，資料庫會存到 `/var/www/dash/data/dash.sqlite`。面板設定精靈產生的備份會放在 `data/backups/`。全新站點在 **Save settings?** 和 **Initialize the database now?** 都輸入 `y`。
 
 ### MySQL
 
-Dash 需要 MySQL 8.0.19 以上，連線套件已由 `npm ci --omit=dev` 安裝。可使用既有 MySQL，或在同一台 Ubuntu 主機安裝。若從前面的 `dash` shell 繼續操作，先執行 `exit` 回到有 `sudo` 權限的帳號。
+若選用 MySQL，資料庫檔案由 MySQL 服務管理。Dash 需要 MySQL 8.0.19 以上，連線套件已由 `npm ci --omit=dev` 安裝。可使用既有 MySQL，或在同一台 Ubuntu 主機安裝。若從前面的 `dash` shell 繼續操作，先執行 `exit` 回到有 `sudo` 權限的帳號。
 
 ```bash
 sudo apt install -y mysql-server
@@ -90,6 +90,8 @@ npm --silent run environment:database
 ### 沿用既有資料庫
 
 已還原或匯入的資料庫，在初始化提示輸入 `n`，精靈會儲存連線設定。Dash 啟動時會檢查 schema 和面板綁定。要在兩種引擎間切換，先完成資料轉換與匯入，保留既有 `SESSION_SECRET`，再將精靈指向匯入後的資料庫。版本明確要求遷移時，先停服務和備份，再依版本說明執行 `npm run db:init`。 [版本安裝與更新](../RELEASE.md)
+
+若既有站點的 SQLite 位於安裝目錄外，先停止 Dash 並備份，再將資料庫及當時存在的 `-wal`、`-shm` 檔移到 `/var/www/dash/data/`。確認 `dash` 帳號可寫入目錄及資料庫，再用精靈更新路徑並選擇跳過初始化。若服務另有 `DATABASE_PATH` 環境變數，請同步更新。在同一次停機期間，若 `dash` 帳號原有的家目錄也在站點外，可執行 `sudo usermod --home /var/www/dash/data dash`，讓後續 npm 快取寫入站點。
 
 ## 連接 Pterodactyl 或 Pelican
 

@@ -17,9 +17,10 @@
 | --- | --- |
 | 公開網址 | `https://dash.example.com` |
 | 安裝目錄 | `/var/www/dash` |
-| 資料目錄 | `/var/lib/dash` |
 | 執行帳號 | `dash` |
 | Dash HTTP 埠 | `3000` |
+
+使用 SQLite 時，整個 Dash 站點都放在 `/var/www/dash`。設定檔是 `/var/www/dash/.env`，資料庫和備份放在安裝目錄下的 `data/`。
 
 ## 依賴套件安裝
 
@@ -62,8 +63,7 @@ sudo ufw status verbose
 ## 建立執行帳號
 
 ```bash
-sudo useradd --system --user-group --create-home --home-dir /var/lib/dash --shell /usr/sbin/nologin dash
-sudo chmod 0750 /var/lib/dash
+sudo useradd --system --user-group --no-create-home --home-dir /var/www/dash/data --shell /usr/sbin/nologin dash
 sudo install -d -m 0750 -o dash -g dash /var/www/dash
 ```
 
@@ -82,10 +82,11 @@ git clone --branch v0.4.3 --depth 1 https://github.com/speedtwcloud/dash.git das
 git -C dash-source archive --format=tar.gz --prefix=dash-v0.4.3/ -o "$PWD/dash-v0.4.3.tar.gz" v0.4.3
 ```
 
-確認 `/var/www/dash` 是此次安裝準備的空目錄。以下從目前目錄讀取封包，以 `dash` 帳號解壓與安裝正式環境依賴。
+確認 `/var/www/dash` 是此次安裝準備的空目錄。下方指令會解壓封包、建立站點內的 `data/` 並安裝正式環境依賴。`data/` 同時是 `dash` 帳號的家目錄，npm 快取也會放在其中。
 
 ```bash
 sudo -u dash tar -xzf - --strip-components=1 -C /var/www/dash < dash-v0.4.3.tar.gz
+sudo install -d -m 0750 -o dash -g dash /var/www/dash/data
 sudo -u dash -H bash -c 'cd /var/www/dash && npm ci --omit=dev'
 ```
 
