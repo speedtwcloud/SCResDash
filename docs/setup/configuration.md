@@ -6,7 +6,7 @@
 
 ```bash
 sudo -u dash -H bash
-cd /opt/dash
+cd /var/www/dash
 umask 077
 npm run environment:init
 ```
@@ -80,7 +80,7 @@ EXIT;
 
 ```bash
 sudo -u dash -H bash
-cd /opt/dash
+cd /var/www/dash
 umask 077
 npm --silent run environment:database
 ```
@@ -125,7 +125,7 @@ npm --silent run environment:panel
 2. 在主機開啟管理員選單，選 **Add admin**，輸入該使用者的 Discord ID。
 
    ```bash
-   sudo -u dash -H bash -c 'cd /opt/dash && npm --silent run admin'
+   sudo -u dash -H bash -c 'cd /var/www/dash && npm --silent run admin'
    ```
 
 3. 重新載入 Dash，開啟後台的 **面板設定** 並執行 **連接測試**。同步節點和 Egg，啟用要對使用者開放的項目，再核對節點、Egg 最低資源與未使用的 Allocation。

@@ -16,7 +16,7 @@
 | 項目 | 範例 |
 | --- | --- |
 | 公開網址 | `https://dash.example.com` |
-| 安裝目錄 | `/opt/dash` |
+| 安裝目錄 | `/var/www/dash` |
 | 資料目錄 | `/var/lib/dash` |
 | 執行帳號 | `dash` |
 | Dash HTTP 埠 | `3000` |
@@ -64,7 +64,7 @@ sudo ufw status verbose
 ```bash
 sudo useradd --system --user-group --create-home --home-dir /var/lib/dash --shell /usr/sbin/nologin dash
 sudo chmod 0750 /var/lib/dash
-sudo install -d -m 0750 -o dash -g dash /opt/dash
+sudo install -d -m 0750 -o dash -g dash /var/www/dash
 ```
 
 ## 取得 Dash 並安裝依賴
@@ -82,11 +82,11 @@ git clone --branch v0.4.2 --depth 1 https://github.com/speedtwcloud/dash.git das
 git -C dash-source archive --format=tar.gz --prefix=dash-v0.4.2/ -o "$PWD/dash-v0.4.2.tar.gz" v0.4.2
 ```
 
-確認 `/opt/dash` 是此次安裝準備的空目錄。以下從目前目錄讀取封包，以 `dash` 帳號解壓與安裝正式環境依賴。
+確認 `/var/www/dash` 是此次安裝準備的空目錄。以下從目前目錄讀取封包，以 `dash` 帳號解壓與安裝正式環境依賴。
 
 ```bash
-sudo -u dash tar -xzf - --strip-components=1 -C /opt/dash < dash-v0.4.2.tar.gz
-sudo -u dash -H bash -c 'cd /opt/dash && npm ci --omit=dev'
+sudo -u dash tar -xzf - --strip-components=1 -C /var/www/dash < dash-v0.4.2.tar.gz
+sudo -u dash -H bash -c 'cd /var/www/dash && npm ci --omit=dev'
 ```
 
 繼續 [Dash 設定](configuration.md)。
