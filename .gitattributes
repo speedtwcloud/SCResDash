@@ -1,0 +1,13 @@
+# Project maintenance files stay in Git checkouts.
+/.agents export-ignore
+/.codex export-ignore
+/.gitattributes export-ignore
+/.github export-ignore
+/.gitignore export-ignore
+/.openwikiignore export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
+/GEMINI.md export-ignore
+/docs/OPENWIKI.md export-ignore
+/openwiki export-ignore
+/scripts/setup-openwiki.js export-ignore

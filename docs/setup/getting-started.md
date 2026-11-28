@@ -69,23 +69,23 @@ sudo install -d -m 0750 -o dash -g dash /var/www/dash
 
 ## 取得 Dash 並安裝依賴
 
-從 [GitHub Releases](https://github.com/speedtwcloud/dash/releases) 下載要安裝的 `dash-vX.Y.Z.tar.gz`。私人儲存庫請先以有讀取權限的帳號登入。若從終端下載，使用該版發布說明提供的驗證下載指令。以下以 `v0.4.3` 為例，請按所選版本調整檔名，並與該版公布的 SHA-256 核對。 [版本下載說明](../RELEASE.md)
+從 [GitHub Releases](https://github.com/speedtwcloud/dash/releases) 下載要安裝的 `dash-vX.Y.Z.tar.gz`。私人儲存庫請先以有讀取權限的帳號登入。若從終端下載，使用該版發布說明提供的驗證下載指令。以下以 `v0.4.4` 為例，請按所選版本調整檔名，並與該版公布的 SHA-256 核對。 [版本下載說明](../RELEASE.md)
 
 ```bash
-sha256sum dash-v0.4.3.tar.gz
+sha256sum dash-v0.4.4.tar.gz
 ```
 
 如要從 Git 取得同版程式，使用具讀取權限的帳號執行以下指令，即可產生下方可用的同版封包。
 
 ```bash
-git clone --branch v0.4.3 --depth 1 https://github.com/speedtwcloud/dash.git dash-source
-git -C dash-source archive --format=tar.gz --prefix=dash-v0.4.3/ -o "$PWD/dash-v0.4.3.tar.gz" v0.4.3
+git clone --branch v0.4.4 --depth 1 https://github.com/speedtwcloud/dash.git dash-source
+git -C dash-source archive --format=tar.gz --prefix=dash-v0.4.4/ -o "$PWD/dash-v0.4.4.tar.gz" v0.4.4
 ```
 
 確認 `/var/www/dash` 是此次安裝準備的空目錄。下方指令會解壓封包、建立站點內的 `data/` 並安裝正式環境依賴。`data/` 同時是 `dash` 帳號的家目錄，npm 快取也會放在其中。
 
 ```bash
-sudo -u dash tar -xzf - --strip-components=1 -C /var/www/dash < dash-v0.4.3.tar.gz
+sudo -u dash tar -xzf - --strip-components=1 -C /var/www/dash < dash-v0.4.4.tar.gz
 sudo install -d -m 0750 -o dash -g dash /var/www/dash/data
 sudo -u dash -H bash -c 'cd /var/www/dash && npm ci --omit=dev'
 ```

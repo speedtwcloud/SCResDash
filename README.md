@@ -6,13 +6,13 @@ SpeedCloud Resource Dash is a resource dashboard for free hosting services. User
 
 ## 專案知識庫 / Project Wiki
 
-專案已加入 OpenWiki 開發工具與 Codex 整合。安裝、初始化知識庫、更新 Wiki 與開啟互動圖譜的方式見 [OpenWiki 使用說明](docs/OPENWIKI.md)。
+在 Git checkout 中使用 OpenWiki 開發工具與 Codex 整合。安裝、初始化知識庫、更新 Wiki 與開啟互動圖譜的方式見 [OpenWiki 使用說明](https://github.com/speedtwcloud/dash/blob/v0.4.4/docs/OPENWIKI.md)。
 
-從 [OpenWiki 快速導覽](openwiki/quickstart.md) 查看架構、功能流程與開發入口。
+從 [OpenWiki 快速導覽](https://github.com/speedtwcloud/dash/blob/v0.4.4/openwiki/quickstart.md) 查看架構、功能流程與開發入口。
 
-The project includes OpenWiki development tools and Codex integration. See the [OpenWiki guide](docs/OPENWIKI.md) to install the tools, initialize and update the wiki, and browse the interactive graph.
+Use OpenWiki development tools and Codex integration from a Git checkout. See the [OpenWiki guide](https://github.com/speedtwcloud/dash/blob/v0.4.4/docs/OPENWIKI.md) to install the tools, initialize and update the wiki, and browse the interactive graph.
 
-Start with the [OpenWiki quickstart](openwiki/quickstart.md) for architecture, workflows, and development entrypoints.
+Start with the [OpenWiki quickstart](https://github.com/speedtwcloud/dash/blob/v0.4.4/openwiki/quickstart.md) for architecture, workflows, and development entrypoints.
 
 ## 功能 / Features
 

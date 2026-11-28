@@ -6,7 +6,13 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行�
 
 新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。開發環境請見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
-## 目前版本 `v0.4.3`
+## 目前版本 `v0.4.4`
+
+本版更新正式部署封包與建置文件。新封包排除 Git 維護設定、AI 指令與 OpenWiki。SQLite 部署範例將設定與資料集中於 `/var/www/dash`。詳情見 [v0.4.4 說明](releases/v0.4.4.md) 與 [v0.4.4 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.4)。
+
+## 歷史版本 `v0.4.3`
+
+正式部署請使用 [v0.4.4 封包](https://github.com/speedtwcloud/dash/releases/tag/v0.4.4)。
 
 本版補齊正式部署指南，涵蓋 `/var/www/dash` 安裝、systemd 開機自啟，以及 Nginx、Apache、Caddy 和 Cloudflare Tunnel。詳情見 [v0.4.3 說明](releases/v0.4.3.md)，封包與 SHA-256 見 [v0.4.3 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.3)。
 
@@ -125,4 +131,7 @@ npm start
 
 ## 發布者流程
 
-版本以 `package.json` 的版本號及 `v` 開頭的 Git 標籤對應。發布前確認 Git 狀態、`npm run check`、`npm test` 與 `git diff --check`，檢查版本內容不含 `.env`、資料庫或私密金鑰。將文件與版本變更提交、推送到 `main`，再為同一 commit 建立並推送版本標籤。建立 `dist/` 後，從標籤使用 `git archive --format=tar.gz --prefix=dash-vX.Y.Z/ -o dist/dash-vX.Y.Z.tar.gz vX.Y.Z` 建立封包，計算 SHA-256 並測試解壓後的內容。最後建立同標籤的 GitHub Release、上傳 `.tar.gz`，驗證有權限的 `curl` 可下載，並在該版說明標明資產 ID 與 SHA-256。後續變更先更新版本號及其發布說明，讓使用者能辨識升級目標。
+1. 更新 `package.json`、`package-lock.json`、版本說明、安裝範例與 README 內的 OpenWiki 版本連結。執行 `npm run check`、`npm test` 和 `git diff --check`。
+2. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/` 後，從標籤執行 `git archive --format=tar.gz --prefix=dash-vX.Y.Z/ -o dist/dash-vX.Y.Z.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除維護設定、AI 指令與 OpenWiki。
+3. 檢查封包保留 `.env.example`、執行檔案及建置指南，並排除 `.env`、資料庫、私密金鑰與開發專用檔案。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
+4. 推送版本提交與標籤，建立同標籤的 GitHub Release 並上傳一個 `.tar.gz`。用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
