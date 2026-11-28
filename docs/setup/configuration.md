@@ -119,7 +119,7 @@ npm --silent run environment:panel
 
 ## 首次登入與驗收
 
-完成 [系統服務](service.md) 與 [Nginx HTTPS](webserver.md) 後，按順序驗收。
+完成 [系統服務](service.md) 與 [網頁伺服器配置](webserver.md) 後，按順序驗收。
 
 1. 用瀏覽器開啟公開的 HTTPS 網址並完成 Discord 登入。若有設定社群與條款，使用符合資格的帳號。
 2. 在主機開啟管理員選單，選 **Add admin**，輸入該使用者的 Discord ID。
@@ -131,4 +131,4 @@ npm --silent run environment:panel
 3. 重新載入 Dash，開啟後台的 **面板設定** 並執行 **連接測試**。同步節點和 Egg，啟用要對使用者開放的項目，再核對節點、Egg 最低資源與未使用的 Allocation。
 4. 檢查初始化帶入的預設項目，包含 `WELCOME` 兌換碼。依站點政策保留或停用，並在後台核對新使用者配額與資源價格。
 5. 用具有足夠配額的測試帳號建立一台伺服器。到託管面板核對擁有者、節點與 Egg，確認安裝成功，並依設定檢查能否啟動。
-6. 從主機外確認 HTTPS 可用、HTTP 會轉向 HTTPS，而且無法直接連入 Dash 的 TCP 3000。其他檢查見 [安全規劃](../SECURITY.md)。
+6. 從主機外確認 HTTPS 可用，而且無法直接連入 Dash 的 TCP 3000。若啟用了 HTTP 轉向，也要確認會轉向 HTTPS。其他檢查見 [安全規劃](../SECURITY.md)。

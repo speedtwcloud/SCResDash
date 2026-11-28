@@ -4,7 +4,7 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。執行�
 
 此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
 
-新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 Nginx HTTPS。開發環境請見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
+新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。開發環境請見 [Dash 建置指南](SETUP.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
 ## 目前版本 `v0.4.2`
 

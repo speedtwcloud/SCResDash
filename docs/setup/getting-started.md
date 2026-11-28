@@ -5,11 +5,11 @@
 ## 開始前準備
 
 - 一台有 `sudo` 權限的 Ubuntu Server 24.04 LTS 主機。指令使用 Bash、APT 與 systemd。
-- 一個 Dash 專用網域，例如 `dash.example.com`。在 DNS 建立指向主機公開 IPv4 的 A 記錄。有可用的公開 IPv6 才建立 AAAA 記錄。
+- 一個可管理 DNS 的 Dash 專用網域，例如 `dash.example.com`。請依選擇的 [HTTPS 入口](webserver.md#選擇-https-入口) 建立 DNS。
 - 一套可運作的 Pterodactyl 或 Pelican，含可用的 Wings 節點、Egg 和未使用的 Allocation。準備可建立 Application API Key 的面板管理員帳號。
 - Discord Developer Portal 帳號，以及可讀取 Dash 私人 GitHub 儲存庫的帳號。
 
-流量由 Nginx 在 TCP 80 和 443 接收，再轉送至同一台主機上的 `127.0.0.1:3000`。Dash 主機需要連到 Discord 和託管面板的 HTTPS API。選用遠端 MySQL 時，也要允許 Dash 主機連到該資料庫。
+網頁伺服器會將流量轉送至同一台主機上的 `127.0.0.1:3000`。Dash 主機需要連到 Discord 和託管面板的 HTTPS API。選用遠端 MySQL 時，也要允許 Dash 主機連到該資料庫。
 
 後續範例統一使用以下值。更換網域或連接埠時，請同步修改對應設定。
 
@@ -25,8 +25,10 @@
 
 ```bash
 sudo apt update
-sudo apt install -y ca-certificates curl git tar nginx certbot python3-certbot-nginx
+sudo apt install -y ca-certificates curl git tar
 ```
+
+網頁伺服器與憑證套件請到 [網頁伺服器配置](webserver.md)，依選擇的伺服器和 HTTPS 入口安裝。
 
 Dash 需要 Node.js 24 或以上，正式環境可用 Node.js 24 LTS。已有符合版本的系統層級 Node.js 和 npm 時可沿用，並記錄 `command -v node` 顯示的路徑，後續用於 systemd。以下使用 NodeSource 的 APT 套件。 [Node.js 發布狀態](https://nodejs.org/en/about/previous-releases) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
 
@@ -43,15 +45,13 @@ command -v node
 
 ## 開放網頁連線
 
-在雲端安全群組和主機防火牆允許 TCP 80、443，以及原有的管理連線。Dash 目前依 `PORT` 在主機可用介面監聽，`APP_URL` 只設定公開網址。請封鎖外部連入 Dash 的 TCP 3000，並限制 MySQL 的 TCP 3306 只接受需要存取的主機。
+在雲端安全群組和主機防火牆保留原有的管理連線。Dash 依 `PORT` 在主機可用介面監聽，`APP_URL` 只設定公開網址。請封鎖外部連入 Dash 的 TCP 3000，並限制 MySQL 的 TCP 3306 只接受需要存取的主機。公開 TCP 80、443 依所選 [HTTPS 入口](webserver.md#選擇-https-入口) 設定。
 
 若是全新 Ubuntu 主機且準備使用 UFW，可依下列方式設定。範例假設 SSH 使用 TCP 22。SSH 使用自訂埠時，先將 `OpenSSH` 那一行改成允許實際埠。啟用後保留原有 SSH 連線，另開一個連線確認可登入。既有主機請在原防火牆增修規則，並確認 IPv4 與 IPv6 都沒有開放 Dash 的埠。 [Ubuntu 防火牆文件](https://ubuntu.com/server/docs/how-to/security/firewalls/)
 
 ```bash
 sudo apt install -y ufw
 sudo ufw allow OpenSSH
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
 sudo ufw default deny incoming
 sudo ufw enable
 sudo ufw status verbose
