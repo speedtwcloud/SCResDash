@@ -136,4 +136,4 @@ npm start
 3. 檢查封包保留 `.env.example`、執行檔案及建置指南，並排除 `.env`、資料庫、私密金鑰與開發專用檔案。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
 4. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題使用 `dash vX.X.X`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。上傳一個 `.tar.gz`，用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
 
-儲存庫公開後，[開始與安裝](setup/getting-started.md)的下載方式統一使用 `curl`，直接指向該版 Release 的 `.tar.gz`。下載後仍以發布頁上的 SHA-256 驗證。
+- [ ] 儲存庫公開後，[開始與安裝](setup/getting-started.md)只保留 `curl` 下載方式。
