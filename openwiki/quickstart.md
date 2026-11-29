@@ -1,11 +1,11 @@
 ---
 type: overview
-title: Dash 專案快速導覽
-description: SpeedCloud Resource Dash 的產品範圍、Node.js 與資料庫架構、身分與面板邊界，以及依開發和維運任務查找知識的入口。
+title: SCResDash 專案快速導覽
+description: SpeedCloud Resource Dashboard 的產品範圍、Node.js 與資料庫架構、身分與面板邊界，以及依開發和維運任務查找知識的入口。
 tags: [overview, quickstart, architecture, navigation]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-23T13:08:57.700Z
+    at: 2026-11-29T10:12:29.215Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -15,8 +15,8 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
-  - id: openwiki-source-f0ef16c2adc1fdc5153407d8
-    resource: repo://docs/SETUP.md
+  - id: openwiki-source-ac38ee680d2b758f4382f019
+    resource: repo://docs/setup/configuration.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -47,12 +47,12 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
+generated: { by: "codex", at: "2026-11-29T10:12:29.215Z" }
 ---
 
-# Dash 專案快速導覽
+# SCResDash 專案快速導覽
 
-SpeedCloud Resource Dash 是免費託管服務的資源面板。使用者透過 Discord 登入，查看配額、以代幣擴充資源、兌換代碼並建立／管理伺服器；管理員維護站點設定、使用者、目錄、價格、代碼、日誌與伺服器。真正託管資源交給一套 Pterodactyl 或 Pelican 面板，Dash 自己的狀態則保存在 SQLite 或 MySQL。
+SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板。使用者透過 Discord 登入，查看配額、以代幣擴充資源、兌換代碼並建立／管理伺服器；管理員維護站點設定、使用者、目錄、價格、代碼、日誌與伺服器。Pterodactyl 或 Pelican 面板管理託管資源，SCResDash 的狀態保存在 SQLite 或 MySQL。
 
 此 Wiki 是從目前儲存庫原始碼與測試建立的繁體中文導覽。程式與測試仍是實際行為依據；文件不代表已驗證真實 Discord、面板連線或正式站點。
 
@@ -70,7 +70,7 @@ SpeedCloud Resource Dash 是免費託管服務的資源面板。使用者透過 
 
 ## 執行與開發入口
 
-Dash 要求 Node.js 24 以上，`package.json` 使用 CommonJS；`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。OpenWiki 0.9.0 是開發相依套件。
+SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。OpenWiki 0.9.0 是開發相依套件。
 
 初次開發在專案根目錄準備工具與設定：
 
