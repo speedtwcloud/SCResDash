@@ -81,7 +81,7 @@ sudo useradd --system --user-group \
   set -e -o pipefail
   read -rsp 'GitHub token: ' DASH_GITHUB_TOKEN
   printf '\n'
-  DASH_RELEASES_API='https://api.github.com/repos/speedtwcloud/dash/releases'
+  DASH_RELEASES_API='https://api.github.com/repos/speedtwcloud/SCResDash/releases'
 
   # 取得最新版的部署封包及 SHA-256
   DASH_ASSET_INFO=$(
@@ -114,7 +114,7 @@ sudo useradd --system --user-group \
 
 ### 從瀏覽器下載
 
-登入 GitHub，從 [最新版發布頁](https://github.com/speedtwcloud/dash/releases/latest)下載 `.tar.gz`，存成 `dash.tar.gz`，再執行 `sha256sum dash.tar.gz` 核對該版公布的 SHA-256。
+登入 GitHub，從 [最新版發布頁](https://github.com/speedtwcloud/SCResDash/releases/latest)下載 `.tar.gz`，存成 `dash.tar.gz`，再執行 `sha256sum dash.tar.gz` 核對該版公布的 SHA-256。
 
 ### 從 Git 取得封包
 
@@ -122,7 +122,7 @@ sudo useradd --system --user-group \
 
 ```bash
 read -rp 'Release tag: ' DASH_RELEASE_TAG
-git clone --branch "$DASH_RELEASE_TAG" --depth 1 https://github.com/speedtwcloud/dash.git dash-source &&
+git clone --branch "$DASH_RELEASE_TAG" --depth 1 https://github.com/speedtwcloud/SCResDash.git dash-source &&
   git -C dash-source archive --format=tar.gz --prefix=dash/ -o "$PWD/dash.tar.gz" "$DASH_RELEASE_TAG"
 ```
 

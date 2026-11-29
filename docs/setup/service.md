@@ -10,7 +10,7 @@ systemd 會用 `dash` 帳號執行服務、在主機開機後啟動 Dash，並�
 
 ```ini
 [Unit]
-Description=SpeedCloud Resource Dash
+Description=SCResDash
 Wants=network-online.target
 After=network-online.target
 

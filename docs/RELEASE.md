@@ -8,37 +8,37 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 
 
 ## 目前版本 `v0.4.5`
 
-本版將操作文件集中於 GitHub，部署封包保留執行檔案與 README。安裝指南的 `curl` 指令會自動下載最新版並驗證 SHA-256。詳情見 [v0.4.5 說明](releases/v0.4.5.md) 與 [v0.4.5 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.5)。
+本版將操作文件集中於 GitHub，部署封包保留執行檔案與 README。安裝指南的 `curl` 指令會自動下載最新版並驗證 SHA-256。詳情見 [v0.4.5 說明](releases/v0.4.5.md) 與 [v0.4.5 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.4.5)。
 
 ## 歷史版本 `v0.4.4`
 
-本版更新正式部署封包與建置文件。新封包排除 Git 維護設定、AI 指令與 OpenWiki。SQLite 部署範例將設定與資料集中於 `/var/www/dash`。詳情見 [v0.4.4 說明](releases/v0.4.4.md) 與 [v0.4.4 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.4)。
+本版更新正式部署封包與建置文件。新封包排除 Git 維護設定、AI 指令與 OpenWiki。SQLite 部署範例將設定與資料集中於 `/var/www/dash`。詳情見 [v0.4.4 說明](releases/v0.4.4.md) 與 [v0.4.4 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.4.4)。
 
 ## 歷史版本 `v0.4.3`
 
-正式部署請使用 [v0.4.4 封包](https://github.com/speedtwcloud/dash/releases/tag/v0.4.4)。
+正式部署請使用 [v0.4.4 封包](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.4.4)。
 
-本版補齊正式部署指南，涵蓋 `/var/www/dash` 安裝、systemd 開機自啟，以及 Nginx、Apache、Caddy 和 Cloudflare Tunnel。詳情見 [v0.4.3 說明](releases/v0.4.3.md)，封包與 SHA-256 見 [v0.4.3 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.3)。
+本版補齊正式部署指南，涵蓋 `/var/www/dash` 安裝、systemd 開機自啟，以及 Nginx、Apache、Caddy 和 Cloudflare Tunnel。詳情見 [v0.4.3 說明](releases/v0.4.3.md)，封包與 SHA-256 見 [v0.4.3 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.4.3)。
 
 ## 歷史版本 `v0.4.2`
 
-本版修正 root 管理員在 Discord 登入和面板遷移時遇到的 403，並在登入後提示可手動調整的帳號欄位。詳情見 [v0.4.2 說明](releases/v0.4.2.md)，封包與 SHA-256 見 [v0.4.2 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.2)。
+本版修正 root 管理員在 Discord 登入和面板遷移時遇到的 403，並在登入後提示可手動調整的帳號欄位。詳情見 [v0.4.2 說明](releases/v0.4.2.md)，封包與 SHA-256 見 [v0.4.2 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.4.2)。
 
 ## 歷史版本 `v0.4.1`
 
-本版精簡 Admin CLI 的選單和輸入提示。執行 `npm --silent run admin` 可直接開啟選單。詳情見 [v0.4.1 說明](releases/v0.4.1.md)，封包和 SHA-256 見 [v0.4.1 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.1)。
+本版精簡 Admin CLI 的選單和輸入提示。執行 `npm --silent run admin` 可直接開啟選單。詳情見 [v0.4.1 說明](releases/v0.4.1.md)，封包和 SHA-256 見 [v0.4.1 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.4.1)。
 
 ## 歷史版本 `v0.4.0`
 
-本版加入互動式管理員選單 `npm run admin`，與可直接執行的 `npm run admin:list`。從 v0.3.0 升級可沿用既有資料表。詳情見 [v0.4.0 說明](releases/v0.4.0.md)，封包和 SHA-256 見 [v0.4.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.4.0)。
+本版加入互動式管理員選單 `npm run admin`，與可直接執行的 `npm run admin:list`。從 v0.3.0 升級可沿用既有資料表。詳情見 [v0.4.0 說明](releases/v0.4.0.md)，封包和 SHA-256 見 [v0.4.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.4.0)。
 
 ## 歷史版本 `v0.3.0`
 
-本版加入 SQLite／MySQL 選擇與分類設定精靈。新站請依 [建置指南](SETUP.md) 設定與啟動。既有站請先備份，再依 [v0.3.0 升級與指令對照](releases/v0.3.0.md) 操作。封包、SHA-256 與驗證下載指令見 [v0.3.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.3.0)。
+本版加入 SQLite／MySQL 選擇與分類設定精靈。新站請依 [建置指南](SETUP.md) 設定與啟動。既有站請先備份，再依 [v0.3.0 升級與指令對照](releases/v0.3.0.md) 操作。封包、SHA-256 與驗證下載指令見 [v0.3.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.3.0)。
 
 ## 歷史版本 `v0.2.0`
 
-發布內容、封包下載與 SHA-256 見 [v0.2.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.2.0)，詳細變更見 [v0.2.0 說明](releases/v0.2.0.md)。此版加入 Pelican 外部管理帳號、共用面板設定，以及互動設定／遷移精靈。
+發布內容、封包下載與 SHA-256 見 [v0.2.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.2.0)，詳細變更見 [v0.2.0 說明](releases/v0.2.0.md)。此版加入 Pelican 外部管理帳號、共用面板設定，以及互動設定／遷移精靈。
 
 新站從 `v0.2.0` 標籤或本版 `.tar.gz` 取得程式後：
 
@@ -65,7 +65,7 @@ npm start
    read -rsp 'GitHub token: ' GITHUB_TOKEN; echo
    curl -fL -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/octet-stream' \
      -o dash-v0.1.0.tar.gz \
-     'https://api.github.com/repos/speedtwcloud/dash/releases/assets/653512343'
+     'https://api.github.com/repos/speedtwcloud/SCResDash/releases/assets/653512343'
    unset GITHUB_TOKEN
    printf '%s  %s\n' '7c9f6896dfd4306a264865b8095a3b483a14a25641d5f0e2c23c5a52b65f67c1' 'dash-v0.1.0.tar.gz' | sha256sum -c -
    tar -xzf dash-v0.1.0.tar.gz
@@ -75,11 +75,11 @@ npm start
    `sha256sum` 必須回報 `dash-v0.1.0.tar.gz: OK` 才繼續。Windows 可用 `curl.exe` 下載同一 `.tar.gz`，以 `Get-FileHash -Algorithm SHA256 dash-v0.1.0.tar.gz` 對照上述雜湊，再用 `tar -xzf dash-v0.1.0.tar.gz` 解壓。封包有單一 `dash-v0.1.0/` 目錄。也可用 Git 取得相同標籤：
 
    ```sh
-   git clone --branch v0.1.0 --depth 1 https://github.com/speedtwcloud/dash.git
+   git clone --branch v0.1.0 --depth 1 https://github.com/speedtwcloud/SCResDash.git dash
    cd dash
    ```
 
-   Git 操作私人儲存庫也需要讀取權限。封包與 SHA-256 值見 [v0.1.0 發布頁](https://github.com/speedtwcloud/dash/releases/tag/v0.1.0)。GitHub 自動提供的 Source code ZIP／tarball 是平台產生的檔案，不是另外上傳的安裝封包。Windows PowerShell 若無法執行 `npm`，以下命令可改用 `npm.cmd`。
+   Git 操作私人儲存庫也需要讀取權限。封包與 SHA-256 值見 [v0.1.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.1.0)。GitHub 自動提供的 Source code ZIP／tarball 是平台產生的檔案，不是另外上傳的安裝封包。Windows PowerShell 若無法執行 `npm`，以下命令可改用 `npm.cmd`。
 3. 建立設定檔；`setup:env` 遇到既有 `.env` 會保留原檔：
 
    ```sh
