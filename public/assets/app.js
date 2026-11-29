@@ -850,7 +850,8 @@ function applyDashboardConfig(config = {}) {
     document.body.style.removeProperty('--bg-2');
   }
 
-  const panelAlpha = clampPercent(config.panel_opacity, 92) / 100;
+  const panelOpacity = clampPercent(config.panel_opacity, 92);
+  const panelAlpha = panelOpacity / 100;
   const menuAlpha = clampPercent(config.menu_opacity, 98) / 100;
   const palette =
     state.theme === 'light'
@@ -886,6 +887,7 @@ function applyDashboardConfig(config = {}) {
   const backgroundBlurPercent = clampPercent(config.background_blur, 58);
   const panelBlur = Math.round(backgroundBlurPercent * 0.16);
   const backgroundBlur = Math.round(backgroundBlurPercent * 0.42);
+  document.body.style.setProperty('--panel-opacity', `${panelOpacity}%`);
   document.body.style.setProperty('--surface', rgbaColor(panelColor, panelAlpha));
   document.body.style.setProperty('--surface-solid', rgbaColor(panelColor, Math.min(panelAlpha + 0.04, 1)));
   document.body.style.setProperty('--surface-2', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.28), panelAlpha));

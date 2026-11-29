@@ -222,7 +222,7 @@ body.menu-open { overflow: hidden; }
 .discord-login > .icon:first-child { width: 21px; height: 21px; margin-right: 4px; }
 .project-footer {
   padding: 0 16px 12px;
-  color: var(--text);
+  color: color-mix(in srgb, var(--text) var(--panel-opacity, 100%), transparent);
   font-size: .9375rem;
   font-weight: 600;
   line-height: 1.5;
@@ -242,7 +242,7 @@ body.menu-open { overflow: hidden; }
 }
 
 .project-credit:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--text);
   outline-offset: 3px;
 }
 
