@@ -223,6 +223,38 @@ body.menu-open { overflow: hidden; }
 .login-footer { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; padding: 18px 24px 29px; font-size: .71rem; color: var(--muted); text-align: center; }
 .login-footer .icon { width: 14px; height: 14px; }
 
+.app-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.project-footer {
+  margin-top: auto;
+  padding: 0 clamp(16px, 4vw, 32px) 20px;
+}
+
+.project-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  color: var(--muted);
+  font-size: .75rem;
+  text-underline-offset: .2em;
+}
+
+.project-credit:hover,
+.project-credit:focus-visible {
+  color: var(--text);
+}
+
+.project-credit .icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 /* Dashboard: welcome, resources, then the projects that matter. */
 .dashboard-page { gap: 26px; }
 .dashboard-welcome {
