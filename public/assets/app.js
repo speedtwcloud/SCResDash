@@ -850,8 +850,7 @@ function applyDashboardConfig(config = {}) {
     document.body.style.removeProperty('--bg-2');
   }
 
-  const panelOpacity = clampPercent(config.panel_opacity, 92);
-  const panelAlpha = panelOpacity / 100;
+  const panelAlpha = clampPercent(config.panel_opacity, 92) / 100;
   const menuAlpha = clampPercent(config.menu_opacity, 98) / 100;
   const palette =
     state.theme === 'light'
@@ -887,7 +886,6 @@ function applyDashboardConfig(config = {}) {
   const backgroundBlurPercent = clampPercent(config.background_blur, 58);
   const panelBlur = Math.round(backgroundBlurPercent * 0.16);
   const backgroundBlur = Math.round(backgroundBlurPercent * 0.42);
-  document.body.style.setProperty('--panel-opacity', `${panelOpacity}%`);
   document.body.style.setProperty('--surface', rgbaColor(panelColor, panelAlpha));
   document.body.style.setProperty('--surface-solid', rgbaColor(panelColor, Math.min(panelAlpha + 0.04, 1)));
   document.body.style.setProperty('--surface-2', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.28), panelAlpha));
@@ -1398,15 +1396,6 @@ async function showAuthDialogIfNeeded() {
   });
 }
 
-function projectFooter(className = '') {
-  const label = translated('common.projectCredit', 'Powered by SCResDash');
-  return `
-    <footer class="project-footer ${className}">
-      <a class="project-credit" href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>
-    </footer>
-  `;
-}
-
 function renderLogin() {
   cancelRouteFlight();
   stopOrbitScroll();
@@ -1473,7 +1462,7 @@ function renderLogin() {
         <div><span class="club-note-number" aria-hidden="true">02</span><div><strong>${t('club.noteTwo')}</strong><p>${t('club.noteTwoCopy')}</p></div>${icon('discord')}</div>
         <div><span class="club-note-number" aria-hidden="true">03</span><div><strong>${t('club.noteThree')}</strong><p>${t('club.noteThreeCopy')}</p></div>${icon('gift')}</div>
       </section>
-      ${projectFooter('login-footer')}
+      <footer class="login-footer"><span>${escapeHtml(config.name)} · ${t('community.footer')}</span><span>${t('login.footerNote')}</span></footer>
       <div class="toast-host" id="toast-host"></div>
     </div>
   `;
@@ -1633,7 +1622,6 @@ function shell(content, showResources) {
           ${showResources ? resourceStrip() : ''}
           ${content}
         </main>
-        ${projectFooter()}
       </div>
     </div>
     <div class="toast-host" id="toast-host"></div>
