@@ -1396,12 +1396,10 @@ async function showAuthDialogIfNeeded() {
   });
 }
 
-function projectFooter(siteName, className = '') {
+function projectFooter(className = '') {
   const label = translated('common.projectCredit', 'Powered by SCResDash');
   return `
     <footer class="project-footer ${className}">
-      <span>© ${new Date().getFullYear()} <bdi>${escapeHtml(siteName)}</bdi></span>
-      <span class="project-footer-divider" aria-hidden="true">·</span>
       <a class="project-credit" href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>
     </footer>
   `;
@@ -1473,7 +1471,7 @@ function renderLogin() {
         <div><span class="club-note-number" aria-hidden="true">02</span><div><strong>${t('club.noteTwo')}</strong><p>${t('club.noteTwoCopy')}</p></div>${icon('discord')}</div>
         <div><span class="club-note-number" aria-hidden="true">03</span><div><strong>${t('club.noteThree')}</strong><p>${t('club.noteThreeCopy')}</p></div>${icon('gift')}</div>
       </section>
-      ${projectFooter(config.name, 'login-footer')}
+      ${projectFooter('login-footer')}
       <div class="toast-host" id="toast-host"></div>
     </div>
   `;
@@ -1633,7 +1631,7 @@ function shell(content, showResources) {
           ${showResources ? resourceStrip() : ''}
           ${content}
         </main>
-        ${projectFooter(config.name)}
+        ${projectFooter()}
       </div>
     </div>
     <div class="toast-host" id="toast-host"></div>

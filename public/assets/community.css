@@ -239,17 +239,11 @@ body.menu-open { overflow: hidden; }
   color: inherit;
   line-height: 24px;
   text-decoration: none;
-  text-underline-offset: .2em;
 }
 
-.project-credit:hover,
 .project-credit:focus-visible {
-  text-decoration: underline;
-}
-
-@media (max-width: 360px) {
-  .project-footer-divider { display: none; }
-  .project-credit { display: block; width: fit-content; margin-inline: auto; }
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 /* Dashboard: welcome, resources, then the projects that matter. */
