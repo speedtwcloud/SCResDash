@@ -1398,7 +1398,7 @@ async function showAuthDialogIfNeeded() {
 
 function projectCreditLink() {
   const label = translated('common.projectCredit', 'Powered by SCResDash');
-  return `<a class="project-credit" href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}${icon('external')}</a>`;
+  return `<a class="project-credit" href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
 }
 
 function renderLogin() {

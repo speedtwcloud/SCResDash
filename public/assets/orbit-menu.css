@@ -2,7 +2,7 @@
 @property --orbit-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --orbit-radius { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .app-content { margin-left: 104px; }
-.app-content .main { padding-bottom: 120px; }
+.app-content .main { padding-bottom: 32px; }
 .orbit-menu.sidebar {
   --orbit-scale: 1;
   inset: 50% auto auto 18px;
