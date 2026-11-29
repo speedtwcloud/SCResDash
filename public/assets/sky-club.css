@@ -116,7 +116,6 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
 .club-login-notes strong { font-size: .8rem; font-weight: 600; }
 .club-login-notes p { font-size: .7rem; color: var(--muted); margin: 5px 0 0; }
 .club-login-notes > div > .icon { color: var(--club-ink); margin-left: auto; flex-shrink: 0; }
-.login-footer { padding-top: 13px; font-size: .66rem; }
 
 /* The clubroom: greeting + noticeboard, project cards + a resource shelf. */
 .dashboard-page { gap: 24px; }

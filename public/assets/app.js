@@ -1396,9 +1396,15 @@ async function showAuthDialogIfNeeded() {
   });
 }
 
-function projectCreditLink() {
+function projectFooter(siteName, className = '') {
   const label = translated('common.projectCredit', 'Powered by SCResDash');
-  return `<a class="project-credit" href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
+  return `
+    <footer class="project-footer ${className}">
+      <span>© ${new Date().getFullYear()} <bdi>${escapeHtml(siteName)}</bdi></span>
+      <span class="project-footer-divider" aria-hidden="true">·</span>
+      <a class="project-credit" href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>
+    </footer>
+  `;
 }
 
 function renderLogin() {
@@ -1467,11 +1473,7 @@ function renderLogin() {
         <div><span class="club-note-number" aria-hidden="true">02</span><div><strong>${t('club.noteTwo')}</strong><p>${t('club.noteTwoCopy')}</p></div>${icon('discord')}</div>
         <div><span class="club-note-number" aria-hidden="true">03</span><div><strong>${t('club.noteThree')}</strong><p>${t('club.noteThreeCopy')}</p></div>${icon('gift')}</div>
       </section>
-      <footer class="login-footer">
-        <span>${escapeHtml(config.name)} · ${t('community.footer')}</span>
-        <span>${t('login.footerNote')}</span>
-        ${projectCreditLink()}
-      </footer>
+      ${projectFooter(config.name, 'login-footer')}
       <div class="toast-host" id="toast-host"></div>
     </div>
   `;
@@ -1631,7 +1633,7 @@ function shell(content, showResources) {
           ${showResources ? resourceStrip() : ''}
           ${content}
         </main>
-        <footer class="project-footer">${projectCreditLink()}</footer>
+        ${projectFooter(config.name)}
       </div>
     </div>
     <div class="toast-host" id="toast-host"></div>

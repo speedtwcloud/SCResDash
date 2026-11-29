@@ -2,7 +2,7 @@
 @property --orbit-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --orbit-radius { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .app-content { margin-left: 104px; }
-.app-content .main { padding-bottom: 32px; }
+.app-content .main { padding-bottom: 44px; }
 .orbit-menu.sidebar {
   --orbit-scale: 1;
   inset: 50% auto auto 18px;
@@ -163,6 +163,7 @@
 .orbit-user .language-popover button.active { background: var(--club-lilac); color: var(--club-ink); }
 .orbit-user .language-popover button:hover { background: var(--club-sky); }
 @media (max-width: 640px) {
+  .app-content .main { padding-bottom: 24px; }
   .orbit-user.sidebar-user-area { right: 17px; bottom: 19px; }
   .orbit-user .user-main { width: 62px; height: 62px; min-height: 62px; }
   .orbit-user .avatar, .orbit-user .avatar-fallback { width: 46px; height: 46px; }

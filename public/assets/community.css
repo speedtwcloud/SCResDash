@@ -220,14 +220,18 @@ body.menu-open { overflow: hidden; }
 .community-text-link:hover { color: var(--text); }
 .discord-login > .icon:last-child { margin-left: auto; width: 18px; height: 18px; }
 .discord-login > .icon:first-child { width: 21px; height: 21px; margin-right: 4px; }
-.login-footer { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; padding: 18px 24px 29px; font-size: .71rem; color: var(--muted); text-align: center; }
-.login-footer .icon { width: 14px; height: 14px; }
-
 .project-footer {
-  padding: 0 16px 44px;
+  padding: 0 16px 12px;
   color: var(--text);
-  font-size: .8rem;
+  font-size: .9375rem;
+  font-weight: 600;
+  line-height: 1.5;
   text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.project-footer.login-footer {
+  padding-top: 24px;
 }
 
 .project-credit {
@@ -241,6 +245,11 @@ body.menu-open { overflow: hidden; }
 .project-credit:hover,
 .project-credit:focus-visible {
   text-decoration: underline;
+}
+
+@media (max-width: 360px) {
+  .project-footer-divider { display: none; }
+  .project-credit { display: block; width: fit-content; margin-inline: auto; }
 }
 
 /* Dashboard: welcome, resources, then the projects that matter. */
@@ -573,6 +582,7 @@ body.motion-paused *, body.motion-paused *::before, body.motion-paused *::after 
 }
 @media (max-width: 640px) {
   .main { padding: 22px 17px 37px; }
+  .app-content .project-footer { padding-bottom: 88px; }
   .mobile-topbar { min-height: 64px; padding: 10px 15px; }
   .community-login .login-nav { flex-direction: row; flex-wrap: nowrap; gap: 10px; padding: 14px 20px; align-items: center; }
   .community-login .brand img.brand-lockup { width: 138px; height: 33px; }
@@ -600,7 +610,6 @@ body.motion-paused *, body.motion-paused *::before, body.motion-paused *::after 
   .login-card-heading h2 { font-size: 1.45rem; }
   .login-benefits { gap: 13px; }
   .login-card-footer { font-size: .69rem; }
-  .login-footer { padding: 14px 24px 25px; font-size: .66rem; }
   .dashboard-page { gap: 23px; }
   .dashboard-welcome { padding: 23px; min-height: 190px; border-radius: 20px; align-items: flex-start; gap: 0; }
   .dashboard-welcome > div { width: 100%; }
