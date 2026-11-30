@@ -9,6 +9,7 @@ const apiKeys = require('./services/apiKeys');
 const apiStore = require('./apiStore');
 const pterodactyl = require('./services/pterodactyl');
 const panelAccounts = require('./services/panelAccounts');
+const plugins = require('./services/plugins');
 const { readJson, sendJson } = require('./lib/http');
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
@@ -613,11 +614,10 @@ function serializeConfig(config) {
   };
 }
 
-function listLanguages() {
+function listLanguages(extensions = plugins.publicExtensions().languages) {
   const dir = path.join(PUBLIC_ROOT, 'locales');
-  if (!fs.existsSync(dir)) return [];
   const languages = new Map();
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
     if (entry.isDirectory()) {
       const code = entry.name;
       const manifestPath = path.join(dir, code, 'manifest.json');
@@ -652,6 +652,9 @@ function listLanguages() {
       }
     }
   }
+  for (const item of extensions) {
+    if (![...languages.keys()].some(code => code.toLowerCase() === item.code.toLowerCase())) languages.set(item.code, item);
+  }
   return [...languages.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
 
@@ -670,12 +673,14 @@ function requireCurrentUser(res, session) {
 
 function publicBootstrap(session) {
   const user = currentUser(session);
+  const extensions = plugins.publicExtensions();
   return {
     config: serializeConfig(db.getConfig()),
     csrfToken: session.csrf_token,
     user: serializeUser(user),
     resources: user ? db.getResourceUsage(user.discord_id) : null,
-    languages: listLanguages(),
+    languages: listLanguages(extensions.languages),
+    pluginCards: extensions.cards,
     upgradePlans: pricedPlans(),
     resourcePrices: resourcePriceList(),
   };
@@ -1345,6 +1350,26 @@ async function handleAdminApi(req, res, url, user) {
   if (req.method === 'GET' && url.pathname === '/api/admin') {
     sendJson(res, 200, adminStatsPayload());
     return true;
+  }
+
+  if (url.pathname === '/api/admin/plugins') {
+    if (req.method === 'GET') {
+      sendJson(res, 200, plugins.catalog());
+      return true;
+    }
+    if (req.method === 'POST') {
+      const body = await readJson(req);
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        sendJson(res, 400, { error: 'PLUGIN_MANIFEST_INVALID' });
+        return true;
+      }
+      const event = body.action === 'import'
+        ? { ...plugins.importPackage(body.manifest), action: 'import' }
+        : plugins.applyAction(body);
+      db.logUserAction(user.discord_id, 'admin_plugin_update', `${event.action}: ${event.id}`);
+      sendJson(res, 200, plugins.catalog());
+      return true;
+    }
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/settings/dashboard') {

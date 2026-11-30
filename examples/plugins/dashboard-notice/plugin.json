@@ -1,0 +1,12 @@
+{
+  "id": "dashboard-notice",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "category": "plugin",
+  "name": "Dashboard notice",
+  "description": "Adds a notice to the dashboard.",
+  "dashboardCard": {
+    "title": "Hosting announcements",
+    "body": "Check the community channel for scheduled maintenance and service updates."
+  }
+}

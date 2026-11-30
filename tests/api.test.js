@@ -18,6 +18,7 @@ Object.assign(process.env, {
   SESSION_SECRET: crypto.randomBytes(32).toString('hex'), APP_URL: 'http://localhost:3000',
   ALLOW_DEV_LOGIN: 'false', DASH_API_ENABLED: 'true', DASH_API_RATE_LIMIT: '6000',
   DASH_API_CORS_ORIGINS: 'https://client.example',
+  DASH_PLUGINS_DIR: path.join(directory, 'plugins'), DASH_FORCE_DEFAULT_THEME: '0',
 });
 const db = require('../src/db');
 const store = require('../src/apiStore');
@@ -84,6 +85,62 @@ test('key administration requires an active admin session and CSRF', async () =>
   assert.equal(result.status, 419);
   const denied = await request('/api/admin/api-keys', { method: 'POST', headers: sessions[userId], body: { name: 'bad', scopes: ['status:read'] } });
   assert.equal(denied.status, 403);
+});
+
+test('dashboard extensions enforce admin and CSRF, and follow the installed lifecycle', async () => {
+  const manifest = require('../examples/plugins/dashboard-notice/plugin.json');
+  const endpoint = '/api/admin/plugins';
+  const action = (body, headers = sessions[adminId]) => request(endpoint, { method: 'POST', headers, body });
+  const update = (body) => action({ id: manifest.id, ...body });
+  const cards = async () => (await request('/api/bootstrap')).body.pluginCards;
+  const imported = { action: 'import', manifest };
+  assert.equal((await request(endpoint)).status, 401);
+  assert.equal((await action(imported, sessions[userId])).status, 403);
+  assert.equal((await action(imported, { Cookie: sessions[adminId].Cookie })).status, 419);
+  assert.equal((await action(imported)).status, 200);
+  assert.equal((await action(imported)).body.error, 'PLUGIN_VERSION_EXISTS');
+  assert.equal((await update({ action: 'install', version: '1.0.0' })).status, 200);
+  assert.deepEqual(await cards(), []);
+  assert.equal((await update({ action: 'enable' })).status, 200);
+  assert.deepEqual(await cards(), [manifest.dashboardCard]);
+  const changed = { ...manifest, version: '1.1.0', dashboardCard: { ...manifest.dashboardCard, title: 'Updated notice' } };
+  assert.equal((await action({ action: 'import', manifest: changed })).status, 200);
+  assert.equal((await update({ action: 'update', version: changed.version })).status, 200);
+  assert.deepEqual(await cards(), [changed.dashboardCard]);
+  assert.equal((await update({ action: 'disable' })).status, 200);
+  assert.deepEqual(await cards(), []);
+  const uninstalled = await update({ action: 'uninstall' });
+  assert.equal(uninstalled.status, 200);
+  assert.equal(uninstalled.body.items.find(item => item.id === manifest.id).installed, null);
+});
+
+test('trusted theme packages activate with a default recovery path and language packs become selectable', async () => {
+  const plugins = require('../src/services/plugins');
+  const endpoint = '/api/admin/plugins';
+  const action = body => request(endpoint, { method: 'POST', headers: sessions[adminId], body });
+  const theme = { id: 'host-theme', version: '1.0.0', category: 'theme', apiVersion: 1, name: 'Host theme', styles: ['theme.css'] };
+  assert.equal((await action({ action: 'import', manifest: theme })).body.error, 'PLUGIN_THEME_HOST_INSTALL');
+  const candidate = path.join(process.env.DASH_PLUGINS_DIR, 'packages', theme.id, theme.version);
+  fs.mkdirSync(candidate, { recursive: true });
+  fs.writeFileSync(path.join(candidate, 'plugin.json'), JSON.stringify(theme));
+  fs.writeFileSync(path.join(candidate, 'theme.css'), 'body { color: black; }');
+  assert.equal((await action({ id: theme.id, action: 'install', version: theme.version })).status, 200);
+  assert.equal((await action({ id: theme.id, action: 'activate' })).body.activeTheme, theme.id);
+  assert.equal(plugins.publicTheme().id, theme.id);
+  assert.equal(plugins.publicTheme(true).id, 'default');
+  fs.unlinkSync(path.join(candidate, 'theme.css'));
+  assert.equal(plugins.publicTheme().id, 'default');
+  assert.equal((await action({ id: theme.id, action: 'uninstall' })).body.activeTheme, 'default');
+  const language = {
+    id: 'locale-test', version: '1.0.0', category: 'language', apiVersion: 1, name: 'Spanish',
+    locale: { code: 'es-ES', name: 'Español', direction: 'ltr', messages: { 'dashboard.title': 'Panel' } },
+  };
+  assert.equal((await action({ action: 'import', manifest: language })).status, 200);
+  assert.equal((await action({ id: language.id, action: 'install', version: language.version })).status, 200);
+  assert.equal((await action({ id: language.id, action: 'enable' })).status, 200);
+  assert.ok((await request('/api/bootstrap')).body.languages.some(item => item.code === 'es-ES'));
+  assert.equal((await action({ id: language.id, action: 'disable' })).status, 200);
+  assert.ok(!(await request('/api/bootstrap')).body.languages.some(item => item.code === 'es-ES'));
 });
 
 test('keys use random secrets, persist only hashes, and are never returned by list/bootstrap', async () => {

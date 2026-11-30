@@ -16,6 +16,7 @@ Start with the [OpenWiki quickstart](https://github.com/speedtwcloud/SCResDash/b
 
 ## 功能 / Features
 
+- 站點外掛、主題與語言包可從後台管理。[外掛與主題指南](docs/PLUGINS.md) · [Plugin and theme guide](docs/PLUGINS.md)
 - Discord OAuth2 登入、社群成員檢查、條款身分組檢查，以及可選的 OAuth 自動加入社群。
 - 首次登入自動建立面板帳號與隨機密碼，並顯示可複製的登入資料；保存後不再提示，遺失時可重置密碼。
 - Pterodactyl / Pelican Application API 整合，用於使用者、節點、Egg、伺服器與資源調整。

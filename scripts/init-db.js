@@ -15,7 +15,7 @@ choose whether to initialize it.`);
     const location = database.driver === 'mysql'
       ? `MySQL ${database.host}:${database.port}/${database.database}` : `SQLite ${database.path}`;
     console.log(`[db:init] Initialized ${location}`);
-    console.log(`[db:init] Dashboard: ${config?.name || 'SpeedCloud'}`);
+    console.log(`[db:init] Dashboard: ${config?.name || 'SCResDash'}`);
     console.log(`[db:init] Users: ${stats.users}, Servers: ${stats.servers}, Active redeem codes: ${stats.activeRedeemCodes}`);
   } catch (error) {
     console.error(`[db:init] ${error.message}`);

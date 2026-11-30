@@ -99,7 +99,7 @@ const env = {
   },
   activePanel,
   branding: {
-    name: process.env.DASH_NAME || 'SpeedCloud',
+    name: process.env.DASH_NAME || 'SCResDash',
     defaultLanguage: process.env.DASH_DEFAULT_LANGUAGE || 'zh-TW',
     lightHexColor: process.env.DASH_LIGHT_HEX || '#eef7f8',
     darkHexColor: process.env.DASH_DARK_HEX || '#071316',

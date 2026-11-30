@@ -1,4 +1,5 @@
 const root = document.getElementById('app');
+let theme;
 
 const state = {
   bootstrap: null,
@@ -6,7 +7,6 @@ const state = {
   lang: localStorage.getItem('dash.language') || 'zh-TW',
   theme: localStorage.getItem('dash.theme') || 'light',
   sidebarOpen: false,
-  orbitIndex: 0,
   userDockOpen: false,
   languageMenuOpen: false,
   catalog: null,
@@ -80,14 +80,15 @@ function escapeHtml(value) {
 }
 
 function t(key, vars = {}) {
-  const value = state.locale[key] || key;
+  const value = theme?.messages?.[state.lang]?.[key] || state.locale[key] || theme?.messages?.['en-US']?.[key] || key;
   return value.replace(/\{([A-Za-z0-9_]+)\}/g, (token, name) =>
     Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? '') : token
   );
 }
 
 function hasLocaleKey(key) {
-  return Object.prototype.hasOwnProperty.call(state.locale, key);
+  return Object.hasOwn(state.locale, key) || Object.hasOwn(theme?.messages?.[state.lang] || {}, key) ||
+    Object.hasOwn(theme?.messages?.['en-US'] || {}, key);
 }
 
 function translated(key, fallback, vars = {}) {
@@ -353,6 +354,7 @@ const logTypeKeys = {
   server_inherit: 'logs.type.serverInherit',
   panel_password_reset: 'logs.type.passwordReset',
   admin_dashboard_settings_update: 'logs.type.adminDashboardSettings',
+  admin_plugin_update: 'logs.type.adminPluginUpdate',
   admin_nodes_sync: 'logs.type.adminNodesSync',
   admin_eggs_sync: 'logs.type.adminEggsSync',
   admin_user_resources_update: 'logs.type.adminUserResources',
@@ -745,7 +747,8 @@ function brandSurface(surface = 'page') {
 }
 
 function brandAssetUrl(value, role = 'icon', surface = 'page') {
-  return window.SpeedCloudBrand.resolve(value, role, brandSurface(surface));
+  const resolved = window.SpeedCloudBrand.resolve(value, role, brandSurface(surface));
+  return theme?.brandAsset?.(resolved, role, value) ?? resolved;
 }
 
 function brandImage(value, role, surface, className, alt = '') {
@@ -765,73 +768,9 @@ function communityLink(className = 'button ghost') {
   return `<a class="${className}" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${icon('discord')} ${t('community.join')} ${icon('external')}</a>`;
 }
 
-const communityMotion = new Map();
-const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
-const pointerPreference = window.matchMedia('(hover: hover) and (pointer: fine)');
-
-function cleanupCommunityMotion(scope = root) {
-  for (const [node, cleanup] of communityMotion) {
-    if (node === scope || scope.contains(node) || !node.isConnected) {
-      cleanup();
-      communityMotion.delete(node);
-    }
-  }
-}
-
-function initCommunityMotion(scope = root) {
-  cleanupCommunityMotion(scope);
-  refreshBrandImages();
-  if (motionPreference.matches || document.hidden) return;
-  const cards = [...scope.querySelectorAll('.dashboard-welcome, .metric-card, .main > .panel, .main > .page-head, .dashboard-layout > *, .admin-metric, .admin-option, .mobile-server-card, .login-showcase, .community-login-card')];
-  const reveal = (node, index) => {
-    node.style.setProperty('--reveal-delay', `${Math.min(index, 5) * 55}ms`);
-    node.classList.add('reveal-in');
-  };
-  if ('IntersectionObserver' in window && cards.length) {
-    const observer = new IntersectionObserver((entries) => {
-      entries.filter((entry) => entry.isIntersecting).forEach((entry, index) => {
-        reveal(entry.target, index);
-        observer.unobserve(entry.target);
-      });
-    }, { threshold: 0.08 });
-    cards.forEach((node) => observer.observe(node));
-    communityMotion.set(scope, () => observer.disconnect());
-  } else cards.forEach(reveal);
-
-  if (!pointerPreference.matches) return;
-  scope.querySelectorAll('[data-cloud-scene]').forEach((scene) => {
-    let frame = 0;
-    let x = 0;
-    let y = 0;
-    const move = (event) => {
-      const rect = scene.getBoundingClientRect();
-      x = ((event.clientX - rect.left) / rect.width - 0.5) * 18;
-      y = ((event.clientY - rect.top) / rect.height - 0.5) * 14;
-      if (!frame) frame = requestAnimationFrame(() => {
-        scene.style.setProperty('--pointer-x', `${x}px`);
-        scene.style.setProperty('--pointer-y', `${y}px`);
-        frame = 0;
-      });
-    };
-    const reset = () => {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      scene.style.setProperty('--pointer-x', '0px');
-      scene.style.setProperty('--pointer-y', '0px');
-    };
-    scene.addEventListener('pointermove', move);
-    scene.addEventListener('pointerleave', reset);
-    communityMotion.set(scene, () => {
-      reset();
-      scene.removeEventListener('pointermove', move);
-      scene.removeEventListener('pointerleave', reset);
-    });
-  });
-}
-
 function applyDashboardConfig(config = {}) {
   if (!document.body || !config) return;
-  document.title = config.name || 'SpeedCloud';
+  document.title = config.name || 'SCResDash';
   setFavicon(brandAssetUrl(config.ico, 'favicon'));
 
   const lightColor = isHexColor(config.light_hex_color) ? config.light_hex_color.trim() : '';
@@ -923,6 +862,7 @@ function applyDashboardConfig(config = {}) {
     document.body.style.removeProperty('--dashboard-background-image');
     document.body.style.removeProperty('--dashboard-background-opacity');
   }
+  theme.applyConfig?.(config);
   refreshBrandImages();
 }
 
@@ -976,6 +916,19 @@ async function fetchJsonOrNull(url) {
 
 async function loadLocaleBundle(lang, seen = new Set()) {
   if (seen.has(lang)) return { data: {}, manifest: null, complete: false };
+  const extension = state.bootstrap?.languages?.find(item => item.code === lang)?.extension;
+  if (extension) {
+    const fallback = await loadLocaleBundle('en-US', new Set([...seen, lang]));
+    const id = extension.split('/').map(encodeURIComponent).join('/');
+    const bundle = await fetchJsonOrNull(`/_dash-language/${id}/${encodeURIComponent(lang)}.json`);
+    if (!bundle?.messages || !fallback.complete) return { data: {}, manifest: null, complete: false };
+    const messages = Object.fromEntries(Object.entries(bundle.messages).map(([key, value]) => [key, escapeHtml(value)]));
+    return {
+      data: { ...fallback.data, ...messages },
+      manifest: { locale: lang, direction: bundle.direction },
+      complete: true,
+    };
+  }
   if (localeBundleCache.has(lang)) return localeBundleCache.get(lang);
 
   const loadPromise = (async () => {
@@ -985,7 +938,7 @@ async function loadLocaleBundle(lang, seen = new Set()) {
     const manifest = await fetchJsonOrNull(`/locales/${encoded}/manifest.json`);
     if (!manifest || !Array.isArray(manifest.files) || !manifest.files.length) {
       const data = (await fetchJsonOrNull(`/locales/${encoded}.json`)) || {};
-      return { data, manifest: null, complete: ['login.discord', 'login.heroLineOne', 'community.yourSpace', 'dashboard.title'].every((key) => typeof data[key] === 'string') };
+      return { data, manifest: null, complete: ['login.discord', 'nav.dashboard', 'dashboard.title'].every((key) => typeof data[key] === 'string') };
     }
 
     const fallbackPromise = manifest.fallback ? loadLocaleBundle(manifest.fallback, nextSeen) : Promise.resolve({ data: {} });
@@ -1005,7 +958,7 @@ async function loadLocaleBundle(lang, seen = new Set()) {
     };
 
     for (const fileData of files) if (fileData) Object.assign(data, fileData);
-    const complete = files.every(Boolean) && ['login.discord', 'login.heroLineOne', 'community.yourSpace', 'dashboard.title'].every((key) => typeof data[key] === 'string');
+    const complete = files.every(Boolean) && ['login.discord', 'nav.dashboard', 'dashboard.title'].every((key) => typeof data[key] === 'string');
     return { data, manifest, complete };
   })();
 
@@ -1038,7 +991,8 @@ async function refreshBootstrap() {
     localStorage.getItem('dash.language') ||
     state.bootstrap.config.default_language ||
     'zh-TW';
-  if (preferredLanguage !== state.lang || !Object.keys(state.locale).length) await loadLocale(preferredLanguage);
+  if (preferredLanguage !== state.lang || !Object.keys(state.locale).length ||
+      state.bootstrap.languages.some(item => item.code === preferredLanguage && item.extension)) await loadLocale(preferredLanguage);
   prefetchAvailableLocales();
   applyDashboardConfig(state.bootstrap.config);
 }
@@ -1064,207 +1018,11 @@ async function api(path, options = {}) {
   return data;
 }
 
-async function navigate(path, flight = null) {
-  if (routeFlight !== flight) cancelRouteFlight();
+async function navigate(path) {
   if (location.pathname === path) { state.sidebarOpen = false; syncShellState(); return; }
   history.pushState(null, '', path);
   state.sidebarOpen = false;
   await render();
-}
-
-let routeFlight = null;
-function cancelRouteFlight() {
-  const flight = routeFlight;
-  if (!flight) return;
-  routeFlight = null;
-  cancelAnimationFrame(flight.clothFrame);
-  cancelAnimationFrame(flight.ropeFrame);
-  flight.animations.forEach(animation => animation.cancel());
-  flight.layer.remove();
-  document.body.classList.remove('cloud-route-moving');
-  root.querySelector('.main')?.removeAttribute('aria-busy');
-}
-
-async function navigateWithCloud(path) {
-  cancelRouteFlight();
-  const main = root.querySelector('.app-content .main');
-  if (!main || location.pathname === path || motionPreference.matches || document.hidden) return navigate(path);
-  const bounds = main.getBoundingClientRect();
-  const logo = root.querySelector('.orbit-trigger');
-  const logoBounds = logo?.getBoundingClientRect();
-  const y = Math.max(85, Math.min(innerHeight - 150, (logoBounds?.top || innerHeight * .42) - 22));
-  const layer = document.createElement('div');
-  layer.className = 'cloud-route-layer';
-  layer.setAttribute('aria-hidden', 'true');
-  layer.inert = true;
-  const sheet = document.createElement('div');
-  sheet.className = 'cloud-tow-sheet';
-  sheet.style.background = getComputedStyle(document.body).background;
-  const snapshot = main.cloneNode(true);
-  snapshot.removeAttribute('id');
-  snapshot.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-  snapshot.querySelectorAll('.reveal-in').forEach(node => node.classList.remove('reveal-in'));
-  Object.assign(snapshot.style, { position: 'absolute', left: `${bounds.left}px`, top: `${bounds.top}px`, width: `${bounds.width}px`, maxWidth: 'none', margin: '0', transform: 'none', opacity: '1' });
-  const snapshotHost = document.createElement('div');
-  snapshotHost.className = 'app-content';
-  snapshotHost.style.marginLeft = '0';
-  snapshotHost.append(snapshot);
-  sheet.append(snapshotHost);
-  const flyer = document.createElement('div');
-  flyer.className = 'cloud-tow-flyer';
-  flyer.style.top = `${y}px`;
-  flyer.innerHTML = `<svg class="cloud-tow-rope" viewBox="0 0 300 100" preserveAspectRatio="none"><path class="rope-shadow" d="M0 57 Q140 88 296 47"/><path d="M0 57 Q140 88 296 47"/><circle cx="5" cy="58" r="5"/></svg><span class="cloud-tow-wind" aria-hidden="true"></span>${brandImage('', 'mascot', 'page', 'cloud-tow-mascot')}<span class="cloud-tow-star">✦</span>`;
-  const sourceImage = logo?.querySelector('img');
-  const sourceBounds = sourceImage?.getBoundingClientRect() || logoBounds;
-  const flyerWidth = innerWidth <= 640 ? 145 : 185;
-  const flyerHeight = innerWidth <= 640 ? 125 : 150;
-  const sourceScale = (sourceBounds?.width || 54) / flyerHeight;
-  const sourceX = (sourceBounds?.left || 24) + (sourceBounds?.width || 54) / 2 - flyerWidth / 2;
-  const sourceY = (sourceBounds?.top || y) + (sourceBounds?.height || 54) / 2 - y - flyerHeight / 2;
-  const launchTransform = `translate(${sourceX}px, ${sourceY}px) scale(${sourceScale})`;
-  flyer.style.transform = launchTransform;
-  const launchIcon = sourceImage?.cloneNode(true);
-  if (launchIcon) {
-    launchIcon.removeAttribute('id');
-    launchIcon.className = 'cloud-tow-launch-icon';
-    Object.assign(launchIcon.style, { position: 'absolute', left: `${(flyerWidth - flyerHeight) / 2}px`, width: `${flyerHeight}px`, height: `${flyerHeight}px`, objectFit: 'cover', borderRadius: '50%', overflow: 'hidden' });
-    flyer.append(launchIcon);
-  }
-  const flightDetails = [...flyer.querySelectorAll('.cloud-tow-mascot, .cloud-tow-wind, .cloud-tow-star')];
-  // The mascot is square artwork contained in the flyer. Pin to its visible tail,
-  // not the rotated bounding box or the transparent edge of the image.
-  const ropePin = document.createElement('span');
-  ropePin.className = 'cloud-tow-pin';
-  Object.assign(ropePin.style, { position: 'absolute', left: `${(flyerWidth - flyerHeight) / 2 + flyerHeight * .15}px`, top: `${flyerHeight * .64}px`, width: '0', height: '0' });
-  flyer.append(ropePin);
-  const rope = flyer.querySelector('.cloud-tow-rope');
-  rope.classList.add('cloud-tow-rope-live');
-  rope.removeAttribute('viewBox');
-  rope.removeAttribute('preserveAspectRatio');
-  rope.setAttribute('viewBox', '-10 -200 600 400');
-  Object.assign(rope.style, { left: '-10px', top: '-200px', width: '600px', height: '400px' });
-  flightDetails.forEach(element => { element.style.opacity = '0'; });
-  layer.append(sheet, rope, flyer);
-  const flight = { layer, animations: [], clothFrame: 0 };
-  routeFlight = flight;
-  document.body.append(layer);
-  const anchorY = y + (innerWidth <= 640 ? 71 : 85);
-  const ropePaths = rope.querySelectorAll('path');
-  const ropeKnot = rope.querySelector('circle');
-  const drawRope = () => {
-    if (routeFlight !== flight) return;
-    const pageBounds = sheet.getBoundingClientRect();
-    const pinBounds = ropePin.getBoundingClientRect();
-    const ax = pageBounds.left + 5;
-    const ay = pageBounds.top + anchorY;
-    const bx = pinBounds.left;
-    const by = pinBounds.top;
-    const span = Math.hypot(bx - ax, by - ay);
-    const slack = Math.max(3, Math.min(30, 45 - span * .12));
-    // Fixed small SVG surface: only transform/path changes, never per-frame layout sizing.
-    rope.style.transform = `translate(${ax}px, ${ay}px)`;
-    const dx = bx - ax;
-    const dy = by - ay;
-    const curve = `M 0 0 Q ${dx / 2} ${dy / 2 + slack} ${dx} ${dy}`;
-    ropePaths.forEach(path => path.setAttribute('d', curve));
-    ropeKnot.setAttribute('cx', '0');
-    ropeKnot.setAttribute('cy', '0');
-    flight.ropeFrame = requestAnimationFrame(drawRope);
-  };
-  drawRope();
-  document.body.classList.add('cloud-route-moving');
-  main.setAttribute('aria-busy', 'true');
-  try {
-    const width = innerWidth;
-    const ropeLead = width <= 640 ? 135 : 209;
-    const pullPose = `translate(${ropeLead}px, -18px) scale(1)`;
-    let pageReady = false;
-    const loading = navigate(path, flight).then(() => { pageReady = true; });
-    const takeoff = flyer.animate([
-      { transform: launchTransform },
-      { transform: `translate(${sourceX}px, ${sourceY}px) scale(${Math.min(1, sourceScale * 1.65)})`, offset: .3 },
-      { transform: pullPose },
-    ], { duration: 300, easing: 'cubic-bezier(.3,.1,.7,.8)', fill: 'both' });
-    flight.animations.push(takeoff);
-    if (launchIcon) flight.animations.push(launchIcon.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: 'both' }));
-    flightDetails.forEach(element => flight.animations.push(element.animate([
-      { opacity: 0 }, { opacity: element.classList.contains('cloud-tow-wind') ? .35 : 1 },
-    ], { duration: 220, delay: 60, fill: 'both' })));
-    await takeoff.finished.catch(() => {});
-    if (routeFlight !== flight) return;
-    // Each tug is a complete A → B → A cycle; release only from A.
-    const waitedForPage = !pageReady;
-    if (waitedForPage) {
-      const tugDuration = 420;
-      const tugDistance = width < 700 ? 42 : 68;
-      const tug = flyer.animate([
-        { transform: pullPose, easing: 'ease-in-out' },
-        { transform: `translate(${ropeLead + tugDistance}px, -23px) rotate(-5deg) scale(1.04, .96)`, offset: .5, easing: 'ease-in-out' },
-        { transform: pullPose },
-      ], { duration: tugDuration, iterations: Infinity, fill: 'both' });
-      flight.animations.push(tug);
-      await loading;
-      if (routeFlight !== flight) return;
-      const elapsedTug = Number(tug.currentTime || 0);
-      if (elapsedTug > 0) {
-        tug.effect.updateTiming({ iterations: Math.ceil(elapsedTug / tugDuration) });
-        await tug.finished.catch(() => {});
-        if (routeFlight !== flight) return;
-      }
-    }
-    const releasePose = pullPose;
-    flight.animations.forEach(animation => animation.cancel());
-    flight.animations = [];
-    flyer.style.transform = releasePose;
-    if (launchIcon) launchIcon.style.opacity = '0';
-    flightDetails.forEach(element => { element.style.opacity = element.classList.contains('cloud-tow-wind') ? '.35' : '1'; });
-    const destination = root.querySelector('.app-content .main');
-    if (!destination || location.pathname !== path) return;
-    destination.setAttribute('aria-busy', 'true');
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    const duration = width < 700 ? 600 : 750;
-    const timing = { duration, easing: waitedForPage ? 'cubic-bezier(.45,0,.55,1)' : 'cubic-bezier(.2,.1,.5,1)', fill: 'both' };
-    flight.animations.push(
-      sheet.animate([
-        { transform: 'translateX(0)', offset: 0 },
-        { transform: `translateX(${width * 1.12}px)`, offset: 1 },
-      ], timing),
-      flyer.animate([
-        { transform: releasePose, offset: 0 },
-        { transform: `translateX(${width * 1.12 + ropeLead}px) translateY(-34px) rotate(-2deg)`, offset: 1 },
-      ], timing),
-      destination.animate([
-        { transform: 'translateX(-42px)', opacity: .75 },
-        { transform: 'translateX(0)', opacity: 1 },
-      ], { duration: duration * .82, delay: duration * .18, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' }),
-    );
-    // Precomputed silhouette keyframes avoid per-pixel turbulence/displacement repainting.
-    const edgeFrames = Array.from({ length: 9 }, (_, frame) => {
-      const progress = frame / 8;
-      const amplitude = Math.sin(progress * Math.PI) * (width < 700 ? 12 : 22);
-      const edge = Array.from({ length: 13 }, (_, i) => {
-        const position = i / 12;
-        const pinDistance = Math.min(1, Math.abs(position * innerHeight - anchorY) / 130);
-        return `${Math.max(0, amplitude * (1 + Math.sin(position * Math.PI * 4 - progress * Math.PI * 3)) * pinDistance)}px ${position * 100}%`;
-      });
-      return { offset: progress, clipPath: `polygon(${edge.join(',')},100% 100%,100% 0%)` };
-    });
-    sheet.style.clipPath = edgeFrames[3].clipPath;
-    flight.animations.push(snapshotHost.animate([
-      { transform: 'translateY(0) skewY(0deg)' },
-      { transform: 'translateY(-10px) skewY(-.7deg)', offset: .3 },
-      { transform: 'translateY(6px) skewY(.5deg)', offset: .6 },
-      { transform: 'translateY(-4px) skewY(-.3deg)' },
-    ], { duration, easing: 'ease-in-out', fill: 'both' }));
-    await Promise.allSettled(flight.animations.map(animation => animation.finished));
-    if (routeFlight === flight) {
-      destination.removeAttribute('aria-busy');
-      destination.querySelector('h1')?.setAttribute('tabindex', '-1');
-      destination.querySelector('h1')?.focus({ preventScroll: true });
-    }
-  } finally {
-    if (routeFlight === flight) cancelRouteFlight();
-  }
 }
 
 function greeting() {
@@ -1397,11 +1155,9 @@ async function showAuthDialogIfNeeded() {
 }
 
 function renderLogin() {
-  cancelRouteFlight();
-  stopOrbitScroll();
-  const config = state.bootstrap.config;
-  const links = config.links;
-  cleanupCommunityMotion();
+  theme.cancelNavigation?.();
+  theme.closeNavigation?.();
+  unmountTheme();
   state.sidebarOpen = false;
   state.userDockOpen = false;
   state.languageMenuOpen = false;
@@ -1409,64 +1165,8 @@ function renderLogin() {
   sidebarReturnFocus = null;
   document.body.classList.remove('menu-open');
   delete root.dataset.shellKey;
-  root.innerHTML = `
-    <div class="login-page community-login">
-      <header class="login-nav">
-        <a class="brand community-brand" href="/auth/login" aria-label="${escapeHtml(config.name)}">
-          ${brandImage(config.banner, 'lockup', 'page', 'brand-lockup', config.name)}
-        </a>
-        <nav class="login-links" aria-label="${t('login.navigation')}">
-          <a href="${escapeHtml(links.official)}">${t('login.official')}</a>
-          <a href="${escapeHtml(links.panel)}">${t('login.panel')}</a>
-          <a href="${escapeHtml(links.docs)}">${t('login.docs')}</a>
-          <button class="icon-button" type="button" data-theme-toggle aria-label="${t('shell.theme')}">${icon(state.theme === 'dark' ? 'sun' : 'moon')}</button>
-        </nav>
-      </header>
-      <main class="login-main community-login-main">
-        <section class="login-showcase">
-          <div class="club-poster-meta"><span>${t('club.posterBrand')}</span><span aria-hidden="true">✦ · ✧</span></div>
-          <span class="community-kicker"><span class="kicker-dot"></span>${t('login.communityLabel')}</span>
-          <h1 class="login-hero-title">${t('login.heroLineOne')}<br /><span>${t('login.heroLineTwo')}</span></h1>
-          <p class="login-hero-copy">${t('login.heroCopy')}</p>
-          <div class="cloud-scene" data-cloud-scene aria-hidden="true">
-            <span class="club-scene-word">${t('club.sceneWordOne')}<br />${t('club.sceneWordTwo')}</span>
-            <div class="club-scene-sun"></div><div class="club-scene-ring"></div>
-            <div class="cloud-scene-halo"></div>
-            <div class="cloud-scene-orbit"></div>
-            ${brandImage('', 'mascot', 'page', 'cloud-scene-mascot')}
-            <span class="cloud-scene-star star-one">✦</span><span class="cloud-scene-star star-two">✧</span><span class="cloud-scene-star star-three">✦</span>
-            <span class="cloud-scene-chip chip-one">${icon('server')}${t('login.cloudChip')}</span>
-            <span class="cloud-scene-chip chip-two">${icon('discord')}${t('login.friendsChip')}</span>
-          </div>
-          <div class="club-poster-bottom"><span>${t('club.posterNote')}</span><span aria-hidden="true">↗</span></div>
-        </section>
-        <section class="login-card community-login-card" aria-labelledby="login-heading">
-          <div class="club-ticket-label"><span>${t('club.memberPass')}</span><span aria-hidden="true">✳</span></div>
-          ${brandImage(config.ico, 'icon', 'panel', 'login-avatar')}
-          <div class="login-card-heading"><span class="community-kicker">${t('login.welcomeLabel')}</span><h2 id="login-heading">${t('login.welcomeTitle')}</h2><p>${t('login.subtitle')}</p></div>
-          <div class="login-card-actions">
-            <a class="button primary discord-login" href="/auth/discord">${icon('discord')}${t('login.discord')}${icon('arrowRight')}</a>
-          </div>
-          <ul class="login-benefits"><li>${icon('check')}${t('login.stat.panel')}</li><li>${icon('check')}${t('login.stat.coins')}</li><li>${icon('check')}${t('login.stat.oauth')}</li></ul>
-          <div class="login-card-footer"><p>${t('login.communityHint')}</p>${communityLink('community-text-link')}</div>
-          <p class="terms-line">
-            ${t('login.agree.prefix')}
-            <a href="${escapeHtml(links.terms)}">${t('login.terms')}</a>
-            ${t('login.agree.middle')}
-            <a href="${escapeHtml(links.privacy)}">${t('login.privacy')}</a>
-          </p>
-        </section>
-      </main>
-      <section class="club-login-notes" aria-label="${t('club.about')}">
-        <div><span class="club-note-number" aria-hidden="true">01</span><div><strong>${t('club.noteOne')}</strong><p>${t('club.noteOneCopy')}</p></div>${icon('server')}</div>
-        <div><span class="club-note-number" aria-hidden="true">02</span><div><strong>${t('club.noteTwo')}</strong><p>${t('club.noteTwoCopy')}</p></div>${icon('discord')}</div>
-        <div><span class="club-note-number" aria-hidden="true">03</span><div><strong>${t('club.noteThree')}</strong><p>${t('club.noteThreeCopy')}</p></div>${icon('gift')}</div>
-      </section>
-      <footer class="login-footer"><span>${escapeHtml(config.name)} · ${t('community.footer')}</span><span>${t('login.footerNote')}</span></footer>
-      <div class="toast-host" id="toast-host"></div>
-    </div>
-  `;
-  initCommunityMotion();
+  root.innerHTML = renderThemeView("renderLogin");
+  mountTheme();
   showAuthDialogIfNeeded();
 }
 
@@ -1509,125 +1209,6 @@ function resourceStrip(resources = state.bootstrap.resources) {
   return `<section class="resource-strip dashboard-metrics">${resourceDefinitions(resources).map(resourceCard).join('')}</section>`;
 }
 
-function userDock(user) {
-  const activeLanguage = state.bootstrap.languages.find((lang) => lang.code === state.lang) || state.bootstrap.languages[0];
-  const languages = state.bootstrap.languages
-    .map(
-      (lang) => `
-        <button class="${lang.code === state.lang ? 'active' : ''}" type="button" data-language-option="${escapeHtml(lang.code)}">
-          <span>${escapeHtml(lang.name)}</span>
-          <small>${escapeHtml(lang.code)}</small>
-        </button>
-      `
-    )
-    .join('');
-  return `
-    <div class="sidebar-user-area orbit-user ${state.userDockOpen ? 'expanded' : ''}">
-      <section class="user-dock ${state.userDockOpen ? 'expanded' : ''}">
-        <button class="user-main" type="button" data-user-toggle="true" aria-label="${t('orbit.account')}: ${escapeHtml(user.discord_name)}" aria-controls="orbit-user-actions" aria-expanded="${state.userDockOpen ? 'true' : 'false'}">
-          ${avatar(user)}
-          <span class="user-copy">
-            <span class="user-greeting">${escapeHtml(greeting())}</span>
-            <strong class="user-name">${escapeHtml(user.discord_name)}</strong>
-            <span class="user-meta">${icon('coin')} ${number(user.coin)}</span>
-          </span>
-          <span class="dock-chevron">${icon('chevron')}</span>
-        </button>
-        <div id="orbit-user-actions" class="dock-actions" ${state.userDockOpen ? '' : 'inert'}>
-          <button type="button" data-theme-toggle="true">${icon(state.theme === 'dark' ? 'sun' : 'moon')}<span>${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</span></button>
-          <div class="language-control ${state.languageMenuOpen ? 'open' : ''}">
-            <span class="language-label">${t('shell.language')}</span>
-            <button class="language-trigger" type="button" data-language-menu="true" aria-expanded="${state.languageMenuOpen ? 'true' : 'false'}">
-              ${icon('globe')}<span>${escapeHtml(activeLanguage?.name || state.lang)}</span>
-            </button>
-            <div class="language-popover" ${state.languageMenuOpen ? '' : 'inert'}>
-              ${languages}
-            </div>
-          </div>
-          <a class="button danger" href="/auth/logout">${icon('external')}<span>${t('shell.logout')}</span></a>
-        </div>
-      </section>
-    </div>
-  `;
-}
-
-function sidebar(user) {
-  const config = state.bootstrap.config;
-  const isAdmin = user?.admin === true || Number(user?.admin) === 1;
-  const nav = navItems
-    .map((item, index) => {
-      const active = location.pathname === item.path ? 'active' : '';
-      return `
-        <button class="nav-button ${active}" type="button" data-nav="${item.path}" style="--delay:${index * 45}ms">
-          ${icon(item.icon)}
-          <span>${t(item.labelKey)}</span>
-        </button>
-      `;
-    })
-    .join('');
-  return `
-    <aside id="community-sidebar" class="sidebar orbit-menu ${state.sidebarOpen ? 'open' : ''}" tabindex="-1" aria-label="${t('shell.menu')}">
-      <div class="orbit-fan" aria-hidden="true"></div>
-      <button type="button" class="orbit-trigger" data-sidebar-toggle aria-controls="orbit-options" aria-expanded="${state.sidebarOpen}" aria-label="${t('orbit.toggle')}">${brandImage(config.ico, 'icon', 'sidebar', 'orbit-logo', config.name)}<span class="orbit-spark" aria-hidden="true">✦</span></button>
-      <span class="orbit-caption">${t('orbit.caption')}</span>
-      <section class="sidebar-brand-card">
-        <a class="sidebar-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">
-          ${brandImage(config.sidebar_banner || config.ico, 'lockup', 'sidebar', 'sidebar-brand-image', config.name)}
-        </a>
-        <button type="button" class="sidebar-close-button icon-button" data-sidebar-close aria-label="${t('shell.closeMenu')}">${icon('close')}</button>
-        <span class="sidebar-community-label">${t('community.sidebarLabel')}</span>
-        <span class="club-sidebar-stamp" aria-hidden="true">✧ ${t('club.sidebarStamp')} ✧</span>
-      </section>
-      <nav id="orbit-options" class="sidebar-nav" aria-label="${t('shell.menu')}">
-        <span class="nav-section-label">${t('community.yourSpace')}</span>
-        ${nav}
-        <a class="nav-button nav-link" href="${escapeHtml(config.links.panel)}" target="_blank" rel="noreferrer">
-          ${icon('external')}
-          <span>${t('nav.panel')}</span>
-        </a>
-        ${
-          isAdmin
-            ? `
-              <div class="sidebar-divider"></div>
-              <button class="nav-button admin ${location.pathname.startsWith('/admin') ? 'active' : ''}" type="button" data-nav="/admin">
-                ${icon('settings')}
-                <span>${t('nav.admin')}</span>
-              </button>
-            `
-            : ''
-        }
-      </nav>
-      <span class="sr-only" data-orbit-announcement aria-live="polite"></span>
-    </aside>
-  `;
-}
-
-function shell(content, showResources) {
-  const user = state.bootstrap.user;
-  const config = state.bootstrap.config;
-  return `
-    <div class="app-shell">
-      <a class="skip-link" href="#main-content">${t('shell.skipContent')}</a>
-      ${sidebar(user)}
-      ${userDock(user)}
-      <button class="sidebar-scrim ${state.sidebarOpen ? 'show' : ''}" type="button" tabindex="-1" data-sidebar-close="true" aria-label="${t('shell.closeMenu')}"></button>
-      <div class="app-content">
-        <header class="mobile-topbar">
-          <button type="button" class="icon-button orbit-mobile-trigger" data-sidebar-toggle="true" aria-label="${t('orbit.toggle')}" aria-controls="community-sidebar" aria-expanded="${state.sidebarOpen}">${brandImage(config.ico, 'icon', 'page', 'orbit-mobile-logo')}<span>${t('shell.menu')}</span></button>
-          <a class="mobile-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">
-            ${brandImage(config.sidebar_banner || config.banner, 'lockup', 'panel', 'mobile-brand-lockup', config.name)}
-          </a>
-        </header>
-        <main id="main-content" class="main" tabindex="-1">
-          ${showResources ? resourceStrip() : ''}
-          ${content}
-        </main>
-      </div>
-    </div>
-    <div class="toast-host" id="toast-host"></div>
-  `;
-}
-
 function shellKey() {
   const user = state.bootstrap?.user || {};
   const config = state.bootstrap?.config || {};
@@ -1639,6 +1220,7 @@ function shellKey() {
     discordName: user.discord_name || '',
     ico: config.ico || '',
     language: state.lang,
+    languages: state.bootstrap?.languages?.map(({ code, name }) => [code, name]),
     name: config.name || '',
     panel: config.links?.panel || '',
     sidebarBanner: config.sidebar_banner || '',
@@ -1676,146 +1258,9 @@ function syncShellState() {
     if (active) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   });
-  syncOrbitMenu();
+  root.querySelectorAll("[data-sidebar-toggle]").forEach(button => button.setAttribute("aria-expanded", String(state.sidebarOpen)));
+  theme.syncNavigation?.();
   syncSidebarAccessibility();
-}
-
-function syncOrbitMenu() {
-  const menu = root.querySelector('.orbit-menu');
-  if (!menu) return;
-  if (!state.sidebarOpen) stopOrbitScroll();
-  const items = [...menu.querySelectorAll('.sidebar-nav .nav-button')];
-  const count = items.length;
-  state.orbitIndex = ((state.orbitIndex % count) + count) % count;
-  items.forEach((item, index) => {
-    let distance = (index - state.orbitIndex + count) % count;
-    if (distance > count / 2) distance -= count;
-    const visible = Math.abs(distance) <= 2;
-    let visualDistance = (index - (orbitPosition ?? state.orbitIndex)) % count;
-    if (visualDistance > count / 2) visualDistance -= count;
-    if (visualDistance < -count / 2) visualDistance += count;
-    item.style.setProperty('--orbit-angle', `${visualDistance * 36}deg`);
-    item.classList.toggle('orbit-selected', distance === 0);
-    item.classList.toggle('orbit-hidden', !visible);
-    item.inert = !visible || !state.sidebarOpen;
-    item.setAttribute('aria-hidden', String(!visible || !state.sidebarOpen));
-  });
-  menu.querySelector('.sidebar-nav').inert = !state.sidebarOpen;
-  const account = menu.querySelector('.sidebar-user-area');
-  if (account) account.inert = !state.sidebarOpen;
-  const announcement = menu.querySelector('[data-orbit-announcement]');
-  const label = state.sidebarOpen ? items[state.orbitIndex]?.textContent.trim() : '';
-  if (announcement.textContent !== label) announcement.textContent = label;
-  root.querySelectorAll('[data-sidebar-toggle]').forEach(button => button.setAttribute('aria-expanded', String(state.sidebarOpen)));
-}
-
-function openOrbitMenu() {
-  if (state.sidebarOpen) return;
-  stopOrbitScroll();
-  orbitLastInput = 0;
-  state.userDockOpen = false;
-  state.languageMenuOpen = false;
-  const items = [...root.querySelectorAll('.sidebar-nav .nav-button')];
-  state.orbitIndex = Math.max(0, items.findIndex(item => item.getAttribute('aria-current') === 'page'));
-  state.sidebarOpen = true;
-  syncShellState();
-}
-
-function stepOrbitMenu(direction, focus = false) {
-  openOrbitMenu();
-  stopOrbitScroll();
-  state.orbitIndex += direction;
-  syncOrbitMenu();
-  if (focus) root.querySelector('.orbit-selected')?.focus({ preventScroll: true });
-}
-
-let orbitPosition = null;
-let orbitTarget = 0;
-let orbitFrame = 0;
-let orbitLastFrame = 0;
-let orbitLastInput = 0;
-let orbitCloseTimer = null;
-let userCloseTimer = null;
-let orbitDrag = null;
-let orbitSuppressClickUntil = 0;
-function handleOrbitPointerDown(event) {
-  const menu = event.target.closest('.orbit-menu');
-  if (!menu || !state.sidebarOpen || event.pointerType === 'mouse' || !event.isPrimary) return;
-  orbitDrag = { id: event.pointerId, menu, x: event.clientX, y: event.clientY, previousY: event.clientY, moved: false };
-}
-function handleOrbitPointerMove(event) {
-  const drag = orbitDrag;
-  if (!drag || drag.id !== event.pointerId) return;
-  if (!state.sidebarOpen || !drag.menu.isConnected) { orbitDrag = null; return; }
-  if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 8) return;
-  if (!drag.moved) {
-    drag.moved = true;
-    drag.menu.setPointerCapture(event.pointerId);
-  }
-  event.preventDefault();
-  handleOrbitWheel({ target: drag.menu, deltaY: (drag.previousY - event.clientY) * 1.5, deltaMode: 0, preventDefault() {} });
-  drag.previousY = event.clientY;
-  orbitSuppressClickUntil = performance.now() + 500;
-}
-function handleOrbitPointerEnd(event) {
-  if (!orbitDrag || orbitDrag.id !== event.pointerId) return;
-  const drag = orbitDrag;
-  orbitDrag = null;
-  if (drag.menu.hasPointerCapture(event.pointerId)) drag.menu.releasePointerCapture(event.pointerId);
-  if (drag.moved) orbitSuppressClickUntil = performance.now() + 500;
-}
-function stopOrbitScroll() {
-  if (orbitFrame) cancelAnimationFrame(orbitFrame);
-  orbitFrame = 0;
-  orbitPosition = null;
-  root.querySelector('.orbit-menu')?.classList.remove('orbit-scrolling');
-}
-
-function animateOrbitScroll(now) {
-  orbitFrame = 0;
-  if (!state.sidebarOpen || document.hidden || !root.querySelector('.orbit-menu')) { stopOrbitScroll(); return; }
-  const elapsed = Math.min(now - orbitLastFrame, 64);
-  orbitLastFrame = now;
-  const settling = now - orbitLastInput > 320;
-  const destination = settling ? Math.round(orbitTarget) : orbitTarget;
-  // Follow every wheel delta; align to a slot only after the input stream ends.
-  orbitPosition += (destination - orbitPosition) * (1 - Math.exp(-elapsed / (settling ? 115 : 75)));
-  if (motionPreference.matches || (settling && Math.abs(destination - orbitPosition) < .002)) {
-    state.orbitIndex = Math.round(orbitTarget);
-    orbitPosition = state.orbitIndex;
-    syncOrbitMenu();
-    // Commit the aligned angle before restoring keyboard/click CSS transitions.
-    const selected = root.querySelector('.orbit-selected');
-    if (selected) getComputedStyle(selected).getPropertyValue('--orbit-angle');
-    stopOrbitScroll();
-    return;
-  }
-  state.orbitIndex = Math.round(orbitPosition);
-  syncOrbitMenu();
-  orbitFrame = requestAnimationFrame(animateOrbitScroll);
-}
-
-function handleOrbitWheel(event) {
-  if (!state.sidebarOpen || !event.target.closest('.orbit-menu')) return;
-  if (event.ctrlKey || !event.deltaY) return;
-  event.preventDefault();
-  const now = performance.now();
-  orbitLastInput = now;
-  if (orbitPosition === null) {
-    orbitPosition = state.orbitIndex;
-    orbitTarget = orbitPosition;
-    orbitLastFrame = now;
-  }
-  const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 300 : 1);
-  orbitTarget += Math.max(-240, Math.min(240, pixels)) / 120;
-  if (motionPreference.matches) {
-    state.orbitIndex = Math.round(orbitTarget);
-    orbitPosition = state.orbitIndex;
-    syncOrbitMenu();
-    return;
-  }
-  root.querySelector('.orbit-menu')?.classList.add('orbit-scrolling');
-  if (!orbitFrame) orbitFrame = requestAnimationFrame(animateOrbitScroll);
 }
 
 let sidebarWasModal = false;
@@ -1830,7 +1275,7 @@ function syncSidebarAccessibility() {
   const open = mobile && state.sidebarOpen;
   sidebarElement.inert = false;
   content.inert = open;
-  const account = root.querySelector('.orbit-user');
+  const account = root.querySelector('.sidebar-user-area');
   if (account) account.inert = open;
   document.body.classList.toggle('menu-open', open);
   if (open) {
@@ -1853,27 +1298,7 @@ function syncSidebarAccessibility() {
 }
 
 function handleKeydown(event) {
-  if (event.target.closest('.orbit-user') && !event.target.closest('.language-popover') && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) {
-    event.preventDefault();
-    state.userDockOpen = true;
-    syncShellState();
-    const options = [...root.querySelectorAll('.orbit-user [data-theme-toggle], .orbit-user [data-language-menu], .orbit-user a[href="/auth/logout"]')];
-    const index = options.indexOf(document.activeElement);
-    const direction = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1;
-    options[(index + direction + options.length) % options.length]?.focus({ preventScroll: true });
-    return;
-  }
-  if (event.target.closest('.orbit-menu') && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && !event.target.closest('.sidebar-user-area')) {
-    event.preventDefault();
-    if (event.key === 'Home' || event.key === 'End') {
-      openOrbitMenu();
-      stopOrbitScroll();
-      state.orbitIndex = event.key === 'Home' ? 0 : root.querySelectorAll('.sidebar-nav .nav-button').length - 1;
-      syncOrbitMenu();
-      root.querySelector('.orbit-selected')?.focus({ preventScroll: true });
-    } else stepOrbitMenu(event.key === 'ArrowDown' ? 1 : -1, true);
-    return;
-  }
+  if (theme.onKeydown?.(event)) return;
   if (event.key === 'Escape') {
     const openPicker = root.querySelector('[data-egg-picker].open, [data-node-picker].open');
     closeEggPickers();
@@ -1895,7 +1320,8 @@ function handleKeydown(event) {
     } else if (state.sidebarOpen) {
       state.sidebarOpen = false;
       syncShellState();
-      root.querySelector(window.matchMedia('(max-width: 980px)').matches ? '.orbit-mobile-trigger' : '.orbit-trigger')?.focus({ preventScroll: true });
+      const selector = window.matchMedia('(max-width: 980px)').matches ? '.mobile-topbar [data-sidebar-toggle]' : '.sidebar [data-sidebar-toggle]';
+      root.querySelector(selector)?.focus({ preventScroll: true });
     }
   }
   if (event.key !== 'Tab' || !sidebarWasModal) return;
@@ -1910,20 +1336,21 @@ function handleKeydown(event) {
 }
 
 function setShellContent(content, showResources) {
+  if (theme.renderPage) content = renderThemeView('renderPage', location.pathname, content);
   const key = shellKey();
   const main = root.querySelector('.app-shell .main');
 
   if (!main || root.dataset.shellKey !== key) {
-    cleanupCommunityMotion();
-    root.innerHTML = shell(content, showResources);
+    unmountTheme();
+    root.innerHTML = renderThemeView('renderShell', content, showResources);
     root.dataset.shellKey = key;
   } else {
-    cleanupCommunityMotion(main);
+    unmountTheme(main);
     main.innerHTML = `${showResources ? resourceStrip() : ''}${content}`;
   }
 
   syncShellState();
-  initCommunityMotion(root.querySelector('.main'));
+  mountTheme(root.querySelector('.main'));
 }
 
 function pageHead(title, subtitle, actions = '') {
@@ -2089,7 +1516,7 @@ function dashboardServerTable(servers) {
 }
 
 function friendlyEmpty(title, detail, action = '') {
-  return `<div class="friendly-empty">${brandImage('', 'mascot', 'panel', 'empty-cloud')}<strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p>${action}</div>`;
+  return `<div class="friendly-empty">${theme.emptyArt?.() || ''}<strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p>${action}</div>`;
 }
 
 function dashboardServerLoading() {
@@ -2117,65 +1544,25 @@ async function hydrateDashboardServers(renderId) {
     if (renderId !== state.renderId || location.pathname !== '/dashboard') return;
     const nextHost = root.querySelector('[data-dashboard-servers]');
     if (nextHost) {
-      cleanupCommunityMotion(nextHost);
+      unmountTheme(nextHost);
       nextHost.innerHTML = dashboardServerTable(serverData.servers || []);
-      initCommunityMotion(nextHost);
+      mountTheme(nextHost);
     }
   } catch (error) {
     if (renderId !== state.renderId || location.pathname !== '/dashboard') return;
     const nextHost = root.querySelector('[data-dashboard-servers]');
     if (nextHost) {
-      cleanupCommunityMotion(nextHost);
+      unmountTheme(nextHost);
       nextHost.innerHTML = dashboardServerLoadError(error.message || t('dashboard.loadErrorHint'));
-      initCommunityMotion(nextHost);
+      mountTheme(nextHost);
     }
   }
 }
 
 async function dashboardPage() {
-  const resourceData = await api('/api/resources');
-  state.bootstrap.resources = resourceData.resources;
-  const user = state.bootstrap.user;
-  return `
-    <section class="dashboard-page">
-      <div class="club-page-masthead"><a class="dashboard-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(state.bootstrap.config.name)}">${brandImage(state.bootstrap.config.sidebar_banner || state.bootstrap.config.banner, 'lockup', 'page', 'dashboard-brand-lockup', state.bootstrap.config.name)}</a><span>${t('club.dashboardNote')}</span></div>
-      <div class="club-dashboard-intro">
-      <header class="dashboard-welcome">
-        <div><span class="community-kicker">${t('community.yourSpace')}</span><h1>${t('dashboard.welcome', { name: escapeHtml(user.discord_name) })}</h1><p>${t('dashboard.welcomeCopy')}</p><div class="welcome-actions"><button type="button" class="primary" data-nav="/servers/create">${icon('plus')}${t('dashboard.addServer')}</button><button type="button" class="ghost" data-nav="/redeem">${icon('gift')}${t('nav.redeem')}</button></div></div>
-        ${brandImage('', 'mascot', 'page', 'welcome-cloud')}
-        <span class="club-welcome-sticker" aria-hidden="true">${t('club.welcomeSticker')} ✦</span>
-      </header>
-      <section class="dashboard-panel community-panel club-notice"><span class="club-notice-label">${t('club.notice')}</span><span class="community-panel-icon">${icon('discord')}</span><h2>${t('community.panelTitle')}</h2><p>${t('community.panelCopy')}</p>${communityLink('button ghost')}</section>
-      </div>
-      <section class="dashboard-layout">
-        <div class="club-project-column">
-        <section class="dashboard-panel server-table-panel">
-          <div class="panel-title-row">
-            <h2>${icon('server')} ${t('dashboard.servers')}</h2>
-            <span class="section-caption">${t('dashboard.serversHint')}</span>
-          </div>
-          <div data-dashboard-servers>${dashboardServerLoading()}</div>
-        </section>
-          <section class="dashboard-panel account-panel dashboard-account-panel">
-            <h2>${icon('user')} ${t('dashboard.account')}</h2>
-            <dl class="info-list">
-              <div><dt>${t('dashboard.accountName')}</dt><dd>${escapeHtml(user.discord_id)}</dd></div>
-              <div><dt>${t('dashboard.email')}</dt><dd>${escapeHtml(user.email)}</dd></div>
-              <div><dt>${t('dashboard.registeredAt')}</dt><dd>${formatShortDate(user.created_at)}</dd></div>
-              <div><dt>${t('dashboard.coins')}</dt><dd class="coin-value">${icon('coin')} ${number(user.coin)}</dd></div>
-            </dl>
-            <div class="panel-info-actions">
-              <button type="button" class="primary" data-reset-password="true">${icon('refresh')} ${t('dashboard.resetPassword')}</button>
-              <a class="button" href="${escapeHtml(state.bootstrap.config.links.panel)}" target="_blank" rel="noreferrer">${icon('external')} ${t('dashboard.openPanel')}</a>
-            </div>
-          </section>
-        </div>
-        <aside class="dashboard-side">
-          <section class="club-resource-board"><div class="section-heading"><h2>${t('dashboard.resources')}</h2><span aria-hidden="true">✧</span></div><p class="club-resource-caption">${t('club.resourceNote')}</p><div class="dashboard-metrics">${resourceDefinitions(resourceData.resources).map(resourceCard).join('')}</div><a class="button ghost club-resource-link" href="/resources" data-nav="/resources">${t('dashboard.expandResources')}${icon('arrowRight')}</a></section>
-        </aside>
-      </section>
-    </section>
-  `;
+  const { resources } = await api("/api/resources");
+  state.bootstrap.resources = resources;
+  return renderThemeView("renderDashboard", resources, dashboardPluginCards());
 }
 
 async function createPage() {
@@ -2587,23 +1974,8 @@ async function resourcesPage() {
 }
 
 async function redeemPage() {
-  const logs = await api('/api/logs');
-  return `
-    ${pageHead(t('redeem.title'), t('redeem.subtitle'))}
-    <section class="panel redeem-feature">
-      <div class="redeem-illustration" aria-hidden="true">${brandImage('', 'mascot', 'panel', 'redeem-cloud')}<span>${icon('gift')}</span></div>
-      <div class="redeem-content"><span class="community-kicker">${t('redeem.kicker')}</span><h2>${t('redeem.featureTitle')}</h2><p>${t('redeem.featureCopy')}</p>
-        <form id="redeem-form" class="redeem-box" novalidate>
-          <label class="sr-only" for="redeem-code">${t('redeem.placeholder')}</label><input id="redeem-code" name="code" placeholder="${t('redeem.placeholder')}" autocomplete="one-time-code" required />
-          <button class="primary" type="submit">${icon('gift')}${t('redeem.submit')}</button>
-        </form>
-      </div>
-    </section>
-    <section class="panel">
-      <h2>${t('logs.title')}</h2>
-      ${logList(logs.logs.filter((log) => log.operate_type === 'redeem').slice(0, 8))}
-    </section>
-  `;
+  const logs = await api("/api/logs");
+  return renderThemeView("renderRedeem", logs);
 }
 
 async function managePage() {
@@ -2824,9 +2196,98 @@ async function adminSettingsPage() {
       ${adminOption('/admin/settings/panel', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
       ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
       ${adminOption('/admin/settings/discord', t('admin.settings.discord.title'), t('admin.settings.discord.description'), 'link')}
-      ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
+      ${adminOption('/admin/settings/dashboard-management', t('admin.plugins.management'), t('admin.plugins.managementDescription'), 'settings')}
     </div>
   `;
+}
+
+function dashboardManagementPage() {
+  return `${pageHead(t('admin.plugins.management'), t('admin.plugins.managementDescription'), adminBack('/admin/settings'))}
+    <section class="admin-option-grid">
+      ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
+      ${adminOption('/admin/settings/plugins', t('admin.plugins.title'), t('admin.plugins.subtitle'), 'gift')}
+    </section>`;
+}
+
+function dashboardPluginCards() {
+  return (state.bootstrap.pluginCards || []).map(card => `
+    <section class="dashboard-panel plugin-dashboard-card">
+      <h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>
+      ${card.url ? `<a href="${escapeHtml(card.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(card.linkLabel)}</a>` : ''}
+    </section>`).join('');
+}
+
+const pluginCategories = ['all', 'plugin', 'theme', 'language'];
+const pluginErrors = {
+  PLUGIN_MANIFEST_INVALID: 'invalidManifest', PLUGIN_ASSET_INVALID: 'invalidManifest',
+  PLUGIN_THEME_HOST_INSTALL: 'hostTheme', PLUGIN_INCOMPATIBLE: 'incompatible',
+  PLUGIN_VERSION_EXISTS: 'duplicate', PLUGIN_ACTION_INVALID: 'invalidAction',
+  PLUGIN_PACKAGE_UNAVAILABLE: 'unavailable', PLUGIN_LANGUAGE_CONFLICT: 'languageConflict',
+  PLUGIN_STATE_INVALID: 'stateError', PLUGIN_BUSY: 'busy', PLUGIN_DEFAULT_FORCED: 'forcedDefault',
+};
+
+function pluginText(key) { return t(`admin.plugins.${key}`); }
+
+function pluginAction(item, action, label) {
+  const reload = item.category === 'theme' && (item.active || action === 'activate');
+  return `<button type="button" data-plugin-action="${action}" data-plugin-id="${escapeHtml(item.id)}" ${reload ? 'data-plugin-reload' : ''}>${label}</button>`;
+}
+
+function pluginRow(item, forcedDefault) {
+  const versions = item.versions.filter(option => option.version !== item.installed);
+  const versionSelector = versions.length ? `<select data-plugin-version aria-label="${pluginText('version')}">${versions.map(option => `<option value="${escapeHtml(option.version)}" ${option.compatible ? '' : 'disabled'}>${escapeHtml(option.version)}${option.compatible ? '' : ` · ${pluginText('incompatible')}`}</option>`).join('')}</select>` : '';
+  const install = versions.some(option => option.compatible)
+    ? `${versionSelector}${pluginAction(item, item.installed ? 'update' : 'install', pluginText(item.installed ? 'update' : 'install'))}` : versionSelector;
+  const stateLabel = item.unavailable ? 'unavailable' : item.active ? 'active' : !item.installed ? 'available' :
+    item.category === 'theme' ? 'installed' : item.enabled ? 'enabled' : 'disabled';
+  const toggle = item.category === 'theme'
+    ? !item.active && (item.builtin || !forcedDefault) ? pluginAction(item, 'activate', pluginText('activate')) : ''
+    : pluginAction(item, item.enabled ? 'disable' : 'enable', pluginText(item.enabled ? 'disable' : 'enable'));
+  return `<article class="plugin-row" data-plugin-row>
+    <div class="plugin-identity"><h3>${escapeHtml(item.name)}</h3>${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
+    <small>${pluginText(item.category)} · ${pluginText(stateLabel)}${item.installed ? ` · ${escapeHtml(item.installed)}` : ''}</small></div>
+    <div class="plugin-actions">${install}
+    ${item.installed && !item.unavailable ? toggle : ''}
+    ${item.installed && !item.builtin ? pluginAction(item, 'uninstall', pluginText('uninstall')) : ''}</div>
+  </article>`;
+}
+
+async function pluginsPage() {
+  const { items, forcedDefault } = await api('/api/admin/plugins');
+  const requested = new URLSearchParams(location.search).get('category');
+  const category = pluginCategories.includes(requested) ? requested : 'all';
+  const rows = items.filter(item => category === 'all' || item.category === category);
+  return `${pageHead(pluginText('title'), pluginText('subtitle'), adminBack('/admin/settings/dashboard-management'))}
+    <div class="plugins-layout">
+      <section class="panel plugin-catalog">
+        <nav class="plugin-categories" aria-label="${pluginText('category')}">
+          ${pluginCategories.map(key => `<a href="/admin/settings/plugins${key === 'all' ? '' : `?category=${key}`}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}</a>`).join('')}
+        </nav>
+        ${forcedDefault ? `<p class="plugin-warning">${pluginText('forcedDefault')}</p>` : ''}
+        ${rows.length ? rows.map(item => pluginRow(item, forcedDefault)).join('') : `<p class="empty">${pluginText('empty')}</p>`}
+      </section>
+      <section class="panel plugin-import">
+        <h2>${pluginText('import')}</h2><p>${pluginText('importHelp')}</p>
+        <form id="plugin-import-form">
+          <label>${pluginText('manifest')}<input name="manifest" type="file" accept=".json,application/json" required /></label>
+          <button class="primary" type="submit">${pluginText('import')}</button>
+        </form>
+        <p>${pluginText('hostThemeHelp')}</p>
+      </section>
+    </div>`;
+}
+
+async function updatePlugin(payload, control, reload = false) {
+  control.disabled = true;
+  try {
+    await api('/api/admin/plugins', { method: 'POST', body: JSON.stringify(payload) });
+    if (reload) { location.reload(); return; }
+    await refreshBootstrap();
+    await render();
+    notify(pluginText('saved'));
+  } catch (error) {
+    notify(pluginErrors[error.message] ? pluginText(pluginErrors[error.message]) : error.message, 'error');
+  } finally { control.disabled = false; }
 }
 
 async function adminPterodactylPage() {
@@ -3004,7 +2465,7 @@ async function adminDashboardSettingsPage() {
       <section class="admin-section panel">
         <div class="panel-title-row">
           <h2>${icon('settings')} ${t('admin.dashboardSettings.brand.title')}</h2>
-          ${adminBack('/admin/settings')}
+          ${adminBack('/admin/settings/dashboard-management')}
         </div>
         <div class="form-grid">
           <label>${t('admin.dashboardSettings.brand.name')} ${input('config.name', config.name)}</label>
@@ -3555,6 +3016,8 @@ async function pageContent(path) {
   if (path === '/admin') return adminPage();
   if (path === '/admin/servers') return adminServersPage();
   if (path === '/admin/settings') return adminSettingsPage();
+  if (path === '/admin/settings/dashboard-management') return dashboardManagementPage();
+  if (path === '/admin/settings/plugins') return pluginsPage();
   if (path === '/admin/settings/panel' || path === '/admin/settings/pterodactyl') return adminPterodactylPage();
   if (path === '/admin/settings/api') return adminApiSettingsPage();
   if (path === '/admin/settings/discord') return adminDiscordSettingsPage();
@@ -3589,7 +3052,7 @@ async function render() {
   if (legacyPanelPaths[location.pathname]) {
     history.replaceState(null, '', legacyPanelPaths[location.pathname]);
   }
-  const knownPaths = ['/dashboard', '/servers/create', '/resources', '/redeem', '/logs', '/admin', '/admin/servers', '/admin/settings', '/admin/settings/panel', '/admin/settings/panel/nodes', '/admin/settings/panel/eggs', '/admin/settings/pterodactyl', '/admin/settings/pterodactyl/nodes', '/admin/settings/pterodactyl/nests', '/admin/settings/discord', '/admin/settings/api', '/admin/settings/dashboard', '/admin/users', '/admin/codes', '/admin/logs'];
+  const knownPaths = ['/dashboard', '/servers/create', '/resources', '/redeem', '/logs', '/admin', '/admin/servers', '/admin/settings', '/admin/settings/panel', '/admin/settings/panel/nodes', '/admin/settings/panel/eggs', '/admin/settings/pterodactyl', '/admin/settings/pterodactyl/nodes', '/admin/settings/pterodactyl/nests', '/admin/settings/discord', '/admin/settings/api', '/admin/settings/dashboard', '/admin/settings/dashboard-management', '/admin/settings/plugins', '/admin/users', '/admin/codes', '/admin/logs'];
   if (!knownPaths.includes(location.pathname) && !location.pathname.startsWith('/dashboard/servers/') && !location.pathname.startsWith('/admin/users/')) {
     history.replaceState(null, '', '/dashboard');
   }
@@ -3796,6 +3259,14 @@ async function showAdminCodeCreateDialog() {
 }
 
 async function handleClick(event) {
+  const pluginButton = event.target.closest('[data-plugin-action]');
+  if (pluginButton) {
+    const { pluginAction: action, pluginId: id } = pluginButton.dataset;
+    if (action === 'uninstall' && !(await confirmDialog(pluginText('uninstall'), pluginText('uninstallConfirm'))).isConfirmed) return;
+    const version = pluginButton.closest('[data-plugin-row]').querySelector('[data-plugin-version]')?.value;
+    await updatePlugin({ action, id, version }, pluginButton, pluginButton.hasAttribute('data-plugin-reload'));
+    return;
+  }
   const copyKey = event.target.closest('[data-copy-api-key]');
   if (copyKey) {
     const field = document.getElementById('created-api-key');
@@ -3823,12 +3294,12 @@ async function handleClick(event) {
     return;
   }
 
-  if (state.userDockOpen && !event.target.closest('.orbit-user')) {
+  if (state.userDockOpen && !event.target.closest('.sidebar-user-area')) {
     state.userDockOpen = false;
     state.languageMenuOpen = false;
     syncShellState();
   }
-  if (state.sidebarOpen && !event.target.closest('.orbit-menu, [data-sidebar-toggle]')) {
+  if (state.sidebarOpen && !event.target.closest('.sidebar, [data-sidebar-toggle]')) {
     state.sidebarOpen = false;
     syncShellState();
   }
@@ -3908,19 +3379,19 @@ async function handleClick(event) {
   const nav = event.target.closest('[data-nav]');
   if (nav) {
     event.preventDefault();
-    if (nav.closest('.orbit-menu')) navigateWithCloud(nav.dataset.nav);
-    else navigate(nav.dataset.nav);
+    if (!theme.navigateFromMenu?.(nav)) { theme.cancelNavigation?.(); navigate(nav.dataset.nav); }
     return;
   }
 
   if (event.target.closest('[data-sidebar-toggle]')) {
     if (state.sidebarOpen) { state.sidebarOpen = false; syncShellState(); }
-    else openOrbitMenu();
+    else if (theme.openNavigation) theme.openNavigation();
+    else { state.sidebarOpen = true; syncShellState(); }
     return;
   }
 
   const orbitStep = event.target.closest('[data-orbit-step]');
-  if (orbitStep) { stepOrbitMenu(Number(orbitStep.dataset.orbitStep)); return; }
+  if (orbitStep) { theme.stepNavigation?.(Number(orbitStep.dataset.orbitStep)); return; }
 
   if (event.target.closest('[data-sidebar-close]')) {
     state.sidebarOpen = false;
@@ -3989,7 +3460,7 @@ async function handleClick(event) {
     applyTheme();
     root.querySelectorAll('[data-theme-toggle]').forEach(button => {
       const themeIcon = icon(state.theme === 'dark' ? 'sun' : 'moon');
-      button.innerHTML = button.closest('.orbit-user')
+      button.innerHTML = button.closest('.sidebar-user-area')
         ? `${themeIcon}<span>${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</span>`
         : themeIcon;
     });
@@ -4363,6 +3834,17 @@ async function handleClick(event) {
 }
 
 async function handleSubmit(event) {
+  if (event.target.id === 'plugin-import-form') {
+    event.preventDefault();
+    const form = event.target;
+    const file = form.elements.manifest.files[0];
+    if (!file || file.size > 900 * 1024) { notify(pluginText('invalidManifest'), 'error'); return; }
+    let manifest;
+    try { manifest = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); }
+    catch { notify(pluginText('invalidManifest'), 'error'); return; }
+    await updatePlugin({ action: 'import', manifest }, form.querySelector('button[type="submit"]'));
+    return;
+  }
   if (event.target.id === 'admin-api-key-form') {
     event.preventDefault();
     const button = event.target.querySelector('button[type="submit"]');
@@ -4537,7 +4019,6 @@ function handleInput(event) {
 }
 
 async function start() {
-  document.body.classList.toggle('motion-paused', document.hidden);
   applyTheme();
   await refreshBootstrap();
   await render();
@@ -4546,72 +4027,13 @@ async function start() {
   document.addEventListener('change', handleChange);
   document.addEventListener('input', handleInput);
   document.addEventListener('keydown', handleKeydown);
-  document.addEventListener('wheel', handleOrbitWheel, { passive: false });
-  document.addEventListener('pointerdown', handleOrbitPointerDown);
-  document.addEventListener('pointermove', handleOrbitPointerMove, { passive: false });
-  document.addEventListener('pointerup', handleOrbitPointerEnd);
-  document.addEventListener('pointercancel', handleOrbitPointerEnd);
-  document.addEventListener('click', event => {
-    if (performance.now() < orbitSuppressClickUntil && event.target.closest('.orbit-menu')) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  }, true);
-  document.addEventListener('pointerover', event => {
-    if (event.target.closest('.orbit-menu')) clearTimeout(orbitCloseTimer);
-    if (event.target.closest('.orbit-user')) clearTimeout(userCloseTimer);
-    if (event.pointerType === 'mouse' && event.target.closest('.orbit-trigger') && !window.matchMedia('(max-width: 980px)').matches) openOrbitMenu();
-    if (event.pointerType === 'mouse' && event.target.closest('[data-user-toggle]') && !window.matchMedia('(max-width: 980px)').matches && !state.userDockOpen) {
-      state.sidebarOpen = false;
-      state.userDockOpen = true;
-      state.languageMenuOpen = false;
-      syncShellState();
-    }
-  });
-  document.addEventListener('pointerout', event => {
-    const menu = event.target.closest('.orbit-menu');
-    if (menu && !menu.contains(event.relatedTarget) && !menu.contains(document.activeElement) && !window.matchMedia('(max-width: 980px)').matches) {
-      clearTimeout(orbitCloseTimer);
-      orbitCloseTimer = setTimeout(() => {
-        if (menu.isConnected && !menu.matches(':hover') && !menu.contains(document.activeElement)) { state.sidebarOpen = false; syncShellState(); }
-      }, 180);
-    }
-    const account = event.target.closest('.orbit-user');
-    if (account && !account.contains(event.relatedTarget) && !window.matchMedia('(max-width: 980px)').matches) {
-      clearTimeout(userCloseTimer);
-      userCloseTimer = setTimeout(() => {
-        if (account.isConnected && !account.matches(':hover') && !account.contains(document.activeElement)) { state.userDockOpen = false; state.languageMenuOpen = false; syncShellState(); }
-      }, 220);
-    }
-  });
-  document.addEventListener('focusout', event => {
-    const menu = event.target.closest('.orbit-menu');
-    if (menu) queueMicrotask(() => {
-      if (menu.isConnected && !menu.contains(document.activeElement) && !menu.matches(':hover') && !window.matchMedia('(max-width: 980px)').matches) { state.sidebarOpen = false; syncShellState(); }
-    });
-    const account = event.target.closest('.orbit-user');
-    if (account) queueMicrotask(() => {
-      if (account.isConnected && !account.contains(document.activeElement) && !account.matches(':hover')) { state.userDockOpen = false; state.languageMenuOpen = false; syncShellState(); }
-    });
-  });
+  theme.attachNavigation?.();
   window.matchMedia('(max-width: 980px)').addEventListener('change', () => {
     state.sidebarOpen = false;
     syncShellState();
   });
-  const syncMotion = () => {
-    if (document.hidden || motionPreference.matches) cancelRouteFlight();
-    stopOrbitScroll();
-    if (state.sidebarOpen) syncOrbitMenu();
-    document.body.classList.toggle('motion-paused', document.hidden);
-    cleanupCommunityMotion();
-    if (motionPreference.matches) root.querySelectorAll('.reveal-in').forEach((node) => node.classList.remove('reveal-in'));
-    else if (!document.hidden) initCommunityMotion();
-  };
-  document.addEventListener('visibilitychange', syncMotion);
-  motionPreference.addEventListener('change', syncMotion);
-  pointerPreference.addEventListener('change', syncMotion);
-  window.addEventListener('popstate', () => { cancelRouteFlight(); render(); });
-  window.addEventListener('resize', cancelRouteFlight);
+  window.addEventListener('popstate', () => { theme.cancelNavigation?.(); render(); });
+  window.addEventListener('resize', () => { theme.cancelNavigation?.(); });
   await showInitialPanelCredentials().catch((error) => {
     if (error.message !== 'AUTH_REQUIRED') notify(error.message, 'error');
   });
@@ -4619,13 +4041,68 @@ async function start() {
 }
 
 function showStartupError(error) {
-  cleanupCommunityMotion();
+  unmountTheme();
   const retryText = translated('dashboard.retry', state.lang === 'en-US' ? 'Try again' : '再試一次');
-  root.innerHTML = `<main class="boot-screen">${brandImage('', 'mascot', 'page', 'startup-cloud')}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
+  root.innerHTML = `<main class="boot-screen">${theme.startupArt?.() || ''}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
   document.getElementById('locale-retry').addEventListener('click', (event) => {
     event.currentTarget.disabled = true;
     start().catch(showStartupError);
   }, { once: true });
+}
+
+const themeContext = Object.freeze({
+  root, state, t, icon, escapeHtml, clampPercent, brandImage, refreshBrandImages, communityLink, navItems,
+  avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading,
+  formatShortDate, pageHead, logList, navigate, syncShellState,
+});
+const defaultTheme = window.SCResDashDefaultTheme(themeContext);
+
+function recoverTheme(error) {
+  console.warn('SCResDash theme fallback', error);
+  document.querySelectorAll('[data-theme-asset]').forEach(asset => asset.remove());
+  const style = document.createElement('link');
+  style.rel = 'stylesheet';
+  style.href = '/assets/default-theme.css?v=20261130-plugins';
+  document.head.appendChild(style);
+  document.body.dataset.siteTheme = 'default';
+  return defaultTheme;
+}
+
+function createTheme() {
+  if (!document.querySelector('[data-theme-entry]')) return defaultTheme;
+  try {
+    const extension = window.SCResDashTheme(themeContext);
+    if (!extension || typeof extension !== 'object') throw new Error('Invalid theme entry.');
+    return { ...defaultTheme, ...extension };
+  } catch (error) {
+    return recoverTheme(error);
+  }
+}
+
+theme = createTheme();
+
+function renderThemeView(name, ...args) {
+  try {
+    const html = theme[name](...args);
+    if (typeof html !== 'string' || !html.trim()) throw new Error('Theme returned no markup for ' + name);
+    return html;
+  } catch (error) {
+    if (theme === defaultTheme) throw error;
+    try { theme.unmount?.(root); } catch { /* Continue with recovery. */ }
+    theme = recoverTheme(error);
+    delete root.dataset.shellKey;
+    applyDashboardConfig(state.bootstrap?.config);
+    return theme[name](...args);
+  }
+}
+
+function mountTheme(scope = root) {
+  refreshBrandImages();
+  theme.mount?.(scope);
+}
+
+function unmountTheme(scope = root) {
+  theme.unmount?.(scope);
 }
 
 start().catch(showStartupError);

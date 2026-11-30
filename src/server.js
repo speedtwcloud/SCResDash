@@ -1,4 +1,5 @@
 const http = require('node:http');
+const fs = require('node:fs/promises');
 const path = require('node:path');
 const env = require('./env');
 const db = require('./db');
@@ -8,10 +9,23 @@ const pterodactyl = require('./services/pterodactyl');
 const panelAccounts = require('./services/panelAccounts');
 const { rootAdminProfileSuggestions } = require('./services/panelIdentity');
 const { handleApi } = require('./api');
-const { redirect, sendFile, sendJson, serveStatic } = require('./lib/http');
+const plugins = require('./services/plugins');
+const { redirect, send, sendJson, serveStatic } = require('./lib/http');
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
+
+async function sendIndex(res, forceDefault) {
+  const theme = plugins.publicTheme(forceDefault);
+  const styles = theme.styles.map(name => `<link rel="stylesheet" data-theme-asset href="${plugins.assetUrl(theme, name)}" />`);
+  if (!theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css?v=20261130-plugins" />');
+  const script = theme.script ? `<script data-theme-entry src="${plugins.assetUrl(theme, theme.script)}" defer></script>` : '';
+  const html = (await fs.readFile(INDEX_HTML, 'utf8'))
+    .replace('<!-- dash-theme-styles -->', styles.join('\n    '))
+    .replace('<!-- dash-theme-script -->', script)
+    .replace('data-site-theme="default"', `data-site-theme="${theme.id}"`);
+  send(res, 200, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+}
 
 function loginUrl(params = {}) {
   const search = new URLSearchParams(params);
@@ -187,6 +201,10 @@ async function router(req, res) {
       return;
     }
 
+    if (url.pathname.startsWith('/_dash-theme/')) return plugins.serveAsset(res, url.pathname);
+    if (url.pathname.startsWith('/_dash-language/')) return plugins.serveLanguage(res, url.pathname);
+    if (url.pathname === '/index.html') return await sendIndex(res, url.searchParams.get('theme') === 'default');
+
     const servedStatic = await serveStatic(req, res, PUBLIC_ROOT, url.pathname);
     if (servedStatic) return;
 
@@ -195,7 +213,7 @@ async function router(req, res) {
       return;
     }
 
-    await sendFile(res, INDEX_HTML);
+    await sendIndex(res, url.searchParams.get('theme') === 'default');
   } catch (error) {
     console.error(error);
     if (!res.headersSent) {
