@@ -875,6 +875,7 @@ async function loadLocale(lang) {
       if (!bundle.complete) continue;
       state.locale = bundle.data;
       state.lang = candidate;
+      state.localeExtension = state.bootstrap?.languages?.find(item => item.code === candidate)?.extension;
       document.documentElement.lang = bundle.manifest?.locale || candidate;
       document.documentElement.dir = bundle.manifest?.direction || 'ltr';
       localStorage.setItem('dash.language', candidate);
@@ -991,8 +992,15 @@ async function refreshBootstrap() {
     localStorage.getItem('dash.language') ||
     state.bootstrap.config.default_language ||
     'zh-TW';
-  if (preferredLanguage !== state.lang || !Object.keys(state.locale).length ||
-      state.bootstrap.languages.some(item => item.code === preferredLanguage && item.extension)) await loadLocale(preferredLanguage);
+  const available = state.bootstrap.languages;
+  const selected = available.find(item => item.code === preferredLanguage) ||
+    available.find(item => item.code === state.bootstrap.config.default_language) ||
+    available.find(item => item.code === 'zh-TW');
+  const language = selected?.code || 'zh-TW';
+  if (language !== state.lang || !Object.keys(state.locale).length ||
+      selected?.extension !== state.localeExtension) {
+    await loadLocale(language);
+  }
   prefetchAvailableLocales();
   applyDashboardConfig(state.bootstrap.config);
 }
@@ -1020,7 +1028,9 @@ async function api(path, options = {}) {
 
 async function navigate(path) {
   if (location.pathname === path) { state.sidebarOpen = false; syncShellState(); return; }
-  history.pushState(null, '', path);
+  const target = new URL(path, location.href);
+  if (new URLSearchParams(location.search).get('theme') === 'default') target.searchParams.set('theme', 'default');
+  history.pushState(null, '', target.pathname + target.search + target.hash);
   state.sidebarOpen = false;
   await render();
 }
@@ -2233,19 +2243,27 @@ function pluginAction(item, action, label) {
   return `<button type="button" data-plugin-action="${action}" data-plugin-id="${escapeHtml(item.id)}" ${reload ? 'data-plugin-reload' : ''}>${label}</button>`;
 }
 
-function pluginRow(item, forcedDefault) {
+function pluginCategoryUrl(category) {
+  const url = new URL(location.href);
+  if (category === 'all') url.searchParams.delete('category');
+  else url.searchParams.set('category', category);
+  return url.pathname + url.search;
+}
+
+function pluginRow(item, forcedDefault, configuredTheme) {
   const versions = item.versions.filter(option => option.version !== item.installed);
   const versionSelector = versions.length ? `<select data-plugin-version aria-label="${pluginText('version')}">${versions.map(option => `<option value="${escapeHtml(option.version)}" ${option.compatible ? '' : 'disabled'}>${escapeHtml(option.version)}${option.compatible ? '' : ` · ${pluginText('incompatible')}`}</option>`).join('')}</select>` : '';
   const install = versions.some(option => option.compatible)
     ? `${versionSelector}${pluginAction(item, item.installed ? 'update' : 'install', pluginText(item.installed ? 'update' : 'install'))}` : versionSelector;
-  const stateLabel = item.unavailable ? 'unavailable' : item.active ? 'active' : !item.installed ? 'available' :
+  const stateLabel = item.unavailable ? 'unavailable' : item.active ? 'active' : !item.installed ? (versions.some(option => option.compatible) ? 'available' : 'incompatible') :
     item.category === 'theme' ? 'installed' : item.enabled ? 'enabled' : 'disabled';
   const toggle = item.category === 'theme'
-    ? !item.active && (item.builtin || !forcedDefault) ? pluginAction(item, 'activate', pluginText('activate')) : ''
+    ? (item.builtin ? configuredTheme !== 'default' : !item.active && !forcedDefault) ? pluginAction(item, 'activate', pluginText('activate')) : ''
     : pluginAction(item, item.enabled ? 'disable' : 'enable', pluginText(item.enabled ? 'disable' : 'enable'));
   return `<article class="plugin-row" data-plugin-row>
-    <div class="plugin-identity"><h3>${escapeHtml(item.name)}</h3>${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
-    <small>${pluginText(item.category)} · ${pluginText(stateLabel)}${item.installed ? ` · ${escapeHtml(item.installed)}` : ''}</small></div>
+    <div class="plugin-identity"><h3>${escapeHtml(item.name)}</h3>
+    <small><span class="plugin-status" data-on="${Boolean(item.active || (item.category !== 'theme' && item.enabled && !item.unavailable))}">${pluginText(stateLabel)}</span> · ${pluginText(item.category)}${item.installed ? ` · v${escapeHtml(item.installed)}` : ''}</small>
+    ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}</div>
     <div class="plugin-actions">${install}
     ${item.installed && !item.unavailable ? toggle : ''}
     ${item.installed && !item.builtin ? pluginAction(item, 'uninstall', pluginText('uninstall')) : ''}</div>
@@ -2253,7 +2271,7 @@ function pluginRow(item, forcedDefault) {
 }
 
 async function pluginsPage() {
-  const { items, forcedDefault } = await api('/api/admin/plugins');
+  const { items, forcedDefault, activeTheme, configuredTheme } = await api('/api/admin/plugins');
   const requested = new URLSearchParams(location.search).get('category');
   const category = pluginCategories.includes(requested) ? requested : 'all';
   const rows = items.filter(item => category === 'all' || item.category === category);
@@ -2261,19 +2279,19 @@ async function pluginsPage() {
     <div class="plugins-layout">
       <section class="panel plugin-catalog">
         <nav class="plugin-categories" aria-label="${pluginText('category')}">
-          ${pluginCategories.map(key => `<a href="/admin/settings/plugins${key === 'all' ? '' : `?category=${key}`}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}</a>`).join('')}
+          ${pluginCategories.map(key => `<a href="${escapeHtml(pluginCategoryUrl(key))}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}</a>`).join('')}
         </nav>
-        ${forcedDefault ? `<p class="plugin-warning">${pluginText('forcedDefault')}</p>` : ''}
-        ${rows.length ? rows.map(item => pluginRow(item, forcedDefault)).join('') : `<p class="empty">${pluginText('empty')}</p>`}
+        ${forcedDefault || activeTheme !== configuredTheme || (activeTheme !== 'default' && document.body.dataset.siteTheme === 'default') ? `<p class="plugin-warning" role="status">${pluginText(forcedDefault ? 'forcedDefault' : activeTheme !== configuredTheme ? 'fallback' : 'preview')}</p>` : ''}
+        ${rows.length ? rows.map(item => pluginRow(item, forcedDefault, configuredTheme)).join('') : `<p class="empty">${pluginText('empty')}</p>`}
       </section>
-      <section class="panel plugin-import">
-        <h2>${pluginText('import')}</h2><p>${pluginText('importHelp')}</p>
+      <details class="panel plugin-import"><summary>${pluginText('importPackage')}</summary>
+        <p>${pluginText('importHelp')}</p>
         <form id="plugin-import-form">
           <label>${pluginText('manifest')}<input name="manifest" type="file" accept=".json,application/json" required /></label>
           <button class="primary" type="submit">${pluginText('import')}</button>
         </form>
         <p>${pluginText('hostThemeHelp')}</p>
-      </section>
+      </details>
     </div>`;
 }
 
@@ -2281,7 +2299,13 @@ async function updatePlugin(payload, control, reload = false) {
   control.disabled = true;
   try {
     await api('/api/admin/plugins', { method: 'POST', body: JSON.stringify(payload) });
-    if (reload) { location.reload(); return; }
+    if (reload) {
+      const url = new URL(location.href);
+      url.searchParams.delete('theme');
+      location.replace(url.href);
+      return;
+    }
+    if (payload.action === 'import') history.replaceState(null, '', pluginCategoryUrl(payload.manifest.category));
     await refreshBootstrap();
     await render();
     notify(pluginText('saved'));
@@ -3259,6 +3283,11 @@ async function showAdminCodeCreateDialog() {
 }
 
 async function handleClick(event) {
+  if (state.userDockOpen && !event.target.closest('.sidebar-user-area')) {
+    state.userDockOpen = false;
+    state.languageMenuOpen = false;
+    syncShellState();
+  }
   const pluginButton = event.target.closest('[data-plugin-action]');
   if (pluginButton) {
     const { pluginAction: action, pluginId: id } = pluginButton.dataset;
@@ -3294,11 +3323,6 @@ async function handleClick(event) {
     return;
   }
 
-  if (state.userDockOpen && !event.target.closest('.sidebar-user-area')) {
-    state.userDockOpen = false;
-    state.languageMenuOpen = false;
-    syncShellState();
-  }
   if (state.sidebarOpen && !event.target.closest('.sidebar, [data-sidebar-toggle]')) {
     state.sidebarOpen = false;
     syncShellState();
@@ -4062,7 +4086,7 @@ function recoverTheme(error) {
   document.querySelectorAll('[data-theme-asset]').forEach(asset => asset.remove());
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = '/assets/default-theme.css?v=20261130-plugins';
+  style.href = '/assets/default-theme.css?v=20261130-plugins.3';
   document.head.appendChild(style);
   document.body.dataset.siteTheme = 'default';
   return defaultTheme;

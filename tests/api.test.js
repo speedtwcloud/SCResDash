@@ -130,6 +130,12 @@ test('trusted theme packages activate with a default recovery path and language 
   assert.equal(plugins.publicTheme(true).id, 'default');
   fs.unlinkSync(path.join(candidate, 'theme.css'));
   assert.equal(plugins.publicTheme().id, 'default');
+  const recovery = (await request(endpoint, { headers: sessions[adminId] })).body;
+  assert.equal(recovery.configuredTheme, theme.id);
+  assert.equal(recovery.activeTheme, 'default');
+  assert.equal((await action({ id: 'default', action: 'activate' })).body.configuredTheme, 'default');
+  fs.writeFileSync(path.join(candidate, 'theme.css'), 'body { color: navy; }');
+  assert.equal((await action({ id: theme.id, action: 'activate' })).body.activeTheme, theme.id);
   assert.equal((await action({ id: theme.id, action: 'uninstall' })).body.activeTheme, 'default');
   const language = {
     id: 'locale-test', version: '1.0.0', category: 'language', apiVersion: 1, name: 'Spanish',
@@ -139,8 +145,14 @@ test('trusted theme packages activate with a default recovery path and language 
   assert.equal((await action({ id: language.id, action: 'install', version: language.version })).status, 200);
   assert.equal((await action({ id: language.id, action: 'enable' })).status, 200);
   assert.ok((await request('/api/bootstrap')).body.languages.some(item => item.code === 'es-ES'));
+  const alternative = { ...language, id: 'locale-alternative' };
+  assert.equal((await action({ action: 'import', manifest: alternative })).status, 200);
+  assert.equal((await action({ id: alternative.id, action: 'install', version: alternative.version })).status, 200);
+  assert.equal((await action({ id: alternative.id, action: 'enable' })).body.error, 'PLUGIN_LANGUAGE_CONFLICT');
   assert.equal((await action({ id: language.id, action: 'disable' })).status, 200);
   assert.ok(!(await request('/api/bootstrap')).body.languages.some(item => item.code === 'es-ES'));
+  assert.equal((await action({ id: alternative.id, action: 'enable' })).status, 200);
+  assert.equal((await action({ id: alternative.id, action: 'uninstall' })).status, 200);
 });
 
 test('keys use random secrets, persist only hashes, and are never returned by list/bootstrap', async () => {

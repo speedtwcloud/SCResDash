@@ -209,7 +209,8 @@ function readSelectedPackage(id, version) {
   const cached = manifestCache.get(key);
   if (cached?.stamp === stamp) return cached.manifest;
   const manifest = readPackage(id, version);
-  manifestCache.set(key, { stamp, manifest });
+  if (manifest) manifestCache.set(key, { stamp, manifest });
+  else manifestCache.delete(key);
   return manifest;
 }
 
@@ -250,7 +251,7 @@ function catalog() {
         .map(candidate => ({ version: candidate.version, compatible: compatible(candidate) })),
     });
   }
-  return { items, activeTheme: theme.id, forcedDefault: process.env.DASH_FORCE_DEFAULT_THEME === '1' };
+  return { items, activeTheme: theme.id, configuredTheme: state.activeTheme, forcedDefault: process.env.DASH_FORCE_DEFAULT_THEME === '1' };
 }
 
 function activePackages(state, category) {
@@ -262,9 +263,9 @@ function activePackages(state, category) {
     .filter(item => item?.category === category && compatible(item));
 }
 
-function requireAvailable(state, item) {
+function requireAvailable(state, item, enabling) {
   if (!item || !compatible(item)) fail('PLUGIN_PACKAGE_UNAVAILABLE', 409);
-  if (item.category === 'language' && activePackages(state, 'language').some(other =>
+  if (enabling && item.category === 'language' && activePackages(state, 'language').some(other =>
     other.id !== item.id && other.locale.code.toLowerCase() === item.locale.code.toLowerCase())) fail('PLUGIN_LANGUAGE_CONFLICT', 409);
   return item;
 }
@@ -279,7 +280,7 @@ function applyAction({ id, action, version } = {}) {
       state.activeTheme = id;
     } else if (action === 'install' || action === 'update') {
       if ((action === 'install') === Boolean(installed)) fail('PLUGIN_ACTION_INVALID', 409);
-      const candidate = requireAvailable(state, readPackage(id, version));
+      const candidate = requireAvailable(state, readPackage(id, version), installed?.enabled);
       if (installed && candidate.category !== installed.category) fail('PLUGIN_ACTION_INVALID', 409);
       state.installed[id] = { version, enabled: installed?.enabled ?? false, category: candidate.category };
     } else {
@@ -289,7 +290,7 @@ function applyAction({ id, action, version } = {}) {
         if (action === 'uninstall') delete state.installed[id];
         else installed.enabled = false;
       } else if (action === 'activate' || action === 'enable') {
-        const candidate = requireAvailable(state, readPackage(id, installed.version));
+        const candidate = requireAvailable(state, readPackage(id, installed.version), true);
         if ((action === 'activate') !== (candidate.category === 'theme')) fail('PLUGIN_ACTION_INVALID');
         if (action === 'activate') {
           if (process.env.DASH_FORCE_DEFAULT_THEME === '1') fail('PLUGIN_DEFAULT_FORCED', 409);

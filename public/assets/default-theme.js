@@ -4,16 +4,19 @@
     const { state, t, icon, escapeHtml, navItems, resourceStrip, resourceDefinitions,
       dashboardServerLoading, brandImage, avatar, number, formatShortDate, pageHead, logList } = ui;
     const isAdmin = user => Number(user.admin) === 1;
-    const usableLink = url => typeof url === 'string' && url !== '#';
+    const usableLink = url => typeof url === 'string' && Boolean(url.trim()) && url.trim() !== '#';
     const themeToggle = () => `<button class="icon-button" type="button" data-theme-toggle aria-label="${t('shell.theme')}">${icon(state.theme === 'dark' ? 'sun' : 'moon')}</button>`;
     function wordmark(config, linked = true) {
       const customIcon = config.ico && !/^\/assets\/brand\/speedcloud-(?:avatar|favicon)\.svg$/.test(config.ico);
-      const label = `${customIcon ? brandImage(config.ico, 'icon', 'page', 'dash-brand-icon') : '<span class="dash-mark" aria-hidden="true">D</span>'}<span>${escapeHtml(config.name || 'SCResDash')}</span>`;
+      const name = config.name || 'SCResDash';
+      const label = `${customIcon ? brandImage(config.ico, 'icon', 'page', 'dash-brand-icon') : `<span class="dash-mark" aria-hidden="true">${escapeHtml(Array.from(name)[0])}</span>`}<span>${escapeHtml(name)}</span>`;
       return linked ? `<a class="dash-brand" href="/dashboard" data-nav="/dashboard">${label}</a>` : `<span class="dash-brand">${label}</span>`;
     }
     function renderLogin() {
       const config = state.bootstrap.config;
       const { links } = config;
+      const policies = ['terms', 'privacy'].filter(key => usableLink(links[key])).map(key =>
+        `<a href="${escapeHtml(links[key])}">${t('login.' + key)}</a>`);
       return `
         <div class="dash-login">
           <header class="dash-login-nav">
@@ -26,16 +29,11 @@
             </nav>
           </header>
           <main class="dash-login-main">
-            <section class="dash-login-intro">
+            <section class="dash-surface dash-login-access">
               <h1>${t('theme.default.loginTitle')}</h1>
               <p>${t('theme.default.loginDescription')}</p>
-              <ul class="dash-login-resources"><li>${icon('cpu')}${t('resources.cpu')}</li><li>${icon('ram')}${t('resources.ram')}</li><li>${icon('disk')}${t('resources.disk')}</li></ul>
-            </section>
-            <section class="dash-surface dash-login-access" aria-labelledby="dash-login-title">
-              <h2 id="dash-login-title">${t('theme.default.loginAction')}</h2>
-              <p>${t('theme.default.loginHelp')}</p>
               <a class="button primary" href="/auth/discord">${icon('discord')}${t('login.discord')}</a>
-              <p class="terms-line">${t('login.agree.prefix')} <a href="${escapeHtml(links.terms)}">${t('login.terms')}</a> ${t('login.agree.middle')} <a href="${escapeHtml(links.privacy)}">${t('login.privacy')}</a></p>
+              ${policies.length ? `<p class="terms-line">${t('login.agree.prefix')} ${policies.join(' ' + t('login.agree.middle') + ' ')}</p>` : ''}
             </section>
           </main>
           <div class="toast-host" id="toast-host"></div>
@@ -89,7 +87,8 @@
       const { user, config } = state.bootstrap;
       const resource = item => {
         const progress = item.total > 0 ? Math.max(0, Math.min(100, item.used / item.total * 100)) : 0;
-        return `<div class="dash-resource"><dt>${item.label}</dt><dd><span>${item.value} ${item.unit}</span><div class="dash-meter" aria-hidden="true"><span style="--resource-fill:${progress}%"></span></div></dd></div>`;
+        const capacity = ['cpu', 'ram', 'disk'].includes(item.key);
+        return `<div class="dash-resource"><dt>${icon(item.icon)}${item.label}</dt><dd><span><strong>${item.value}</strong> ${item.unit}</span>${capacity ? `<div class="dash-meter" aria-hidden="true"><span style="--resource-fill:${progress}%"></span></div>` : ''}</dd></div>`;
       };
       return `
         <section class="dashboard-page dash-dashboard">

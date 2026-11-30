@@ -16,7 +16,7 @@
 
 維運者放入的主題 JavaScript 會在 Dash 網頁同一來源執行，能接觸當前頁面與同源 API，因此請像部署應用程式一樣審核套件。匯入器允許資料型功能外掛和語言包。套件管理寫入沿用管理員 session 和 CSRF 驗證。
 
-載入失敗會使用內建 Dash 主題。若自訂程式中斷操作，可直接開啟 `/admin/settings/plugins?theme=default`，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟，再切換主題。`?theme=default` 只影響該次頁面載入。
+若主題缺少必要檔案，Dash 會使用內建主題，外掛頁會提示目前的復原狀態。若自訂程式中斷操作，可直接開啟 `/admin/settings/plugins?theme=default`，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。若要把內建 Dash 設為全站主題，在它的套件列按「套用主題」。
 
 ## 套件格式 v1
 
