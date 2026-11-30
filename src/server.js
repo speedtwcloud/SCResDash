@@ -15,8 +15,8 @@ const { redirect, send, sendJson, serveStatic } = require('./lib/http');
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
 
-async function sendIndex(res, forceDefault) {
-  const theme = plugins.publicTheme(forceDefault);
+async function sendIndex(res, recovery) {
+  const theme = plugins.publicTheme(recovery);
   const styles = theme.styles.map(name => `<link rel="stylesheet" data-theme-asset href="${plugins.assetUrl(theme, name)}" />`);
   if (!theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css?v=20261130-plugins.3" />');
   const script = theme.script ? `<script data-theme-entry src="${plugins.assetUrl(theme, theme.script)}" defer></script>` : '';

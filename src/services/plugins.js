@@ -5,6 +5,9 @@ const vm = require('node:vm');
 const { send, sendJson } = require('../lib/http');
 
 const DASH_VERSION = require('../../package.json').version;
+const bundledThemeDir = path.join(__dirname, '../themes/speedcloud');
+const DEFAULT = Object.freeze({ ...require('../themes/speedcloud/plugin.json'), id: 'default', builtin: true });
+const RECOVERY = Object.freeze({ id: '_recovery', styles: [] });
 const ID = /^[a-z][a-z0-9-]{0,62}$/;
 const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const LOCALE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){1,2}$/;
@@ -15,7 +18,6 @@ const MIME = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff',
 };
-const DEFAULT = Object.freeze({ id: 'default', category: 'theme', name: 'Dash', version: DASH_VERSION, builtin: true, styles: [] });
 const root = path.resolve(process.env.DASH_PLUGINS_DIR || 'data/plugins');
 const packages = path.join(root, 'packages');
 const stateFile = path.join(root, 'state.json');
@@ -147,7 +149,7 @@ function readState() {
   try {
     const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
     if (object(state) && object(state.installed)) return {
-      activeTheme: state.activeTheme,
+      activeTheme: state.activeTheme || DEFAULT.id,
       installed: Object.assign(Object.create(null), state.installed),
     };
   } catch (error) {
@@ -215,7 +217,8 @@ function readSelectedPackage(id, version) {
 }
 
 function selectedTheme(state, verifyAssets = true) {
-  if (process.env.DASH_FORCE_DEFAULT_THEME === '1' || state.activeTheme === DEFAULT.id) return DEFAULT;
+  if (process.env.DASH_FORCE_DEFAULT_THEME === '1') return RECOVERY;
+  if (state.activeTheme === DEFAULT.id) return DEFAULT;
   const id = state.activeTheme;
   const installed = state.installed[id];
   if (!installed?.enabled || installed.category !== 'theme') return DEFAULT;
@@ -305,9 +308,9 @@ function applyAction({ id, action, version } = {}) {
   });
 }
 
-function publicTheme(forceDefault = false, verifyAssets = true) {
-  if (forceDefault) return DEFAULT;
-  try { return selectedTheme(readState(), verifyAssets); } catch { return DEFAULT; }
+function publicTheme(recovery = false, verifyAssets = true) {
+  if (recovery) return RECOVERY;
+  try { return selectedTheme(readState(), verifyAssets); } catch { return RECOVERY; }
 }
 
 function publicExtensions() {
@@ -329,14 +332,16 @@ function assetUrl(theme, name) {
 
 function serveAsset(res, pathname) {
   const match = /^\/_dash-theme\/([^/]+)\/([^/]+)\/(.+)$/.exec(pathname);
-  const theme = publicTheme(false, false);
-  if (match && !theme.builtin && theme.id === match[1] && theme.version === match[2]) {
+  if (!match) return sendJson(res, 404, { error: 'NOT_FOUND' });
+  const theme = match[1] === DEFAULT.id ? DEFAULT : publicTheme(false, false);
+  if (theme.id === match[1] && theme.version === match[2]) {
     const name = match[3];
     const extension = path.extname(name).toLowerCase();
     try {
       if (!theme.styles.includes(name) && theme.script !== name &&
           !(name.startsWith('assets/') && extension !== '.js' && extension !== '.css')) fail('PLUGIN_ASSET_INVALID');
-      const file = assetFile(packageDir(theme.id, theme.version), name);
+      const directory = theme.builtin ? bundledThemeDir : packageDir(theme.id, theme.version);
+      const file = assetFile(directory, name);
       send(res, 200, fs.readFileSync(file), { 'Content-Type': MIME[extension], 'Cache-Control': 'public, max-age=3600' });
       return;
     } catch { /* Invalid or unavailable asset. */ }

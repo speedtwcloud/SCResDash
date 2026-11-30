@@ -8,7 +8,9 @@
 | 主題 | 改變登入頁、站點框架、儀表板、區塊版面及互動 | 維運者放入套件目錄 |
 | 語言包 | 新增可選語言，缺少的翻譯沿用 en-US | 管理畫面匯入 JSON，或由維運者放入套件目錄 |
 
-匯入或放入套件後，在列表選擇版本並按「安裝」。功能外掛和語言包可啟用或停用。主題經由「套用主題」成為全站主題，每站同時使用一套。明暗模式仍是個人偏好。已安裝套件可以切換版本，解除安裝會移除登錄狀態並保留來源檔供重裝。解除安裝使用中的主題會切回 Dash。
+SpeedCloud 是隨 Dash 提供的預設主題。使用原先內建主題的站點升級後會使用內建 SpeedCloud，已選用的外部主題則依原有設定載入。
+
+匯入或放入套件後，在列表選擇版本並按「安裝」。功能外掛和語言包可啟用或停用。主題經由「套用主題」成為全站主題，每站同時使用一套。明暗模式仍是個人偏好。已安裝套件可以切換版本，解除安裝會移除登錄狀態並保留來源檔供重裝。解除安裝使用中的主題會切回內建 SpeedCloud。
 
 ## 套件目錄與復原
 
@@ -16,7 +18,7 @@
 
 維運者放入的主題 JavaScript 會在 Dash 網頁同一來源執行，能接觸當前頁面與同源 API，因此請像部署應用程式一樣審核套件。匯入器允許資料型功能外掛和語言包。套件管理寫入沿用管理員 session 和 CSRF 驗證。
 
-若主題缺少必要檔案，Dash 會使用內建主題，外掛頁會提示目前的復原狀態。若自訂程式中斷操作，可直接開啟 `/admin/settings/plugins?theme=default`，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。若要把內建 Dash 設為全站主題，在它的套件列按「套用主題」。
+若外部主題缺少必要檔案，Dash 會使用內建 SpeedCloud，外掛頁會提示目前的復原狀態。若主題程式中斷操作，可直接開啟 `/admin/settings/plugins?theme=default` 進入救援介面，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。在內建 SpeedCloud 的套件列按「套用主題」，即可將它設為全站主題。
 
 ## 套件格式 v1
 
@@ -28,7 +30,7 @@
 
 ### 主題介面
 
-主題透過 `styles` 列出依序載入的 CSS，可再宣告同目錄下的 `script`。圖片和字型放於 `assets/`，CSS 可使用相對路徑。僅 CSS 的主題沿用預設畫面，並在它的樣式後套用。含腳本的主題用 `window.SCResDashTheme = function (ui) { ... }` 登錄工廠。Dash 會傳入目前頁面及常用繪製 helpers。工廠可以回傳下列畫面函式，其中省略的畫面函式由內建主題提供。
+主題透過 `styles` 列出依序載入的 CSS，可再宣告同目錄下的 `script`。圖片和字型放於 `assets/`，CSS 可使用相對路徑。僅 CSS 的套件以基本版面為底，保留原有主題相容性。含腳本的主題用 `window.SCResDashTheme = function (ui) { ... }` 登錄工廠。Dash 會傳入目前頁面及常用繪製 helpers。工廠可以回傳下列畫面函式，其中省略的畫面函式使用基本版面。
 
 | 函式 | 畫面 |
 | --- | --- |
@@ -42,4 +44,4 @@
 
 殼層使用 `data-nav` 前往站內頁面、`data-sidebar-toggle`／`data-sidebar-close` 管理共用側欄、`data-user-toggle`／`data-language-menu`／`data-language-option` 管理帳戶選單，以及 `data-theme-toggle` 切換明暗。沿用 API、驗證與表單合約才能保持現有站點功能。
 
-預設主題的設計參考 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop) 方法。
+救援介面與基本版面的設計參考 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop) 方法。

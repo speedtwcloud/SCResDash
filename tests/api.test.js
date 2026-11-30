@@ -25,6 +25,7 @@ const store = require('../src/apiStore');
 const apiKeys = require('../src/services/apiKeys');
 const env = require('../src/env');
 const { handleApi } = require('../src/api');
+const plugins = require('../src/services/plugins');
 const adminId = '100000000000000001';
 const userId = '100000000000000002';
 let server, base, inspection;
@@ -46,7 +47,9 @@ before(async () => {
   db.updateUserAdmin(adminId, true);
   inspection = openDatabase(env.database);
   server = http.createServer((req, res) => {
-    handleApi(req, res, new URL(req.url, env.appUrl)).catch(() => { res.writeHead(500); res.end(); });
+    const url = new URL(req.url, env.appUrl);
+    if (url.pathname.startsWith('/_dash-theme/')) return plugins.serveAsset(res, url.pathname);
+    handleApi(req, res, url).catch(() => { res.writeHead(500); res.end(); });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -115,9 +118,18 @@ test('dashboard extensions enforce admin and CSRF, and follow the installed life
 });
 
 test('trusted theme packages activate with a default recovery path and language packs become selectable', async () => {
-  const plugins = require('../src/services/plugins');
   const endpoint = '/api/admin/plugins';
   const action = body => request(endpoint, { method: 'POST', headers: sessions[adminId], body });
+  const builtin = plugins.publicTheme();
+  assert.equal(builtin.id, 'default');
+  assert.equal(builtin.name, 'SpeedCloud');
+  assert.equal(builtin.builtin, true);
+  for (const asset of [...builtin.styles, builtin.script, 'assets/speedcloud-avatar.svg']) {
+    const response = await fetch(base + plugins.assetUrl(builtin, asset));
+    assert.equal(response.status, 200, asset);
+    await response.arrayBuffer();
+  }
+  assert.equal((await action({ id: builtin.id, action: 'uninstall' })).body.error, 'PLUGIN_ACTION_INVALID');
   const theme = { id: 'host-theme', version: '1.0.0', category: 'theme', apiVersion: 1, name: 'Host theme', styles: ['theme.css'] };
   assert.equal((await action({ action: 'import', manifest: theme })).body.error, 'PLUGIN_THEME_HOST_INSTALL');
   const candidate = path.join(process.env.DASH_PLUGINS_DIR, 'packages', theme.id, theme.version);
@@ -127,7 +139,8 @@ test('trusted theme packages activate with a default recovery path and language 
   assert.equal((await action({ id: theme.id, action: 'install', version: theme.version })).status, 200);
   assert.equal((await action({ id: theme.id, action: 'activate' })).body.activeTheme, theme.id);
   assert.equal(plugins.publicTheme().id, theme.id);
-  assert.equal(plugins.publicTheme(true).id, 'default');
+  assert.deepEqual(plugins.publicTheme(true).styles, []);
+  assert.equal(plugins.publicTheme(true).script, undefined);
   fs.unlinkSync(path.join(candidate, 'theme.css'));
   assert.equal(plugins.publicTheme().id, 'default');
   const recovery = (await request(endpoint, { headers: sessions[adminId] })).body;

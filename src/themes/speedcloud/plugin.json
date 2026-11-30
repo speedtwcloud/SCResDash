@@ -1,0 +1,16 @@
+{
+  "id": "speedcloud",
+  "name": "SpeedCloud",
+  "category": "theme",
+  "apiVersion": 1,
+  "version": "1.0.1",
+  "minDashVersion": "0.4.5",
+  "description": "Original SpeedCloud community interface, cloud navigation and animations.",
+  "styles": [
+    "community.css",
+    "sky-club.css",
+    "orbit-menu.css",
+    "cloud-route.css"
+  ],
+  "script": "theme.js"
+}

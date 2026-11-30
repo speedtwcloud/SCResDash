@@ -2261,7 +2261,7 @@ function pluginRow(item, forcedDefault, configuredTheme) {
     ? (item.builtin ? configuredTheme !== 'default' : !item.active && !forcedDefault) ? pluginAction(item, 'activate', pluginText('activate')) : ''
     : pluginAction(item, item.enabled ? 'disable' : 'enable', pluginText(item.enabled ? 'disable' : 'enable'));
   return `<article class="plugin-row" data-plugin-row>
-    <div class="plugin-identity"><h3>${escapeHtml(item.name)}</h3>
+    <div class="plugin-identity"><h3>${escapeHtml(item.name)}${item.builtin ? ` <small>(${pluginText('builtin')})</small>` : ''}</h3>
     <small><span class="plugin-status" data-on="${Boolean(item.active || (item.category !== 'theme' && item.enabled && !item.unavailable))}">${pluginText(stateLabel)}</span> · ${pluginText(item.category)}${item.installed ? ` · v${escapeHtml(item.installed)}` : ''}</small>
     ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}</div>
     <div class="plugin-actions">${install}
@@ -2275,13 +2275,17 @@ async function pluginsPage() {
   const requested = new URLSearchParams(location.search).get('category');
   const category = pluginCategories.includes(requested) ? requested : 'all';
   const rows = items.filter(item => category === 'all' || item.category === category);
+  let themeNotice = '';
+  if (forcedDefault) themeNotice = 'forcedDefault';
+  else if (activeTheme !== configuredTheme) themeNotice = 'fallback';
+  else if (document.body.dataset.siteTheme === '_recovery') themeNotice = 'preview';
   return `${pageHead(pluginText('title'), pluginText('subtitle'), adminBack('/admin/settings/dashboard-management'))}
     <div class="plugins-layout">
       <section class="panel plugin-catalog">
         <nav class="plugin-categories" aria-label="${pluginText('category')}">
           ${pluginCategories.map(key => `<a href="${escapeHtml(pluginCategoryUrl(key))}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}</a>`).join('')}
         </nav>
-        ${forcedDefault || activeTheme !== configuredTheme || (activeTheme !== 'default' && document.body.dataset.siteTheme === 'default') ? `<p class="plugin-warning" role="status">${pluginText(forcedDefault ? 'forcedDefault' : activeTheme !== configuredTheme ? 'fallback' : 'preview')}</p>` : ''}
+        ${themeNotice ? `<p class="plugin-warning" role="status">${pluginText(themeNotice)}</p>` : ''}
         ${rows.length ? rows.map(item => pluginRow(item, forcedDefault, configuredTheme)).join('') : `<p class="empty">${pluginText('empty')}</p>`}
       </section>
       <details class="panel plugin-import"><summary>${pluginText('importPackage')}</summary>
@@ -4088,7 +4092,7 @@ function recoverTheme(error) {
   style.rel = 'stylesheet';
   style.href = '/assets/default-theme.css?v=20261130-plugins.3';
   document.head.appendChild(style);
-  document.body.dataset.siteTheme = 'default';
+  document.body.dataset.siteTheme = '_recovery';
   return defaultTheme;
 }
 
