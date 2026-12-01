@@ -80,7 +80,12 @@ function escapeHtml(value) {
 }
 
 function t(key, vars = {}) {
-  const value = theme?.messages?.[state.lang]?.[key] || state.locale[key] || theme?.messages?.['en-US']?.[key] || key;
+  const themeMessages = theme?.messages;
+  const themeFallback = themeMessages?.['en-US']?.[key];
+  const localized = state.localeExtension
+    ? state.localeOverrides?.[key] ?? themeMessages?.[state.lang]?.[key] ?? themeFallback
+    : themeMessages?.[state.lang]?.[key];
+  const value = localized ?? state.locale[key] ?? themeFallback ?? key;
   return value.replace(/\{([A-Za-z0-9_]+)\}/g, (token, name) =>
     Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name] ?? '') : token
   );
@@ -690,7 +695,7 @@ function notify(message, type = 'success') {
 
 function applyTheme() {
   document.body.dataset.theme = state.theme;
-  applyDashboardConfig(state.bootstrap?.config);
+  if (state.bootstrap) applyDashboardConfig(state.bootstrap.config);
 }
 
 function isHexColor(value) {
@@ -876,6 +881,7 @@ async function loadLocale(lang) {
       state.locale = bundle.data;
       state.lang = candidate;
       state.localeExtension = state.bootstrap?.languages?.find(item => item.code === candidate)?.extension;
+      state.localeOverrides = bundle.overrides;
       document.documentElement.lang = bundle.manifest?.locale || candidate;
       document.documentElement.dir = bundle.manifest?.direction || 'ltr';
       localStorage.setItem('dash.language', candidate);
@@ -926,6 +932,7 @@ async function loadLocaleBundle(lang, seen = new Set()) {
     const messages = Object.fromEntries(Object.entries(bundle.messages).map(([key, value]) => [key, escapeHtml(value)]));
     return {
       data: { ...fallback.data, ...messages },
+      overrides: messages,
       manifest: { locale: lang, direction: bundle.direction },
       complete: true,
     };
@@ -1027,11 +1034,15 @@ async function api(path, options = {}) {
 }
 
 async function navigate(path) {
-  if (location.pathname === path) { state.sidebarOpen = false; syncShellState(); return; }
   const target = new URL(path, location.href);
   if (new URLSearchParams(location.search).get('theme') === 'default') target.searchParams.set('theme', 'default');
-  history.pushState(null, '', target.pathname + target.search + target.hash);
+  const destination = target.pathname + target.search + target.hash;
   state.sidebarOpen = false;
+  if (destination === location.pathname + location.search + location.hash) {
+    syncShellState();
+    return;
+  }
+  history.pushState(null, '', destination);
   await render();
 }
 
@@ -2283,7 +2294,10 @@ async function pluginsPage() {
     <div class="plugins-layout">
       <section class="panel plugin-catalog">
         <nav class="plugin-categories" aria-label="${pluginText('category')}">
-          ${pluginCategories.map(key => `<a href="${escapeHtml(pluginCategoryUrl(key))}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}</a>`).join('')}
+          ${pluginCategories.map(key => {
+            const url = escapeHtml(pluginCategoryUrl(key));
+            return `<a href="${url}" data-nav="${url}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}</a>`;
+          }).join('')}
         </nav>
         ${themeNotice ? `<p class="plugin-warning" role="status">${pluginText(themeNotice)}</p>` : ''}
         ${rows.length ? rows.map(item => pluginRow(item, forcedDefault, configuredTheme)).join('') : `<p class="empty">${pluginText('empty')}</p>`}
@@ -3406,6 +3420,7 @@ async function handleClick(event) {
 
   const nav = event.target.closest('[data-nav]');
   if (nav) {
+    if (nav.matches('a[href]') && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
     event.preventDefault();
     if (!theme.navigateFromMenu?.(nav)) { theme.cancelNavigation?.(); navigate(nav.dataset.nav); }
     return;
@@ -4047,6 +4062,7 @@ function handleInput(event) {
 }
 
 async function start() {
+  document.body.classList.toggle('motion-paused', document.hidden);
   applyTheme();
   await refreshBootstrap();
   await render();

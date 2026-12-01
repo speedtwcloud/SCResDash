@@ -20,10 +20,15 @@ async function sendIndex(res, recovery) {
   const styles = theme.styles.map(name => `<link rel="stylesheet" data-theme-asset href="${plugins.assetUrl(theme, name)}" />`);
   if (!theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css?v=20261130-plugins.3" />');
   const script = theme.script ? `<script data-theme-entry src="${plugins.assetUrl(theme, theme.script)}" defer></script>` : '';
-  const loading = theme.builtin || theme.id === 'speedcloud'
+  const speedCloud = theme.builtin || theme.id === 'speedcloud';
+  const brand = speedCloud
+    ? '<title>SpeedCloud</title>\n    <link rel="icon" href="/assets/brand/speedcloud-avatar.svg?v=20261008-brand-settings-1" type="image/svg+xml" />'
+    : '<title>SCResDash</title>';
+  const loading = speedCloud
     ? '<img data-brand-source="" data-brand-role="stacked" data-brand-surface="page" src="/assets/brand/speedcloud-stacked-light.svg?v=20260922-brand-kit-2" width="240" height="180" alt="SpeedCloud" />'
     : '<p>SCResDash</p>';
   const html = (await fs.readFile(INDEX_HTML, 'utf8'))
+    .replace('<!-- dash-theme-brand -->', brand)
     .replace('<!-- dash-theme-styles -->', styles.join('\n    '))
     .replace('<!-- dash-theme-script -->', script)
     .replace('<!-- dash-theme-loading -->', loading)
