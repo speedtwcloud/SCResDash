@@ -3210,26 +3210,24 @@ body[data-theme="light"] .create-cost-summary {
   }
 }
 .plugins-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1152px; }
-.plugin-catalog, .plugin-import { min-width: 0; }
-.plugin-categories { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.plugin-catalog { min-width: 0; }
+.plugin-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.plugin-categories { display: flex; flex-wrap: wrap; gap: 8px; }
+.plugin-upload { min-height: 34px; padding-inline: 10px; font-size: .875rem; }
+.plugin-upload .icon { width: 15px; height: 15px; }
 .plugin-categories a { color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; padding: 8px 12px; }
 .plugin-categories a:hover { color: var(--text); }
 .plugin-categories a[aria-current] { color: var(--text); border-color: var(--primary); font-weight: 600; }
 .plugin-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .plugin-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .plugin-row h3 { margin: 0 0 4px; overflow-wrap: anywhere; }
-.plugin-import summary { cursor: pointer; font-size: 1rem; font-weight: 600; }
-.plugin-import > :is(form, p) { max-width: 40rem; }
-.plugin-import form button { justify-self: start; }
-.plugin-identity p, .plugin-import p, .plugin-dashboard-card p { color: var(--muted); overflow-wrap: anywhere; }
+.plugin-identity p, .plugin-dashboard-card p { color: var(--muted); overflow-wrap: anywhere; }
 .plugin-row p { margin: 6px 0; }
 .plugin-row small { color: var(--muted); }
 .plugin-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; max-width: 320px; }
 .plugin-actions select { width: auto; max-width: 100%; }
 .plugin-status[data-on="true"] { color: var(--primary-strong); font-weight: 600; }
 .plugin-actions :is(button, select) { min-height: 36px; }
-.plugin-import form { display: grid; gap: 12px; }
-.plugin-import input[type="file"] { width: 100%; padding: 8px; font-size: .85rem; }
 .plugin-dashboard-card { padding: 20px; }
 .plugin-dashboard-card p { white-space: pre-wrap; }
 .plugin-warning { margin: 12px 0; color: var(--muted); }

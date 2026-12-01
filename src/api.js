@@ -10,7 +10,7 @@ const apiStore = require('./apiStore');
 const pterodactyl = require('./services/pterodactyl');
 const panelAccounts = require('./services/panelAccounts');
 const plugins = require('./services/plugins');
-const { readJson, sendJson } = require('./lib/http');
+const { readBytes, readJson, sendJson } = require('./lib/http');
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 
@@ -1358,14 +1358,18 @@ async function handleAdminApi(req, res, url, user) {
       return true;
     }
     if (req.method === 'POST') {
+      if (req.headers['content-type'] === 'application/zip') {
+        const event = await plugins.importArchive(await readBytes(req, plugins.MAX_ARCHIVE_BYTES));
+        db.logUserAction(user.discord_id, 'admin_plugin_update', `${event.action}: ${event.id}`);
+        sendJson(res, 200, { ...plugins.catalog(), importedCategory: event.category });
+        return true;
+      }
       const body = await readJson(req);
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
         sendJson(res, 400, { error: 'PLUGIN_MANIFEST_INVALID' });
         return true;
       }
-      const event = body.action === 'import'
-        ? { ...plugins.importPackage(body.manifest), action: 'import' }
-        : plugins.applyAction(body);
+      const event = plugins.applyAction(body);
       db.logUserAction(user.discord_id, 'admin_plugin_update', `${event.action}: ${event.id}`);
       sendJson(res, 200, plugins.catalog());
       return true;

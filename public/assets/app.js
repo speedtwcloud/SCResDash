@@ -2240,6 +2240,8 @@ function dashboardPluginCards() {
 
 const pluginCategories = ['all', 'plugin', 'theme', 'language'];
 const pluginErrors = {
+  PLUGIN_ARCHIVE_INVALID: 'invalidArchive', PLUGIN_IN_USE: 'inUse',
+  'Request body is too large.': 'archiveTooLarge',
   PLUGIN_MANIFEST_INVALID: 'invalidManifest', PLUGIN_ASSET_INVALID: 'invalidManifest',
   PLUGIN_THEME_HOST_INSTALL: 'hostTheme', PLUGIN_INCOMPATIBLE: 'incompatible',
   PLUGIN_VERSION_EXISTS: 'duplicate', PLUGIN_ACTION_INVALID: 'invalidAction',
@@ -2251,7 +2253,7 @@ function pluginText(key) { return t(`admin.plugins.${key}`); }
 
 function pluginAction(item, action, label) {
   const reload = item.category === 'theme' && (item.active || action === 'activate');
-  return `<button type="button" data-plugin-action="${action}" data-plugin-id="${escapeHtml(item.id)}" ${reload ? 'data-plugin-reload' : ''}>${label}</button>`;
+  return `<button type="button" ${action === 'remove' ? 'class="danger"' : ''} data-plugin-action="${action}" data-plugin-id="${escapeHtml(item.id)}" ${reload ? 'data-plugin-reload' : ''}>${label}</button>`;
 }
 
 function pluginCategoryUrl(category) {
@@ -2276,8 +2278,8 @@ function pluginRow(item, forcedDefault, configuredTheme) {
     <small><span class="plugin-status" data-on="${Boolean(item.active || (item.category !== 'theme' && item.enabled && !item.unavailable))}">${pluginText(stateLabel)}</span> · ${pluginText(item.category)}${item.installed ? ` · v${escapeHtml(item.installed)}` : ''}</small>
     ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}</div>
     <div class="plugin-actions">${install}
-    ${item.installed && !item.unavailable ? toggle : ''}
-    ${item.installed && !item.builtin ? pluginAction(item, 'uninstall', pluginText('uninstall')) : ''}</div>
+    ${item.installed && (!item.unavailable || (item.enabled && item.category !== 'theme')) ? toggle : ''}
+    ${!item.builtin && !item.inUse ? pluginAction(item, 'remove', pluginText('remove')) : ''}</div>
   </article>`;
 }
 
@@ -2293,40 +2295,38 @@ async function pluginsPage() {
   return `${pageHead(pluginText('title'), pluginText('subtitle'), adminBack('/admin/settings/dashboard-management'))}
     <div class="plugins-layout">
       <section class="panel plugin-catalog">
-        <nav class="plugin-categories" aria-label="${pluginText('category')}">
-          ${pluginCategories.map(key => {
-            const url = escapeHtml(pluginCategoryUrl(key));
-            return `<a href="${url}" data-nav="${url}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}</a>`;
-          }).join('')}
-        </nav>
+        <div class="plugin-toolbar">
+          <nav class="plugin-categories" aria-label="${pluginText('category')}">
+            ${pluginCategories.map(key => {
+              const url = escapeHtml(pluginCategoryUrl(key));
+              return `<a href="${url}" data-nav="${url}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}</a>`;
+            }).join('')}
+          </nav>
+          <button class="plugin-upload" type="button" data-plugin-upload title="${pluginText('importHelp')}">${icon('plus')}${pluginText('importPackage')}</button>
+          <input type="file" id="plugin-archive" aria-label="${pluginText('importPackage')}" accept=".zip,application/zip" hidden />
+        </div>
         ${themeNotice ? `<p class="plugin-warning" role="status">${pluginText(themeNotice)}</p>` : ''}
         ${rows.length ? rows.map(item => pluginRow(item, forcedDefault, configuredTheme)).join('') : `<p class="empty">${pluginText('empty')}</p>`}
       </section>
-      <details class="panel plugin-import"><summary>${pluginText('importPackage')}</summary>
-        <p>${pluginText('importHelp')}</p>
-        <form id="plugin-import-form">
-          <label>${pluginText('manifest')}<input name="manifest" type="file" accept=".json,application/json" required /></label>
-          <button class="primary" type="submit">${pluginText('import')}</button>
-        </form>
-        <p>${pluginText('hostThemeHelp')}</p>
-      </details>
     </div>`;
 }
 
-async function updatePlugin(payload, control, reload = false) {
+async function updatePlugin(request, control, reload = false) {
   control.disabled = true;
   try {
-    await api('/api/admin/plugins', { method: 'POST', body: JSON.stringify(payload) });
+    const result = await api('/api/admin/plugins', { method: 'POST', ...request });
     if (reload) {
       const url = new URL(location.href);
       url.searchParams.delete('theme');
       location.replace(url.href);
       return;
     }
-    if (payload.action === 'import') history.replaceState(null, '', pluginCategoryUrl(payload.manifest.category));
+    if (result.importedCategory && location.pathname === '/admin/settings/plugins') {
+      history.replaceState(null, '', pluginCategoryUrl(result.importedCategory));
+    }
     await refreshBootstrap();
     await render();
-    notify(pluginText('saved'));
+    notify(pluginText(result.importedCategory ? 'uploaded' : 'saved'));
   } catch (error) {
     notify(pluginErrors[error.message] ? pluginText(pluginErrors[error.message]) : error.message, 'error');
   } finally { control.disabled = false; }
@@ -3306,12 +3306,16 @@ async function handleClick(event) {
     state.languageMenuOpen = false;
     syncShellState();
   }
+  if (event.target.closest('[data-plugin-upload]')) {
+    document.getElementById('plugin-archive')?.click();
+    return;
+  }
   const pluginButton = event.target.closest('[data-plugin-action]');
   if (pluginButton) {
     const { pluginAction: action, pluginId: id } = pluginButton.dataset;
-    if (action === 'uninstall' && !(await confirmDialog(pluginText('uninstall'), pluginText('uninstallConfirm'))).isConfirmed) return;
+    if (action === 'remove' && !(await confirmDialog(pluginText('remove'), pluginText('removeConfirm'))).isConfirmed) return;
     const version = pluginButton.closest('[data-plugin-row]').querySelector('[data-plugin-version]')?.value;
-    await updatePlugin({ action, id, version }, pluginButton, pluginButton.hasAttribute('data-plugin-reload'));
+    await updatePlugin({ body: JSON.stringify({ action, id, version }) }, pluginButton, pluginButton.hasAttribute('data-plugin-reload'));
     return;
   }
   const copyKey = event.target.closest('[data-copy-api-key]');
@@ -3877,17 +3881,6 @@ async function handleClick(event) {
 }
 
 async function handleSubmit(event) {
-  if (event.target.id === 'plugin-import-form') {
-    event.preventDefault();
-    const form = event.target;
-    const file = form.elements.manifest.files[0];
-    if (!file || file.size > 900 * 1024) { notify(pluginText('invalidManifest'), 'error'); return; }
-    let manifest;
-    try { manifest = JSON.parse((await file.text()).replace(/^\uFEFF/, '')); }
-    catch { notify(pluginText('invalidManifest'), 'error'); return; }
-    await updatePlugin({ action: 'import', manifest }, form.querySelector('button[type="submit"]'));
-    return;
-  }
   if (event.target.id === 'admin-api-key-form') {
     event.preventDefault();
     const button = event.target.querySelector('button[type="submit"]');
@@ -4023,6 +4016,18 @@ async function handleSubmit(event) {
 }
 
 async function handleChange(event) {
+  if (event.target.id === 'plugin-archive') {
+    const input = event.target;
+    const file = input.files[0];
+    input.value = '';
+    if (!file) return;
+    if (!/\.zip$/i.test(file.name)) { notify(pluginText('invalidArchive'), 'error'); return; }
+    if (file.size > 4 * 1024 * 1024) { notify(pluginText('archiveTooLarge'), 'error'); return; }
+    const button = root.querySelector('[data-plugin-upload]');
+    if (!button || button.disabled) return;
+    await updatePlugin({ body: file, headers: { 'Content-Type': 'application/zip' } }, button);
+    return;
+  }
   syncColorInput(event.target);
   const eggSelect = event.target.closest('[data-egg-select]');
   if (eggSelect && state.catalog) {

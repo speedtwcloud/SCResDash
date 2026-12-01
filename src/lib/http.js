@@ -91,7 +91,7 @@ function serializeCookie(name, value, options = {}) {
   return pairs.join('; ');
 }
 
-function readBody(req, limit = 1024 * 1024) {
+function readBytes(req, limit = 1024 * 1024) {
   return new Promise((resolve, reject) => {
     let total = 0;
     let tooLarge = false;
@@ -107,10 +107,14 @@ function readBody(req, limit = 1024 * 1024) {
       }
       chunks.push(chunk);
     });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
     req.on('aborted', () => reject(Object.assign(new Error('Request aborted.'), { statusCode: 400 })));
   });
+}
+
+async function readBody(req, limit) {
+  return (await readBytes(req, limit)).toString('utf8');
 }
 
 async function readJson(req) {
@@ -169,6 +173,7 @@ module.exports = {
   appendSetCookie,
   parseCookies,
   readBody,
+  readBytes,
   readJson,
   redirect,
   securityHeaders,

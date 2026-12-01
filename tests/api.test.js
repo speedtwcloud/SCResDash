@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
+const { crc32, deflateRawSync } = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { openDatabase } = require('../src/database');
 const { databaseFixture } = require('./database-fixture');
@@ -69,10 +70,39 @@ async function request(endpoint, { token, method = 'GET', body, headers = {} } =
   const response = await fetch(`${base}${endpoint}`, {
     method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
-    ...(body !== undefined ? { body: typeof body === 'string' ? body : JSON.stringify(body) } : {}),
+    ...(body !== undefined ? { body: typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body) } : {}),
   });
   const raw = await response.text();
   return { status: response.status, headers: response.headers, body: raw ? JSON.parse(raw) : null };
+}
+
+function zipManifest(manifest, file = 'plugin.json') {
+  const name = Buffer.from(file);
+  const data = Buffer.from(JSON.stringify(manifest));
+  const compressed = deflateRawSync(data);
+  // One ZIP entry followed by its central directory and end record.
+  const local = Buffer.alloc(30);
+  const central = Buffer.alloc(46);
+  const end = Buffer.alloc(22);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(crc32(data), 14);
+  local.writeUInt32LE(compressed.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(name.length, 26);
+  central.writeUInt32LE(0x02014b50, 0);
+  local.copy(central, 6, 4, 28);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length + name.length, 12);
+  end.writeUInt32LE(local.length + name.length + compressed.length, 16);
+  return Buffer.concat([local, name, compressed, central, name, end]);
+}
+
+function uploadPlugin(body, headers = sessions[adminId]) {
+  return request('/api/admin/plugins', { method: 'POST', headers: { ...headers, 'Content-Type': 'application/zip' }, body });
 }
 
 async function key(scopes = apiKeys.SCOPES, values = {}) {
@@ -96,18 +126,23 @@ test('dashboard extensions enforce admin and CSRF, and follow the installed life
   const action = (body, headers = sessions[adminId]) => request(endpoint, { method: 'POST', headers, body });
   const update = (body) => action({ id: manifest.id, ...body });
   const cards = async () => (await request('/api/bootstrap')).body.pluginCards;
-  const imported = { action: 'import', manifest };
+  const imported = zipManifest(manifest);
   assert.equal((await request(endpoint)).status, 401);
-  assert.equal((await action(imported, sessions[userId])).status, 403);
-  assert.equal((await action(imported, { Cookie: sessions[adminId].Cookie })).status, 419);
-  assert.equal((await action(imported)).status, 200);
-  assert.equal((await action(imported)).body.error, 'PLUGIN_VERSION_EXISTS');
+  assert.equal((await uploadPlugin(imported, sessions[userId])).status, 403);
+  assert.equal((await uploadPlugin(imported, { Cookie: sessions[adminId].Cookie })).status, 419);
+  assert.equal((await uploadPlugin(Buffer.from('not a zip'))).body.error, 'PLUGIN_ARCHIVE_INVALID');
+  assert.equal((await uploadPlugin(Buffer.alloc(plugins.MAX_ARCHIVE_BYTES + 1))).status, 413);
+  assert.equal((await uploadPlugin(zipManifest(manifest, 'README.md'))).body.error, 'PLUGIN_ARCHIVE_INVALID');
+  assert.equal((await uploadPlugin(imported)).body.importedCategory, 'plugin');
+  assert.equal((await uploadPlugin(imported)).body.error, 'PLUGIN_VERSION_EXISTS');
   assert.equal((await update({ action: 'install', version: '1.0.0' })).status, 200);
   assert.deepEqual(await cards(), []);
   assert.equal((await update({ action: 'enable' })).status, 200);
   assert.deepEqual(await cards(), [manifest.dashboardCard]);
+  assert.equal((await update({ action: 'remove' })).body.error, 'PLUGIN_IN_USE');
+  assert.equal((await update({ action: 'uninstall' })).body.error, 'PLUGIN_IN_USE');
   const changed = { ...manifest, version: '1.1.0', dashboardCard: { ...manifest.dashboardCard, title: 'Updated notice' } };
-  assert.equal((await action({ action: 'import', manifest: changed })).status, 200);
+  assert.equal((await uploadPlugin(zipManifest(changed, 'dashboard-notice/plugin.json'))).status, 200);
   assert.equal((await update({ action: 'update', version: changed.version })).status, 200);
   assert.deepEqual(await cards(), [changed.dashboardCard]);
   assert.equal((await update({ action: 'disable' })).status, 200);
@@ -115,6 +150,12 @@ test('dashboard extensions enforce admin and CSRF, and follow the installed life
   const uninstalled = await update({ action: 'uninstall' });
   assert.equal(uninstalled.status, 200);
   assert.equal(uninstalled.body.items.find(item => item.id === manifest.id).installed, null);
+  const removed = await update({ action: 'remove' });
+  assert.equal(removed.status, 200);
+  assert.ok(!removed.body.items.some(item => item.id === manifest.id));
+  assert.ok(!fs.existsSync(path.join(process.env.DASH_PLUGINS_DIR, 'packages', manifest.id)));
+  assert.equal((await uploadPlugin(imported)).status, 200);
+  assert.equal((await update({ action: 'remove' })).status, 200);
 });
 
 test('trusted theme packages activate with a default recovery path and language packs become selectable', async () => {
@@ -131,13 +172,14 @@ test('trusted theme packages activate with a default recovery path and language 
   }
   assert.equal((await action({ id: builtin.id, action: 'uninstall' })).body.error, 'PLUGIN_ACTION_INVALID');
   const theme = { id: 'host-theme', version: '1.0.0', category: 'theme', apiVersion: 1, name: 'Host theme', styles: ['theme.css'] };
-  assert.equal((await action({ action: 'import', manifest: theme })).body.error, 'PLUGIN_THEME_HOST_INSTALL');
+  assert.equal((await uploadPlugin(zipManifest(theme))).body.error, 'PLUGIN_THEME_HOST_INSTALL');
   const candidate = path.join(process.env.DASH_PLUGINS_DIR, 'packages', theme.id, theme.version);
   fs.mkdirSync(candidate, { recursive: true });
   fs.writeFileSync(path.join(candidate, 'plugin.json'), JSON.stringify(theme));
   fs.writeFileSync(path.join(candidate, 'theme.css'), 'body { color: black; }');
   assert.equal((await action({ id: theme.id, action: 'install', version: theme.version })).status, 200);
   assert.equal((await action({ id: theme.id, action: 'activate' })).body.activeTheme, theme.id);
+  assert.equal((await action({ id: theme.id, action: 'remove' })).body.error, 'PLUGIN_IN_USE');
   assert.equal(plugins.publicTheme().id, theme.id);
   assert.deepEqual(plugins.publicTheme(true).styles, []);
   assert.equal(plugins.publicTheme(true).script, undefined);
@@ -149,23 +191,27 @@ test('trusted theme packages activate with a default recovery path and language 
   assert.equal((await action({ id: 'default', action: 'activate' })).body.configuredTheme, 'default');
   fs.writeFileSync(path.join(candidate, 'theme.css'), 'body { color: navy; }');
   assert.equal((await action({ id: theme.id, action: 'activate' })).body.activeTheme, theme.id);
-  assert.equal((await action({ id: theme.id, action: 'uninstall' })).body.activeTheme, 'default');
+  assert.equal((await action({ id: theme.id, action: 'uninstall' })).body.error, 'PLUGIN_IN_USE');
+  assert.equal((await action({ id: 'default', action: 'activate' })).body.configuredTheme, 'default');
+  assert.equal((await action({ id: theme.id, action: 'remove' })).body.activeTheme, 'default');
   const language = {
     id: 'locale-test', version: '1.0.0', category: 'language', apiVersion: 1, name: 'Spanish',
     locale: { code: 'es-ES', name: 'Español', direction: 'ltr', messages: { 'dashboard.title': 'Panel' } },
   };
-  assert.equal((await action({ action: 'import', manifest: language })).status, 200);
+  assert.equal((await uploadPlugin(zipManifest(language))).body.importedCategory, 'language');
   assert.equal((await action({ id: language.id, action: 'install', version: language.version })).status, 200);
   assert.equal((await action({ id: language.id, action: 'enable' })).status, 200);
   assert.ok((await request('/api/bootstrap')).body.languages.some(item => item.code === 'es-ES'));
   const alternative = { ...language, id: 'locale-alternative' };
-  assert.equal((await action({ action: 'import', manifest: alternative })).status, 200);
+  assert.equal((await uploadPlugin(zipManifest(alternative))).status, 200);
   assert.equal((await action({ id: alternative.id, action: 'install', version: alternative.version })).status, 200);
   assert.equal((await action({ id: alternative.id, action: 'enable' })).body.error, 'PLUGIN_LANGUAGE_CONFLICT');
   assert.equal((await action({ id: language.id, action: 'disable' })).status, 200);
   assert.ok(!(await request('/api/bootstrap')).body.languages.some(item => item.code === 'es-ES'));
   assert.equal((await action({ id: alternative.id, action: 'enable' })).status, 200);
-  assert.equal((await action({ id: alternative.id, action: 'uninstall' })).status, 200);
+  assert.equal((await action({ id: alternative.id, action: 'remove' })).body.error, 'PLUGIN_IN_USE');
+  assert.equal((await action({ id: alternative.id, action: 'disable' })).status, 200);
+  assert.equal((await action({ id: alternative.id, action: 'remove' })).status, 200);
 });
 
 test('keys use random secrets, persist only hashes, and are never returned by list/bootstrap', async () => {

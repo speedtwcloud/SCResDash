@@ -2,6 +2,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const vm = require('node:vm');
+const { crc32 } = require('node:zlib');
+const yauzl = require('yauzl');
 const { send, sendJson } = require('../lib/http');
 
 const DASH_VERSION = require('../../package.json').version;
@@ -22,6 +24,7 @@ const root = path.resolve(process.env.DASH_PLUGINS_DIR || 'data/plugins');
 const packages = path.join(root, 'packages');
 const stateFile = path.join(root, 'state.json');
 const MAX_MANIFEST_BYTES = 1024 * 1024;
+const MAX_ARCHIVE_BYTES = 4 * 1024 * 1024;
 
 function fail(code, statusCode = 400) {
   throw Object.assign(new Error(code), { statusCode });
@@ -197,8 +200,33 @@ function importPackage(input) {
       if (error.code === 'EEXIST') fail('PLUGIN_VERSION_EXISTS', 409);
       throw error;
     }
-    return { id: candidate.id, version: candidate.version };
+    return { id: candidate.id, version: candidate.version, category: candidate.category, action: 'import' };
   });
+}
+
+async function readArchiveManifest(bytes) {
+  try {
+    const archive = await yauzl.fromBufferPromise(bytes, { lazyEntries: true });
+    if (archive.entryCount > 256) fail('PLUGIN_ARCHIVE_INVALID');
+    let manifest;
+    for await (const entry of archive.eachEntry()) {
+      if (!/^(?:[^/]+\/)?plugin\.json$/.test(entry.fileName)) continue;
+      if (manifest || entry.uncompressedSize > MAX_MANIFEST_BYTES) fail('PLUGIN_ARCHIVE_INVALID');
+      const stream = await archive.openReadStreamPromise(entry);
+      const chunks = [];
+      for await (const chunk of stream) chunks.push(chunk);
+      manifest = Buffer.concat(chunks);
+      if (crc32(manifest) !== entry.crc32) fail('PLUGIN_ARCHIVE_INVALID');
+    }
+    if (!manifest) fail('PLUGIN_ARCHIVE_INVALID');
+    return JSON.parse(manifest.toString('utf8').replace(/^\uFEFF/, ''));
+  } catch {
+    fail('PLUGIN_ARCHIVE_INVALID');
+  }
+}
+
+async function importArchive(bytes) {
+  return importPackage(await readArchiveManifest(bytes));
 }
 
 const manifestCache = new Map();
@@ -249,7 +277,8 @@ function catalog() {
     items.push({
       id, name: item?.name || id, description: item?.description || '',
       category: installed?.category || item.category, installed: installed?.version || null, enabled: installed?.enabled === true,
-      active: theme.id === id, unavailable: Boolean(installed && (!current || !compatible(current))),
+      active: theme.id === id, inUse: packageInUse(state, id),
+      unavailable: Boolean(installed && (!current || !compatible(current))),
       versions: candidates.filter(candidate => candidate.category === (installed?.category || item.category))
         .map(candidate => ({ version: candidate.version, compatible: compatible(candidate) })),
     });
@@ -273,11 +302,52 @@ function requireAvailable(state, item, enabling) {
   return item;
 }
 
+function packageInUse(state, id) {
+  const installed = state.installed[id];
+  return state.activeTheme === id || Boolean(installed?.enabled && installed.category !== 'theme');
+}
+
+function removePackage(state, id) {
+  const directory = path.join(packages, id);
+  const pending = path.join(root, '.removed-' + crypto.randomUUID());
+  let moved = false;
+  try {
+    const stat = fs.lstatSync(directory);
+    if (!stat.isDirectory() || path.relative(fs.realpathSync(packages), fs.realpathSync(directory)) !== id) {
+      fail('PLUGIN_PACKAGE_UNAVAILABLE', 409);
+    }
+    fs.renameSync(directory, pending);
+    moved = true;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    if (!state.installed[id]) fail('PLUGIN_PACKAGE_UNAVAILABLE', 409);
+  }
+  delete state.installed[id];
+  try {
+    writeJson(stateFile, state);
+  } catch (error) {
+    if (moved) fs.renameSync(pending, directory);
+    throw error;
+  }
+  if (moved) {
+    try { fs.rmSync(pending, { recursive: true }); }
+    catch (error) { console.warn('Could not clean up removed plugin files:', error.message); }
+  }
+}
+
 function applyAction({ id, action, version } = {}) {
   if (typeof id !== 'string' || !ID.test(id)) fail('PLUGIN_MANIFEST_INVALID');
   return locked(() => {
     const state = readState();
     const installed = state.installed[id];
+    if (id !== DEFAULT.id && (action === 'remove' || action === 'uninstall') && packageInUse(state, id)) {
+      fail('PLUGIN_IN_USE', 409);
+    }
+    if (action === 'remove' && id !== DEFAULT.id) {
+      removePackage(state, id);
+      manifestCache.clear();
+      return { id, action };
+    }
     if (id === DEFAULT.id) {
       if (action !== 'activate') fail('PLUGIN_ACTION_INVALID');
       state.activeTheme = id;
@@ -364,4 +434,4 @@ function serveLanguage(res, pathname) {
   sendJson(res, 404, { error: 'NOT_FOUND' });
 }
 
-module.exports = { applyAction, assetUrl, catalog, importPackage, publicExtensions, publicTheme, serveAsset, serveLanguage };
+module.exports = { MAX_ARCHIVE_BYTES, applyAction, assetUrl, catalog, importArchive, publicExtensions, publicTheme, serveAsset, serveLanguage };
