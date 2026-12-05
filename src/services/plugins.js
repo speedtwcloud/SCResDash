@@ -84,6 +84,7 @@ function normalize(input, directory) {
     id: input.id, version: input.version, category: input.category, apiVersion: 1,
     name: text(input.name, 100, true), description: text(input.description ?? '', 500),
   };
+  if (input.author != null) result.author = text(input.author, 100);
   if (input.minDashVersion) result.minDashVersion = input.minDashVersion;
   if (result.category === 'theme') {
     if (!directory) fail('PLUGIN_THEME_HOST_INSTALL');
@@ -275,7 +276,7 @@ function catalog() {
     const item = current || candidates.find(candidate => !installed || candidate.category === installed.category);
     if (!item && !installed) continue;
     items.push({
-      id, name: item?.name || id, description: item?.description || '',
+      id, name: item?.name || id, description: item?.description || '', author: item?.author || null,
       category: installed?.category || item.category, installed: installed?.version || null, enabled: installed?.enabled === true,
       active: theme.id === id, inUse: packageInUse(state, id),
       unavailable: Boolean(installed && (!current || !compatible(current))),

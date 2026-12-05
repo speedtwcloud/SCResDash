@@ -133,7 +133,9 @@ test('dashboard extensions enforce admin and CSRF, and follow the installed life
   assert.equal((await uploadPlugin(Buffer.from('not a zip'))).body.error, 'PLUGIN_ARCHIVE_INVALID');
   assert.equal((await uploadPlugin(Buffer.alloc(plugins.MAX_ARCHIVE_BYTES + 1))).status, 413);
   assert.equal((await uploadPlugin(zipManifest(manifest, 'README.md'))).body.error, 'PLUGIN_ARCHIVE_INVALID');
-  assert.equal((await uploadPlugin(imported)).body.importedCategory, 'plugin');
+  const uploaded = (await uploadPlugin(imported)).body;
+  assert.equal(uploaded.importedCategory, 'plugin');
+  assert.equal(uploaded.items.find(item => item.id === manifest.id).author, null);
   assert.equal((await uploadPlugin(imported)).body.error, 'PLUGIN_VERSION_EXISTS');
   assert.equal((await update({ action: 'install', version: '1.0.0' })).status, 200);
   assert.deepEqual(await cards(), []);
@@ -141,9 +143,11 @@ test('dashboard extensions enforce admin and CSRF, and follow the installed life
   assert.deepEqual(await cards(), [manifest.dashboardCard]);
   assert.equal((await update({ action: 'remove' })).body.error, 'PLUGIN_IN_USE');
   assert.equal((await update({ action: 'uninstall' })).body.error, 'PLUGIN_IN_USE');
-  const changed = { ...manifest, version: '1.1.0', dashboardCard: { ...manifest.dashboardCard, title: 'Updated notice' } };
+  const changed = { ...manifest, author: ' Example maintainer ', version: '1.1.0', dashboardCard: { ...manifest.dashboardCard, title: 'Updated notice' } };
   assert.equal((await uploadPlugin(zipManifest(changed, 'dashboard-notice/plugin.json'))).status, 200);
-  assert.equal((await update({ action: 'update', version: changed.version })).status, 200);
+  const updated = await update({ action: 'update', version: changed.version });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.items.find(item => item.id === manifest.id).author, 'Example maintainer');
   assert.deepEqual(await cards(), [changed.dashboardCard]);
   assert.equal((await update({ action: 'disable' })).status, 200);
   assert.deepEqual(await cards(), []);

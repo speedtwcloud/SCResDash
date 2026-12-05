@@ -12,7 +12,7 @@ SpeedCloud 是隨 Dash 提供的預設主題。使用原先內建主題的站點
 
 在清單上方按「上傳套件」選擇 ZIP。將一份 `plugin.json` 放在壓縮檔根目錄或第一層資料夾，ZIP 上限為 4 MB，系統只會讀取該資訊檔。上傳完成後，在清單選擇版本並按「安裝」。
 
-功能外掛和語言包可啟用或停用。主題經由「套用主題」成為全站主題，每站同時使用一套。明暗模式仍是個人偏好。安裝的套件可以切換版本。「移除套件」會刪除所有版本和安裝設定。移除前請先停用外掛或語言包，或切換到其他主題。
+功能外掛和語言包可啟用或停用。主題經由「套用主題」成為全站主題，每站同時使用一套。明暗模式仍是個人偏好。「更多操作」提供詳細資訊，以及目前狀態允許的版本切換、解除安裝與移除操作。解除安裝會清除安裝狀態，套件仍可再次安裝。移除套件會刪除所有版本和安裝設定。操作前請先停用外掛或語言包，或切換到其他主題。
 
 ## 套件目錄與復原
 
@@ -26,7 +26,7 @@ SpeedCloud 是隨 Dash 提供的預設主題。使用原先內建主題的站點
 
 - `id` 是小寫英文字母開頭的識別碼，可包含數字與連字號。`default` 保留給 Dash。
 - `version` 和 `minDashVersion`（選填）使用 `主版.次版.修補版`。`apiVersion` 為 `1`。
-- `category` 使用 `plugin`、`theme` 或 `language`，並提供 `name` 與選填的 `description`。
+- `category` 使用 `plugin`、`theme` 或 `language`，並提供 `name` 與選填的 `description`、`author`。作者欄位最多 100 個字元。
 
 功能外掛的 `dashboardCard` 包含 `title`、`body`，可加上 `url` 和 `linkLabel`。範例見 [儀表板公告](../examples/plugins/dashboard-notice/plugin.json)。語言包使用 `locale` 物件，包含 `code`（例如 `ja-JP`）、`name`、`direction`（`ltr` 或 `rtl`）和 `messages`（鍵值皆為文字翻譯）。新增同一語言只可同時啟用其中一套。內建語言與 `public/locales` 現有的語言優先。
 
