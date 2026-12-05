@@ -1,5 +1,6 @@
 {
   "admin.nests.actions": "操作",
+  "admin.nests.count": "{count} 項",
   "admin.nests.delete": "刪除",
   "admin.nests.deleteConfirmBody": "只有沒有伺服器紀錄的 Egg 可以刪除。旗下沒有 Egg 的 Nest 會自然不再顯示。",
   "admin.nests.deleteConfirmTitle": "刪除 Egg？",

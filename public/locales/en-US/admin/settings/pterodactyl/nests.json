@@ -1,5 +1,6 @@
 {
   "admin.nests.actions": "Actions",
+  "admin.nests.count": "{count} in group",
   "admin.nests.delete": "Delete",
   "admin.nests.deleteConfirmBody": "This will remove the Egg from the dashboard list. Empty Nests are removed automatically.",
   "admin.nests.deleteConfirmTitle": "Delete Egg?",

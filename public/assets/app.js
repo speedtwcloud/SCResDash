@@ -1044,8 +1044,13 @@ async function navigate(path) {
     syncShellState();
     return;
   }
+  const openingAdminPage = target.pathname !== location.pathname && /^\/admin(?:\/|$)/.test(target.pathname);
   history.pushState(null, '', destination);
   await render();
+  if (openingAdminPage && location.pathname === target.pathname) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    root.querySelector('.main.admin-console')?.focus({ preventScroll: true });
+  }
 }
 
 function greeting() {
@@ -1322,7 +1327,7 @@ function syncSidebarAccessibility() {
 
 function handleKeydown(event) {
   if (event.key === 'Escape') {
-    const actions = event.target.closest('.plugin-more[open]');
+    const actions = event.target.closest('.plugin-more[open], .admin-more[open]');
     if (actions) {
       actions.open = false;
       actions.querySelector('summary')?.focus();
@@ -1381,7 +1386,9 @@ function setShellContent(content, showResources) {
   }
 
   syncShellState();
-  mountTheme(root.querySelector('.main'));
+  const page = root.querySelector('.main');
+  page?.classList.toggle('admin-console', /^\/admin(?:\/|$)/.test(location.pathname));
+  mountTheme(page);
 }
 
 function pageHead(title, subtitle, actions = '', context = t(location.pathname.startsWith('/admin') ? 'community.adminSpace' : 'community.yourSpace')) {
@@ -2115,20 +2122,14 @@ function logFilterForm(admin = false) {
   `;
 }
 
-function logList(logs, options = {}) {
+function logList(logs) {
   if (!logs.length) return `<div class="empty">${t('common.none')}</div>`;
-  const admin = Boolean(options.admin);
   return `
     <div class="log-list">
       ${logs
         .map(
           (log) => `
-            <article class="log-row ${admin ? 'admin-log-row' : ''}">
-              ${
-                admin
-                  ? `<button class="log-actor" type="button" data-nav="/admin/users/${encodeURIComponent(log.actor_identity || `discord-${log.discord_id}`)}">${escapeHtml(log.actor_name || log.discord_name || log.email || log.discord_id || '-')}</button>`
-                  : ''
-              }
+            <article class="log-row">
               <strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>
               <span>${escapeHtml(formatLogDetail(log))}</span>
               <time class="muted">${formatDate(log.operate_at)}</time>
@@ -2174,13 +2175,13 @@ async function adminPage() {
         <div class="panel-title-row">
           <h2>${icon('settings')} ${t('admin.options.title')}</h2>
         </div>
-        <div class="admin-option-grid">
+        <nav class="admin-option-grid" aria-label="${escapeHtml(t('admin.options.title'))}">
           ${adminOption('/admin/settings', t('admin.options.settings.title'), t('admin.options.settings.description'), 'settings')}
           ${adminOption('/admin/servers', t('admin.options.servers.title'), t('admin.options.servers.description'), 'server')}
           ${adminOption('/admin/users', t('admin.options.users.title'), t('admin.options.users.description'), 'user')}
           ${adminOption('/admin/codes', t('admin.options.codes.title'), t('admin.options.codes.description'), 'gift')}
           ${adminOption('/admin/logs', t('admin.options.logs.title'), t('admin.options.logs.description'), 'history')}
-        </div>
+        </nav>
       </section>
     `;
   } catch {
@@ -2191,19 +2192,20 @@ async function adminPage() {
 function adminLockedPage() {
   return `
     ${pageHead(t('admin.title'), t('admin.subtitle'))}
-    <div class="empty">${t('admin.locked')}</div>
+    <div class="admin-table-panel admin-table-empty" role="alert">${t('admin.locked')}</div>
   `;
 }
 
 function adminOption(path, title, detail, iconName) {
   return `
-    <button class="admin-option-card" type="button" data-nav="${path}">
+    <a class="admin-option-card" href="${path}" data-nav="${path}">
       ${icon(iconName)}
       <span>
         <strong>${escapeHtml(title)}</strong>
         <small>${escapeHtml(detail)}</small>
       </span>
-    </button>
+      ${icon('arrowRight')}
+    </a>
   `;
 }
 
@@ -2211,8 +2213,8 @@ function adminBack(path = '/admin') {
   return `<button class="button ghost" type="button" data-nav="${path}">${t('common.back')}</button>`;
 }
 
-function badge(value, goodText = t('common.enabled'), badText = t('common.disabled')) {
-  return `<span class="status-badge ${value ? 'good' : 'bad'}">${value ? goodText : badText}</span>`;
+function badge(value, goodText = t('common.enabled'), badText = t('common.disabled'), inactiveClass = 'inactive') {
+  return `<span class="status-badge ${value ? 'good' : inactiveClass}">${value ? goodText : badText}</span>`;
 }
 
 function statusBadge(status) {
@@ -2220,9 +2222,41 @@ function statusBadge(status) {
   return `<span class="status-badge ${info.key}">${escapeHtml(info.label)}</span>`;
 }
 
+function adminTable(title, columns, items, cellsFor, { empty = t('common.none'), actions = false, rowAttributes } = {}) {
+  if (!items.length) return `<div class="admin-table-empty">${escapeHtml(empty)}</div>`;
+  const labels = columns.map((key) => escapeHtml(t(key)));
+  const actionsClass = (index) => actions && index === labels.length - 1 ? ' class="admin-table-actions"' : '';
+  return `
+    <table class="admin-data-table" role="table" aria-label="${escapeHtml(title)}">
+      <thead role="rowgroup"><tr role="row">
+        ${labels.map((label, index) => `<th scope="col" role="columnheader"${actionsClass(index)}>${label}</th>`).join('')}
+      </tr></thead>
+      <tbody role="rowgroup">
+        ${items.map((item) => `<tr role="row" ${rowAttributes?.(item) || ''}>
+          ${cellsFor(item).map((cell, index) => index === 0
+            ? `<th scope="row" role="rowheader">${cell}</th>`
+            : `<td role="cell"${actionsClass(index)}><span class="admin-cell-label" aria-hidden="true">${labels[index]}</span>${cell}</td>`).join('')}
+        </tr>`).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function adminTableDetails(values) {
+  return `<dl class="admin-cell-details">${values.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+}
+
+function adminMore(actions) {
+  const label = escapeHtml(t('admin.plugins.more'));
+  return `<details class="admin-more">
+    <summary title="${label}" aria-label="${label}">${icon('more')}</summary>
+    <div class="admin-more-actions">${actions}</div>
+  </details>`;
+}
+
 async function adminSettingsPage() {
   return `
-    ${pageHead(t('admin.settings.title'), t('admin.settings.subtitle'))}
+    ${pageHead(t('admin.settings.title'), t('admin.settings.subtitle'), adminBack())}
     <div class="admin-option-grid">
       ${adminOption('/admin/settings/panel', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
       ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
@@ -2512,13 +2546,12 @@ async function adminPterodactylPage() {
   try {
     const data = await api('/api/admin/settings/pterodactyl');
     const provider = data.provider === 'pelican' ? 'Pelican' : 'Pterodactyl';
-    const apiStatus = data.apiKey.configured ? `✅ ${t('admin.pterodactyl.apiKeyConfigured')}` : `❌ ${t('admin.pterodactyl.apiKeyMissing')}`;
+    const apiStatus = badge(data.apiKey.configured, t('admin.pterodactyl.apiKeyConfigured'), t('admin.pterodactyl.apiKeyMissing'), 'bad');
     return `
-      ${pageHead(t('admin.pterodactyl.title'), t('admin.pterodactyl.subtitle'))}
+      ${pageHead(t('admin.pterodactyl.title'), t('admin.pterodactyl.subtitle'), adminBack('/admin/settings'))}
       <section class="admin-section panel">
         <div class="panel-title-row">
           <h2>${icon('link')} ${t('admin.pterodactyl.panelInfo')}</h2>
-          ${adminBack('/admin/settings')}
         </div>
         <dl class="info-list compact">
           <div><dt>${t('admin.pterodactyl.provider')}</dt><dd>${provider}</dd></div>
@@ -2548,18 +2581,17 @@ async function adminPterodactylPage() {
 }
 
 function configuredLabel(value) {
-  return value ? `✅ ${t('admin.discord.configured')}` : `❌ ${t('admin.discord.missing')}`;
+  return badge(value, t('admin.discord.configured'), t('admin.discord.missing'), 'bad');
 }
 
 async function adminDiscordSettingsPage() {
   try {
     const data = await api('/api/admin/settings/discord');
     return `
-      ${pageHead(t('admin.discord.title'), t('admin.discord.subtitle'))}
+      ${pageHead(t('admin.discord.title'), t('admin.discord.subtitle'), adminBack('/admin/settings'))}
       <section class="admin-section panel">
         <div class="panel-title-row">
           <h2>${icon('link')} ${t('admin.discord.identity.title')}</h2>
-          ${adminBack('/admin/settings')}
         </div>
         <dl class="info-list compact">
           <div><dt>${t('admin.discord.oauth.clientId')}</dt><dd>${escapeHtml(data.oauth.clientId || '-')}</dd></div>
@@ -2583,9 +2615,9 @@ async function adminApiSettingsPage() {
     api('/api/admin/settings/api'), api('/api/admin/api-keys'), api('/api/admin/api-requests'),
   ]);
   return `
-    ${pageHead(t('admin.api.title'), t('admin.api.subtitle'))}
+    ${pageHead(t('admin.api.title'), t('admin.api.subtitle'), adminBack('/admin/settings'))}
     <section class="admin-section panel">
-      <div class="panel-title-row"><h2>${icon('link')} ${t('admin.api.connection')}</h2>${adminBack('/admin/settings')}</div>
+      <div class="panel-title-row"><h2>${icon('link')} ${t('admin.api.connection')}</h2></div>
       <dl class="info-list compact">
         <div><dt>${t('admin.api.baseUrl')}</dt><dd><code>${escapeHtml(settings.base_url)}</code></dd></div>
         <div><dt>${t('admin.api.status')}</dt><dd>${badge(settings.enabled)}</dd></div>
@@ -2609,34 +2641,37 @@ async function adminApiSettingsPage() {
         <div class="admin-actions"><button type="submit" class="primary">${t('admin.api.create')}</button></div>
       </section>
     </form>
-    <section class="admin-section">
+    <section class="admin-table-panel">
       <div class="panel-title-row"><h2>${t('admin.api.keys')}</h2></div>
-      <div class="server-table-wrap"><table class="server-table admin-table">
-        <thead><tr><th>${t('admin.api.name')}</th><th>${t('admin.api.scopes')}</th><th>${t('admin.api.status')}</th><th>${t('admin.api.expiry')}</th><th>${t('admin.api.lastUsed')}</th><th>${t('admin.api.actions')}</th></tr></thead>
-        <tbody>${keyData.keys.map((key) => `<tr>
-          <td><strong>${escapeHtml(key.name)}</strong><code class="table-note">${escapeHtml(key.prefix)}…</code><small class="table-note">${number(key.rate_limit)} ${t('admin.api.perMinute')}</small></td>
-          <td>${key.scopes.map((scope) => `<span class="table-note">${escapeHtml(t(`admin.api.scope.${scope}`))}</span>`).join('')}</td>
-          <td><span class="status-badge ${key.status === 'active' ? 'good' : 'bad'}">${t(`admin.api.keyStatus.${key.status}`)}</span></td>
-          <td>${key.expires_at ? formatDate(key.expires_at) : t('admin.api.never')}</td>
-          <td>${key.last_used_at ? formatDate(key.last_used_at) : t('admin.api.unused')}<small class="table-note">${escapeHtml(key.last_used_ip || '')}</small></td>
-          <td><div class="table-actions">${key.status === 'active' ? `<button type="button" data-api-key-rotate="${key.id}">${t('admin.api.rotate')}</button>` : ''}${!key.revoked_at ? `<button type="button" class="danger" data-api-key-revoke="${key.id}">${t('admin.api.revoke')}</button>` : ''}</div></td>
-        </tr>`).join('') || `<tr><td colspan="6">${t('admin.api.empty')}</td></tr>`}</tbody>
-      </table></div>
+      ${adminTable(t('admin.api.keys'), ['admin.api.name', 'admin.api.scopes', 'admin.api.status', 'admin.api.expiry', 'admin.api.lastUsed', 'admin.api.actions'], keyData.keys, (key) => [
+        `<strong>${escapeHtml(key.name)}</strong><code class="table-note">${escapeHtml(key.prefix)}…</code><small class="table-note">${number(key.rate_limit)} ${t('admin.api.perMinute')}</small>`,
+        key.scopes.map((scope) => `<span class="table-note">${escapeHtml(t(`admin.api.scope.${scope}`))}</span>`).join(''),
+        `<span class="status-badge ${key.status === 'active' ? 'good' : 'bad'}">${t(`admin.api.keyStatus.${key.status}`)}</span>`,
+        key.expires_at ? formatDate(key.expires_at) : t('admin.api.never'),
+        `${key.last_used_at ? formatDate(key.last_used_at) : t('admin.api.unused')}<small class="table-note">${escapeHtml(key.last_used_ip || '')}</small>`,
+        `<div class="table-actions">
+          ${key.status === 'active' ? `<button type="button" data-api-key-rotate="${key.id}">${t('admin.api.rotate')}</button>` : ''}
+          ${key.revoked_at ? '' : adminMore(`<button type="button" class="danger" data-api-key-revoke="${key.id}">${t('admin.api.revoke')}</button>`)}
+        </div>`,
+      ], { empty: t('admin.api.empty'), actions: true })}
     </section>
-    <section class="admin-section">
+    <section class="admin-table-panel">
       <div class="panel-title-row"><h2>${t('admin.api.endpoints')}</h2></div>
-      <div class="server-table-wrap"><table class="server-table">
-        <thead><tr><th>${t('admin.api.endpoint')}</th><th>${t('admin.api.scopes')}</th></tr></thead>
-        <tbody>${settings.endpoints.map((endpoint) => `<tr><td><code>${escapeHtml(`${endpoint.method} ${endpoint.path}`)}</code></td><td>${escapeHtml(endpoint.scope || t('admin.api.anyKey'))}</td></tr>`).join('')}</tbody>
-      </table></div>
+      ${adminTable(t('admin.api.endpoints'), ['admin.api.endpoint', 'admin.api.scopes'], settings.endpoints, (endpoint) => [
+        `<code>${escapeHtml(`${endpoint.method} ${endpoint.path}`)}</code>`,
+        escapeHtml(endpoint.scope || t('admin.api.anyKey')),
+      ])}
     </section>
-    <section class="admin-section">
+    <section class="admin-table-panel">
       <div class="panel-title-row"><h2>${t('admin.api.requests')}</h2></div>
-      <p class="muted">${t('admin.api.auditHelp')}</p>
-      <div class="server-table-wrap"><table class="server-table admin-table">
-        <thead><tr><th>${t('admin.api.time')}</th><th>${t('admin.api.name')}</th><th>${t('admin.api.endpoint')}</th><th>${t('admin.api.status')}</th><th>${t('admin.api.requestId')}</th></tr></thead>
-        <tbody>${auditData.requests.map((request) => `<tr><td>${formatDate(request.created_at)}</td><td>${escapeHtml(request.key_name || request.key_id || '-')}</td><td><code>${escapeHtml(`${request.method} ${request.endpoint}`)}</code></td><td>${request.status}</td><td><code>${escapeHtml(request.request_id)}</code></td></tr>`).join('') || `<tr><td colspan="5">${t('admin.api.noRequests')}</td></tr>`}</tbody>
-      </table></div>
+      <p class="admin-table-note muted">${t('admin.api.auditHelp')}</p>
+      ${adminTable(t('admin.api.requests'), ['admin.api.time', 'admin.api.name', 'admin.api.endpoint', 'admin.api.status', 'admin.api.requestId'], auditData.requests, (request) => [
+        formatDate(request.created_at),
+        escapeHtml(request.key_name || request.key_id || '-'),
+        `<code>${escapeHtml(`${request.method} ${request.endpoint}`)}</code>`,
+        escapeHtml(request.status),
+        `<code>${escapeHtml(request.request_id)}</code>`,
+      ], { empty: t('admin.api.noRequests') })}
     </section>`;
 }
 
@@ -2678,12 +2713,11 @@ async function adminDashboardSettingsPage() {
   const prices = data.prices;
   const priceValue = (key) => prices[key]?.price ?? 0;
   return `
-    ${pageHead(t('admin.dashboardSettings.title'), t('admin.dashboardSettings.subtitle'))}
+    ${pageHead(t('admin.dashboardSettings.title'), t('admin.dashboardSettings.subtitle'), adminBack('/admin/settings/dashboard-management'))}
     <form id="admin-dashboard-settings-form" class="admin-settings-form">
       <section class="admin-section panel">
         <div class="panel-title-row">
           <h2>${icon('settings')} ${t('admin.dashboardSettings.brand.title')}</h2>
-          ${adminBack('/admin/settings/dashboard-management')}
         </div>
         <div class="form-grid">
           <label>${t('admin.dashboardSettings.brand.name')} ${input('config.name', config.name)}</label>
@@ -2755,14 +2789,11 @@ async function adminDashboardSettingsPage() {
 async function adminNodesPage() {
   const data = await api('/api/admin/settings/pterodactyl/nodes');
   return `
-    ${pageHead(t('admin.nodes.title'), t('admin.nodes.subtitle'))}
-    <section class="admin-section">
+    ${pageHead(t('admin.nodes.title'), t('admin.nodes.subtitle'), adminBack('/admin/settings/panel'))}
+    <section class="admin-table-panel">
       <div class="panel-title-row">
         <h2>${icon('server')} ${t('admin.nodes.list')}</h2>
-        <div class="admin-actions inline">
-          ${adminBack('/admin/settings/panel')}
-          <button class="primary" type="button" data-sync-nodes>${icon('refresh')} ${t('admin.nodes.sync')}</button>
-        </div>
+        <button class="primary" type="button" data-sync-nodes>${icon('refresh')} ${t('admin.nodes.sync')}</button>
       </div>
       <div class="admin-help">
         <strong>${t('admin.nodes.helpTitle')}</strong>
@@ -2772,39 +2803,30 @@ async function adminNodesPage() {
           <li>${t('admin.nodes.help.delete')}</li>
         </ul>
       </div>
-      <div class="server-table-wrap">
-        <table class="server-table admin-table">
-          <thead><tr><th>${t('admin.nodes.id')}</th><th>${t('admin.nodes.name')}</th><th>${t('admin.nodes.displayName')}</th><th>${t('admin.nodes.location')}</th><th>${t('admin.nodes.fqdn')}</th><th>${t('admin.nodes.memory')}</th><th>${t('admin.nodes.storage')}</th><th>${t('admin.nodes.status')}</th><th>${t('admin.nodes.priority')}</th><th>${t('admin.nodes.actions')}</th></tr></thead>
-          <tbody>
-            ${data.nodes.map(nodeRow).join('')}
-          </tbody>
-        </table>
-      </div>
+      ${adminTable(t('admin.nodes.list'), ['admin.nodes.name', 'admin.nodes.displayName', 'admin.nodes.location', 'admin.nodes.memory', 'admin.nodes.storage', 'admin.nodes.status', 'admin.nodes.priority', 'admin.nodes.actions'], data.nodes, nodeCells, {
+        actions: true,
+        rowAttributes: (node) => `data-node-id="${escapeHtml(node.ptero_node_id)}"`,
+      })}
     </section>
   `;
 }
 
-function nodeRow(node) {
-  return `
-    <tr data-node-id="${node.ptero_node_id}">
-      <td>${node.ptero_node_id}</td>
-      <td><strong>${escapeHtml(node.name)}</strong></td>
-      <td><input name="display_name" value="${escapeHtml(node.display_name || node.name)}" /></td>
-      <td>${escapeHtml(node.location || '-')}</td>
-      <td>${escapeHtml(node.fqdn || '-')}</td>
-      <td>${number(node.max_ram)} MB</td>
-      <td>${number(node.max_disk)} MB</td>
-      <td>${badge(node.is_active === 1)}</td>
-      <td><input class="small-input" name="priority" type="number" value="${escapeHtml(node.priority)}" /></td>
-      <td>
-        <div class="table-actions">
-          <button type="button" data-admin-node-save>${t('admin.nodes.save')}</button>
+function nodeCells(node) {
+  return [
+    `<strong>${escapeHtml(node.name)}</strong><small class="table-note">${escapeHtml(t('common.nodeId', { id: node.ptero_node_id }))}</small>`,
+    `<input name="display_name" aria-label="${escapeHtml(t('admin.nodes.displayName'))}" value="${escapeHtml(node.display_name || node.name)}" />`,
+    `${escapeHtml(node.location || '-')}<small class="table-note">${escapeHtml(node.fqdn || '-')}</small>`,
+    `${number(node.max_ram)} MB`,
+    `${number(node.max_disk)} MB`,
+    badge(node.is_active === 1),
+    `<input class="small-input" name="priority" type="number" aria-label="${escapeHtml(t('admin.nodes.priority'))}" value="${escapeHtml(node.priority)}" />`,
+    `<div class="table-actions">
+        <button type="button" data-admin-node-save>${t('admin.nodes.save')}</button>
+        ${adminMore(`
           <button type="button" data-admin-node-toggle data-active="${node.is_active === 1 ? '1' : '0'}">${node.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
-          <button class="danger" type="button" data-admin-node-delete>${icon('trash')} ${t('admin.nodes.delete')}</button>
-        </div>
-      </td>
-    </tr>
-  `;
+          <button class="danger" type="button" data-admin-node-delete>${icon('trash')} ${t('admin.nodes.delete')}</button>`)}
+      </div>`,
+  ];
 }
 
 async function adminNestsPage() {
@@ -2816,30 +2838,25 @@ async function adminNestsPage() {
     return map;
   }, new Map());
   return `
-    ${pageHead(data.provider === 'pelican' ? t('admin.nests.eggsTitle') : t('admin.nests.title'), data.provider === 'pelican' ? t('admin.nests.eggsSubtitle') : t('admin.nests.subtitle'))}
-    <section class="admin-section">
-      <div class="panel-title-row">
-        <h2>${icon('gift')} ${t('admin.nests.list')}</h2>
-        <div class="admin-actions inline">
-          ${adminBack('/admin/settings/panel')}
-          <button class="primary" type="button" data-sync-eggs>${icon('refresh')} ${data.provider === 'pelican' ? t('admin.nests.syncEggs') : t('admin.nests.sync')}</button>
-        </div>
-      </div>
-      ${groups.size ? Array.from(groups.entries()).map(([nest, eggs]) => eggGroup(nest, eggs)).join('') : `<div class="empty">${t('common.none')}</div>`}
-    </section>
+    ${pageHead(
+      t(data.provider === 'pelican' ? 'admin.nests.eggsTitle' : 'admin.nests.title'),
+      t(data.provider === 'pelican' ? 'admin.nests.eggsSubtitle' : 'admin.nests.subtitle'),
+      `<div class="admin-actions inline">${adminBack('/admin/settings/panel')}
+        <button class="primary" type="button" data-sync-eggs>${icon('refresh')} ${t(data.provider === 'pelican' ? 'admin.nests.syncEggs' : 'admin.nests.sync')}</button>
+      </div>`,
+    )}
+    ${groups.size ? Array.from(groups.entries()).map(([nest, eggs]) => eggGroup(nest, eggs)).join('') : `<div class="admin-table-panel admin-table-empty">${t('common.none')}</div>`}
   `;
 }
 
 function eggGroup(nest, eggs) {
   return `
-    <section class="egg-group panel">
-      <div class="panel-title-row"><h2>${escapeHtml(nest)}</h2><span class="muted">${number(eggs.length)} eggs</span></div>
-      <div class="server-table-wrap">
-        <table class="server-table admin-table">
-          <thead><tr><th>${t('admin.nests.id')}</th><th>${t('admin.nests.egg')}</th><th>${t('admin.nests.description')}</th><th>${t('admin.nests.status')}</th><th>${t('admin.nests.actions')}</th></tr></thead>
-          <tbody>${eggs.map(eggRow).join('')}</tbody>
-        </table>
-      </div>
+    <section class="admin-table-panel">
+      <div class="panel-title-row"><h2>${escapeHtml(nest)}</h2><span class="muted">${t('admin.nests.count', { count: number(eggs.length) })}</span></div>
+      ${adminTable(nest, ['admin.nests.egg', 'admin.nests.description', 'admin.nests.status', 'admin.nests.actions'], eggs, eggCells, {
+        actions: true,
+        rowAttributes: (egg) => `data-egg-id="${escapeHtml(egg.egg_id)}"`,
+      })}
     </section>
   `;
 }
@@ -2851,22 +2868,18 @@ function panelEggUrl(eggId) {
   return `${panel.replace(/\/+$/, '')}/admin/nests/egg/${encodeURIComponent(eggId)}`;
 }
 
-function eggRow(egg) {
-  return `
-    <tr data-egg-id="${egg.egg_id}">
-      <td>${egg.egg_id}</td>
-      <td><strong>${escapeHtml(egg.egg_name)}</strong></td>
-      <td>${escapeHtml(egg.egg_description || '-')}</td>
-      <td>${badge(egg.is_active === 1)}</td>
-      <td>
-        <div class="table-actions">
-          <a class="button" href="${escapeHtml(panelEggUrl(egg.egg_id))}" target="_blank" rel="noreferrer">${icon('external')} ${t('admin.nests.openPanel')}</a>
+function eggCells(egg) {
+  return [
+    `<strong>${escapeHtml(egg.egg_name)}</strong><small class="table-note">${t('admin.nests.id')} ${escapeHtml(egg.egg_id)}</small>`,
+    escapeHtml(egg.egg_description || '-'),
+    badge(egg.is_active === 1),
+    `<div class="table-actions">
+        <a class="button" href="${escapeHtml(panelEggUrl(egg.egg_id))}" target="_blank" rel="noreferrer">${icon('external')} ${t('admin.nests.openPanel')}</a>
+        ${adminMore(`
           <button type="button" data-admin-egg-toggle data-active="${egg.is_active === 1 ? '1' : '0'}">${egg.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
-          <button class="danger" type="button" data-admin-egg-delete>${icon('trash')} ${t('admin.nests.delete')}</button>
-        </div>
-      </td>
-    </tr>
-  `;
+          <button class="danger" type="button" data-admin-egg-delete>${icon('trash')} ${t('admin.nests.delete')}</button>`)}
+      </div>`,
+  ];
 }
 
 function adminServerFilterForm() {
@@ -2907,64 +2920,36 @@ function adminServerStatusBlock(server) {
 function adminServerActions(server) {
   const suspended = server.status?.status === 'suspended' || Number(server.suspended) === 1;
   const disabled = server.status?.status === 'pending_claim';
+  const changeStatus = t(suspended ? 'admin.servers.actions.unsuspend' : 'admin.servers.actions.suspend');
+  const openPanel = escapeHtml(t('admin.servers.actions.openPanel'));
+  const noPanel = escapeHtml(t('admin.servers.actions.noPanelId'));
   return `
-    <div class="table-actions icon-actions">
+    <div class="table-actions">
       ${
         server.admin_url
-          ? `<a class="button table-icon-button" href="${escapeHtml(server.admin_url)}" target="_blank" rel="noopener" title="${t('admin.servers.actions.openPanel')}">${icon('external')}</a>`
-          : `<button class="table-icon-button" type="button" disabled title="${t('admin.servers.actions.noPanelId')}">${icon('external')}</button>`
+          ? `<a class="button table-icon-button" href="${escapeHtml(server.admin_url)}" target="_blank" rel="noopener" title="${openPanel}" aria-label="${openPanel}">${icon('external')}</a>`
+          : `<button class="table-icon-button" type="button" disabled title="${noPanel}" aria-label="${noPanel}">${icon('external')}</button>`
       }
-      <button class="table-icon-button" type="button" data-admin-server-action="${suspended ? 'unsuspend' : 'suspend'}" data-admin-server-id="${server.id}" data-admin-server-name="${escapeHtml(server.name)}" ${disabled ? 'disabled' : ''} title="${suspended ? t('admin.servers.actions.unsuspend') : t('admin.servers.actions.suspend')}">
-        ${icon(suspended ? 'play' : 'pause')}
-      </button>
-      <button class="table-icon-button danger" type="button" data-admin-server-action="delete" data-admin-server-id="${server.id}" title="${t('admin.servers.actions.delete')}">${icon('trash')}</button>
+      ${adminMore(`
+        <button type="button" data-admin-server-action="${suspended ? 'unsuspend' : 'suspend'}" data-admin-server-id="${server.id}" data-admin-server-name="${escapeHtml(server.name)}" ${disabled ? 'disabled' : ''}>${icon(suspended ? 'play' : 'pause')} ${changeStatus}</button>
+        <button class="danger" type="button" data-admin-server-action="delete" data-admin-server-id="${server.id}">${icon('trash')} ${t('admin.servers.actions.delete')}</button>`)}
     </div>
   `;
 }
 
-function adminServerTable(servers) {
-  if (!servers.length) return `<div class="empty">${t('admin.servers.empty')}</div>`;
-  return `
-    <div class="server-table-wrap">
-      <table class="server-table admin-table admin-server-table">
-        <thead>
-          <tr>
-            <th>${t('admin.servers.columns.name')}</th>
-            <th>${t('admin.servers.columns.owner')}</th>
-            <th>${t('admin.servers.columns.node')}</th>
-            <th>${t('admin.servers.columns.status')}</th>
-            <th>${t('admin.servers.columns.actions')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${servers
-            .map(
-              (server) => `
-                <tr>
-                  <td>
-                    <div class="server-name-cell">
-                      <span class="table-server-icon">${icon('server')}</span>
-                      <div>
-                        <strong>${escapeHtml(server.name)}</strong>
-                        <small>${escapeHtml(server.identifier || server.uuid || '-')} · #${escapeHtml(server.ptero_server_id || '-')}</small>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <button class="log-actor" type="button" data-nav="/admin/users/${encodeURIComponent(server.owner_identity)}">${escapeHtml(server.owner_name || '-')}</button>
-                    <small class="table-note">${escapeHtml(server.owner_email || server.owner_discord_id || '-')}</small>
-                  </td>
-                  <td>${escapeHtml(server.node_name || '-')}<small class="table-note">${escapeHtml(t('common.nodeId', { id: server.node_id || '-' }))}</small></td>
-                  <td>${adminServerStatusBlock(server)}</td>
-                  <td>${adminServerActions(server)}</td>
-                </tr>
-              `
-            )
-            .join('')}
-        </tbody>
-      </table>
-    </div>
-  `;
+function adminServerCells(server) {
+  const ownerUrl = `/admin/users/${encodeURIComponent(server.owner_identity)}`;
+  return [
+    `<div class="server-name-cell">
+      <span class="table-server-icon">${icon('server')}</span>
+      <div><strong>${escapeHtml(server.name)}</strong><small>${escapeHtml(server.identifier || server.uuid || '-')} · #${escapeHtml(server.ptero_server_id || '-')}</small></div>
+    </div>`,
+    `<a class="log-actor" href="${ownerUrl}" data-nav="${ownerUrl}">${escapeHtml(server.owner_name || '-')}</a>
+      <small class="table-note">${escapeHtml(server.owner_email || server.owner_discord_id || '-')}</small>`,
+    `${escapeHtml(server.node_name || '-')}<small class="table-note">${escapeHtml(t('common.nodeId', { id: server.node_id || '-' }))}</small>`,
+    adminServerStatusBlock(server),
+    adminServerActions(server),
+  ];
 }
 
 async function adminServersPage() {
@@ -2973,12 +2958,14 @@ async function adminServersPage() {
     ${pageHead(
       t('admin.servers.title'),
       t('admin.servers.subtitle'),
-      `<div class="admin-actions inline"><button class="primary" type="button" data-admin-orphan-servers>${icon('link')} ${t('admin.servers.orphans.button')}</button></div>`
+      `<div class="admin-actions inline">${adminBack()}<button class="primary" type="button" data-admin-orphan-servers>${icon('link')} ${t('admin.servers.orphans.button')}</button></div>`
     )}
-    ${data.panelError ? `<div class="empty">${t('admin.servers.panelError', { message: escapeHtml(localizeApiMessage(data.panelError)) })}</div>` : ''}
-    ${adminServerFilterForm()}
-    <section class="admin-section">
-      ${adminServerTable(data.servers)}
+    ${data.panelError ? `<div class="admin-table-panel admin-table-note" role="alert">${t('admin.servers.panelError', { message: escapeHtml(localizeApiMessage(data.panelError)) })}</div>` : ''}
+    <section class="admin-table-panel">
+      ${adminServerFilterForm()}
+      ${adminTable(t('admin.servers.title'), ['admin.servers.columns.name', 'admin.servers.columns.owner', 'admin.servers.columns.node', 'admin.servers.columns.status', 'admin.servers.columns.actions'], data.servers, adminServerCells, {
+        actions: true, empty: t('admin.servers.empty'),
+      })}
     </section>
   `;
 }
@@ -3018,36 +3005,25 @@ async function showAdminOrphanServers() {
 async function adminUsersPage() {
   const data = await api('/api/admin/users');
   return `
-    ${pageHead(t('admin.users.title'), t('admin.users.subtitle'))}
-    <section class="admin-section">
-      <div class="server-table-wrap">
-        <table class="server-table admin-table">
-          <thead><tr><th>${t('admin.users.discordId')}</th><th>${t('admin.users.name')}</th><th>${t('admin.users.email')}</th><th>${t('admin.users.panelId')}</th><th>${t('admin.users.admin')}</th><th>${t('admin.users.guild')}</th><th>${t('admin.users.agreeTerms')}</th><th>${t('admin.users.status')}</th><th>${t('admin.users.coin')}</th><th>${t('admin.users.registeredAt')}</th><th>${t('admin.users.actions')}</th></tr></thead>
-          <tbody>
-            ${data.users
-              .map(
-                (user) => `
-                  <tr>
-                    <td>${escapeHtml(user.discord_id)}</td>
-                    <td><strong>${escapeHtml(user.discord_name)}</strong></td>
-                    <td>${escapeHtml(user.email)}</td>
-                    <td>${escapeHtml(user.panel_id || '-')}</td>
-                    <td>${badge(user.admin, t('common.yes'), t('common.no'))}</td>
-                    <td>${badge(user.in_dc_server, t('admin.users.joined'), t('admin.users.notJoined'))}</td>
-                    <td>${badge(user.agree_terms, t('admin.users.agreed'), t('admin.users.notAgreed'))}</td>
-                    <td>${statusBadge(user.status)}</td>
-                    <td>${number(user.coin)}</td>
-                    <td>${formatDate(user.created_at)}</td>
-                    <td>
-                      <button class="icon-button table-icon-button" type="button" title="${t('admin.users.detail')}" aria-label="${t('admin.users.detailAria', { name: escapeHtml(user.discord_name) })}" data-nav="/admin/users/${encodeURIComponent(user.admin_identity)}">${icon('external')}</button>
-                    </td>
-                  </tr>
-                `
-              )
-              .join('')}
-          </tbody>
-        </table>
-      </div>
+    ${pageHead(t('admin.users.title'), t('admin.users.subtitle'), adminBack())}
+    <section class="admin-table-panel">
+      ${adminTable(t('admin.users.title'), ['admin.users.name', 'admin.users.panelId', 'admin.users.access', 'admin.users.status', 'admin.users.coin', 'admin.users.registeredAt', 'admin.users.actions'], data.users, (user) => {
+        const url = `/admin/users/${encodeURIComponent(user.admin_identity)}`;
+        return [
+          `<strong>${escapeHtml(user.discord_name)}</strong>
+            ${adminTableDetails([['admin.users.discordId', escapeHtml(user.discord_id)], ['admin.users.email', escapeHtml(user.email || '-')]])}`,
+          escapeHtml(user.panel_id || '-'),
+          adminTableDetails([
+            ['admin.users.admin', user.admin ? t('common.yes') : t('common.no')],
+            ['admin.users.guild', user.in_dc_server ? t('admin.users.joined') : t('admin.users.notJoined')],
+            ['admin.users.agreeTerms', user.agree_terms ? t('admin.users.agreed') : t('admin.users.notAgreed')],
+          ]),
+          statusBadge(user.status),
+          number(user.coin),
+          formatDate(user.created_at),
+          `<a class="button" href="${url}" data-nav="${url}" aria-label="${escapeHtml(t('admin.users.detailAria', { name: user.discord_name }))}">${t('admin.users.detail')}</a>`,
+        ];
+      }, { actions: true })}
     </section>
   `;
 }
@@ -3073,6 +3049,7 @@ function adminUserDetailHead(user, actions = '') {
       <div class="admin-detail-title">
         ${avatar(user)}
         <div>
+          <span class="page-context">${t('community.adminSpace')}</span>
           <h1 class="page-title">${t('admin.users.detail.title', { name: escapeHtml(user.discord_name) })}</h1>
           <p class="page-subtitle">${t('admin.users.detail.subtitle')}</p>
         </div>
@@ -3121,10 +3098,11 @@ async function adminUserDetailPage(path) {
     </section>
     <div class="admin-detail-actions">
       <button class="primary" type="button" data-admin-user-resources="${escapeHtml(user.admin_identity)}">${icon('settings')} ${t('admin.users.editResources')}</button>
-      <button type="button" data-admin-user-ban="${escapeHtml(user.admin_identity)}" data-banned="${user.status.key === 'banned' ? '1' : '0'}">
-        ${user.status.key === 'banned' ? `${icon('play')} ${t('admin.users.unban')}` : `${icon('ban')} ${t('admin.users.ban')}`}
-      </button>
-      <button class="danger" type="button" data-admin-user-delete="${escapeHtml(user.admin_identity)}">${icon('trash')} ${t('admin.users.delete')}</button>
+      ${adminMore(`
+        <button type="button" data-admin-user-ban="${escapeHtml(user.admin_identity)}" data-banned="${user.status.key === 'banned' ? '1' : '0'}">
+          ${user.status.key === 'banned' ? `${icon('play')} ${t('admin.users.unban')}` : `${icon('ban')} ${t('admin.users.ban')}`}
+        </button>
+        <button class="danger" type="button" data-admin-user-delete="${escapeHtml(user.admin_identity)}">${icon('trash')} ${t('admin.users.delete')}</button>`)}
     </div>
   `;
 }
@@ -3164,7 +3142,7 @@ function codeStatus(code) {
   const now = Date.now();
   const from = code.valid_from ? new Date(code.valid_from).getTime() : 0;
   const until = code.valid_until ? new Date(code.valid_until).getTime() : 0;
-  if (code.is_active !== 1) return { key: 'bad', label: t('common.disabled'), detail: t('admin.codes.disabledDetail') };
+  if (code.is_active !== 1) return { key: 'inactive', label: t('common.disabled'), detail: t('admin.codes.disabledDetail') };
   if (from && from > now) return { key: 'pending', label: t('admin.codes.pending'), detail: t('admin.codes.pendingDetail') };
   if (until && until < now) return { key: 'expired', label: t('admin.codes.expired'), detail: t('admin.codes.expiredDetail') };
   if (Number(code.max_uses || 0) > 0 && Number(code.used_count || 0) >= Number(code.max_uses || 0)) {
@@ -3181,36 +3159,25 @@ function codeStatusBadge(code) {
 async function adminCodesPage() {
   const data = await api('/api/admin/codes');
   return `
-    ${pageHead(t('admin.codes.title'), t('admin.codes.subtitle'), `<button class="primary" type="button" data-admin-code-create>${t('admin.codes.create')}</button>`)}
-    <section class="admin-section">
-      <div class="server-table-wrap">
-        <table class="server-table admin-table">
-          <thead><tr><th>${t('admin.codes.code')}</th><th>${t('admin.codes.reward')}</th><th>${t('admin.codes.use')}</th><th>${t('admin.codes.period')}</th><th>${t('admin.codes.type')}</th><th>${t('admin.codes.status')}</th><th>${t('admin.codes.createdAt')}</th><th>${t('admin.codes.actions')}</th></tr></thead>
-          <tbody>
-            ${data.codes
-              .map(
-                (code) => `
-                  <tr data-code="${escapeHtml(code.code)}">
-                    <td><strong>${escapeHtml(code.code)}</strong></td>
-                    <td>${codeRewards(code)}</td>
-                    <td>${number(code.used_count)} / ${code.max_uses === 0 ? t('admin.codes.unlimited') : number(code.max_uses)}</td>
-                    <td>${codeWindow(code)}</td>
-                    <td>${codeTypeLabel(code)}</td>
-                    <td>${codeStatusBadge(code)}</td>
-                    <td>${formatDate(code.created_at)}</td>
-                    <td>
-                      <div class="table-actions">
-                        <button type="button" data-admin-code-toggle data-code="${escapeHtml(code.code)}" data-active="${code.is_active === 1 ? '1' : '0'}">${code.is_active === 1 ? `${icon('pause')} ${t('admin.codes.disable')}` : `${icon('play')} ${t('admin.codes.enable')}`}</button>
-                        <button class="danger" type="button" data-admin-code-delete data-code="${escapeHtml(code.code)}">${icon('trash')} ${t('admin.codes.delete')}</button>
-                      </div>
-                    </td>
-                  </tr>
-                `
-              )
-              .join('')}
-          </tbody>
-        </table>
-      </div>
+    ${pageHead(t('admin.codes.title'), t('admin.codes.subtitle'), `<div class="admin-actions inline">${adminBack()}<button class="primary" type="button" data-admin-code-create>${icon('plus')} ${t('admin.codes.create')}</button></div>`)}
+    <section class="admin-table-panel">
+      ${adminTable(t('admin.codes.title'), ['admin.codes.code', 'admin.codes.reward', 'admin.codes.use', 'admin.codes.period', 'admin.codes.type', 'admin.codes.status', 'admin.codes.createdAt', 'admin.codes.actions'], data.codes, (code) => {
+        const active = code.is_active === 1;
+        const codeValue = escapeHtml(code.code);
+        return [
+          `<strong>${codeValue}</strong>`,
+          codeRewards(code),
+          `${number(code.used_count)} / ${code.max_uses === 0 ? t('admin.codes.unlimited') : number(code.max_uses)}`,
+          codeWindow(code),
+          codeTypeLabel(code),
+          codeStatusBadge(code),
+          formatDate(code.created_at),
+          `<div class="table-actions">
+            <button type="button" data-admin-code-toggle data-code="${codeValue}" data-active="${active ? '1' : '0'}">${t(active ? 'admin.codes.disable' : 'admin.codes.enable')}</button>
+            ${adminMore(`<button class="danger" type="button" data-admin-code-delete data-code="${codeValue}">${icon('trash')} ${t('admin.codes.delete')}</button>`)}
+          </div>`,
+        ];
+      }, { actions: true })}
     </section>
   `;
 }
@@ -3218,9 +3185,19 @@ async function adminCodesPage() {
 async function adminLogsPage() {
   const data = await api(`/api/admin/logs${location.search}`);
   return `
-    ${pageHead(t('admin.logs.title'), t('admin.logs.subtitle'))}
-    ${logFilterForm(true)}
-    ${logList(data.logs, { admin: true })}
+    ${pageHead(t('admin.logs.title'), t('admin.logs.subtitle'), adminBack())}
+    <section class="admin-table-panel">
+      ${logFilterForm(true)}
+      ${adminTable(t('admin.logs.title'), ['admin.logs.operation', 'admin.logs.actor', 'admin.logs.description', 'admin.logs.time'], data.logs, (log) => {
+        const url = `/admin/users/${encodeURIComponent(log.actor_identity || `discord-${log.discord_id}`)}`;
+        return [
+          `<strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>`,
+          `<a class="log-actor" href="${url}" data-nav="${url}">${escapeHtml(log.actor_name || log.discord_name || log.email || log.discord_id || '-')}</a>`,
+          escapeHtml(formatLogDetail(log)),
+          `<time>${formatDate(log.operate_at)}</time>`,
+        ];
+      })}
+    </section>
   `;
 }
 
@@ -3279,7 +3256,7 @@ async function render() {
   if (path === '/admin/settings/plugins') {
     setShellContent(pluginPageLayout(`<div class="plugin-empty" role="status" aria-busy="true">${t('common.loading')}</div>`), false);
   } else if (!root.querySelector('.app-shell')) {
-    setShellContent(`<div class="empty">${t('common.loading')}</div>`, showResources);
+    setShellContent(`<div class="empty" role="status" aria-busy="true">${t('common.loading')}</div>`, showResources);
   } else {
     syncShellState();
   }
@@ -3291,7 +3268,7 @@ async function render() {
   } catch (error) {
     if (renderId !== state.renderId) return;
     if (error.message !== 'AUTH_REQUIRED') {
-      setShellContent(`<div class="empty">${escapeHtml(error.message)}</div>`, ['/servers/create', '/resources'].includes(location.pathname) || location.pathname.startsWith('/dashboard/servers/'));
+      setShellContent(`<div class="empty" role="alert">${escapeHtml(error.message)}</div>`, showResources);
     }
   }
 }
@@ -3484,8 +3461,13 @@ async function handleClick(event) {
     state.languageMenuOpen = false;
     syncShellState();
   }
-  for (const menu of root.querySelectorAll('.plugin-more[open]')) {
-    if (!menu.contains(event.target)) menu.open = false;
+  for (const menu of root.querySelectorAll('.plugin-more[open], .admin-more[open]')) {
+    if (!menu.contains(event.target)) {
+      menu.open = false;
+    } else if (event.target.closest('.admin-more-actions button:not(:disabled)')) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus({ preventScroll: true });
+    }
   }
   if (event.target.closest('[data-plugin-upload]')) {
     document.getElementById('plugin-archive')?.click();
