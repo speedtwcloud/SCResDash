@@ -26,6 +26,14 @@ This standing instruction applies to Dash work in every chat, including when an 
 - Before implementing a separate new feature, create a feature branch from the current default branch. When the feature is complete and verified, commit and push the feature branch, merge it into `main`, then push `main`. Follow any applicable branch protections.
 - When the completed changes are a good candidate for a release, tell the owner the suggested version and why. Create the version tag and publish a release after the owner asks to publish.
 
+## 專案共同開發與驗收
+
+- 先釐清誰要完成什麼、目前卡在哪裡、如何觀察改善。兼顧產品設計、權限與資料邊界、工程品質及維護成本。使用者只要求評估時，交付分析供決策；要求開發時，持續到驗收。當次明示的 Git 指示優先。
+- 遇到「看起來很怪」，先看實際畫面與操作順序，從資訊分組、層級、容器比例和共用元件找原因。重要選擇比較可行方案及代價，檢查同一元件的其他使用處，將修改限制在同一問題。低風險且可逆的細節自行決定；核心方向、重大架構、資料、權限、不可逆動作或明顯擴大範圍才請使用者決定。
+- 有實質視覺影響時，讀 [DESIGN.md](DESIGN.md)，使用 `scresdash-design` 與 `scresdash-visual-review`。依 [工作流程與驗收表](docs/ai/workflow.md) 在隔離資料上看修改前後的截圖、操作變更處，並檢查相關頁與窄螢幕。純審查只回報發現。驗證受阻時交代具體缺口；只從程式碼或無障礙樹取得的結論應標示依據。
+- 主代理依影響範圍分級。L1、L2 自行處理；L3 出現實質設計取捨時請 `ui_designer` 分析，複雜 UI 完工請 `ui_reviewer` 獨立看成果；L4 分階段委派與驗收。跨模組的資料或權限變動可請 `code_reviewer`。只由主代理分工、寫入與整合；若確需平行實作，先劃分互不重疊的檔案。控制在一層、同時至多兩位協作者。客戶端沒有角色工具時依相同檢核自審並揭露限制。
+- 審查以使用者任務、實際畫面、操作與程式證據為準。將範圍內可重現的阻擋問題修正後重驗。長期偏好依 DESIGN.md 的「設計記憶」維護；一次性的頁面需求留在該次交付。日常指令與環境診斷見 [操作指南](docs/ai/guide.md)。
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki

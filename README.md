@@ -125,6 +125,8 @@ See [public/locales/README.md](public/locales/README.md) for locale layout and k
 
 ## 驗證與其他文件 / Validation and documentation
 
+在 Codex 中改善介面、啟動隔離預覽或要求獨立設計審查，請見 [AI 開發工作流操作指南](docs/ai/guide.md)。設計原則及共用元件入口見 [SCResDash 設計規範](DESIGN.md)。
+
 修改後可執行 `npm run check` 檢查 JavaScript、JSON 與雙語語言包，並執行 `npm test` 跑自動化測試；測試使用獨立的本機資料庫與 HTTP 伺服器。
 
 Run `npm run check` for JavaScript, JSON and locale parity, then `npm test` for automated tests. Tests use isolated local databases and HTTP servers.
