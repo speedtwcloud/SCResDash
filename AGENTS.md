@@ -12,6 +12,12 @@ These owner-authored instructions apply to every coding agent working on this re
 
 For repository context loading, this required startup policy takes precedence over the optional/on-demand wording in the OpenWiki-managed block below and its bundled skill. Keep this policy outside the managed markers so OpenWiki updates preserve it. Higher-priority host instructions and the user's current request still apply.
 
+## 介面分區設計
+
+使用者區域與管理員控制台各有獨立的設計風格。新增、修改或審查介面時，先依路由與操作目的判定區域，讀取 [分區設計規範](DESIGN.md#分區設計規範)，再對照同區同類頁面，沿用該區的版面、元件、文案與互動方式。使用者區域以親切的自助引導為主，管理員控制台以精準查找、比對與操作為主。
+
+一致性以區域為單位。單區調整限於該區，勿把一區的樣式或操作流程直接套到另一區。跨區功能分別設計與驗收。修改共用元件時，在兩區各選代表頁面，確認原有風格與操作均保留。
+
 ## Git workflow for Dash
 
 This standing instruction applies to Dash work in every chat, including when an earlier Dash chat resumes. Keep it outside the OpenWiki-managed markers.
