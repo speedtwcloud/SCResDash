@@ -5,15 +5,17 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T14:19:32.394Z
+    at: 2026-12-12T10:49:01.936Z
 sources:
+  - id: openwiki-source-4f36985a3b2374df173c3ae4
+    resource: repo://public/assets/app.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-97a7b1196a1edadedfdd6ac0
     resource: repo://src/database/mysql.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
-generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
+generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -26,9 +28,17 @@ Dash 用資料庫中的使用者配額與 `server_records` 控制資源使用，
 
 建立與調整的價格由後端使用資源價格計算，前端 quote 只供顯示，不能作為授權或扣款依據。建立時依新伺服器資源報價；調整資源時只對增加的部分計價，縮減不產生負價格。帳戶「擴充配額」和「修改某台伺服器配置」是兩條不同流程。
 
+## 會員擴充與管理員調整配額
+
+依[分區設計規範](../../DESIGN.md#分區設計規範)選擇操作方式。會員在 `/resources` 選擇要增加的量，比對單價、費用與代幣餘額。在 `/dashboard/servers/{id}` 編輯的則是單台伺服器配置。
+
+管理員從 `/admin/users` 進入 `/admin/users/{identity}`，先核對目標身分，再編輯帳戶的**配額總額**和**代幣餘額**。資源欄旁保留已分配量與單位。表單僅提交實際改動的欄位。若歷史總額低於已分配量，未修改該欄時仍能調整其他欄位，修改後須符合最低用量。
+
+`POST /api/admin/users/{identity}/resources` 需要有效管理員 session 與 CSRF。後端依目標使用者目前的用量檢查下限，伺服器總額對照 `used.server_count`。送入的配額低於已用量時回傳 409。成功後回傳更新的資料並記錄管理操作。驗收時在[隔離預覽](../operations/setup-testing-and-wiki.md#隔離預覽與截圖)檢查重設、未儲存離頁提醒與儲存失敗後的輸入。
+
 ## 建立伺服器
 
-`POST /api/servers` 需要瀏覽器登入與 CSRF，後端會：
+`POST /api/servers` 需要瀏覽器登入與 CSRF。後端依下列順序處理。
 
 1. 取得啟用的 Egg 與 node，驗證名稱與資源，套用 Egg 的最低 CPU／RAM／disk。
 2. 確認總使用量加上本次資源與 server count 不超額，重新計價並確認代幣。

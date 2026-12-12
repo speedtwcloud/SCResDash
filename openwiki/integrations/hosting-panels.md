@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-25T14:04:01.462Z
+    at: 2026-12-12T10:49:01.936Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -35,7 +35,7 @@ sources:
     resource: repo://tests/panel-binding.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "codex", at: "2026-11-25T14:04:01.462Z" }
+generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -53,7 +53,7 @@ generated: { by: "codex", at: "2026-11-25T14:04:01.462Z" }
 | API 前綴 | `/api/application` | `/api/application` |
 | Accept | `Application/vnd.pterodactyl.v1+json` | `application/json` |
 | Egg 清單 | `/nests` 再逐 Nest 查 `/nests/{id}/eggs` | `/eggs`，要求 variables |
-| username | Discord ID | discord_name（面板轉成小寫） |
+| username | Discord ID | `discord_name`（比對時忽略大小寫） |
 | 外部管理 | 不傳 Pelican 欄位 | is_managed_externally = true |
 | 帳號姓名 | 傳送 first_name／last_name | 不傳這些 Pterodactyl 專用欄位 |
 | 未指定 allocation 的建立流程 | 傳送 location deploy 設定 | 查選定 node 的 allocations，挑未分配項目 |
@@ -71,7 +71,7 @@ generated: { by: "codex", at: "2026-11-25T14:04:01.462Z" }
 
 `testConnection()` 對使用者清單發出小型 GET，以驗證 Application API 可達。啟動時的背景測試失敗不阻擋 HTTP；管理員也可從設定頁手動測試。
 
-管理員同步節點與 Egg 後，`src/db.js` 保存上游 ID、顯示名稱、容量或啟動／環境資訊。一般使用者 catalog 只列出啟用的本地項目；後台可進一步調整顯示與最低資源需求。Pelican Egg 未回傳 variables 時明確失敗，避免以缺少必要環境參數的內容安全假裝同步完成。
+管理員同步節點與 Egg 後，`src/db.js` 保存上游 ID、顯示名稱、容量或啟動／環境資訊。一般使用者 catalog 只列出啟用的本地項目；後台可進一步調整顯示與最低資源需求。Pelican Egg 未回傳 variables 時明確失敗，避免同步缺少必要環境參數的目錄。
 
 正式開放建立前，需要在實際面板確認節點、Egg、映像、環境變數與可用 allocation。成功的「連線測試」只測一個讀取 endpoint，不代表所有建立／更新權限或每個 Egg 都可用。
 
@@ -91,7 +91,9 @@ Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結�
 
 資料庫的 `panel_binding` 保存 provider 與 URL。已有 linked panel user 或非 deleted 的面板伺服器時，直接改 provider／已記錄的非空 URL 會在啟動被拒絕。初始化允許切換空綁定時，舊 node／Egg 會停用，避免直接沿用另一面板的 catalog。正常啟動不自動遷移 IDs；應先完成面板本身的遷移，再執行 `npm run environment:panel` 輸入目標網址／隱藏金鑰，進行偵測與預檢。工具透過 Application API 能力與帳號欄位偵測面板，核對唯一 Discord 身分、完整 server UUID 及 owner；數字 ID 可以改變，UUID 或 owner 不符則停止。
 
-精靈在偵測為 Pterodactyl 時才讀取並詢問可用 Location，兩種 provider 都可設定安裝完成後啟動。各設定提示以括號顯示目前值，既有金鑰只顯示遮罩，留空沿用原值（即使另改網址也保留留空的金鑰）；若原 Location 在目標不存在則要求重選，不會自動換 ID。停止所有 Dash 程序並確認最後套用後，工具會先備份 SQLite 的 `dash.sqlite` 或 MySQL 的 `dash.sql`，以及 `.env`，同步既有帳號而不改密碼，再更新 user/server/node/Egg IDs、binding 和 `.env` 的共用 PANEL_* 欄位，移除舊前綴與重複面板賦值，保留其他設定。切換 binding 時清除舊目錄、sessions 與待確認憑證；需重啟後同步並檢查節點／Egg。HTTP 更新和資料庫交易分別提交，遠端部分成功後可重跑；`.env` 提交失敗需保持停止並對齊設定或還原。`--dry-run` 只讀，無人值守需 `--non-interactive --apply`；取消或預檢失敗不會寫檔。完整目標選擇、撞名處理與回復方式見 [面板遷移指南](../../docs/PANEL-MIGRATION.md)。
+1. **預檢。** 精靈只為 Pterodactyl 詢問 Location。兩種面板都能設定安裝完成後啟動。金鑰只顯示遮罩，改網址後金鑰留空仍沿用原值。目標缺少原 Location 時須重選。`--dry-run` 僅預檢。
+2. **套用。** 停止所有 Dash 程序再確認。無人值守套用需要 `--non-interactive --apply`。工具備份 `.env` 和資料庫（SQLite 的 `dash.sqlite` 或 MySQL 的 `dash.sql`），更新帳號與伺服器綁定並保存共用面板設定，保留密碼。
+3. **複驗。** 切換綁定會清空舊目錄、sessions 與待確認憑證。重啟後重新同步並檢查節點與 Egg。若遠端部分完成，可核對後重跑。若資料庫已提交但 `.env` 更新失敗，請保持停機，依[面板遷移指南](../../docs/PANEL-MIGRATION.md)對齊設定或還原。
 
 ## 驗證與擴充
 

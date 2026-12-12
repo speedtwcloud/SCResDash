@@ -1,36 +1,61 @@
 ---
 type: development
-title: 前端、站點設定與多語言開發
-description: 靜態 SPA 如何讀取 bootstrap、切換頁面與語言、套用站點品牌，並透過檢查維持 zh-TW 與 en-US 合約一致。
-tags: [frontend, spa, localization, branding, development]
+title: 前端、分區設計與多語言開發
+description: 依路由區分會員與管理員的視覺和操作，追查主題、語言、品牌及隔離預覽的驗收入口。
+tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-25T14:23:39.545Z
+    at: 2026-12-12T10:49:01.936Z
 sources:
+  - id: openwiki-source-8037e2358a2c4f9b2c722a11
+    resource: repo://AGENTS.md
+  - id: openwiki-source-ca9eabc24825e6ff0edc2967
+    resource: repo://DESIGN.md
+  - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
+    resource: repo://docs/ai/workflow.md
+  - id: openwiki-source-cc5abd187cb86d9bc064190b
+    resource: repo://docs/PLUGINS.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-4f36985a3b2374df173c3ae4
     resource: repo://public/assets/app.js
+  - id: openwiki-source-2aa8e1d4ccb563b3e93c5736
+    resource: repo://public/assets/styles.css
   - id: openwiki-source-d85db9feecf57beff619c54b
     resource: repo://public/index.html
   - id: openwiki-source-f5ef6f95bf9d9666910ccee5
     resource: repo://public/locales/en-US/admin/settings/pterodactyl/pterodactyl.json
-  - id: openwiki-source-b6e0b62053e8d546d4affa75
-    resource: repo://public/locales/en-US/dash/dashboard.json
   - id: openwiki-source-fea5c6b6bdf7b2fb894c5413
     resource: repo://public/locales/zh-TW/admin/settings/pterodactyl/pterodactyl.json
-  - id: openwiki-source-88d41bf83405c2495b7c8666
-    resource: repo://public/locales/zh-TW/dash/dashboard.json
   - id: openwiki-source-035bd87851aea3b606512615
     resource: repo://scripts/check.js
+  - id: openwiki-source-cd3e45085ed62ffbd4f86662
+    resource: repo://src/api.js
+  - id: openwiki-source-a4f5cf3b968431b367b0ab3f
+    resource: repo://src/server.js
+  - id: openwiki-source-2f2b5a5f16a4c394d5a04abd
+    resource: repo://src/services/plugins.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-11-25T14:27:16.943Z" }
+generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
 ---
 
-# 前端、站點設定與多語言開發
+# 前端、分區設計與多語言開發
 
-前端由 `public/index.html` 載入本地 CSS、SweetAlert2、`brand.js` 與 `app.js`。後端提供同一份 HTML 給 SPA 頁面，沒有前端打包或轉譯步驟。修改 JS/CSS 後也要留意 HTML 中的資產版本 query，避免瀏覽器沿用快取。
+Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，插入站點主題的品牌、樣式及腳本。共用層載入 SweetAlert2、`brand.js`、基本主題與 `app.js`。變更資產時要檢查實際載入網址及版本。
+
+## 使用者區域與管理員控制台
+
+[分區設計規範](../../DESIGN.md#分區設計規範)依路由與任務區分兩套設計。同一位管理員回到 `/dashboard` 時，仍看到會員介面。兩區共用站點品牌、導覽與明暗偏好，頁面層級、資訊密度和操作方式各自一致。
+
+| 區域 | 觀察重點 | 程式入口 |
+| --- | --- | --- |
+| 使用者區域 | 會員能看懂自己的伺服器、餘額和下一步。內建 SpeedCloud 用 Sky Club 的淡彩、紙張、雲朵及分步引導。 | `src/themes/speedcloud/theme.js` 的 `renderDashboard`、`renderRedeem`，以及 `app.js` 的 `createPage`、`logsPage` |
+| 管理員控制台 | 簡潔頁首、可比對的資料列與明確狀態，方便查找對象後操作。 | `app.js` 的 `adminHead`、`adminCollection`、`adminTable` 與 `public/assets/styles.css` 的後台規則 |
+
+在 `pageContent` 追蹤路由，再看 `setShellContent` 如何更新主題殼層。`/admin` 與子頁通常在 `.main` 加上 `.admin-console`。外掛目錄 `/admin/settings/plugins` 使用 `.plugins-page`，後台對話框另掛 `.admin-modal`。修改單區樣式時限制在對應容器，避免全域改動 `.page-head` 或 `.panel`。
+
+例如會員在 `/logs` 回顧本人的操作列表，管理員在 `/admin/logs` 用執行者篩選和分頁表格查核紀錄。共用功能變動時，分別以會員和管理員在桌機、手機重走任務，與同區同類頁對照。[操作指南](../../docs/ai/guide.md)提供這兩條路徑的擷取命令。[工作流程與驗收表](../../docs/ai/workflow.md)說明如何比對截圖、檢查互動及判斷是否需要獨立審查。經確認的長期偏好記在 [DESIGN.md](../../DESIGN.md#設計記憶) 的對應規範。
 
 ## Bootstrap 與頁面請求
 
@@ -48,7 +73,7 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 標準語言包位於 `public/locales/<code>/`，包含一個 `manifest.json` 與按功能拆分的 JSON。`loadLocaleBundle()` 先載入 manifest，可遞迴合併 fallback，再載入 manifest 列出的檔案；循環 fallback 會被截斷。載入失敗時另有舊式單檔 JSON 相容路徑。載入結果有快取與完整性檢查，未完整的 bundle 不會一直卡在失敗快取內。
 
-後端 `listLanguages()` 掃描語言目錄與舊式 JSON，將 code、名稱與方向加入 bootstrap。新增語言除了提供檔案，也要確認 manifest 可被發現，且前端實際用得到完整內容。
+後端 `listLanguages()` 掃描語言目錄與舊式 JSON，將 code、名稱與方向加入 bootstrap。啟用的語言外掛也會加入清單，與內建語言同碼時內建優先。外掛翻譯從 `/_dash-language/` 讀取，缺漏的鍵沿用 `en-US`。
 
 ## 新增或調整 UI 文字
 
@@ -66,6 +91,8 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 站點設定從資料庫的 `config` 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
 
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；另一項測試檢查品牌 resolver 尊重已儲存的 icon/header。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
+
+站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 使用救援介面，再確認或切換全站主題。詳見[外掛與主題](../../docs/PLUGINS.md)。
 
 ## 面板設定提示
 

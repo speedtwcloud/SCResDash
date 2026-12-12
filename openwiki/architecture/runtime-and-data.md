@@ -5,8 +5,10 @@ description: Dash 的 HTTP 入口、路由分派、設定來源、SQLite 或 MyS
 tags: [architecture, http, sqlite, configuration, persistence]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-22T14:19:32.394Z
+    at: 2026-12-12T10:49:01.936Z
 sources:
+  - id: openwiki-source-cc5abd187cb86d9bc064190b
+    resource: repo://docs/PLUGINS.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-2feb538ae98643b8319b980c
@@ -39,9 +41,11 @@ sources:
     resource: repo://src/services/panelAccounts.js
   - id: openwiki-source-2760d247b2a62964d14f9fe7
     resource: repo://src/services/panelMigration.js
+  - id: openwiki-source-2f2b5a5f16a4c394d5a04abd
+    resource: repo://src/services/plugins.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
     resource: repo://tests/panel-env.test.js
-generated: { by: "codex", at: "2026-11-22T14:19:32.394Z" }
+generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
 ---
 
 # HTTP 執行架構與資料所有權
@@ -57,8 +61,9 @@ Dash 是 Node.js CommonJS 服務，後端使用內建 HTTP、檔案系統與加�
 | `/api/v1`、`/api/v1/*` | `src/api.js` 優先轉交 `src/externalApi.js`，使用 API key |
 | 其他 `/api/*` | `src/api.js` 管理瀏覽器 session、CSRF、一般功能與管理員功能 |
 | `/auth/discord`、callback、logout | `src/server.js` 與 Discord/auth 服務協作 |
+| `/_dash-theme/`、`/_dash-language/` | 外掛服務按目前主題與已啟用語言包提供資產 |
 | `public/` 中的檔案 | `src/lib/http.js` 檢查路徑邊界後提供靜態內容 |
-| 其他 GET/HEAD 頁面路徑 | 首頁導向 `/dashboard`，其餘使用 `public/index.html` 作為 SPA fallback |
+| 其他 GET/HEAD 頁面路徑 | 首頁導向 `/dashboard`。`/index.html` 與找不到靜態檔的頁面由 `sendIndex` 按主題填入 HTML 插槽 |
 
 未支援的頁面 HTTP method 會得到 405。API 自己決定 endpoint 的狀態碼，不經 SPA fallback。HTTP helper 統一處理安全標頭；JSON 回應預設 `Cache-Control: no-store`。
 
@@ -66,7 +71,7 @@ Dash 是 Node.js CommonJS 服務，後端使用內建 HTTP、檔案系統與加�
 
 `src/env.js` 從目前工作目錄載入 `.env`，程序環境的同名值優先。它整理 HTTP、Discord、API、面板與初始品牌設定，並驗證 `PANEL_PROVIDER`。兩種 provider 共用 PANEL_URL、PANEL_APPLICATION_API_KEY 與 PANEL_SERVER_START_ON_COMPLETION，只有 Pterodactyl 讀取 PANEL_DEFAULT_LOCATION_ID。舊前綴保留讀取相容，共用 key 明確存在（包含空值）時整組採新欄位，避免混用新舊 URL／key。資料庫路徑與 `public/` 都受到目前工作目錄影響，因此應從專案根目錄啟動。
 
-分類設定精靈和執行時共用 `.env` 解析規則。分類精靈與面板精靈儲存時共用 `.env.lock`，並比對目前檔案與開始時的內容。若別的程序已修改 `.env`，精靈會停止並要求重跑，避免覆蓋其他設定。面板遷移另在 資料庫提交後核對 `.env`，失敗時提供對齊設定或復原的提示。
+分類設定精靈和執行時共用 `.env` 解析規則。分類精靈與面板精靈儲存時共用 `.env.lock`，並比對目前檔案與開始時的內容。若別的程序已修改 `.env`，精靈會停止並要求重跑，避免覆蓋其他設定。面板遷移另在資料庫提交後核對 `.env`，失敗時提供對齊設定或復原的提示。
 
 | 狀態 | 所有者與用途 |
 | --- | --- |
@@ -76,6 +81,7 @@ Dash 是 Node.js CommonJS 服務，後端使用內建 HTTP、檔案系統與加�
 | `nodes`、`egg` | 從面板同步後由 Dash 控制可用性的本地目錄 |
 | `server_records` | Dash 對伺服器的歸屬、配額計算、面板 ID 與狀態紀錄 |
 | API tables | key 雜湊、限流視窗、稽核與 idempotency receipts |
+| `data/plugins/` 或 `DASH_PLUGINS_DIR` | `packages/` 存放套件版本，`state.json` 記錄安裝與啟用狀態。備份時須另存整個外掛目錄，詳見[外掛與主題](../../docs/PLUGINS.md) |
 | `panel_binding` | 既有面板 ID 所屬的 provider 與 URL，避免錯接另一套面板 |
 
 面板仍負責實際託管資源。Dash 的資料庫紀錄不是對面板資料的完整複製，也不能只靠更換 `.env` 遷移已綁定的資源。
@@ -86,7 +92,7 @@ SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 由
 
 `apiStore.js` 和網站業務共用連線。SQLite 以 savepoint 包覆對外 API 的寫入，MySQL 以 Dash advisory lock 包住頂層交易，巢狀交易用 savepoint。業務資料、活動日誌與重試紀錄在同一交易提交。
 
-遠端面板 HTTP 呼叫在資料庫交易之外。以建立伺服器為例，Dash 會驗證配額、依價格扣款、呼叫面板，再寫入本地紀錄；失敗時嘗試退款。這不是跨系統原子交易，不能推論遠端成功後本地失敗會自動刪除遠端資源。排查時需對照兩邊實際狀態，見[伺服器與資源流程](../workflows/servers-and-resources.md)。
+一般伺服器操作分開處理面板請求與本地資料。以建立伺服器為例，Dash 會驗證配額、依價格扣款、呼叫面板，再寫入本地紀錄；失敗時嘗試退款。這不是跨系統原子交易，不能推論遠端成功後本地失敗會自動刪除遠端資源。排查時需對照兩邊實際狀態，見[伺服器與資源流程](../workflows/servers-and-resources.md)。
 
 ## 面板綁定與啟動訊息
 
@@ -94,7 +100,9 @@ SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 由
 
 HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、資料庫種類與 Discord 設定狀態。面板 Application API 連線測試在背景執行，失敗只輸出警告，不阻擋 HTTP listener。`APP_URL` 與 OAuth「已設定」都不表示外部使用者已能成功連線或登入。
 
-`npm run environment:panel` 執行互動精靈，不需正常啟動 Dash；收集面板網址與隱藏 API Key，偵測 provider 並只詢問需要的選項，再預檢及要求最後套用確認。`--dry-run` 只讀；無人值守須加 `--non-interactive`，並由 `--apply` 明確套用。精靈在備份資料庫與 `.env` 後，用 Discord external ID 或無衝突的舊 UID username／email 核對帳號，用完整 UUID 與 owner 核對伺服器，再於本地交易中更新 ID 與 binding，最後將 `.env` 面板設定轉為共用 PANEL_* 欄位並移除舊前綴。切換 binding 時清空舊 node／Egg 目錄、sessions 與待確認憑證，保留代幣、配額和密碼。面板 HTTP 與 `.env` 與資料庫各自提交，需停止所有 Dash 程序後操作；失敗時保持停止並依 [面板遷移指南](../../docs/PANEL-MIGRATION.md) 重試或還原。
+`npm run environment:panel` 會偵測面板類型，預檢帳號與伺服器，最後詢問是否套用。`--dry-run` 僅預檢，無人值守須指定 `--non-interactive`，再加 `--apply` 才寫入。
+
+預檢以 Discord external ID 或無衝突的舊 UID 帳號／信箱核對身分，以完整 UUID 與擁有者核對伺服器。停止所有 Dash 程序後才套用。工具備份 `.env` 和資料庫，在本地交易內重新核對快照與遠端資料，更新 ID 與綁定。切換綁定時清空舊節點、Egg、sessions 與待確認憑證，保留代幣、配額和密碼。最後才替換 `.env` 的面板欄位。若中途失敗，本地回滾無法撤銷已完成的遠端更新，請保持停機並依[面板遷移指南](../../docs/PANEL-MIGRATION.md)核對後重試或還原。
 
 ## 修改與驗證入口
 

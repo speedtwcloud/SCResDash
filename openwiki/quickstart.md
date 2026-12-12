@@ -1,11 +1,11 @@
 ---
 type: overview
 title: SCResDash 專案快速導覽
-description: SpeedCloud Resource Dashboard 的產品範圍、Node.js 與資料庫架構、身分與面板邊界，以及依開發和維運任務查找知識的入口。
-tags: [overview, quickstart, architecture, navigation]
+description: 按任務查找開發入口、會員與管理員分區設計、AI 工作流與視覺驗收，以及身分、面板與資料邊界。
+tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-29T10:12:29.215Z
+    at: 2026-12-12T10:49:01.936Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -15,6 +15,10 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
+  - id: openwiki-source-ca9eabc24825e6ff0edc2967
+    resource: repo://DESIGN.md
+  - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
+    resource: repo://docs/ai/workflow.md
   - id: openwiki-source-ac38ee680d2b758f4382f019
     resource: repo://docs/setup/configuration.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
@@ -47,7 +51,11 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
-generated: { by: "codex", at: "2026-11-29T10:12:29.215Z" }
+  - id: openwiki-source-f988e1802ff7ea79fe115cef
+    resource: repo://tests/preview.js
+  - id: openwiki-source-afb971ab49966d14a27bb568
+    resource: repo://tests/visual-review.js
+generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -65,12 +73,20 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 | 建立伺服器、配額、代幣、換 Egg、歸戶繼承 | [伺服器與資源流程](workflows/servers-and-resources.md) |
 | Pterodactyl／Pelican payload、Egg、node、allocation | [託管面板整合](integrations/hosting-panels.md) |
 | 外部服務呼叫、API key、scopes、重試與限流 | [Dash API v1](integrations/dash-api.md) |
-| 改畫面、品牌、錯誤文字或語言包 | [前端與多語言](development/frontend-and-locales.md) |
+| 新增、修改或審查介面 | [使用者區域與管理員控制台](development/frontend-and-locales.md#使用者區域與管理員控制台) · [分區設計規範](../DESIGN.md#分區設計規範) |
+| AI 協作、隔離預覽、截圖與操作驗收 | [AI 開發工作流與視覺驗收](operations/setup-testing-and-wiki.md#ai-開發工作流與視覺驗收) · [操作指南](../docs/ai/guide.md) |
+| 調整站點主題、品牌、錯誤文字或語言包 | [前端與多語言](development/frontend-and-locales.md) · [外掛與主題](../docs/PLUGINS.md) |
 | 安裝、測試、發布、資料備份與更新 Wiki | [操作與維護](operations/setup-testing-and-wiki.md) |
+
+## 介面設計與驗收
+
+[專案規則](../AGENTS.md#介面分區設計)要求兩區各自維持一致的設計。先依路由和任務找同區範例。會員的 `/dashboard` 以個人資源和下一步為主，管理員的 `/admin` 以查找、比對和操作對象為主。管理員查看自己的儀表板時也使用會員風格。
+
+有實質視覺影響時，按[工作流程與驗收表](../docs/ai/workflow.md)使用隔離資料，比對修改前後的實際畫面並重走操作。共用元件在兩區各選代表頁驗收，包含窄螢幕。已確認的長期偏好統一維護在 [DESIGN.md](../DESIGN.md#設計記憶)。
 
 ## 執行與開發入口
 
-SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。OpenWiki 0.9.0 是開發相依套件。
+SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。OpenWiki 和 Playwright Core 分別用於文件維護與瀏覽器驗收，均為開發相依套件。
 
 初次開發在專案根目錄準備工具與設定：
 
@@ -101,7 +117,9 @@ npm --silent run environment:setup
 | `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；Pelican 使用 discord_name 和外部管理，Pterodactyl 保持 UID username |
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
-| `public/assets/app.js`、`brand.js`、`public/locales/` | 前端狀態、頁面、品牌、語言與錯誤映射 |
+| `public/assets/app.js`、`styles.css`、`brand.js`、`public/locales/` | 路由、後台工作區、品牌、語言與錯誤映射 |
+| `src/themes/speedcloud/`、`src/services/plugins.js` | 內建主題、外掛狀態與資產載入 |
+| `tests/preview.js`、`tests/visual-review.js` | `npm run ui:preview` 啟動隔離預覽，`npm run ui:audit` 擷取畫面、無障礙快照與錯誤報告 |
 
 新增功能時，依任務頁面追蹤 caller、資料更新、失敗分支、序列化與前端呈現，避免只改一層。
 

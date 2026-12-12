@@ -1,3 +1,3 @@
 # 檔案
 
-- [前端、站點設定與多語言開發](frontend-and-locales.md) - 靜態 SPA 如何讀取 bootstrap、切換頁面與語言、套用站點品牌，並透過檢查維持 zh-TW 與 en-US 合約一致。
+- [前端、分區設計與多語言開發](frontend-and-locales.md) - 依路由區分會員與管理員的視覺和操作，追查主題、語言、品牌及隔離預覽的驗收入口。

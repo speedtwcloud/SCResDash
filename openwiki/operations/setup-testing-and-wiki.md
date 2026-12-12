@@ -1,12 +1,14 @@
 ---
 type: operations
-title: 安裝、驗證、發布與 Wiki 維護
-description: Dash 的環境設定與資料庫初始化、測試範圍、發布和回復原則，以及 OpenWiki 的本機維護與 GitHub Actions 前提。
-tags: [operations, setup, testing, release, openwiki]
+title: 安裝、開發驗收與 Wiki 維護
+description: 環境設定、AI 開發工作流、隔離預覽與視覺驗收、測試範圍，以及部署、回復和 OpenWiki 維護。
+tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-11-25T14:27:16.943Z
+    at: 2026-12-12T10:49:01.936Z
 sources:
+  - id: openwiki-source-3c099d9af7cba6b30d6eaf07
+    resource: repo://.gitattributes
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
@@ -17,20 +19,20 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
+  - id: openwiki-source-aa39d0e4646bbbbd0cc94372
+    resource: repo://docs/ai/guide.md
+  - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
+    resource: repo://docs/ai/workflow.md
   - id: openwiki-source-05c9d825c02ad1af1b1eaa96
     resource: repo://docs/OPENWIKI.md
   - id: openwiki-source-096c357c5305b4e2a802a00b
     resource: repo://docs/PANEL-MIGRATION.md
   - id: openwiki-source-774b24653dd5fb423bd74c02
     resource: repo://docs/RELEASE.md
-  - id: openwiki-source-1925be059f9979c78b2eb312
-    resource: repo://docs/releases/v0.4.2.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
   - id: openwiki-source-722e8927e01bfcd59d531b8a
     resource: repo://scripts/env-settings.js
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
@@ -59,16 +61,18 @@ sources:
     resource: repo://tests/panel-login.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
+  - id: openwiki-source-f988e1802ff7ea79fe115cef
+    resource: repo://tests/preview.js
   - id: openwiki-source-483a2f8533cf61b0c6ced0c6
     resource: repo://tests/setup-env.test.js
-  - id: openwiki-source-3baa963f52d2c996ad87291c
-    resource: repo://tests/user-admin.test.js
-generated: { by: "codex", at: "2026-11-25T14:27:16.943Z" }
+  - id: openwiki-source-afb971ab49966d14a27bb568
+    resource: repo://tests/visual-review.js
+generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
 ---
 
-# 安裝、驗證、發布與 Wiki 維護
+# 安裝、開發驗收與 Wiki 維護
 
-Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有 build 指令；MySQL 需要 `npm ci --omit=dev` 安裝 mysql2。OpenWiki 只用於開發文件。
+Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有前端編譯步驟。開發環境用 `npm ci` 安裝完整相依。正式部署可用 `npm ci --omit=dev`，保留 mysql2 等執行相依，略過 OpenWiki 與 Playwright Core。
 
 ## 安裝與環境設定
 
@@ -113,7 +117,7 @@ git diff --check
 
 | 測試 | 主要保護的行為 |
 | --- | --- |
-| `api.test.js` | API key、scopes、HTTP 邊界、限流、重試、rollback、OpenAPI |
+| `api.test.js` | 外掛安裝與啟用、主題救援、語言包、API key、scopes、HTTP 邊界、限流、重試、rollback、OpenAPI |
 | `panel-login.test.js` | 首次與回訪登入、憑證交付與重設、root 管理員的唯讀綁定和帳號提醒 |
 | `panel-provider.test.js` | Pelican 帳號／Egg／allocation／build payload |
 | `panel-binding.test.js` | 已綁定 Pterodactyl ID 不可靜默切成 Pelican |
@@ -123,6 +127,26 @@ git diff --check
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
 
 相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離 MySQL 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
+
+## AI 開發工作流與視覺驗收
+
+先看 [AGENTS.md](../../AGENTS.md#專案共同開發與驗收) 和[工作流程與驗收表](../../docs/ai/workflow.md)，依影響範圍決定驗證深度。介面任務先確認路由、區域、身分與使用者目標，再對照[分區設計規範](../../DESIGN.md#分區設計規範)及同區頁面。只要求評估時交付發現與取捨，開發任務則實作、重走操作並修正範圍內的阻擋問題。
+
+- **L1、L2** 由主代理處理局部或一般任務。**L3** 遇到實質設計取捨時請 `ui_designer` 分析，複雜介面完成後由 `ui_reviewer` 獨立檢查。**L4** 分階段委派與驗收。跨模組資料或權限異動可請 `code_reviewer` 檢查。主代理負責整合，分工限一層、同時最多兩位協作者。缺少角色工具時依相同標準自審並註明限制。
+- **設計與驗收** 分別使用 `scresdash-design`、`scresdash-visual-review`。前者處理設計取捨與已確認的長期偏好，後者檢查實際渲染、互動和回歸。兩個 Skill 和三個角色隨 Git 提供。設定、用量與排錯見[操作指南](../../docs/ai/guide.md)，歷史實測與限制見[建置驗收紀錄](../../docs/ai/validation.md)。
+
+### 隔離預覽與截圖
+
+在開發環境以本機瀏覽器重跑代表頁。以下以相同尺寸對照個人日誌和全站日誌。
+
+```sh
+npm run ui:audit -- --role user --route /logs --viewport 1440x900 --viewport 390x844
+npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewport 390x844
+```
+
+需要手動操作時執行 `npm run ui:preview -- --role admin --port 0`，開啟輸出的本機登入網址，結束時按 Ctrl+C。可改用 `--role user`。預覽在暫存目錄載入獨立設定，以合成帳號、SQLite、獨立外掛目錄和隨機 session 密鑰執行 Dash，只監聽 `127.0.0.1`。不需站點的 `.env` 或正式服務帳號。
+
+`ui:audit` 用 Playwright Core 啟動瀏覽器，限制請求至預覽來源，核對登入角色和初始路由。可用 `--click` 與 `--wait-for` 重播操作。帶點擊的每個情境會建立新的預覽和瀏覽器工作階段。檢查 `tmp/visual-review/capture-*/` 中的 PNG、ARIA 快照和 `report.json`。指令成功只代表擷取完成且沒有記錄到錯誤，仍須親自看圖並驗證操作。修改前後固定資料、主題、角色和尺寸，跨區元件分區驗收。
 
 ## 面板帳號與資料遷移
 
@@ -140,9 +164,9 @@ git diff --check
 
 Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
-目前套件版本為 `v0.4.2`。Root 管理員登入、帳號提醒、面板遷移修正和升級方式見 [v0.4.2 說明](../../docs/releases/v0.4.2.md)。歷史版本的安裝指令與更新流程見 [版本安裝與更新](../../docs/RELEASE.md)。發布時從固定 Git 標籤打包 tar.gz，並檢查封包排除站點 `.env`、資料庫及 node_modules。
+`package.json` 目前為 `0.4.5`。[v0.4.5 說明](../../docs/releases/v0.4.5.md)記錄最新版下載與 SHA-256 驗證。發布時依[版本安裝與更新](../../docs/RELEASE.md)從固定 Git 標籤打包 tar.gz，依 `.gitattributes` 排除 `docs/`、OpenWiki 與開發代理設定，並檢查封包不含 `.env`、資料庫或 node_modules。
 
-更新前停止服務，備份 `.env` 與使用中的資料庫。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
+更新前停止服務，備份 `.env`、使用中的資料庫與[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 
 ## 安裝與使用 OpenWiki
 
@@ -153,11 +177,11 @@ npm run wiki:setup
 
 OpenWiki 0.9.0 固定在 devDependencies 與 lockfile；setup script 使用該版本的官方 installer，管理 `.agents/skills/openwiki/` 和 `.codex/config.toml`。MCP 以 `npx --no-install openwiki mcp --host codex` 使用本機套件；從此儲存庫開啟 Codex，重啟後載入整合。正式服務若只需應用，可省略 devDependencies。
 
-Skill 安裝結果與 MCP 設定屬於本機產物，由 Git 忽略；clone 後重新執行 `wiki:setup`。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
+Git 忽略安裝器產生的 `.agents/skills/openwiki/` 和本機 `.codex/config.toml`。新 checkout 要用 MCP 才需執行 `wiki:setup`，直接讀取 Wiki Markdown 不需安裝。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
 
 在 Codex 要求「依目前原始碼與測試更新此專案的 OpenWiki，使用繁體中文 zh-TW」。整合由目前 coding-agent session 研究與寫作，OpenWiki 管理頁面佇列、Claims、證據版本、索引與完成狀態，不需要另外提供模型 key。檢索時可詢問具體問題，讓 `openwiki_search` 找到段落，再以 `openwiki_read` 讀取必要內容並核對 source。
 
-不要直接修改 `.claims`、`.run.json`、manifest、生成索引或 provenance。`.openwikiignore` 排除真實環境檔、資料、附件、暫存與相依套件，並允許 `.env.example`。文件描述程式，不認證真實站點狀態。
+不要直接修改 `.claims`、`.run.json`、manifest、生成索引或 provenance。先確認工作流或程式來源已定稿，再經 OpenWiki 排程逐頁核對來源並完成更新。設計決策集中維護在 `DESIGN.md`，Wiki 保留摘要與入口。`.openwikiignore` 排除真實環境檔、資料、附件、暫存與相依套件，並允許 `.env.example`。文件描述程式，不認證真實站點狀態。
 
 ## 跨模型先讀 Wiki
 
