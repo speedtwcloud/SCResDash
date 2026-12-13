@@ -3494,7 +3494,7 @@ body:has(#main-content .plugins-page)::after {
 .admin-console > .page-head > .admin-actions.inline :is(button, .button) { width: auto; }
 .admin-console .admin-detail-title :is(.avatar, .avatar-fallback) { width: 44px; height: 44px; }
 
-.admin-console :is(.admin-table-panel, .admin-option-grid, .admin-metrics, .admin-section.panel, .admin-detail-grid > .panel) {
+.admin-console :is(.admin-table-panel, .admin-metrics, .admin-section.panel, .admin-detail-grid > .panel) {
   min-width: 0;
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius);
@@ -3753,8 +3753,7 @@ body:has(.main.admin-console)::after {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: 12px;
-  border: 0;
-  background: none;
+  min-width: 0;
 }
 .admin-console .admin-option-grid .admin-option-card {
   min-height: 76px;
