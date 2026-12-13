@@ -3764,6 +3764,10 @@ body:has(.main.admin-console)::after {
 .admin-console .admin-option-grid .admin-option-card:hover {
   background: linear-gradient(var(--admin-hover), var(--admin-hover)), linear-gradient(var(--admin-surface), var(--admin-surface)), var(--admin-bg);
 }
+.admin-console .admin-setting-group + .admin-setting-group { margin-block-start: 20px; }
+.admin-console .admin-setting-group .admin-option-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
 .admin-console .admin-overview-groups {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -3790,11 +3794,28 @@ body:has(.main.admin-console)::after {
 .admin-console .admin-metric { padding: 12px 16px; gap: 4px; }
 .admin-console .admin-stack { display: grid; align-content: start; gap: 16px; min-width: 0; }
 .admin-console .admin-detail-grid { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+.admin-console .admin-user-detail-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
+.admin-console .admin-user-account-details { align-self: start; }
+.admin-console .admin-user-account-details:not([open]) summary { margin: 0; }
+.admin-console .admin-user-account-details summary { cursor: pointer; }
+.admin-console .admin-user-account-details summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-block-end: 1px solid currentColor;
+  border-inline-end: 1px solid currentColor;
+  margin-inline: auto 4px;
+  transform: rotate(45deg);
+}
+.admin-console .admin-user-account-details[open] summary::after { transform: rotate(225deg); }
 .admin-console > .admin-detail-grid + .admin-section { margin-block-start: 16px; }
 .admin-console .admin-user-byline { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .admin-console .admin-user-byline strong { color: var(--admin-text); }
 .admin-console .admin-block-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
 .admin-console .admin-block-actions p { margin: 0; }
+.admin-console .admin-panel-connection { margin-block: 12px; }
+.admin-console .admin-panel-connection [data-tone="success"] { color: var(--admin-success); }
+.admin-console .admin-panel-connection [data-tone="danger"] { color: var(--admin-danger); }
 .admin-console .admin-danger-zone { border-color: color-mix(in srgb, var(--admin-danger) 32%, var(--admin-border)); }
 .admin-console .admin-danger-zone .admin-section-title .icon { color: var(--admin-danger); }
 .admin-console .admin-section-title { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 1rem; font-weight: 650; }
@@ -3810,6 +3831,20 @@ body:has(.main.admin-console)::after {
   white-space: nowrap;
 }
 .admin-console :is(.admin-toolbar, .plugin-page-controls) select { width: auto; min-width: 0; max-width: 100%; }
+.admin-console .admin-filter-disclosure summary {
+  cursor: pointer;
+  padding: 8px;
+  color: var(--admin-text);
+  font-weight: 600;
+}
+.admin-console .admin-filter-disclosure[open] { flex: 1 0 100%; }
+.admin-console .admin-filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 8px 0;
+}
+.admin-console .admin-filter-options label { display: grid; gap: 4px; }
 .admin-console .admin-user-detail-head .page-context { margin-block-end: 8px; }
 .admin-console .admin-surface-meta { margin: 0; padding: 10px 14px; color: var(--admin-secondary); font-size: .83rem; }
 .admin-console .admin-tab-set [role="tabpanel"] > .admin-section.panel { border: 0; border-radius: 0; background: none; }
@@ -3825,6 +3860,16 @@ body:has(.main.admin-console)::after {
   background: var(--admin-hover);
   border-block-end-color: var(--primary);
   color: var(--admin-text);
+}
+.admin-console .admin-tab[data-dirty="true"]::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: 6px;
+  border-radius: 50%;
+  background: var(--admin-primary);
+  vertical-align: middle;
 }
 .admin-console .admin-api-overview { padding: 16px; }
 .admin-console .admin-tab-set [role="tabpanel"] > .admin-surface-meta { border-block-end: 1px solid var(--admin-border); }
@@ -3849,6 +3894,14 @@ body:has(.main.admin-console)::after {
 }
 #admin-user-resources-form .admin-form-actions { padding: 12px 0 0; margin-block-start: 12px; }
 .admin-console .admin-form-actions [role="status"] { margin-inline-end: auto; font-size: .8rem; }
+.admin-console .admin-settings-save {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  border-radius: 0 0 var(--admin-radius) var(--admin-radius);
+  background: linear-gradient(var(--admin-elevated), var(--admin-elevated)), var(--admin-bg);
+}
+.admin-console .admin-settings-save .admin-form-error { flex: 0 0 100%; margin: 0; }
 .admin-console .admin-form-error { color: var(--admin-danger); overflow-wrap: anywhere; }
 .admin-console .admin-resource-label { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .admin-console .admin-resource-label .icon { width: 16px; height: 16px; color: var(--admin-info); }
@@ -3960,8 +4013,15 @@ body:has(.main.admin-console)::after {
 .admin-modal .swal2-confirm.speedcloud-confirm { background: var(--admin-primary) !important; color: var(--admin-bg) !important; }
 .admin-modal.admin-confirm-danger .swal2-confirm.speedcloud-confirm { background: var(--admin-danger) !important; }
 .admin-modal .admin-dialog-form { display: grid; gap: 12px; white-space: normal; }
+.admin-modal-data .swal2-html-container.speedcloud-html { white-space: normal; }
 .admin-modal .admin-dialog-section { min-width: 0; margin: 0; border: 1px solid var(--admin-border); border-radius: 8px; padding: 12px; }
 .admin-modal .admin-dialog-section legend { padding-inline: 4px; font-weight: 650; }
+.admin-modal .admin-dialog-section > small { display: block; margin-block-start: 8px; }
+.admin-modal .admin-code-rewards summary { cursor: pointer; font-weight: 600; }
+.admin-modal .admin-code-rewards .form-grid { margin-block-start: 8px; }
+.admin-modal .admin-scope-summary { flex: 1 1 auto; margin: 0; color: var(--admin-secondary); font-size: .8rem; }
+.admin-modal .admin-orphan-state { display: grid; justify-items: start; gap: 8px; }
+.admin-modal .admin-orphan-state p { margin: 0; }
 .admin-modal .api-scope-fields { border: 0; margin: 0; padding: 0; gap: 8px; }
 .admin-modal :is(input:not([type="checkbox"]), select, button) { min-height: 36px; border-radius: 8px; }
 .admin-modal :is(input, select, button, a):focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
@@ -3972,7 +4032,7 @@ body:has(.main.admin-console)::after {
 @container (max-width: 850px) {
   :is(.admin-console, .admin-modal) .admin-data-table[data-kind="users"] :is(th, td):nth-child(5) { display: none; }
   .admin-console .admin-tablet-date { display: block; }
-  .admin-console .admin-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-console :is(.admin-detail-grid, .admin-user-detail-grid) { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 700px) {
   :is(.admin-console, .admin-modal) .admin-data-table .admin-numeric { text-align: start; }
@@ -3992,11 +4052,18 @@ body:has(.main.admin-console)::after {
   :is(.admin-console, .admin-modal) .admin-data-table[data-kind="users"] tbody .admin-status { font-size: .72rem; }
   :is(.admin-console, .admin-modal) .admin-data-table[data-kind="users"] tbody .admin-identity .avatar { display: none; }
   .admin-modal .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-modal .admin-scope-summary { flex-basis: 100%; margin-block-end: 4px; }
+  .admin-console .admin-settings-save [role="status"] { flex-basis: 100%; }
+}
+@media (min-width: 981px) {
+  body[data-site-theme="default"] .admin-console .admin-settings-save { padding-inline-end: 88px; }
 }
 @media (pointer: coarse) {
   .admin-console :is(button, .button, summary, select, input[type="search"]),
   .admin-modal :is(button, .button) { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-console :is(button, .button, summary), .admin-modal { transition: none; }
+  .admin-console :is(button, .button, summary) { transition: none; }
+  /* SweetAlert2 waits for an end event whenever either computed duration is positive. */
+  .swal2-popup.admin-modal { animation: none !important; transition: none !important; }
 }

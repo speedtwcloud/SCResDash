@@ -1,12 +1,12 @@
 {
   "admin.pterodactyl.apiKey": "API KEY",
   "admin.pterodactyl.apiKeyConfigured": "已設定",
-  "admin.pterodactyl.apiKeyMissing": "未設置",
+  "admin.pterodactyl.apiKeyMissing": "未設定",
   "admin.pterodactyl.apiKeyGuide": "請到 {provider} 管理員後台建立 Application API Key，授予使用者、節點、端口配置（Allocations）、Egg 與伺服器所需權限；Pterodactyl 另需讀取 Locations。停止 Dash 後執行 npm run environment:panel，依提示輸入網址與金鑰，通過檢查後確認儲存設定。",
   "admin.pterodactyl.apiKeyGuideTitle": "API KEY 取得方式",
   "admin.pterodactyl.connectionFailed": "{provider} 連接失敗",
   "admin.pterodactyl.connectionOk": "{provider} 連接正常",
-  "admin.pterodactyl.connectionOkDetail": "連線可用，目前面板約有 {count} 位使用者。",
+  "admin.pterodactyl.connectionOkDetail": "成功讀取面板使用者清單，約有 {count} 位使用者。",
   "admin.pterodactyl.connectionTest": "連接測試",
   "admin.pterodactyl.counts": "節點 / Egg",
   "admin.pterodactyl.management.title": "管理選項",
@@ -15,9 +15,14 @@
   "admin.pterodactyl.nests.title": "Nests / Eggs",
   "admin.pterodactyl.nodes.description": "同步、啟停、排序與刪除本機節點資料。",
   "admin.pterodactyl.nodes.title": "節點管理",
-  "admin.pterodactyl.panelInfo": "面板資訊",
+  "admin.pterodactyl.panelInfo": "面板連線",
   "admin.pterodactyl.provider": "面板類型",
   "admin.pterodactyl.panelUrl": "Panel URL",
   "admin.pterodactyl.subtitle": "檢查 Application API 串接狀態並管理節點與 Egg。",
-  "admin.pterodactyl.title": "面板設定"
+  "admin.pterodactyl.title": "面板設定",
+  "admin.pterodactyl.connectionUntested": "連線資料已設定，可以進行測試。",
+  "admin.pterodactyl.connectionMissing": "設定面板網址和 Application API 金鑰後，即可測試連線。",
+  "admin.pterodactyl.connectionTesting": "正在查詢面板使用者…",
+  "admin.pterodactyl.connectionError": "面板連線測試失敗：{message}",
+  "admin.pterodactyl.localCount": "本機目錄共 {count} 筆"
 }

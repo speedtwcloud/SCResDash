@@ -18,7 +18,7 @@
   "admin.users.dangerHelp": "停權或刪除會影響此用戶的帳號存取。",
   "admin.users.dangerZone": "帳號管理",
   "admin.users.delete": "刪除帳號",
-  "admin.users.deleteConfirmBody": "這會刪除資源面板內的用戶資料與本機伺服器紀錄，不會自動刪除面板帳號。",
+  "admin.users.deleteConfirmBody": "即將刪除 {name}（Discord ID {id}）的資源面板帳號及本機伺服器紀錄。外部託管面板的帳號會保留。",
   "admin.users.deleteConfirmTitle": "刪除帳號？",
   "admin.users.deleted": "帳號已刪除",
   "admin.users.discard": "重設變更",
@@ -53,5 +53,9 @@
   "admin.users.unbanConfirmTitle": "解除停權？",
   "admin.users.unbanned": "已解除停權",
   "admin.users.unsaved": "有未儲存的變更",
-  "admin.users.viewServers": "查看伺服器"
+  "admin.users.viewServers": "查看伺服器",
+  "admin.users.accountDetails": "帳號詳情",
+  "admin.users.banDuration": "停權期限",
+  "admin.users.banUntil": "指定到期時間",
+  "admin.users.banPermanent": "永久停權"
 }

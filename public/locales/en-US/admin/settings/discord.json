@@ -1,7 +1,7 @@
 {
   "admin.discord.bot.guildId": "Discord server ID",
   "admin.discord.bot.status": "Community verification",
-  "admin.discord.bot.termsRoleId": "Terms role ID",
+  "admin.discord.bot.termsRoleId": "Terms role ID (optional)",
   "admin.discord.bot.title": "Community membership",
   "admin.discord.bot.token": "Bot token",
   "admin.discord.configured": "Configured",

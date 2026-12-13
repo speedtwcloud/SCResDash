@@ -51,5 +51,8 @@
   "admin.dashboardSettings.save": "Save Settings",
   "admin.dashboardSettings.saved": "Dashboard settings saved",
   "admin.dashboardSettings.subtitle": "Adjust site appearance, new user defaults, prices, and log retention.",
-  "admin.dashboardSettings.title": "Dashboard Settings"
+  "admin.dashboardSettings.title": "Site appearance and resources",
+  "admin.dashboardSettings.discard": "Discard changes",
+  "admin.dashboardSettings.saveScope": "Saving applies changes across all tabs.",
+  "admin.dashboardSettings.dirtyTab": "{tab}, unsaved changes"
 }

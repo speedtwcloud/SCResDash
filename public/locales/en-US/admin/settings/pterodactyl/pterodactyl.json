@@ -6,7 +6,7 @@
   "admin.pterodactyl.apiKeyMissing": "Not configured",
   "admin.pterodactyl.connectionFailed": "{provider} connection failed",
   "admin.pterodactyl.connectionOk": "{provider} connection is working",
-  "admin.pterodactyl.connectionOkDetail": "The connection is available. The panel currently has about {count} users.",
+  "admin.pterodactyl.connectionOkDetail": "The panel user list is readable and contains about {count} users.",
   "admin.pterodactyl.connectionTest": "Test Connection",
   "admin.pterodactyl.counts": "Nodes / Eggs",
   "admin.pterodactyl.management.title": "Management",
@@ -15,9 +15,14 @@
   "admin.pterodactyl.nests.title": "Nests / Eggs",
   "admin.pterodactyl.nodes.description": "Sync and manage nodes available for new servers.",
   "admin.pterodactyl.nodes.title": "Node Management",
-  "admin.pterodactyl.panelInfo": "Panel Info",
+  "admin.pterodactyl.panelInfo": "Panel connection",
   "admin.pterodactyl.provider": "Panel type",
   "admin.pterodactyl.panelUrl": "Panel URL",
   "admin.pterodactyl.subtitle": "Check the panel connection and manage synced nodes and server types.",
-  "admin.pterodactyl.title": "Panel Settings"
+  "admin.pterodactyl.title": "Panel Settings",
+  "admin.pterodactyl.connectionUntested": "Panel details are configured and ready to test.",
+  "admin.pterodactyl.connectionMissing": "Set the panel URL and Application API key to test the connection.",
+  "admin.pterodactyl.connectionTesting": "Checking access to panel users…",
+  "admin.pterodactyl.connectionError": "Panel connection test failed: {message}",
+  "admin.pterodactyl.localCount": "{count} in the local catalog"
 }

@@ -174,6 +174,82 @@
   .orbit-user .language-popover { bottom: -65px; right: -80px; }
   .orbit-menu.sidebar { --orbit-scale: .5; }
 }
+@media (width > 980px) {
+  /* Keep the dock focusable until the resize handler moves it out of the header. */
+  .mobile-topbar:has(> .orbit-user) { display: contents; }
+  .mobile-topbar:has(> .orbit-user) > :not(.orbit-user) { display: none; }
+}
+@media (max-width: 980px) {
+  .mobile-topbar:has(> .orbit-user) { gap: 8px; }
+  .mobile-topbar:has(> .orbit-user) .mobile-brand { justify-content: center; min-width: 0; flex: 1; }
+  .mobile-topbar:has(> .orbit-user) .mobile-brand-lockup { max-width: 100%; object-position: center; }
+
+  .mobile-topbar > .orbit-user.sidebar-user-area {
+    position: relative;
+    inset: auto;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    z-index: auto;
+  }
+  .mobile-topbar .orbit-user .user-main {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 4px;
+    box-shadow: none;
+  }
+  .mobile-topbar .orbit-user .user-main:hover { transform: none; }
+  .mobile-topbar .orbit-user :is(.avatar, .avatar-fallback) { width: 34px; height: 34px; font-size: 1rem; }
+
+  .mobile-topbar .orbit-user .dock-actions {
+    display: none;
+    inset: calc(100% + 8px) 0 auto auto;
+    width: min(224px, calc(100vw - 30px));
+    max-height: calc(100dvh - 80px);
+    overflow: auto;
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-solid);
+    box-shadow: var(--shadow);
+  }
+  .mobile-topbar .orbit-user.expanded .dock-actions { display: grid; pointer-events: auto; }
+  .mobile-topbar .orbit-user .dock-actions > :is(button, a, .language-control) {
+    position: static;
+    width: 100%;
+    height: auto;
+    transform: none;
+    transition: none;
+  }
+  .mobile-topbar .orbit-user :is(.dock-actions > button, .dock-actions > a, .language-trigger) {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 8px;
+    box-shadow: none;
+    color: var(--text);
+    font-size: .875rem;
+    text-align: start;
+  }
+  .mobile-topbar .orbit-user :is(.dock-actions > button, .dock-actions > a, .language-trigger):hover { background: var(--club-sky); }
+  .mobile-topbar .orbit-user .dock-actions > .danger { color: var(--danger); }
+  .mobile-topbar .orbit-user .dock-actions .icon { width: 16px; height: 16px; flex-shrink: 0; }
+  .mobile-topbar .orbit-user .language-popover {
+    display: none;
+    position: static;
+    width: auto;
+    margin-inline-start: 14px;
+    box-shadow: none;
+  }
+  .mobile-topbar .orbit-user .language-control.open .language-popover { display: block; }
+}
 @media (prefers-reduced-motion: reduce) {
   .orbit-menu *, .orbit-menu *::after, .orbit-user *, .orbit-user *::before { transition: none !important; }
 }

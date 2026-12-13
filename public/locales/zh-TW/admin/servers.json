@@ -26,7 +26,7 @@
   "admin.servers.filters.status": "狀態",
   "admin.servers.orphans.button": "待歸戶伺服器",
   "admin.servers.orphans.claimed": "已建立待繼承紀錄",
-  "admin.servers.orphans.empty": "目前沒有待歸戶伺服器。",
+  "admin.servers.orphans.empty": "查詢完成，目前沒有待歸戶的伺服器。",
   "admin.servers.orphans.fetchFailed": "無法取得待歸戶伺服器",
   "admin.servers.orphans.found": "找到",
   "admin.servers.orphans.notFound": "未找到",
@@ -41,5 +41,7 @@
   "admin.servers.suspend.title": "暫停伺服器 - {name}",
   "admin.servers.suspended": "伺服器已暫停",
   "admin.servers.title": "伺服器管理",
-  "admin.servers.unsuspended": "伺服器已恢復"
+  "admin.servers.unsuspended": "伺服器已恢復",
+  "admin.servers.orphans.notConfigured": "請先設定面板連線，才能查詢待歸戶的伺服器。",
+  "admin.servers.orphans.loadError": "無法查詢待歸戶伺服器：{message}"
 }

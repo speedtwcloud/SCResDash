@@ -51,5 +51,8 @@
   "admin.dashboardSettings.save": "保存設定",
   "admin.dashboardSettings.saved": "儀表板設定已儲存",
   "admin.dashboardSettings.subtitle": "調整站點資訊、新使用者預設資源與資源價格。",
-  "admin.dashboardSettings.title": "儀表板設定"
+  "admin.dashboardSettings.title": "站點外觀與資源設定",
+  "admin.dashboardSettings.discard": "捨棄變更",
+  "admin.dashboardSettings.saveScope": "儲存會套用所有頁籤的變更。",
+  "admin.dashboardSettings.dirtyTab": "{tab}，有未儲存的變更"
 }

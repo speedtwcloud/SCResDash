@@ -18,7 +18,7 @@
   "admin.users.dangerHelp": "Suspending or deleting a user affects their account access.",
   "admin.users.dangerZone": "Account management",
   "admin.users.delete": "Delete Account",
-  "admin.users.deleteConfirmBody": "This removes the user record and local server records from the dashboard. It does not automatically delete the panel account.",
+  "admin.users.deleteConfirmBody": "This deletes the resource dashboard account and local server records for {name} (Discord ID {id}). The external hosting panel account is kept.",
   "admin.users.deleteConfirmTitle": "Delete this account?",
   "admin.users.deleted": "Account deleted",
   "admin.users.discard": "Discard changes",
@@ -53,5 +53,9 @@
   "admin.users.unbanConfirmTitle": "Unsuspend this user?",
   "admin.users.unbanned": "User unsuspended",
   "admin.users.unsaved": "Unsaved changes",
-  "admin.users.viewServers": "View servers"
+  "admin.users.viewServers": "View servers",
+  "admin.users.accountDetails": "Account details",
+  "admin.users.banDuration": "Suspension duration",
+  "admin.users.banUntil": "Set an end time",
+  "admin.users.banPermanent": "Permanent suspension"
 }

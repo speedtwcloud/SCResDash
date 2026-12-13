@@ -5,7 +5,7 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T10:49:01.936Z
+    at: 2026-12-13T10:39:11.502Z
 sources:
   - id: openwiki-source-4f36985a3b2374df173c3ae4
     resource: repo://public/assets/app.js
@@ -15,7 +15,7 @@ sources:
     resource: repo://src/database/mysql.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
-generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
+generated: { by: "codex", at: "2026-12-13T10:39:11.502Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -32,7 +32,7 @@ Dash 用資料庫中的使用者配額與 `server_records` 控制資源使用，
 
 依[分區設計規範](../../DESIGN.md#分區設計規範)選擇操作方式。會員在 `/resources` 選擇要增加的量，比對單價、費用與代幣餘額。在 `/dashboard/servers/{id}` 編輯的則是單台伺服器配置。
 
-管理員從 `/admin/users` 進入 `/admin/users/{identity}`，先核對目標身分，再編輯帳戶的**配額總額**和**代幣餘額**。資源欄旁保留已分配量與單位。表單僅提交實際改動的欄位。若歷史總額低於已分配量，未修改該欄時仍能調整其他欄位，修改後須符合最低用量。
+管理員從 `/admin/users` 進入 `/admin/users/{identity}`，由頁首的名稱、Discord ID 和狀態核對目標，接著編輯帳戶的**配額總額**和**代幣餘額**。其他帳號資料可展開查看，資源欄旁列出已分配量與單位。表單僅提交實際改動的欄位。若歷史總額低於已分配量，未修改該欄時仍能調整其他欄位，修改後須符合最低用量。
 
 `POST /api/admin/users/{identity}/resources` 需要有效管理員 session 與 CSRF。後端依目標使用者目前的用量檢查下限，伺服器總額對照 `used.server_count`。送入的配額低於已用量時回傳 409。成功後回傳更新的資料並記錄管理操作。驗收時在[隔離預覽](../operations/setup-testing-and-wiki.md#隔離預覽與截圖)檢查重設、未儲存離頁提醒與儲存失敗後的輸入。
 
@@ -62,6 +62,8 @@ Suspend／unsuspend／reinstall／delete 先驗證紀錄歸屬再執行上游動
 ## 孤立伺服器歸戶與繼承
 
 管理員可列出未存在有效本地紀錄的面板伺服器，透過上游 owner 資訊對應 Dash 使用者，再建立 `pending_claim` 紀錄。後台操作需要管理員且未遭有效停權；API key 不可取代管理員 session。
+
+待歸戶視窗分別顯示面板尚未設定、查詢失敗及查詢成功但沒有待歸戶項目。查詢有結果時，同一列呈現伺服器、匹配到的 Dash 用戶和可用的歸戶操作。送出時由後端重新讀取面板伺服器並核對對應用戶。
 
 待繼承紀錄可以顯示給使用者，但不計入已使用配額，也不能直接當一般可編輯伺服器。使用者呼叫 `POST /api/servers/{id}/inherit` 時，後端再次檢查歸屬與 pending 狀態、驗證現有總配額能容納這台資源，面板已設定時重讀遠端狀態，最後轉為接受後狀態並記錄活動。繼承成功後才納入 used。
 

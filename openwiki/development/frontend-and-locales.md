@@ -5,7 +5,7 @@ description: 依路由區分會員與管理員的視覺和操作，追查主題�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T10:49:01.936Z
+    at: 2026-12-13T10:39:11.502Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -35,9 +35,13 @@ sources:
     resource: repo://src/server.js
   - id: openwiki-source-2f2b5a5f16a4c394d5a04abd
     resource: repo://src/services/plugins.js
+  - id: openwiki-source-b65fbe92a252b66045c213af
+    resource: repo://src/themes/speedcloud/orbit-menu.css
+  - id: openwiki-source-7540f563f334ec7119ff4cda
+    resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
+generated: { by: "codex", at: "2026-12-13T10:39:11.502Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -54,6 +58,10 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 | 管理員控制台 | 簡潔頁首、可比對的資料列與明確狀態，方便查找對象後操作。 | `app.js` 的 `adminHead`、`adminCollection`、`adminTable` 與 `public/assets/styles.css` 的後台規則 |
 
 在 `pageContent` 追蹤路由，再看 `setShellContent` 如何更新主題殼層。`/admin` 與子頁通常在 `.main` 加上 `.admin-console`。外掛目錄 `/admin/settings/plugins` 使用 `.plugins-page`，後台對話框另掛 `.admin-modal`。修改單區樣式時限制在對應容器，避免全域改動 `.page-head` 或 `.panel`。
+
+SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶入口搬到手機頁首。切換會員頁或放大視窗時，殼層同步會搬回原位。後台對話框沿用 SweetAlert2，系統開啟減少動態時將對話框本身的動畫與轉場設為零，讓關閉和回焦直接完成。
+
+系統設定分成外部整合與站點設定。站點外觀與資源設定、外掛可由設定首頁直達。站點表單跨頁籤保留輸入，標示修改過的頁籤，提交時一起儲存。修改後才顯示捨棄與儲存，離頁前會確認。窄版使用鍵盤走到被黏底動作列遮擋的欄位時，會把欄位移到可視範圍。
 
 例如會員在 `/logs` 回顧本人的操作列表，管理員在 `/admin/logs` 用執行者篩選和分頁表格查核紀錄。共用功能變動時，分別以會員和管理員在桌機、手機重走任務，與同區同類頁對照。[操作指南](../../docs/ai/guide.md)提供這兩條路徑的擷取命令。[工作流程與驗收表](../../docs/ai/workflow.md)說明如何比對截圖、檢查互動及判斷是否需要獨立審查。經確認的長期偏好記在 [DESIGN.md](../../DESIGN.md#設計記憶) 的對應規範。
 
@@ -96,7 +104,7 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 ## 面板設定提示
 
-管理員面板設定頁顯示實際 provider、URL、已遮罩金鑰狀態及目錄數量。取得 Application API Key 的說明在 zh-TW／en-US 都改為執行 `npm run environment:panel`，不再引導分別手填 Pterodactyl／Pelican 環境欄位。這是管理員的主機操作指引，API key 本身不會由前端修改或顯示。修改指引時同步更新兩個語言包，並更新 HTML 中 app.js 的版本 query。
+管理員面板設定頁顯示實際 provider、URL 與已遮罩金鑰狀態。節點及 Egg 管理入口標明本機目錄數量。完成面板設定後可從連線區發起測試，結果顯示是否能讀取面板使用者清單。繁中與英文的設定指引均使用 `npm run environment:panel`，由主機配置金鑰。修改指引時同步更新兩個語言包與 HTML 的 app.js 版本 query。
 
 ## 延伸與驗證邊界
 

@@ -45,7 +45,7 @@
   "theme.default.dashboardDescription": "查看資源用量與管理伺服器。",
   "logs.type.adminPluginUpdate": "更新外掛設定",
   "admin.settings.dashboard.description": "站點資訊、預設資源與代幣價格。",
-  "admin.settings.dashboard.title": "儀表板設定",
+  "admin.settings.dashboard.title": "站點外觀與資源設定",
   "admin.settings.discord.description": "OAuth2 登入、社群成員與條款驗證設定。",
   "admin.settings.discord.title": "Discord 設定",
   "admin.settings.pterodactyl.description": "Pterodactyl／Pelican 連線、節點與 Egg。",
@@ -84,5 +84,7 @@
   "admin.plugins.range": "顯示 {from}–{to}，共 {total} 個套件",
   "admin.plugins.pageSize": "每頁",
   "admin.plugins.previous": "上一頁",
-  "admin.plugins.next": "下一頁"
+  "admin.plugins.next": "下一頁",
+  "admin.settings.integrations": "外部整合",
+  "admin.settings.site": "站點設定"
 }

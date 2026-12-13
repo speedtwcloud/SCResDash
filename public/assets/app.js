@@ -560,7 +560,7 @@ async function dialog(options) {
   const swal = getSwal();
   if (swal) {
     const config = swalOptions(options);
-    if (/^\/admin(?:\/|$)/.test(location.pathname) && location.pathname !== '/admin/settings/plugins') {
+    if (/^\/admin(?:\/|$)/.test(location.pathname)) {
       config.customClass.popup += ' admin-modal';
       config.customClass.container = 'admin-modal-overlay';
       config.showCloseButton ??= true;
@@ -1397,9 +1397,9 @@ function setShellContent(content, showResources) {
   if (theme.renderPage) content = renderThemeView('renderPage', location.pathname, content);
   const key = shellKey();
   const main = root.querySelector('.app-shell .main');
-  const currentEdit = adminEditForm();
+  const currentEdit = currentAdminEditForm();
   const originalPath = currentEdit?.dataset.path;
-  const draft = currentEdit && originalPath === location.pathname + location.search ? adminResourceEdits(currentEdit) : null;
+  const draft = currentEdit && originalPath === location.pathname + location.search ? adminFormEdits(currentEdit) : null;
 
   if (!main || root.dataset.shellKey !== key) {
     unmountTheme();
@@ -1419,11 +1419,16 @@ function setShellContent(content, showResources) {
     else delete page.dataset.adminPath;
   }
   if (location.pathname !== '/admin/settings/panel/nodes') adminNodeDrafts.clear();
-  const nextEdit = adminEditForm();
+  const nextEdit = currentAdminEditForm();
   if (draft && nextEdit?.dataset.path === originalPath) {
-    for (const [name, value] of Object.entries(draft)) nextEdit.elements.namedItem(name).value = value;
-    syncAdminResourceForm(nextEdit);
+    for (const [name, value] of Object.entries(draft)) {
+      const field = nextEdit.elements.namedItem(name);
+      field.value = value;
+      syncColorInput(field);
+    }
+    if (nextEdit.id === 'admin-user-resources-form') syncAdminResourceForm(nextEdit);
   }
+  if (nextEdit?.id === 'admin-dashboard-settings-form') syncAdminDashboardForm(nextEdit);
   const activeCollections = new Set([...root.querySelectorAll('[data-admin-collection]')].map(el => el.dataset.adminCollection));
   for (const id of adminCollections.keys()) {
     if (!activeCollections.has(id)) adminCollections.delete(id);
@@ -2239,7 +2244,8 @@ const adminParents = {
   '/admin/settings/panel/nodes': ['/admin/settings/panel', 'admin.pterodactyl.title'],
   '/admin/settings/panel/eggs': ['/admin/settings/panel', 'admin.pterodactyl.title'],
   '/admin/settings/dashboard-management': ['/admin/settings', 'admin.settings.title'],
-  '/admin/settings/dashboard': ['/admin/settings/dashboard-management', 'admin.plugins.management'],
+  '/admin/settings/dashboard': ['/admin/settings', 'admin.settings.title'],
+  '/admin/settings/plugins': ['/admin/settings', 'admin.settings.title'],
   '/admin/settings/discord': ['/admin/settings', 'admin.settings.title'],
   '/admin/settings/api': ['/admin/settings', 'admin.settings.title'],
 };
@@ -2335,24 +2341,33 @@ function adminSelect(label, name, options, selected) {
   return `<label>${escapeHtml(label)} <select data-admin-filter="${name}">${options.map(([key, text]) => `<option value="${escapeHtml(key)}" ${key === selected ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></label>`;
 }
 
-function adminCollection(key, records, table, { searchable, filters = [], orders = [], toolbar = '', limited = false, empty } = {}) {
+function adminCollection(key, records, table, { searchable, filters = [], orders = [], toolbar = '', limited = false, empty, extraFilters = [] } = {}) {
   const view = adminListPreferences.get(key) || { query: '', filters: {}, order: '', page: 1, size: 10 };
   for (const [name, , values] of filters) {
     if (!values.some(([value]) => value === view.filters[name])) delete view.filters[name];
   }
   adminListPreferences.set(key, view);
   const id = String(++adminCollectionId);
-  const config = { records, table, view, searchable, filters, orders, limited, empty };
+  const config = { records, table, view, searchable, filters, orders, limited, empty, extraFilters };
   adminCollections.set(id, config);
   const controls = searchable || filters.length || orders.length;
+  const filterControl = ([name, label, values]) => adminSelect(label, name, [['', t('admin.plugins.all')], ...values], view.filters[name] || '');
+  const orderControl = orders.length ? adminSelect(t('admin.plugins.sort'), 'order', [['', t('admin.ui.defaultOrder')], ...orders.map(([key, label]) => [key, label])], view.order) : '';
   return `<div data-admin-collection="${id}">
     ${controls ? `<div class="plugin-toolbar admin-toolbar">
       ${searchable ? `<label class="plugin-search">${icon('search')}<span class="sr-only">${t('admin.ui.search')}</span><input type="search" data-admin-query placeholder="${escapeHtml(t('admin.ui.search'))}" value="${escapeHtml(view.query)}" /></label>` : ''}
-      ${filters.map(([name, label, values]) => adminSelect(label, name, [['', t('admin.plugins.all')], ...values], view.filters[name] || '')).join('')}
-      ${orders.length ? adminSelect(t('admin.plugins.sort'), 'order', [['', t('admin.ui.defaultOrder')], ...orders.map(([key, label]) => [key, label])], view.order) : ''}
+      ${filters.filter(([name]) => !extraFilters.includes(name)).map(filterControl).join('')}
+      ${extraFilters.length ? `<details class="admin-filter-disclosure"><summary>${t('admin.ui.moreFilters')}<span data-admin-extra-count>${adminExtraFilterCount(config)}</span></summary>
+        <div class="admin-filter-options">${filters.filter(([name]) => extraFilters.includes(name)).map(filterControl).join('')}${orderControl}</div>
+      </details>` : orderControl}
       ${toolbar}</div>` : toolbar}
     <div data-admin-results>${adminCollectionResults(config)}</div>
   </div>`;
+}
+
+function adminExtraFilterCount({ extraFilters, view }) {
+  const count = extraFilters.filter(name => view.filters[name]).length + Number(Boolean(view.order));
+  return count ? ` (${number(count)})` : '';
 }
 
 function adminCollectionResults({ records, table, view, searchable, filters, orders, limited, empty }) {
@@ -2386,6 +2401,8 @@ function updateAdminCollection(control, update, focus = '') {
   update(config.view);
   const results = container.querySelector('[data-admin-results]');
   results.innerHTML = adminCollectionResults(config);
+  const extraCount = container.querySelector('[data-admin-extra-count]');
+  if (extraCount) extraCount.textContent = adminExtraFilterCount(config);
   if (focus) (results.querySelector(focus + ':not(:disabled)') || results.querySelector('[data-admin-range]'))?.focus({ preventScroll: true });
 }
 
@@ -2433,12 +2450,21 @@ function adminCopy(value, label = t('admin.ui.copy')) {
 async function adminSettingsPage() {
   return `
     ${adminHead(t('admin.settings.title'), t('admin.settings.subtitle'), adminBack())}
-    <div class="admin-option-grid">
-      ${adminOption('/admin/settings/panel', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
-      ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
-      ${adminOption('/admin/settings/discord', t('admin.settings.discord.title'), t('admin.settings.discord.description'), 'link')}
-      ${adminOption('/admin/settings/dashboard-management', t('admin.plugins.management'), t('admin.plugins.managementDescription'), 'settings')}
-    </div>
+    <section class="admin-setting-group">
+      <h2 class="admin-section-title">${t('admin.settings.integrations')}</h2>
+      <div class="admin-option-grid">
+        ${adminOption('/admin/settings/panel', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
+        ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
+        ${adminOption('/admin/settings/discord', t('admin.settings.discord.title'), t('admin.settings.discord.description'), 'discord')}
+      </div>
+    </section>
+    <section class="admin-setting-group">
+      <h2 class="admin-section-title">${t('admin.settings.site')}</h2>
+      <div class="admin-option-grid">
+        ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
+        ${adminOption('/admin/settings/plugins', t('admin.plugins.title'), t('admin.plugins.subtitle'), 'gift')}
+      </div>
+    </section>
   `;
 }
 
@@ -2528,16 +2554,17 @@ function pluginActions(item, catalog) {
     ${item.installed ? pluginAction(item, 'uninstall') : ''}
     ${pluginAction(item, 'remove')}
   </div>`;
+  const details = `<button type="button" data-plugin-details="${escapeHtml(item.id)}">${pluginText('details')}</button>`;
   return `<div class="plugin-actions">
     ${primary}
-    <details class="plugin-more">
+    ${versionControl || destructive ? `<details class="plugin-more">
       <summary title="${pluginText('more')}" aria-label="${escapeHtml(pluginText('moreFor', { name: item.name }))}">${icon('more')}</summary>
       <div class="plugin-menu">
-        <button type="button" data-plugin-details="${escapeHtml(item.id)}">${pluginText('details')}</button>
+        ${details}
         ${versionControl}
         ${destructive}
       </div>
-    </details>
+    </details>` : details}
   </div>`;
 }
 
@@ -2608,7 +2635,7 @@ function pluginResults() {
 }
 
 function pluginPageLayout(content) {
-  const header = pageHead(pluginText('title'), pluginText('subtitle'), adminBack('/admin/settings/dashboard-management'), pluginText('context'));
+  const header = adminHead(pluginText('title'), pluginText('subtitle'), adminBack('/admin/settings'));
   return `<div class="plugins-page">${header}<section class="plugin-catalog">${content}</section></div>`;
 }
 
@@ -2665,14 +2692,14 @@ function refreshPluginResults(focusSelector) {
 
 async function showPluginDetails(item) {
   const fields = [
-    ['name', item.name], ['identifier', item.id], ['author', item.author || '—'],
-    ['version', pluginVersion(item) || '—'], ['category', pluginText(item.category)], ['status', pluginText(pluginStatus(item))],
+    ['version', pluginVersion(item) || '—'], ['status', pluginText(pluginStatus(item))],
+    ['identifier', item.id], ['category', pluginText(item.category)], ['author', item.author || '—'],
   ];
   const versions = item.versions.map(({ version, compatible }) => compatible ? version : `${version} (${pluginText('incompatible')})`);
   if (versions.length) fields.push(['versions', versions.join(', ')]);
   await dialog({
-    title: pluginText('details'),
-    html: `<dl class="info-list">${fields.map(([label, value]) => `<div><dt>${pluginText(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>
+    titleText: item.name,
+    html: `${adminKeyValues(fields.map(([label, value]) => [pluginText(label), escapeHtml(value)]))}
       ${item.description ? `<p class="plugin-full-description">${escapeHtml(item.description)}</p>` : ''}`,
     confirmButtonText: t('common.confirm'),
   });
@@ -2722,26 +2749,29 @@ async function updatePlugin(request, control, reload = false) {
 async function adminPterodactylPage() {
   const data = await api('/api/admin/settings/pterodactyl');
   const provider = data.provider === 'pelican' ? 'Pelican' : 'Pterodactyl';
-  const action = `<button class="primary" type="button" data-ptero-test>${icon('refresh')} ${t('admin.pterodactyl.connectionTest')}</button>`;
-  const apiStatus = badge(data.apiKey.configured, t('admin.pterodactyl.apiKeyConfigured'), t('admin.pterodactyl.apiKeyMissing'));
+  const apiStatus = data.apiKey.configured
+    ? `<code>${escapeHtml(data.apiKey.masked)}</code> ${adminStatus(t('admin.pterodactyl.apiKeyConfigured'), 'success')}`
+    : adminStatus(t('admin.pterodactyl.apiKeyMissing'));
   return `
-    ${adminHead(t('admin.pterodactyl.title'), t('admin.pterodactyl.subtitle'), adminPageActions('/admin/settings', action))}
+    ${adminHead(t('admin.pterodactyl.title'), t('admin.pterodactyl.subtitle'), adminBack('/admin/settings'))}
     ${adminPanel(t('admin.pterodactyl.panelInfo'), `
       ${adminKeyValues([
         [t('admin.pterodactyl.provider'), provider],
-        [t('admin.pterodactyl.panelUrl'), `<code>${escapeHtml(data.panelUrl || '-')}</code> ${data.panelUrl ? adminCopy(data.panelUrl) : ''}`],
-        [t('admin.pterodactyl.apiKey'), `<code>${escapeHtml(data.apiKey.masked || '-')}</code> ${apiStatus}`],
-        [t('admin.ui.nodes'), number(data.counts.nodes)],
-        [t('admin.ui.eggs'), number(data.counts.eggs)],
+        [t('admin.pterodactyl.panelUrl'), data.panelUrl ? `<code>${escapeHtml(data.panelUrl)}</code> ${adminCopy(data.panelUrl)}` : adminStatus(t('admin.pterodactyl.apiKeyMissing'))],
+        [t('admin.pterodactyl.apiKey'), apiStatus],
       ])}
-      <details class="admin-help"><summary>${t('admin.pterodactyl.apiKeyGuideTitle')}</summary>
+      <div class="admin-block-actions admin-panel-connection">
+        <p role="status" data-panel-test-result>${t(data.configured ? 'admin.pterodactyl.connectionUntested' : 'admin.pterodactyl.connectionMissing')}</p>
+        ${data.configured ? `<button class="primary" type="button" data-ptero-test>${icon('refresh')} ${t('admin.pterodactyl.connectionTest')}</button>` : ''}
+      </div>
+      <details class="admin-help" ${data.configured ? '' : 'open'}><summary>${t('admin.pterodactyl.apiKeyGuideTitle')}</summary>
         <p>${t('admin.pterodactyl.apiKeyGuide', { provider })}</p>
       </details>`, 'link')}
     <section class="admin-section">
       <div class="panel-title-row"><h2>${t('admin.pterodactyl.management.title')}</h2></div>
       <div class="admin-option-grid">
-        ${adminOption('/admin/settings/panel/nodes', t('admin.pterodactyl.nodes.title'), t('admin.pterodactyl.nodes.description'), 'server')}
-        ${adminOption('/admin/settings/panel/eggs', t(data.provider === 'pelican' ? 'admin.pterodactyl.nests.eggsTitle' : 'admin.pterodactyl.nests.title'), t('admin.pterodactyl.nests.description'), 'gift')}
+        ${adminOption('/admin/settings/panel/nodes', t('admin.pterodactyl.nodes.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.nodes) }), 'server')}
+        ${adminOption('/admin/settings/panel/eggs', t(data.provider === 'pelican' ? 'admin.pterodactyl.nests.eggsTitle' : 'admin.pterodactyl.nests.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.eggs) }), 'gift')}
       </div>
     </section>`;
 }
@@ -2753,7 +2783,7 @@ function configuredLabel(value) {
 async function adminDiscordSettingsPage() {
   const { oauth, discordBot } = await api('/api/admin/settings/discord');
   const publicValue = value => value ? `<code>${escapeHtml(value)}</code> ${adminCopy(value)}` : '-';
-  const maskedValue = value => `<code>${escapeHtml(value.masked || '-')}</code> ${configuredLabel(value.configured)}`;
+  const maskedValue = value => `${value.configured ? `<code>${escapeHtml(value.masked)}</code> ` : ''}${configuredLabel(value.configured)}`;
   return `
     ${adminHead(t('admin.discord.title'), t('admin.discord.subtitle'), adminBack('/admin/settings'))}
     <div class="admin-detail-grid">
@@ -2763,16 +2793,12 @@ async function adminDiscordSettingsPage() {
         [t('admin.discord.oauth.redirectUri'), publicValue(oauth.redirectUri)],
         [t('admin.discord.oauth.status'), configuredLabel(oauth.configured)],
       ]), 'link')}
-      <div class="admin-stack">
-        ${adminPanel(t('admin.discord.bot.title'), adminKeyValues([
-          [t('admin.discord.bot.guildId'), publicValue(discordBot.guildId)],
-          [t('admin.discord.bot.termsRoleId'), publicValue(discordBot.termsRoleId)],
-          [t('admin.discord.bot.status'), configuredLabel(discordBot.configured)],
-        ]), 'discord')}
-        ${adminPanel(t('admin.ui.bot'), adminKeyValues([
-          [t('admin.discord.bot.token'), maskedValue(discordBot.botToken)],
-        ]), 'settings')}
-      </div>
+      ${adminPanel(t('admin.discord.bot.title'), adminKeyValues([
+        [t('admin.discord.bot.status'), configuredLabel(discordBot.configured)],
+        [t('admin.discord.bot.guildId'), publicValue(discordBot.guildId)],
+        [t('admin.discord.bot.token'), maskedValue(discordBot.botToken)],
+        [t('admin.discord.bot.termsRoleId'), publicValue(discordBot.termsRoleId)],
+      ]), 'discord')}
     </div>`;
 }
 
@@ -2881,10 +2907,25 @@ async function showAdminApiKeyCreate() {
           <label>${t('admin.api.expiry')}<select name="expiry_days"><option value="30">${t('admin.api.days', { days: 30 })}</option><option value="90" selected>${t('admin.api.days', { days: 90 })}</option><option value="365">${t('admin.api.days', { days: 365 })}</option><option value="never">${t('admin.api.never')}</option></select></label>
         </div>
       </fieldset>
+      <p class="admin-form-note muted">${t('admin.api.scopeHelp')}</p>
       ${adminApiScopeFields(scopes.filter(scope => !scope.endsWith(':write')), t('admin.ui.readScopes'))}
       ${adminApiScopeFields(scopes.filter(scope => scope.endsWith(':write')), t('admin.ui.writeScopes'))}
-      <p class="admin-form-note muted">${t('admin.api.scopeHelp')}</p>
+      <p class="admin-form-note muted" data-api-write-warning hidden>${t('admin.api.writeWarning')}</p>
     </form>`,
+    setup: (form, popup) => {
+      const summary = document.createElement('p');
+      summary.className = 'admin-scope-summary';
+      summary.setAttribute('role', 'status');
+      popup.querySelector('.swal2-actions').prepend(summary);
+      const update = () => {
+        const selected = [...form.querySelectorAll('input[name="scopes"]:checked')];
+        const writes = selected.filter(input => input.value.endsWith(':write')).length;
+        summary.textContent = t('admin.api.scopeSummary', { read: number(selected.length - writes), write: number(writes) });
+        form.querySelector('[data-api-write-warning]').hidden = !writes;
+      };
+      form.addEventListener('change', update);
+      update();
+    },
     submit: form => {
       const selected = form.getAll('scopes');
       if (!selected.length) throw new Error(t('errors.api.INVALID_API_KEY_SCOPES'));
@@ -2936,8 +2977,8 @@ async function adminDashboardSettingsPage() {
   const prices = data.prices;
   const priceValue = (key) => prices[key]?.price ?? 0;
   return `
-    ${adminHead(t('admin.dashboardSettings.title'), t('admin.dashboardSettings.subtitle'), adminBack('/admin/settings/dashboard-management'))}
-    <form id="admin-dashboard-settings-form" class="admin-table-panel">
+    ${adminHead(t('admin.dashboardSettings.title'), t('admin.dashboardSettings.subtitle'), adminBack('/admin/settings'))}
+    <form id="admin-dashboard-settings-form" class="admin-table-panel" data-path="${escapeHtml(location.pathname + location.search)}">
       ${adminTabs('dashboard', [
       ['appearance', t('admin.dashboardSettings.brand.title'), `<section class="admin-section panel">
         <div class="panel-title-row">
@@ -3004,8 +3045,11 @@ async function adminDashboardSettingsPage() {
         </div>
       </section>`],
       ])}
-      <div class="admin-form-actions">
-        <button class="primary" type="submit">${icon('refresh')} ${t('admin.dashboardSettings.save')}</button>
+      <div class="admin-form-actions admin-settings-save" hidden>
+        <p class="admin-form-error" role="alert" data-admin-dashboard-save-error hidden></p>
+        <span role="status" data-admin-dashboard-save-status></span>
+        <button class="ghost" type="reset">${t('admin.dashboardSettings.discard')}</button>
+        <button class="primary" type="submit">${t('admin.dashboardSettings.save')}</button>
       </div>
     </form>
   `;
@@ -3223,7 +3267,7 @@ async function adminServersPage() {
     </section>`;
 }
 
-async function adminDataDialog(title, load, content, description = '') {
+async function adminDataDialog(title, load, content, description = '', errorLabel = '') {
   await dialog({
     titleText: title,
     html: `${description ? `<p class="admin-form-note muted">${escapeHtml(description)}</p>` : ''}<div data-admin-dialog-content aria-busy="true"><p role="status">${t('common.loading')}</p></div>`,
@@ -3235,7 +3279,8 @@ async function adminDataDialog(title, load, content, description = '') {
         const result = await load();
         if (host.isConnected) host.innerHTML = content(result);
       } catch (error) {
-        if (host.isConnected) host.innerHTML = `<div class="admin-table-empty" role="alert">${escapeHtml(error.message)}</div>`;
+        const message = errorLabel ? t(errorLabel, { message: error.message }) : error.message;
+        if (host.isConnected) host.innerHTML = `<div class="admin-table-empty" role="alert">${escapeHtml(message)}</div>`;
       } finally {
         host.removeAttribute('aria-busy');
       }
@@ -3245,16 +3290,24 @@ async function adminDataDialog(title, load, content, description = '') {
 
 async function showAdminOrphanServers() {
   const title = t('admin.servers.orphans.title');
-  await adminDataDialog(title, () => api('/api/admin/servers/orphans'), ({ orphans }) => `
-    <p class="admin-surface-meta">${escapeHtml(t('admin.ui.resultCount', { count: number(orphans.length) }))}</p>
+  await adminDataDialog(title, () => api('/api/admin/servers/orphans'), ({ orphans, pterodactylConfigured }) => {
+    if (!pterodactylConfigured) {
+      return `<div class="admin-orphan-state"><p>${t('admin.servers.orphans.notConfigured')}</p>
+        <a class="button" href="/admin/settings/panel" data-admin-orphan-settings>${t('admin.pterodactyl.title')}</a></div>`;
+    }
+    if (!orphans.length) return `<div class="admin-table-empty">${t('admin.servers.orphans.empty')}</div>`;
+    return `<p class="admin-surface-meta">${escapeHtml(t('admin.ui.resultCount', { count: number(orphans.length) }))}</p>
     ${adminTable(title, ['admin.servers.columns.name', 'admin.servers.columns.owner', 'admin.servers.columns.node', 'admin.servers.columns.actions'], orphans, server => [
       `${server.admin_url ? `<a href="${escapeHtml(server.admin_url)}" target="_blank" rel="noopener">${escapeHtml(server.name)}</a>` : `<strong>${escapeHtml(server.name)}</strong>`}
-        <small class="table-note">${escapeHtml(server.identifier || '-')}</small>`,
+        <small class="table-note">${escapeHtml(server.identifier || server.uuid || '-')} · #${escapeHtml(server.ptero_server_id)}</small>`,
       `${adminStatus(t(server.matched_user ? 'admin.servers.orphans.found' : 'admin.servers.orphans.notFound'), server.matched_user ? 'success' : 'warning')}
-       <small class="table-note">${escapeHtml(server.owner_last_name || t('admin.servers.orphans.unsetOwner'))}</small>`,
+       ${server.matched_user
+         ? `<strong class="table-note">${escapeHtml(server.matched_user.discord_name)}</strong><small class="table-note"><bdi>${escapeHtml(server.matched_user.discord_id)}</bdi></small>`
+         : `<small class="table-note">${escapeHtml(server.owner_last_name || t('admin.servers.orphans.unsetOwner'))}</small>`}`,
       escapeHtml(server.node_name || '-'),
       `<button class="primary" type="button" data-admin-claim-server="${escapeHtml(server.ptero_server_id)}" ${server.matched_user ? '' : 'disabled'}>${icon('check')} ${t('admin.servers.actions.claim')}</button>`,
-    ], { actions: true, empty: t('admin.servers.orphans.empty') })}`, t('admin.ui.orphanHelp'));
+    ], { actions: true, kind: 'orphans' })}`;
+  }, t('admin.ui.orphanHelp'), 'admin.servers.orphans.loadError');
 }
 
 
@@ -3275,6 +3328,7 @@ async function adminUsersPage() {
       ${adminCollection('users', users, table, {
         searchable: user => [user.discord_name, user.email, user.discord_id, user.panel_id],
         filters, limited: true,
+        extraFilters: ['role', 'guild', 'terms'],
         orders: [
           ['name', t('admin.plugins.sort.name'), (a, b) => a.discord_name.localeCompare(b.discord_name, state.lang)],
           ['coins', t('admin.ui.coinOrder'), (a, b) => b.coin - a.coin],
@@ -3344,15 +3398,13 @@ async function adminUserEditPage(path) {
   const own = String(user.discord_id) === String(state.bootstrap.user.discord_id);
   const status = localizedStatusInfo(user.status, user.status?.key);
   const basic = adminKeyValues([
-    [t('admin.users.name'), escapeHtml(user.discord_name)],
-    [t('admin.users.discordId'), `<bdi>${escapeHtml(user.discord_id)}</bdi>`],
     [t('admin.users.email'), escapeHtml(user.email || '-')],
     [t('admin.users.panelId'), escapeHtml(user.panel_id || '-')],
     [t('admin.users.language'), escapeHtml(user.language || '-')],
     [t('admin.ui.role'), escapeHtml(user.admin ? t('admin.users.admin') : t('admin.ui.member'))],
     [t('admin.users.guild'), escapeHtml(user.in_dc_server ? t('admin.users.joined') : t('admin.users.notJoined'))],
     [t('admin.users.agreeTerms'), escapeHtml(user.agree_terms ? t('admin.users.agreed') : t('admin.users.notAgreed'))],
-    [t('admin.users.status'), status.detailHtml || escapeHtml(status.label)],
+    ...(status.detailHtml ? [[t('admin.users.status'), status.detailHtml]] : []),
     [t('admin.users.registeredAt'), formatDate(user.created_at)],
   ]);
   return `
@@ -3366,9 +3418,12 @@ async function adminUserEditPage(path) {
       </div>
       ${adminBack('/admin/users')}
     </header>
-    <div class="admin-detail-grid">
-      ${adminPanel(t('admin.users.basic'), basic, 'user')}
+    <div class="admin-detail-grid admin-user-detail-grid">
       ${adminPanel(t('admin.users.resources'), adminUserResourcesForm(user, resources), 'cpu')}
+      <details class="admin-section panel admin-user-account-details">
+        <summary class="admin-section-title">${icon('user')} ${t('admin.users.accountDetails')}</summary>
+        ${basic}
+      </details>
     </div>
     ${adminPanel(t('admin.users.servers'), `<div class="admin-block-actions">
       <span class="muted">${escapeHtml(servers.length ? t('admin.users.serverCount', { count: number(servers.length) }) : t('admin.users.noServers'))}</span>
@@ -3382,7 +3437,7 @@ async function adminUserEditPage(path) {
           <button type="button" data-admin-user-ban="${escapeHtml(user.admin_identity)}" data-banned="${user.status.key === 'banned' ? '1' : '0'}">
             ${user.status.key === 'banned' ? `${icon('play')} ${t('admin.users.unban')}` : `${icon('ban')} ${t('admin.users.ban')}`}
           </button>
-          <button class="danger" type="button" data-admin-user-delete="${escapeHtml(user.admin_identity)}">${icon('trash')} ${t('admin.users.delete')}</button>
+          <button class="danger" type="button" data-admin-user-delete="${escapeHtml(user.admin_identity)}" data-user-name="${escapeHtml(user.discord_name)}" data-user-discord-id="${escapeHtml(user.discord_id)}">${icon('trash')} ${t('admin.users.delete')}</button>
         </div>`}
       </div>
     </section>`;
@@ -3409,10 +3464,49 @@ function syncAdminResourceForm(form) {
 
 function adminEditForm() { return root.querySelector('#admin-user-resources-form'); }
 
-async function confirmAdminEdits(form = adminEditForm()) {
-  if (!form || !Object.keys(adminResourceEdits(form)).length) return true;
-  if (form.dataset.saving === 'true') return false;
-  return (await confirmDialog(t('admin.users.unsaved'), t('admin.users.leaveConfirm'), t('admin.users.discard'))).isConfirmed;
+let dashboardSettingsSaving = false;
+
+function currentAdminEditForm() {
+  return adminEditForm() || root.querySelector('#admin-dashboard-settings-form');
+}
+
+function adminFormEdits(form) {
+  if (form.id === 'admin-user-resources-form') return adminResourceEdits(form);
+  return Object.fromEntries([...form.querySelectorAll('input[name]')]
+    .filter(field => field.value !== field.defaultValue).map(field => [field.name, field.value]));
+}
+
+function syncAdminDashboardForm(form) {
+  const fields = Object.keys(adminFormEdits(form)).map(name => form.elements.namedItem(name));
+  const pending = dashboardSettingsSaving;
+  const actions = form.querySelector('.admin-settings-save');
+  actions.hidden = !pending && !fields.length;
+  for (const field of form.querySelectorAll('input, .admin-settings-save button')) field.disabled = pending;
+  const feedback = form.querySelector('[data-admin-dashboard-save-status]');
+  const message = pending ? t('admin.ui.saving') : fields.length ? t('admin.dashboardSettings.saveScope') : '';
+  if (feedback.textContent !== message) feedback.textContent = message;
+  for (const tab of form.querySelectorAll('[role="tab"]')) {
+    const panel = document.getElementById(tab.getAttribute('aria-controls'));
+    const dirty = fields.some(field => panel.contains(field));
+    tab.dataset.dirty = String(dirty);
+    if (dirty) tab.setAttribute('aria-label', t('admin.dashboardSettings.dirtyTab', { tab: tab.textContent.trim() }));
+    else tab.removeAttribute('aria-label');
+  }
+  if (form.contains(document.activeElement)) revealDashboardField(document.activeElement);
+}
+
+function revealDashboardField(field) {
+  if (!field.matches('input')) return;
+  const actions = field.form?.querySelector('.admin-settings-save:not([hidden])');
+  if (actions && field.getBoundingClientRect().bottom > actions.getBoundingClientRect().top) {
+    field.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
+}
+
+async function confirmAdminEdits(form = currentAdminEditForm()) {
+  if (!form || !Object.keys(adminFormEdits(form)).length) return true;
+  if (form.dataset.saving === 'true' || dashboardSettingsSaving) return false;
+  return (await confirmDialog(t('admin.users.unsaved'), t('admin.users.leaveConfirm'), t('admin.dashboardSettings.discard'))).isConfirmed;
 }
 
 async function saveAdminResources(form) {
@@ -3665,7 +3759,7 @@ async function showAdminUserServers(identity) {
     ], { empty: t('admin.users.noServers'), numeric: [1, 2, 3] })}`);
 }
 
-async function adminFormDialog({ title, html, formId, action, submit, size = 'form', icon: symbol }) {
+async function adminFormDialog({ title, html, formId, action, submit, size = 'form', icon: symbol, setup }) {
   const swal = getSwal();
   if (!swal) {
     notify(t('status.error'), 'error');
@@ -3682,10 +3776,12 @@ async function adminFormDialog({ title, html, formId, action, submit, size = 'fo
     allowEscapeKey: () => !swal?.isLoading(),
     confirmButtonText: action,
     didOpen: popup => {
-      popup.querySelector('form')?.addEventListener('submit', event => {
+      const form = popup.querySelector('form');
+      form.addEventListener('submit', event => {
         event.preventDefault();
         if (!swal.isLoading()) swal.clickConfirm();
       });
+      setup?.(form, popup);
     },
     preConfirm: async () => {
       const form = document.getElementById(formId);
@@ -3726,10 +3822,22 @@ async function showAdminBanDialog(identity, isBanned) {
     html: `
       <form id="admin-ban-form" class="swal-form-grid single">
         ${swalInput(t('admin.users.banReason'), 'ban_reason', '', 'text', `placeholder="${t('admin.users.banReasonPlaceholder')}" required`)}
-        ${swalInput(t('admin.users.banExpiry'), 'ban_expiry', '', 'datetime-local')}
-        <p class="muted">${t('admin.users.banPermanentHint')}</p>
+        <label>${t('admin.users.banDuration')}<select data-ban-duration>
+          <option value="until">${t('admin.users.banUntil')}</option>
+          <option value="permanent">${t('admin.users.banPermanent')}</option>
+        </select></label>
+        ${swalInput(t('admin.users.banExpiry'), 'ban_expiry', '', 'datetime-local', 'required')}
       </form>
     `,
+    setup: form => {
+      const duration = form.querySelector('[data-ban-duration]');
+      const expiry = form.elements.ban_expiry;
+      duration.addEventListener('change', () => {
+        const permanent = duration.value === 'permanent';
+        expiry.disabled = permanent;
+        expiry.closest('label').hidden = permanent;
+      });
+    },
     submit: form => api(`/api/admin/users/${encodeURIComponent(identity)}/ban`, {
       method: 'POST',
       body: JSON.stringify({ ban: true, ...Object.fromEntries(form) }),
@@ -3776,18 +3884,23 @@ async function showAdminCodeCreateDialog() {
               <button type="button" data-random-code>${t('admin.codes.random')}</button>
             </span>
           </label>
-          ${swalInput(t('admin.codes.maxUses'), 'max_uses', 1, 'number', 'min="0"')}
           <label>${t('admin.codes.type')}
             <select name="type">
               <option value="single">${t('admin.codes.typeSingle')}</option>
               <option value="reusable">${t('admin.codes.typeReusable')}</option>
             </select>
           </label>
+          <label data-code-usage hidden>${t('admin.codes.maxUses')}
+            <input name="max_uses" type="number" min="0" step="1" value="1" disabled required />
+            <small>${t('admin.codes.maxUsesHelp')}</small>
+          </label>
         </div>
       </fieldset>
       <fieldset class="admin-dialog-section"><legend>${t('admin.codes.reward')}</legend>
         <div class="form-grid">
           ${swalInput(t('common.coin'), 'prize_coin', 0)}
+          <details class="admin-code-rewards full"><summary>${t('admin.codes.addResources')}<span data-code-resource-count></span></summary>
+            <div class="form-grid">
           ${swalInput(`${t('resources.cpu')} (%)`, 'prize_cpu', 0)}
           ${swalInput(`${t('resources.ram')} (MB)`, 'prize_ram', 0)}
           ${swalInput(`${t('resources.disk')} (MB)`, 'prize_disk', 0)}
@@ -3795,6 +3908,8 @@ async function showAdminCodeCreateDialog() {
           ${swalInput(t('resources.backup'), 'prize_backup', 0)}
           ${swalInput(t('resources.port'), 'prize_port', 0)}
           ${swalInput(t('resources.server'), 'prize_server', 0)}
+            </div>
+          </details>
         </div>
       </fieldset>
       <fieldset class="admin-dialog-section"><legend>${t('admin.codes.period')}</legend>
@@ -3802,8 +3917,24 @@ async function showAdminCodeCreateDialog() {
           ${swalInput(t('admin.codes.startTime'), 'valid_from', '', 'datetime-local')}
           ${swalInput(t('admin.codes.endTime'), 'valid_until', '', 'datetime-local')}
         </div>
+        <small>${t('admin.codes.periodHelp')}</small>
       </fieldset>
     </form>`,
+    setup: form => {
+      const type = form.elements.type;
+      const uses = form.elements.max_uses;
+      type.addEventListener('change', () => {
+        uses.disabled = type.value !== 'reusable';
+        uses.closest('[data-code-usage]').hidden = uses.disabled;
+      });
+      const rewards = form.querySelector('.admin-code-rewards');
+      const count = rewards.querySelector('[data-code-resource-count]');
+      rewards.addEventListener('invalid', () => { rewards.open = true; }, true);
+      rewards.addEventListener('input', () => {
+        const filled = [...rewards.querySelectorAll('input')].filter(field => Number(field.value) > 0).length;
+        count.textContent = filled ? ` (${number(filled)})` : '';
+      });
+    },
     submit: form => api('/api/admin/codes', { method: 'POST', body: JSON.stringify(Object.fromEntries(form)) }),
   });
   if (!result.isConfirmed) return;
@@ -3858,8 +3989,10 @@ async function handleClick(event) {
     const item = pluginView.catalog?.items.find(item => item.id === detailsButton.dataset.pluginDetails);
     if (item) {
       const menu = detailsButton.closest('.plugin-more');
-      menu.open = false;
-      menu.querySelector('summary')?.focus();
+      if (menu) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus();
+      }
       await showPluginDetails(item);
     }
     return;
@@ -4138,7 +4271,9 @@ async function handleClick(event) {
   const adminUserDelete = event.target.closest('[data-admin-user-delete]');
   if (adminUserDelete) {
     if (!await confirmAdminEdits()) return;
-    const confirmed = await confirmDialog(t('admin.users.deleteConfirmTitle'), t('admin.users.deleteConfirmBody'), t('admin.users.delete'), true);
+    const confirmed = await confirmDialog(t('admin.users.deleteConfirmTitle'), t('admin.users.deleteConfirmBody', {
+      name: adminUserDelete.dataset.userName, id: adminUserDelete.dataset.userDiscordId,
+    }), t('admin.users.delete'), true);
     if (!confirmed.isConfirmed) return;
     adminUserDelete.disabled = true;
     try {
@@ -4158,6 +4293,13 @@ async function handleClick(event) {
 
   if (event.target.closest('[data-admin-orphan-servers]')) {
     await showAdminOrphanServers();
+    return;
+  }
+
+  if (event.target.closest('[data-admin-orphan-settings]')) {
+    event.preventDefault();
+    getSwal()?.close();
+    await navigate('/admin/settings/panel');
     return;
   }
 
@@ -4220,16 +4362,18 @@ async function handleClick(event) {
 
   const pteroTest = event.target.closest('[data-ptero-test]');
   if (pteroTest) {
+    const feedback = root.querySelector('[data-panel-test-result]');
     pteroTest.disabled = true;
+    feedback.textContent = t('admin.pterodactyl.connectionTesting');
+    delete feedback.dataset.tone;
     try {
       const data = await api('/api/admin/settings/pterodactyl/test', { method: 'POST', body: '{}' });
-      await dialog({
-        icon: 'success',
-        title: t('admin.pterodactyl.connectionOk', { provider: data.provider === 'pelican' ? 'Pelican' : 'Pterodactyl' }),
-        text: t('admin.pterodactyl.connectionOkDetail', { count: number(data.test.totalUsers) }),
-      });
+      feedback.textContent = t('admin.pterodactyl.connectionOkDetail', { count: number(data.test.totalUsers) });
+      feedback.dataset.tone = 'success';
     } catch (error) {
-      await dialog({ icon: 'error', title: t('admin.pterodactyl.connectionFailed', { provider: state.bootstrap.config.panel_provider === 'pelican' ? 'Pelican' : 'Pterodactyl' }), text: error.message });
+      if (error.message === 'AUTH_REQUIRED') return;
+      feedback.textContent = t('admin.pterodactyl.connectionError', { message: error.message });
+      feedback.dataset.tone = 'danger';
     } finally {
       pteroTest.disabled = false;
     }
@@ -4527,12 +4671,16 @@ async function handleSubmit(event) {
 
   if (event.target.id === 'admin-dashboard-settings-form') {
     event.preventDefault();
-    const submit = event.target.querySelector('button[type="submit"]');
-    submit.disabled = true;
+    const form = event.target;
+    if (dashboardSettingsSaving || !Object.keys(adminFormEdits(form)).length) return;
+    const payload = new FormData(form);
+    dashboardSettingsSaving = true;
+    form.querySelector('[data-admin-dashboard-save-error]').hidden = true;
+    syncAdminDashboardForm(form);
     try {
       const config = {};
       const prices = {};
-      for (const [key, value] of new FormData(event.target).entries()) {
+      for (const [key, value] of payload) {
         if (key.startsWith('config.')) config[key.slice('config.'.length)] = value;
         if (key.startsWith('prices.')) prices[key.slice('prices.'.length)] = value;
       }
@@ -4547,11 +4695,21 @@ async function handleSubmit(event) {
       if (data.prices) state.bootstrap.prices = data.prices;
       applyDashboardConfig(state.bootstrap.config);
       notify(t('admin.dashboardSettings.saved'));
-      render();
+      const current = root.querySelector('#admin-dashboard-settings-form');
+      if (current) {
+        current.reset();
+        await render();
+      }
     } catch (error) {
-      notify(error.message, 'error');
+      const feedback = root.querySelector('[data-admin-dashboard-save-error]');
+      if (feedback && error.message !== 'AUTH_REQUIRED') {
+        feedback.textContent = error.message;
+        feedback.hidden = false;
+      }
     } finally {
-      submit.disabled = false;
+      dashboardSettingsSaving = false;
+      const current = root.querySelector('#admin-dashboard-settings-form');
+      if (current) syncAdminDashboardForm(current);
     }
     return;
   }
@@ -4650,6 +4808,8 @@ async function handleChange(event) {
     return;
   }
   syncColorInput(event.target);
+  const dashboardForm = event.target.closest('#admin-dashboard-settings-form');
+  if (dashboardForm) syncAdminDashboardForm(dashboardForm);
   const eggSelect = event.target.closest('[data-egg-select]');
   if (eggSelect && state.catalog) {
     applyEggMinimums(eggSelect.value);
@@ -4697,6 +4857,8 @@ function handleInput(event) {
     return;
   }
   syncColorInput(event.target);
+  const dashboardForm = event.target.closest('#admin-dashboard-settings-form');
+  if (dashboardForm) syncAdminDashboardForm(dashboardForm);
   if (event.target.closest('[data-resource-purchase]')) {
     updateResourceSubtotal();
   }
@@ -4715,9 +4877,13 @@ async function start() {
   document.addEventListener('change', handleChange);
   document.addEventListener('input', handleInput);
   document.addEventListener('keydown', handleKeydown);
+  document.addEventListener('focusin', event => {
+    if (event.target.closest('#admin-dashboard-settings-form')) revealDashboardField(event.target);
+  });
   document.addEventListener('invalid', event => {
     const section = event.target.closest('#admin-dashboard-settings-form [data-admin-tab-panel][hidden]');
-    if (!section) return;
+    const firstInvalid = section && [...event.target.form.elements].find(field => field.willValidate && !field.validity.valid);
+    if (event.target !== firstInvalid) return;
     selectAdminTab(document.getElementById(section.getAttribute('aria-labelledby')));
   }, true);
   theme.attachNavigation?.();
@@ -4727,6 +4893,13 @@ async function start() {
   });
   document.addEventListener('reset', event => {
     const form = event.target;
+    if (form.id === 'admin-dashboard-settings-form') {
+      event.preventDefault();
+      for (const field of form.querySelectorAll('input')) field.value = field.defaultValue;
+      form.querySelector('[data-admin-dashboard-save-error]').hidden = true;
+      syncAdminDashboardForm(form);
+      return;
+    }
     if (form.id !== 'admin-user-resources-form') return;
     event.preventDefault();
     for (const field of form.querySelectorAll('input[name]')) field.value = field.defaultValue;
@@ -4734,14 +4907,14 @@ async function start() {
     syncAdminResourceForm(form);
   });
   window.addEventListener('beforeunload', event => {
-    const form = adminEditForm();
-    if (!form || !Object.keys(adminResourceEdits(form)).length) return;
+    const form = currentAdminEditForm();
+    if (!form || !Object.keys(adminFormEdits(form)).length) return;
     event.preventDefault();
     event.returnValue = '';
   });
   window.addEventListener('popstate', async () => {
     theme.cancelNavigation?.();
-    const form = adminEditForm();
+    const form = currentAdminEditForm();
     if (form && form.dataset.path !== location.pathname + location.search && !await confirmAdminEdits(form)) {
       history.pushState(null, '', form.dataset.path);
       return;

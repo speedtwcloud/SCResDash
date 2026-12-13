@@ -45,7 +45,7 @@
   "theme.default.dashboardDescription": "Track resource usage and manage your servers.",
   "logs.type.adminPluginUpdate": "Updated a plugin",
   "admin.settings.dashboard.description": "Site info, default resources, resource prices, and log retention.",
-  "admin.settings.dashboard.title": "Dashboard Settings",
+  "admin.settings.dashboard.title": "Site appearance and resources",
   "admin.settings.discord.description": "OAuth2 login, membership, and terms verification settings.",
   "admin.settings.discord.title": "Discord Settings",
   "admin.settings.pterodactyl.description": "Pterodactyl/Pelican connection, nodes, and Eggs.",
@@ -84,5 +84,7 @@
   "admin.plugins.range": "Showing {from}–{to} of {total} packages",
   "admin.plugins.pageSize": "Per page",
   "admin.plugins.previous": "Previous",
-  "admin.plugins.next": "Next"
+  "admin.plugins.next": "Next",
+  "admin.settings.integrations": "Integrations",
+  "admin.settings.site": "Site settings"
 }

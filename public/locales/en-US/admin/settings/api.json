@@ -70,5 +70,7 @@
   "logs.type.apiKeyRevoke": "API key revoked",
   "logs.detail.apiCoinAdjust": "API adjusted coins {amount}: {reason}",
   "logs.detail.apiCodeCreate": "API created redeem code {code}",
-  "logs.detail.apiEvent": "API event {event}: {detail}"
+  "logs.detail.apiEvent": "API event {event}: {detail}",
+  "admin.api.scopeSummary": "Selected {read} read and {write} write permissions",
+  "admin.api.writeWarning": "Write permissions are selected. This key can change data within those permissions."
 }

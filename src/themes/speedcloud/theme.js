@@ -166,6 +166,7 @@
     const communityMotion = new Map();
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pointerPreference = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const mobileNavigation = window.matchMedia('(max-width: 980px)');
 
     function cleanupCommunityMotion(scope = root) {
       for (const [node, cleanup] of communityMotion) {
@@ -676,6 +677,15 @@
     function syncOrbitMenu() {
       const menu = root.querySelector('.orbit-menu');
       if (!menu) return;
+      const accountDock = root.querySelector('.orbit-user');
+      const mobileAdmin = mobileNavigation.matches && /^\/admin(?:\/|$)/.test(location.pathname);
+      const accountHost = mobileAdmin ? root.querySelector('.mobile-topbar') : menu.parentElement;
+      if (accountDock && accountHost && accountDock.parentElement !== accountHost) {
+        const focused = accountDock.contains(document.activeElement) ? document.activeElement : null;
+        if (mobileAdmin) accountHost.append(accountDock);
+        else menu.after(accountDock);
+        focused?.focus({ preventScroll: true });
+      }
       if (!state.sidebarOpen) stopOrbitScroll();
       const items = [...menu.querySelectorAll('.sidebar-nav .nav-button')];
       const count = items.length;

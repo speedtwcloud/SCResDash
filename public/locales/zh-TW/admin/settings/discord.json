@@ -1,7 +1,7 @@
 {
   "admin.discord.bot.guildId": "Discord 伺服器 ID",
   "admin.discord.bot.status": "社群驗證設定",
-  "admin.discord.bot.termsRoleId": "條款身分組 ID",
+  "admin.discord.bot.termsRoleId": "條款身分組 ID（選填）",
   "admin.discord.bot.title": "社群成員驗證",
   "admin.discord.bot.token": "Bot Token",
   "admin.discord.configured": "已設定",

@@ -48,5 +48,6 @@
   "admin.ui.search": "Search",
   "admin.ui.sections": "Page sections",
   "admin.ui.system": "System",
-  "admin.ui.writeScopes": "Write scopes"
+  "admin.ui.writeScopes": "Write scopes",
+  "admin.ui.moreFilters": "More filters"
 }

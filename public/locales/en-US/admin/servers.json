@@ -26,7 +26,7 @@
   "admin.servers.filters.status": "Status",
   "admin.servers.orphans.button": "Unclaimed Servers",
   "admin.servers.orphans.claimed": "A pending claim record was created",
-  "admin.servers.orphans.empty": "There are no unclaimed servers.",
+  "admin.servers.orphans.empty": "No servers are awaiting assignment.",
   "admin.servers.orphans.fetchFailed": "Could not load unclaimed servers",
   "admin.servers.orphans.found": "Found",
   "admin.servers.orphans.notFound": "Missing",
@@ -41,5 +41,7 @@
   "admin.servers.suspend.title": "Suspend Server - {name}",
   "admin.servers.suspended": "Server suspended",
   "admin.servers.title": "Server Management",
-  "admin.servers.unsuspended": "Server unsuspended"
+  "admin.servers.unsuspended": "Server unsuspended",
+  "admin.servers.orphans.notConfigured": "Configure the panel connection to check for unassigned servers.",
+  "admin.servers.orphans.loadError": "Unable to check for unassigned servers: {message}"
 }

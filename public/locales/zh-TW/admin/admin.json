@@ -48,5 +48,6 @@
   "admin.ui.search": "搜尋",
   "admin.ui.sections": "頁面區段",
   "admin.ui.system": "系統",
-  "admin.ui.writeScopes": "寫入權限"
+  "admin.ui.writeScopes": "寫入權限",
+  "admin.ui.moreFilters": "更多篩選"
 }
