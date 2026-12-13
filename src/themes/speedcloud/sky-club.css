@@ -46,7 +46,7 @@ button, .button { border-radius: 14px; letter-spacing: .01em; }
 button.primary, .button.primary { background: #697ccd; border: 1px solid #697ccd; box-shadow: 0 4px 0 #4f63b51a; }
 button.primary:hover, .button.primary:hover { background: #5c70c4; box-shadow: 0 5px 0 #4f63b525; }
 input, select, textarea, .create-picker-trigger { border-radius: 12px; background: var(--surface-solid); }
-.panel, .dashboard-panel, .admin-section, .admin-option-card { border-radius: 22px; box-shadow: var(--soft-shadow); }
+.panel, .dashboard-panel, .admin-section { border-radius: 22px; box-shadow: var(--soft-shadow); }
 .page-head { padding: 25px 28px; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(115deg, var(--surface), color-mix(in srgb, var(--club-lilac) 60%, var(--surface))); position: relative; }
 .page-context { color: var(--club-ink); font-size: .65rem; letter-spacing: .16em; }
 .page-title { font-size: 1.9rem; letter-spacing: .015em; }
@@ -202,9 +202,6 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
 .redeem-illustration { background: color-mix(in srgb, var(--club-paper) 65%, transparent); border-radius: 50%; aspect-ratio: 1; width: min(240px, 100%); justify-self: center; }
 .redeem-illustration img { filter: drop-shadow(0 5px 0 #ffffffa0); }
 .redeem-content h2 { line-height: 1.5; letter-spacing: .01em; }
-.admin-option-card { border-top: 3px solid var(--club-lilac); }
-.admin-option-card:nth-child(3n + 1) { border-top-color: var(--club-sky); }
-.admin-option-card:nth-child(3n + 2) { border-top-color: var(--club-pink); }
 .admin-section > h2, .admin-section-head { padding-bottom: 16px; border-bottom: 1px dashed var(--line); }
 .server-table th { background: color-mix(in srgb, var(--club-lilac) 22%, var(--surface-solid)); }
 .log-filter-form { border: 1px solid var(--line); background: var(--surface); }

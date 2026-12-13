@@ -5,7 +5,7 @@ description: 依路由區分會員與管理員的視覺和操作，追查主題�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T10:39:11.502Z
+    at: 2026-12-13T12:42:11.994Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -41,7 +41,7 @@ sources:
     resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-12-13T10:39:11.502Z" }
+generated: { by: "codex", at: "2026-12-13T12:42:11.994Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -50,7 +50,7 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 
 ## 使用者區域與管理員控制台
 
-[分區設計規範](../../DESIGN.md#分區設計規範)依路由與任務區分兩套設計。同一位管理員回到 `/dashboard` 時，仍看到會員介面。兩區共用站點品牌、導覽與明暗偏好，頁面層級、資訊密度和操作方式各自一致。
+[分區設計規範](../../DESIGN.md#分區設計規範)依路由與任務區分兩套設計。同一位管理員回到 `/dashboard` 時，仍看到會員介面。同區用途相同的元件共用外觀、操作方式及狀態回饋。更換共用設計時一起更新並驗收同區的同類頁。
 
 | 區域 | 觀察重點 | 程式入口 |
 | --- | --- | --- |
@@ -60,6 +60,8 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 在 `pageContent` 追蹤路由，再看 `setShellContent` 如何更新主題殼層。`/admin` 與子頁通常在 `.main` 加上 `.admin-console`。外掛目錄 `/admin/settings/plugins` 使用 `.plugins-page`，後台對話框另掛 `.admin-modal`。修改單區樣式時限制在對應容器，避免全域改動 `.page-head` 或 `.panel`。
 
 SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶入口搬到手機頁首。切換會員頁或放大視窗時，殼層同步會搬回原位。後台對話框沿用 SweetAlert2，系統開啟減少動態時將對話框本身的動畫與轉場設為零，讓關閉和回焦直接完成。
+
+控制台首頁、系統設定、儀表板管理和面板設定使用 `adminRouteGroup` 與 `adminOption` 顯示分組列。分組共用外框，目的地以細線分隔，整列連結使用相同的圖示位置、文案層級、箭頭及焦點樣式。有兩組時在寬版並排，在窄版依閱讀順序堆疊。
 
 系統設定分成外部整合與站點設定。站點外觀與資源設定、外掛可由設定首頁直達。站點表單跨頁籤保留輸入，標示修改過的頁籤，提交時一起儲存。修改後才顯示捨棄與儲存，離頁前會確認。窄版使用鍵盤走到被黏底動作列遮擋的欄位時，會把欄位移到可視範圍。
 

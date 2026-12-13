@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T10:49:01.936Z
+    at: 2026-12-13T12:42:11.994Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -55,7 +55,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
+generated: { by: "codex", at: "2026-12-13T12:42:11.994Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -80,7 +80,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 ## 介面設計與驗收
 
-[專案規則](../AGENTS.md#介面分區設計)要求兩區各自維持一致的設計。先依路由和任務找同區範例。會員的 `/dashboard` 以個人資源和下一步為主，管理員的 `/admin` 以查找、比對和操作對象為主。管理員查看自己的儀表板時也使用會員風格。
+[專案規則](../AGENTS.md#介面分區設計)要求兩區各自維持一致的設計。先依路由和任務找同區範例。同區用途相同的元件共用外觀與操作方式，改進設計時同步更新並驗收同類頁。會員的 `/dashboard` 以個人資源和下一步為主，管理員的 `/admin` 以查找、比對和操作對象為主。管理員查看自己的儀表板時也使用會員風格。
 
 有實質視覺影響時，按[工作流程與驗收表](../docs/ai/workflow.md)使用隔離資料，比對修改前後的實際畫面並重走操作。共用元件在兩區各選代表頁驗收，包含窄螢幕。已確認的長期偏好統一維護在 [DESIGN.md](../DESIGN.md#設計記憶)。
 

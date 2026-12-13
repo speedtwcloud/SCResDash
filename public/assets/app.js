@@ -2215,19 +2215,17 @@ async function adminPage() {
           )
           .join('')}
       </section>
-      <section class="admin-overview-groups">
-        <nav class="admin-route-group" aria-label="${escapeHtml(t('admin.ui.operations'))}">
-          <h2>${t('admin.ui.operations')}</h2>
+      <div class="admin-route-groups">
+        ${adminRouteGroup('admin.ui.operations', `
           ${adminOption('/admin/servers', t('admin.options.servers.title'), t('admin.options.servers.description'), 'server')}
           ${adminOption('/admin/users', t('admin.options.users.title'), t('admin.options.users.description'), 'user')}
           ${adminOption('/admin/codes', t('admin.options.codes.title'), t('admin.options.codes.description'), 'gift')}
-        </nav>
-        <nav class="admin-route-group" aria-label="${escapeHtml(t('admin.ui.system'))}">
-          <h2>${t('admin.ui.system')}</h2>
+        `)}
+        ${adminRouteGroup('admin.ui.system', `
           ${adminOption('/admin/settings', t('admin.options.settings.title'), t('admin.options.settings.description'), 'settings')}
           ${adminOption('/admin/logs', t('admin.options.logs.title'), t('admin.options.logs.description'), 'history')}
-        </nav>
-      </section>
+        `)}
+      </div>
   `;
 }
 
@@ -2274,9 +2272,17 @@ function adminStatus(label, tone = 'neutral', detail = '') {
   return `<span class="admin-status" data-tone="${tone}"${detail ? ` title="${escapeHtml(detail)}"` : ''}>${escapeHtml(label)}</span>`;
 }
 
+function adminRouteGroup(labelKey, links) {
+  const label = escapeHtml(t(labelKey));
+  return `<nav class="admin-route-group" aria-label="${label}">
+    <h2>${label}</h2>
+    ${links}
+  </nav>`;
+}
+
 function adminOption(path, title, detail, iconName) {
   return `
-    <a class="admin-option-card" href="${path}" data-nav="${path}">
+    <a class="admin-route-link" href="${path}" data-nav="${path}">
       ${icon(iconName)}
       <span>
         <strong>${escapeHtml(title)}</strong>
@@ -2450,30 +2456,27 @@ function adminCopy(value, label = t('admin.ui.copy')) {
 async function adminSettingsPage() {
   return `
     ${adminHead(t('admin.settings.title'), t('admin.settings.subtitle'), adminBack())}
-    <section class="admin-setting-group">
-      <h2 class="admin-section-title">${t('admin.settings.integrations')}</h2>
-      <div class="admin-option-grid">
+    <div class="admin-route-groups">
+      ${adminRouteGroup('admin.settings.integrations', `
         ${adminOption('/admin/settings/panel', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
         ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
         ${adminOption('/admin/settings/discord', t('admin.settings.discord.title'), t('admin.settings.discord.description'), 'discord')}
-      </div>
-    </section>
-    <section class="admin-setting-group">
-      <h2 class="admin-section-title">${t('admin.settings.site')}</h2>
-      <div class="admin-option-grid">
-        ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
-        ${adminOption('/admin/settings/plugins', t('admin.plugins.title'), t('admin.plugins.subtitle'), 'gift')}
-      </div>
-    </section>
+      `)}
+      ${adminSiteSettingsGroup()}
+    </div>
   `;
+}
+
+function adminSiteSettingsGroup() {
+  return adminRouteGroup('admin.settings.site', `
+    ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
+    ${adminOption('/admin/settings/plugins', t('admin.plugins.title'), t('admin.plugins.subtitle'), 'gift')}
+  `);
 }
 
 function dashboardManagementPage() {
   return `${adminHead(t('admin.plugins.management'), t('admin.plugins.managementDescription'), adminBack('/admin/settings'))}
-    <section class="admin-option-grid">
-      ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
-      ${adminOption('/admin/settings/plugins', t('admin.plugins.title'), t('admin.plugins.subtitle'), 'gift')}
-    </section>`;
+    ${adminSiteSettingsGroup()}`;
 }
 
 function dashboardPluginCards() {
@@ -2767,13 +2770,10 @@ async function adminPterodactylPage() {
       <details class="admin-help" ${data.configured ? '' : 'open'}><summary>${t('admin.pterodactyl.apiKeyGuideTitle')}</summary>
         <p>${t('admin.pterodactyl.apiKeyGuide', { provider })}</p>
       </details>`, 'link')}
-    <section class="admin-section">
-      <div class="panel-title-row"><h2>${t('admin.pterodactyl.management.title')}</h2></div>
-      <div class="admin-option-grid">
-        ${adminOption('/admin/settings/panel/nodes', t('admin.pterodactyl.nodes.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.nodes) }), 'server')}
-        ${adminOption('/admin/settings/panel/eggs', t(data.provider === 'pelican' ? 'admin.pterodactyl.nests.eggsTitle' : 'admin.pterodactyl.nests.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.eggs) }), 'gift')}
-      </div>
-    </section>`;
+    ${adminRouteGroup('admin.pterodactyl.management.title', `
+      ${adminOption('/admin/settings/panel/nodes', t('admin.pterodactyl.nodes.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.nodes) }), 'server')}
+      ${adminOption('/admin/settings/panel/eggs', t(data.provider === 'pelican' ? 'admin.pterodactyl.nests.eggsTitle' : 'admin.pterodactyl.nests.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.eggs) }), 'gift')}
+    `)}`;
 }
 
 function configuredLabel(value) {

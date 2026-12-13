@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:701793c24d5aa69a1372a4b45dfb41d0cd7ca1f7523d58f410b81c45d05add3f",
+  "pageVersion": "sha256:c45d435d0a76628600dbe4a55162bca3f05d2ebb7b9b346795e5172eeb2c9adb",
   "claims": [
     {
       "id": "claim_1a5d56c355bc4203931fc4a66dc9551b",
@@ -194,15 +194,15 @@
     },
     {
       "id": "claim_9ffc2f17ffba4140bd612c6fbb63d3f2",
-      "statement": "介面任務依路由與操作目的區分會員及管理員設計，優先參考同區頁面。跨區共用元件需分別驗收桌機與窄螢幕，長期設計決定集中在 DESIGN.md。",
+      "statement": "介面任務依路由與操作目的區分會員及管理員設計。同區同用途元件共用設計與操作方式，設計改進時一起更新並驗收。跨區共用元件需分別驗收桌機與窄螢幕，長期設計決定集中在 DESIGN.md。",
       "evidence": [
         {
           "resource": "repo://AGENTS.md#L15-L19",
-          "version": "repo-lines-v1:sha256:405e0a4fe5d47ba95b24026eb14b9e2aca232fe5bb34e053d4ed4e84ff8ef404:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE2MWE5YjgyMWMyZTI1ZGVmN2EzZjE0YmU0Y2JjMmFlODgxZTBiMjgzZGNiM2NiMzk1Y2Y5NTg3ZDliOWRmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzA4MTZkNTFkYjZlNDk3ZTdhYzYwYmU2MDU5NmQzOWNiZmRiMDI4OTBlNDUyMzMzNmIxNzhiZTk4YmZlMWRiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjJhNjY3MjQ5YjIzNzc2MDNhNTVkZGI4N2U5NmQyZTg0MTM2ZTEzZmUxMWVkMzcwYWZjYzdiYmEyNGU5MjM4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGNhMTAwMjQ2OGE5NThhMDc3MGMxYTYxZWZiOTkzYzljZDQ1ZjZmMWEwZDQzM2U5MzNhMTg3NzNmMGZmYTBkNyJ9"
+          "version": "repo-lines-v1:sha256:513fa91995242d5a93874f9356794e6d6c585a86891aa83368a4a2f9f5d0d67b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE2MWE5YjgyMWMyZTI1ZGVmN2EzZjE0YmU0Y2JjMmFlODgxZTBiMjgzZGNiM2NiMzk1Y2Y5NTg3ZDliOWRmNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg5MjM1ZTQ3NDdiM2Y3YjFkNTEyYTU0YTlmM2ZkZjA4ZGU0Y2Q3ZTk3YTEyZDkxMTJiMDlhNWRjMDBlZGNkMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjJhNjY3MjQ5YjIzNzc2MDNhNTVkZGI4N2U5NmQyZTg0MTM2ZTEzZmUxMWVkMzcwYWZjYzdiYmEyNGU5MjM4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGNhMTAwMjQ2OGE5NThhMDc3MGMxYTYxZWZiOTkzYzljZDQ1ZjZmMWEwZDQzM2U5MzNhMTg3NzNmMGZmYTBkNyJ9"
         },
         {
-          "resource": "repo://DESIGN.md#L3-L19",
-          "version": "repo-lines-v1:sha256:ba2eac06944f5e35e9a543fd17a78b38061b0b384f5048c913bae1edb7e048be:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI2ZTNjMGM1MTFiNGJhOGZiMzc4OTM5MWQ0ZGNjNWY5YTNjMzg1NDhlOTJhMzkyZTUxNTQ1ODNjM2Y5YzVmMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU3ZmFjNjU5ZTgzMDUwYjI1NDVlODdiZTkyZjVkNDViMDk4YTZkNTkyYTkzYmZlNWQ1Njg4YWU3NzFmZWVlNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU3NmU1MWI1OTQzMzE3NDg5ZmFlZDRlZWY4MTY5YzJkNDViM2M2MWM1MTllZWQwODllZGZiODMxMDI0NzBmMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjODVjZmM5NTUzYTkwZmM1ODhjODFjZTdlY2I0ZDhjNmQ3MmJiYjA3NTc5NzRkYjYyZTRlODVhMTU4Y2U0NDQifQ"
+          "resource": "repo://DESIGN.md#L15-L21",
+          "version": "repo-lines-v1:sha256:5d7d4ce6721f8d7d4b16c2c8f8eaff21ce874eccf0de40fa32640176f494c1f3:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjhjOWEwZmFhZjU1ZTJlMTViODQ4MDgyM2E0MDFjNDFlNWEwYmRiNzJhYzYxOWUxNDFiYTZkMmJiMWNkMjY1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzY5OWNjNTFiYjBmZTMyMjZiM2Q4ZDJjODQzMzlhOTdiYjRlZjRkM2YxZjc3NWU2MzczYWMzOWJhZGJjNzVkOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGE3ZWY0OWZiYTZlMGVhMzQzOWQyYTcwZWJhNDc1ZWQ0MmRmNmFiNTJjMTY4MzIwNDNhYTk1MjYzNTdmNDk4OCJ9"
         },
         {
           "resource": "repo://docs/ai/workflow.md#L27-L39",
@@ -235,6 +235,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-12T10:49:01.936Z"
+    "at": "2026-12-13T12:42:11.994Z"
   }
 }

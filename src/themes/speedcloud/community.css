@@ -415,11 +415,6 @@ body[data-theme="light"] .resource-buy-card { background: var(--community-soft);
 .admin-metric span { font-size: .82rem; }
 .admin-metric strong { font-size: 2.3rem; font-weight: 600; letter-spacing: -.05em; }
 .admin-metric small { font-size: .74rem; }
-.admin-option-grid { gap: 16px; }
-.admin-option-card { min-height: 106px; padding: 23px; gap: 16px; border-radius: 18px; background: var(--surface); }
-.admin-option-card > .icon { width: 27px; height: 27px; color: var(--community-sky); }
-.admin-option-card strong { font-size: .94rem; font-weight: 650; }
-.admin-option-card small { font-size: .77rem; }
 .admin-help { padding: 20px; border-radius: 16px; background: var(--community-soft); font-size: .84rem; line-height: 1.8; }
 .admin-help p { margin-top: 7px; }
 .admin-settings-form { gap: 24px; }
@@ -662,8 +657,6 @@ body.motion-paused *, body.motion-paused *::before, body.motion-paused *::after 
   .redeem-content h2, .redeem-content p { text-align: center; }
   .redeem-content h2 { font-size: 1.3rem; }
   .redeem-box { grid-template-columns: 1fr; }
-  .admin-option-grid { grid-template-columns: 1fr; gap: 12px; }
-  .admin-option-card { min-height: 94px; padding: 21px; }
   .admin-metrics { gap: 12px; }
   .admin-metric { padding: 18px; }
   .admin-metric strong { font-size: 1.8rem; }
