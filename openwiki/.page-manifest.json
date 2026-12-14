@@ -9,11 +9,18 @@
       "completedRunId": "b0ca8e79-e623-492c-ae89-e08f57c49ddf"
     },
     "/openwiki/development/frontend-and-locales.md": {
-      "pageVersion": "sha256:10e5ab21d2db745e98a13c296d8c8d4f8332a94a84ad6640b7bcda8ca29c484e",
+      "pageVersion": "sha256:279133fb68186379a6497d41aac920150691e4785cea24838ea303d3eb2af168",
       "completedBy": "codex",
-      "completedRunId": "16aca7e1-1169-4b8a-9e39-929bd7f82032",
-      "gitHead": "962e69f09f556a3ecb329de05107a2008d66bc42",
-      "sourceFingerprint": "sha256:5b3c3506fb132716f3a7a98ddaf04e5cfa4a4295ecc657a83078c145cc0150a2"
+      "completedRunId": "0f4ebff2-13c1-4fbb-b5e9-5e52657f8ec1",
+      "gitHead": "b7f313c2670c2656d6f6d60fdae46b3469adefae",
+      "sourceFingerprint": "sha256:ac7f333913a8c55173b8364a1b1490c22dd3c4604e38e3022327f6384ca1307c"
+    },
+    "/openwiki/development/plugins-and-themes.md": {
+      "pageVersion": "sha256:460a21a65db6b642c12a7e49dfd8e59365ef653dab78bf56bd4ba30a00cde4e6",
+      "completedBy": "codex",
+      "completedRunId": "0f4ebff2-13c1-4fbb-b5e9-5e52657f8ec1",
+      "gitHead": "b7f313c2670c2656d6f6d60fdae46b3469adefae",
+      "sourceFingerprint": "sha256:ac7f333913a8c55173b8364a1b1490c22dd3c4604e38e3022327f6384ca1307c"
     },
     "/openwiki/integrations/dash-api.md": {
       "gitHead": "a7659f5a1aab12f23634fd5910624dc96201b470",
@@ -37,11 +44,11 @@
       "completedRunId": "b0ca8e79-e623-492c-ae89-e08f57c49ddf"
     },
     "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:c45d435d0a76628600dbe4a55162bca3f05d2ebb7b9b346795e5172eeb2c9adb",
+      "pageVersion": "sha256:8cd17d68242b4a1661ae83f4e2c6efc43f5f675fc3ba4f5d846a52ca5d238d56",
       "completedBy": "codex",
-      "completedRunId": "16aca7e1-1169-4b8a-9e39-929bd7f82032",
-      "gitHead": "962e69f09f556a3ecb329de05107a2008d66bc42",
-      "sourceFingerprint": "sha256:5b3c3506fb132716f3a7a98ddaf04e5cfa4a4295ecc657a83078c145cc0150a2"
+      "completedRunId": "0f4ebff2-13c1-4fbb-b5e9-5e52657f8ec1",
+      "gitHead": "b7f313c2670c2656d6f6d60fdae46b3469adefae",
+      "sourceFingerprint": "sha256:ac7f333913a8c55173b8364a1b1490c22dd3c4604e38e3022327f6384ca1307c"
     },
     "/openwiki/workflows/identity-and-panel-accounts.md": {
       "gitHead": "143e291b9c48f083cfa5e3a36c46998adc3ec322",

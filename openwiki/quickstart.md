@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T12:42:11.994Z
+    at: 2026-12-14T12:58:16.871Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -55,7 +55,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "codex", at: "2026-12-13T12:42:11.994Z" }
+generated: { by: "codex", at: "2026-12-14T12:58:16.871Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -75,7 +75,8 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 | 外部服務呼叫、API key、scopes、重試與限流 | [Dash API v1](integrations/dash-api.md) |
 | 新增、修改或審查介面 | [使用者區域與管理員控制台](development/frontend-and-locales.md#使用者區域與管理員控制台) · [分區設計規範](../DESIGN.md#分區設計規範) |
 | AI 協作、隔離預覽、截圖與操作驗收 | [AI 開發工作流與視覺驗收](operations/setup-testing-and-wiki.md#ai-開發工作流與視覺驗收) · [操作指南](../docs/ai/guide.md) |
-| 調整站點主題、品牌、錯誤文字或語言包 | [前端與多語言](development/frontend-and-locales.md) · [外掛與主題](../docs/PLUGINS.md) |
+| 調整站點品牌、UI 文字或多語言 | [前端與多語言](development/frontend-and-locales.md) |
+| 上傳或啟用套件、切換站點主題、復原介面 | [外掛套件、主題與救援](development/plugins-and-themes.md) |
 | 安裝、測試、發布、資料備份與更新 Wiki | [操作與維護](operations/setup-testing-and-wiki.md) |
 
 ## 介面設計與驗收

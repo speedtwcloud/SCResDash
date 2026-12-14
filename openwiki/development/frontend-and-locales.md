@@ -5,7 +5,7 @@ description: 依路由區分會員與管理員的視覺和操作，追查主題�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T12:42:11.994Z
+    at: 2026-12-14T12:58:16.871Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -41,7 +41,7 @@ sources:
     resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-12-13T12:42:11.994Z" }
+generated: { by: "codex", at: "2026-12-14T12:58:16.871Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -102,7 +102,7 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；另一項測試檢查品牌 resolver 尊重已儲存的 icon/header。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
 
-站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 使用救援介面，再確認或切換全站主題。詳見[外掛與主題](../../docs/PLUGINS.md)。
+站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 使用基本版面的救援介面，再確認或切換全站主題。套件安裝、資產載入與復原流程見[外掛套件、主題與救援](plugins-and-themes.md)。
 
 ## 面板設定提示
 
