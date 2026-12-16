@@ -5,7 +5,7 @@ description: 依路由區分會員與管理員的視覺和操作，追查主題�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T12:58:16.871Z
+    at: 2026-12-16T13:36:18.076Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md

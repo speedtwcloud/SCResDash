@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:279133fb68186379a6497d41aac920150691e4785cea24838ea303d3eb2af168",
+  "pageVersion": "sha256:f7133d4bc16df91400f14e7f6dcbf6fddb206a581bdcb60a7d7a397fda66e885",
   "claims": [
     {
       "id": "claim_ac526db8d0414ee68ffb9fd3fc1b5724",
       "statement": "SPA 直接載入共用前端資產，伺服器透過 sendIndex 將站點主題的品牌、樣式與腳本放入 HTML 範本，無前端編譯步驟。",
       "evidence": [
         {
-          "resource": "repo://package.json#L11-L37",
-          "version": "repo-lines-v1:sha256:9e751c634117c8757416616e0e0b8750ddc07c6d977e90851f13758bc10161bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NDA2OTg0YmRlZmNhMzRkZDZiYzkwMDI3ZjFkMTFhYmNiMTcwMzRjNTI1YzlhNWNlZmExZDg0ZmNjZDgxZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiNDM4NzdkMjg3MTRlMmI3NDNlMTAwOTlmODk1NTgzNzRkYzQ3NmVjMGNiYzNiMjBlOGZhNjI1YzU5MWVjOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjOWVhN2QyMmY0YzdkYzg0ZjEzODk0ZWJjYTZkNjAzMmFjYmQyYjRkNjg5NmJhOWQwOGU5NTBhN2M3OGMyNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNkMWI3NGMwY2QyNzNiOGViNjRlYWVlY2QzM2Y1OWQyYTcyNTU5ZjA2OTE0N2IzYmI5Y2VlZjdiNjNjMmFlMTkifQ"
+          "resource": "repo://package.json#L11-L39",
+          "version": "repo-lines-v1:sha256:9f752ada6b982ae1e158b34b79a7499594bc60153ee7d2a14c5ec00fa668932f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NDA2OTg0YmRlZmNhMzRkZDZiYzkwMDI3ZjFkMTFhYmNiMTcwMzRjNTI1YzlhNWNlZmExZDg0ZmNjZDgxZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYzk0OTg1NTI2YzFjNTdlZjAwYzAwZDNmNGRjOTA2MTU2NzdhMGEzNmE4Yjc5NWRmZjlhZmZkNTBmZTlmNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjOWVhN2QyMmY0YzdkYzg0ZjEzODk0ZWJjYTZkNjAzMmFjYmQyYjRkNjg5NmJhOWQwOGU5NTBhN2M3OGMyNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5YmRkYzQ5Zjk1NTYwZmViMWJjZWY2OGI2Y2E5MjE2ZDVmMDk1NjAwZjRlM2Q1NGU4MmEyYWUxYTRlNGIwOWEifQ"
         },
         {
           "resource": "repo://public/index.html#L1-L23",
@@ -237,6 +237,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-14T12:58:16.871Z"
+    "at": "2026-12-16T13:36:18.076Z"
   }
 }

@@ -5,16 +5,20 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T12:58:16.871Z
+    at: 2026-12-16T13:36:18.076Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
+  - id: openwiki-source-f317ee207e1653d2033c81a4
+    resource: repo://CONTRIBUTING.md
   - id: openwiki-source-ca9eabc24825e6ff0edc2967
     resource: repo://DESIGN.md
   - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
@@ -55,7 +59,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "codex", at: "2026-12-14T12:58:16.871Z" }
+generated: { by: "claude-code", at: "2026-12-16T13:36:18.076Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -78,6 +82,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 | 調整站點品牌、UI 文字或多語言 | [前端與多語言](development/frontend-and-locales.md) |
 | 上傳或啟用套件、切換站點主題、復原介面 | [外掛套件、主題與救援](development/plugins-and-themes.md) |
 | 安裝、測試、發布、資料備份與更新 Wiki | [操作與維護](operations/setup-testing-and-wiki.md) |
+| 開分支、驗證並送出 PR，或判讀 CI | [貢獻指南](../CONTRIBUTING.md) · [貢獻流程與 CI](operations/setup-testing-and-wiki.md#貢獻流程與-ci) |
 
 ## 介面設計與驗收
 
@@ -87,7 +92,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 ## 執行與開發入口
 
-SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。OpenWiki 和 Playwright Core 分別用於文件維護與瀏覽器驗收，均為開發相依套件。
+SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki 和 Playwright Core 分別用於 Markdown 連結檢查、文件維護與瀏覽器驗收，均為開發相依套件。
 
 初次開發在專案根目錄準備工具與設定：
 
@@ -98,7 +103,7 @@ npm --silent run environment:setup
 
 從選單設定網站、Discord、連結、Dash API、資料庫或初始預設值，也可直接執行各分類指令。`npm run environment:database` 會詢問資料庫類型與是否初始化。全新資料庫確認初始化，已有資料則略過。接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
 
-常用驗證是 `npm run check`、`npm test`、`git diff --check`。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。
+常用驗證是 `npm run check`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前三項。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
 
 ## 理解系統的三個邊界
 
@@ -130,4 +135,4 @@ npm --silent run environment:setup
 
 `npm run wiki:setup` 安裝專案 Codex Skill／MCP。可要求 Codex 根據目前程式更新 OpenWiki，保持 `zh-TW`；檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
 
-`npm run wiki:visualize` 開啟本機互動圖譜，`npm run wiki:export` 匯出至 `dist/openwiki/`。生成索引、Claims、來源版本與執行狀態交由 OpenWiki 維護。GitHub Actions 排程範本已建立，但需另設模型 secret 與 PR 權限才能依賴它更新。詳見 [OpenWiki 使用說明](../docs/OPENWIKI.md)。
+`npm run wiki:visualize` 開啟本機互動圖譜，`npm run wiki:export` 匯出至 `dist/openwiki/`。生成索引、Claims、來源版本與執行狀態交由 OpenWiki 維護。功能 PR 只更新人工文件；合併到 `main` 後，OpenWiki Update 工作流以最新 `main` 增量更新，一次只跑一個，通過完成狀態與文件檢查後集中到單一 `openwiki/update` PR 供維護者審查。它需要另設 `OPENAI_API_KEY` 並允許 Actions 建立 PR，缺少金鑰時會略過生成。詳見 [OpenWiki 使用說明](../docs/OPENWIKI.md#openwiki-updates-after-a-merge)與[維護流程](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)。
