@@ -1,88 +1,96 @@
 name: OpenWiki Update
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'openwiki/**'
   workflow_dispatch:
-  schedule:
-    - cron: "0 8 * * *"
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
+
+concurrency:
+  group: openwiki-main
+  cancel-in-progress: false
 
 jobs:
-  update:
+  configuration:
+    name: 確認 OpenWiki 設定
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      configured: ${{ steps.credentials.outputs.configured }}
     steps:
-      - name: Check out repository
+      - name: 確認模型金鑰
+        id: credentials
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        shell: bash
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::warning::缺少 OPENAI_API_KEY，這次跳過 OpenWiki 生成。"
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  update:
+    name: 從 main 生成 OpenWiki
+    needs: configuration
+    if: needs.configuration.outputs.configured == 'true'
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 取得最新 main 與來源歷史
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
-          # Full history so `openwiki code --update` can diff HEAD against the
-          # commit it last documented; a shallow clone hides that commit and the
-          # update runs against an empty change summary.
+          ref: main
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Set up Node.js
+      - name: 設定 Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version: '24'
+          cache: npm
 
-      - name: Install OpenWiki
-        # mermaid + jsdom are optional; they add high-fidelity validation of Mermaid diagrams. Remove if your wiki has none.
-        run: npm install --global openwiki@0.9.0 mermaid@11.16.0 jsdom@29.1.1
+      - name: 安裝鎖定的開發相依
+        run: npm ci
 
-      - name: Run OpenWiki
-        id: openwiki
-        continue-on-error: true
-        run: openwiki code --update --print
+      - name: 更新 OpenWiki
+        run: npm run wiki -- code --update --print --language zh-TW
         env:
           OPENWIKI_PROVIDER: openai
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENWIKI_MODEL_ID: "gpt-5.6-terra"
-          # Required for the LangSmith connector's code-mode pull to authenticate.
-          # For extra workspaces, add OPENWIKI_LANGSMITH_API_KEY_2, _3, ... as repo
-          # secrets and env entries here.
-          OPENWIKI_LANGSMITH_API_KEY: ${{ secrets.OPENWIKI_LANGSMITH_API_KEY }}
-          # Optional: also trace this workflow's own OpenWiki run to LangSmith.
-          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
-          LANGCHAIN_PROJECT: openwiki
-          LANGCHAIN_TRACING_V2: "true"
+          OPENWIKI_MODEL_ID: ${{ vars.OPENWIKI_MODEL_ID || 'gpt-5.4-mini' }}
 
-      - name: Remove transient OpenWiki run state
-        if: ${{ !cancelled() }}
-        run: rm -f -- openwiki/.run.json
-
-      - name: List OpenWiki update paths
-        id: paths
-        if: ${{ !cancelled() }}
-        # CLAUDE.md is listed only when present: git add fails on a missing path
-        # and then stages nothing.
+      - name: 確認生成完成
+        id: wiki
+        shell: bash
         run: |
-          paths=openwiki,AGENTS.md,.github/workflows/openwiki-update.yml
-          if [ -e CLAUDE.md ]; then paths="$paths,CLAUDE.md"; fi
-          echo "list=$paths" >> "$GITHUB_OUTPUT"
+          wiki_changes=$(git status --porcelain --untracked-files=all -- openwiki/ ':(exclude)openwiki/.last-update.json')
+          if [ -z "$wiki_changes" ]; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node -e "const a = require('node:assert/strict'); const run = require('./openwiki/.last-update.json'); a.equal(run.status, 'complete'); a.equal(run.language, 'zh-TW'); a.equal(run.gitHead, process.argv[1]);" "$(git rev-parse HEAD)"
+          git diff --check -- openwiki/
+          npm run check:docs
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
 
-      - name: Create OpenWiki update pull request
-        id: create-pr
-        if: ${{ !cancelled() }}
+      - name: 建立或更新 OpenWiki PR
+        if: steps.wiki.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7
         with:
-          add-paths: ${{ steps.paths.outputs.list }}
+          base: main
           branch: openwiki/update
-          commit-message: "docs: update OpenWiki"
-          title: "docs: update OpenWiki"
+          add-paths: openwiki/
+          commit-message: 更新 OpenWiki 知識庫
+          title: 更新 OpenWiki 知識庫
           body: |
-            Automated OpenWiki documentation update.
+            依 main 的原始碼與測試完成 OpenWiki 增量更新。
 
-            OpenWiki result: ${{ steps.openwiki.outcome }}
-
-            When the result is `failure`, this PR intentionally preserves only the
-            pages completed before the failure. Merge it to make that progress the
-            baseline for the next scheduled run.
-
-      - name: Annotate OpenWiki update pull request
-        if: ${{ !cancelled() && steps.create-pr.outputs.pull-request-url != '' }}
-        run: echo "::notice title=OpenWiki update pull request::${{ steps.create-pr.outputs.pull-request-url }}"
-
-      - name: Propagate OpenWiki failure
-        if: ${{ steps.openwiki.outcome == 'failure' }}
-        run: exit 1
+            請核對生成頁面、Claims 與來源提交後再合併。

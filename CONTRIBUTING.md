@@ -18,7 +18,7 @@ npm run ui:preview -- --role admin --port 0
 
 ## 修改與驗證
 
-1. 保持變更集中於同一任務。修改設定、操作或 API 契約時，同步更新相關人工文件。OpenWiki 生成頁與 Claims 使用原有的 OpenWiki 更新流程。
+1. 保持變更集中於同一任務。修改設定、操作或 API 契約時，同步更新相關人工文件。OpenWiki 生成頁與 Claims 在合併到 `main` 後由集中流程更新與審查。[OpenWiki 更新流程](docs/OPENWIKI.md#openwiki-updates-after-a-merge)
 2. 介面修改先辨識會員區或管理員控制台，對照同區同類頁。影響共用元件時，兩區各選代表頁，驗證桌機、窄螢幕與實際操作。[分區設計規範](DESIGN.md#分區設計規範) · [視覺驗收表](docs/ai/workflow.md#實際檢查表)
 3. 送出前執行以下命令。若受本機環境限制，記錄實際跑過的項目及原因。
 

@@ -72,6 +72,12 @@ The output is written to `dist/openwiki/`, which Git ignores. Static export does
 
 `npm run wiki -- --help` exposes the standalone CLI. Standalone AI generation has its own model-provider setup; the Codex workflow above uses the host session instead.
 
-## GitHub Actions template
+## OpenWiki updates after a merge
 
-Initialization creates OpenWiki's managed `.github/workflows/openwiki-update.yml` template. It supports manual runs and a daily schedule at 08:00 UTC (16:00 Asia/Taipei), requests repository and pull-request write permissions, and proposes changes through a pull request. It does not share Codex's login: the standalone runner needs `OPENAI_API_KEY` in repository secrets and GitHub Actions permission to create pull requests. No provider credentials are configured by this integration. Check the generated workflow and complete that setup before relying on scheduled refreshes.
+Feature PRs update the hand-written docs that describe the change. After a merge or other push to `main`, OpenWiki uses the latest `main` and its full Git history to update the Traditional Chinese wiki. It runs one update at a time. A push that changes only `openwiki/` skips generation, so merging a wiki PR does not start another update. [OpenWiki workflow](../.github/workflows/openwiki-update.yml)
+
+The workflow creates or updates a single `openwiki/update` PR when a completed run changes the wiki. The PR contains only files under `openwiki/`. Review the pages, Claims, and source commit before merging. A failed generation or validation leaves any existing PR unchanged.
+
+To enable generation, add an OpenAI API key as the repository Actions secret `OPENAI_API_KEY`. In GitHub **Settings → Actions → General → Workflow permissions**, allow GitHub Actions to create and approve pull requests. The workflow uses that setting to create PRs and leaves approval and merging to maintainers. Repository policy may require a maintainer to approve the CI run on the generated PR. [GitHub Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository) · [Workflow-created PRs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
+
+The standalone runner uses the OpenAI API with `gpt-5.4-mini` by default. Set the Actions variable `OPENWIKI_MODEL_ID` to choose another model available to the configured key. OpenWiki sends source context needed for generation to the configured model provider. If the key is missing, the run shows a warning and skips generation before installing dependencies. After setting up the key, or to recover from a failed run, select **Actions → OpenWiki Update → Run workflow** on `main`.
