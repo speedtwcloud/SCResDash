@@ -4,15 +4,13 @@ SpeedCloud Resource Dashboard（SCResDash）是一個給免費託管服務使用
 
 SpeedCloud Resource Dashboard (SCResDash) is a resource dashboard for free hosting services. Users can sign in with Discord, view resource quotas, create and manage servers, redeem codes, and spend coins on resource upgrades. It connects to Pterodactyl or Pelican through the Application API and stores dashboard data in SQLite or MySQL.
 
-## 專案知識庫 / Project Wiki
+## 參與開發 / Contributing
 
-在 Git checkout 中使用 OpenWiki 開發工具與 Codex 整合。安裝、初始化知識庫、更新 Wiki 與開啟互動圖譜的方式見 [OpenWiki 使用說明](https://github.com/speedtwcloud/SCResDash/blob/v0.4.5/docs/OPENWIKI.md)。
+從 `main` clone 後，依貢獻指南安裝開發相依、啟動隔離預覽、執行驗證並送出 PR。Coding agent 從專案規則和 OpenWiki 快速導覽開始，按任務讀取相關頁面。[貢獻指南](CONTRIBUTING.md) · [專案規則](AGENTS.md) · [OpenWiki 快速導覽](openwiki/quickstart.md)
 
-從 [OpenWiki 快速導覽](https://github.com/speedtwcloud/SCResDash/blob/v0.4.5/openwiki/quickstart.md) 查看架構、功能流程與開發入口。
+使用部署封包時，可到 GitHub 閱讀主分支的開發流程與知識庫。[貢獻指南](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md) · [OpenWiki](https://github.com/speedtwcloud/SCResDash/blob/main/openwiki/quickstart.md)
 
-Use OpenWiki development tools and Codex integration from a Git checkout. See the [OpenWiki guide](https://github.com/speedtwcloud/SCResDash/blob/v0.4.5/docs/OPENWIKI.md) to install the tools, initialize and update the wiki, and browse the interactive graph.
-
-Start with the [OpenWiki quickstart](https://github.com/speedtwcloud/SCResDash/blob/v0.4.5/openwiki/quickstart.md) for architecture, workflows, and development entrypoints.
+Use the contributor guide to set up a local preview, validate your changes, and open a pull request. The OpenWiki maintenance guide covers optional integrations and wiki updates. [Contributor guide](CONTRIBUTING.md) · [OpenWiki maintenance](docs/OPENWIKI.md)
 
 ## 功能 / Features
 

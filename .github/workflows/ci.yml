@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: 檢查程式、測試與文件
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 取得原始碼
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: 設定 Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: 安裝相依套件
+        run: npm ci
+
+      - name: 檢查程式與語言包
+        run: npm run check
+
+      - name: 執行自動測試
+        run: npm test
+
+      - name: 檢查 Markdown 本機連結
+        run: npm run check:docs

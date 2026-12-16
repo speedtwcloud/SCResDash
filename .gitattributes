@@ -6,6 +6,7 @@
 /.gitignore export-ignore
 /.openwikiignore export-ignore
 /AGENTS.md export-ignore
+/CONTRIBUTING.md export-ignore
 /DESIGN.md export-ignore
 /CLAUDE.md export-ignore
 /GEMINI.md export-ignore
