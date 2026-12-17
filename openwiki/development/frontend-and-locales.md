@@ -41,7 +41,7 @@ sources:
     resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "codex", at: "2026-12-14T12:58:16.871Z" }
+generated: { by: "claude-code", at: "2026-12-17T08:27:48.528Z" }
 ---
 
 # 前端、分區設計與多語言開發
