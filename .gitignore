@@ -13,4 +13,6 @@ Thumbs.db
 /tmp/
 /.agents/skills/openwiki/
 /.codex/config.toml
+/.claude/skills/openwiki/
+/.mcp.json
 /openwiki/.run.json
