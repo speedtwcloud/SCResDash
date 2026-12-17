@@ -1014,7 +1014,8 @@ async function fetchOrOffline(url, options) {
   try {
     return await fetch(url, options);
   } catch (error) {
-    const fallback = state.lang === 'en-US' ? "Can't reach the server. Check your connection and try again." : '連不上伺服器，請檢查網路連線後再試一次。';
+    // Before any language file loads, Chinese readers get Chinese and every other language English.
+    const fallback = String(state.lang).startsWith('zh') ? '連不上伺服器，請檢查網路連線後再試一次。' : "Can't reach the server. Check your connection and try again.";
     throw Object.assign(new Error(translated('errors.network', fallback), { cause: error }), { kind: 'network' });
   }
 }
@@ -5009,7 +5010,7 @@ async function start() {
 
 function showStartupError(error) {
   unmountTheme();
-  const retryText = translated('dashboard.retry', state.lang === 'en-US' ? 'Try again' : '再試一次');
+  const retryText = translated('dashboard.retry', String(state.lang).startsWith('zh') ? '再試一次' : 'Try again');
   const art = theme.feedbackArt ? `<span class="feedback-visual feedback-hero" aria-hidden="true">${theme.feedbackArt(feedbackKind(error))}</span>` : theme.startupArt?.() || '';
   root.innerHTML = `<main class="boot-screen">${art}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
   document.getElementById('locale-retry').addEventListener('click', (event) => {
