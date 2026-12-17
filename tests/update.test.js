@@ -155,7 +155,10 @@ test('release signatures bind the version, file name and SHA-256 to a trusted ke
   const other = signature.trustedKeys([signature.rawPublicKey(crypto.generateKeyPairSync('ed25519').publicKey)]);
   assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'dash-v1.2.3.tar.gz', sha256, signatureFile: signed, keys: other }), { code: 'UPDATE_SIGNATURE_UNTRUSTED_KEY' });
   assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'dash-v1.2.3.tar.gz', sha256, signatureFile: Buffer.from('{}'), keys }), { code: 'UPDATE_SIGNATURE_INVALID' });
+  const named = signature.trustedKeys([{ publisher: 'owner', key: signature.rawPublicKey(publicKey) }]);
+  assert.ok(named.has(signature.keyId(publicKey)));
   assert.throws(() => signature.trustedKeys(['not-a-key']), { code: 'UPDATE_PUBLIC_KEY_INVALID' });
+  assert.throws(() => signature.trustedKeys([{ publisher: 'owner' }]), { code: 'UPDATE_PUBLIC_KEY_INVALID' });
   const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 1024 }).publicKey.export({ format: 'pem', type: 'spki' });
   assert.throws(() => signature.trustedKeys([rsa]), { code: 'UPDATE_PUBLIC_KEY_INVALID' });
 });
@@ -319,7 +322,8 @@ test('updates refuse unsafe installs, stale versions and missing signatures', as
   assert.ok(codes({ settings: { ...options.settings, restart: '' } }).includes('UPDATE_NO_SUPERVISOR'));
   assert.ok(!codes({ settings: { ...options.settings, restart: '' }, environment: { INVOCATION_ID: 'x' } }).includes('UPDATE_NO_SUPERVISOR'));
   assert.ok(codes({ settings: settingsFrom({ mode: 'check', restart: 'exit' }) }).includes('UPDATE_DISABLED'));
-  assert.ok(codes({ settings: settingsFrom({ requireSignature: true, restart: 'exit' }) }).includes('UPDATE_SIGNATURE_NOT_CONFIGURED'));
+  assert.equal(settingsFrom({}).requireSignature, true, 'signatures are required unless .env turns them off');
+  assert.ok(codes({ settings: { ...settingsFrom({ restart: 'exit' }), keys: new Map() } }).includes('UPDATE_SIGNATURE_NOT_CONFIGURED'));
   const unsigned = createUpdater(options).preflight({ ...release, signature: null }).errors.map(error => error.code);
   assert.ok(unsigned.includes('UPDATE_SIGNATURE_MISSING'));
   assert.ok(createUpdater({ ...options, settings: settingsFrom({ requireSignature: false, restart: 'exit' }) }).preflight(release).warnings.some(item => item.code === 'UPDATE_SIGNATURE_OFF'));

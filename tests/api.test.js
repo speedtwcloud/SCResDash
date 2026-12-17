@@ -20,6 +20,7 @@ Object.assign(process.env, {
   ALLOW_DEV_LOGIN: 'false', DASH_API_ENABLED: 'true', DASH_API_RATE_LIMIT: '6000',
   DASH_API_CORS_ORIGINS: 'https://client.example',
   DASH_PLUGINS_DIR: path.join(directory, 'plugins'), DASH_FORCE_DEFAULT_THEME: '0',
+  DASH_UPDATE_MODE: 'off', DASH_UPDATE_GITHUB_TOKEN: 'ghp_test_token_never_returned',
 });
 const db = require('../src/db');
 const store = require('../src/apiStore');
@@ -118,6 +119,28 @@ test('key administration requires an active admin session and CSRF', async () =>
   assert.equal(result.status, 419);
   const denied = await request('/api/admin/api-keys', { method: 'POST', headers: sessions[userId], body: { name: 'bad', scopes: ['status:read'] } });
   assert.equal(denied.status, 403);
+});
+
+test('system update routes require an admin session and CSRF, validate input and never return the token', async () => {
+  assert.equal((await request('/api/admin/update')).status, 401);
+  assert.equal((await request('/api/admin/update', { headers: sessions[userId] })).status, 403);
+  assert.equal((await request('/api/admin/update', { method: 'POST', headers: sessions[userId], body: { version: '9.9.9' } })).status, 403);
+  const status = await request('/api/admin/update', { headers: sessions[adminId] });
+  assert.equal(status.status, 200);
+  assert.equal(status.body.mode, 'off');
+  assert.deepEqual(status.body.steps.slice(0, 2), ['preflight', 'download']);
+  assert.doesNotMatch(JSON.stringify(status.body), /ghp_test_token_never_returned/);
+  const admin = await request('/api/admin', { headers: sessions[adminId] });
+  assert.equal(admin.body.update.mode, 'off');
+  assert.equal(admin.body.update.available, false);
+  assert.equal((await request('/api/admin/update', { method: 'POST', headers: { Cookie: sessions[adminId].Cookie }, body: { version: '9.9.9' } })).status, 419);
+  assert.equal((await request('/api/admin/update/check', { method: 'POST', headers: { Cookie: sessions[adminId].Cookie } })).status, 419);
+  const invalid = await request('/api/admin/update', { method: 'POST', headers: sessions[adminId], body: { version: '../9.9.9' } });
+  assert.deepEqual([invalid.status, invalid.body.error], [400, 'UPDATE_VERSION_INVALID']);
+  const disabled = await request('/api/admin/update', { method: 'POST', headers: sessions[adminId], body: { version: '9.9.9' } });
+  assert.deepEqual([disabled.status, disabled.body.error], [409, 'UPDATE_DISABLED']);
+  assert.equal((await request('/api/admin/update/dismiss', { method: 'POST', headers: sessions[adminId], body: {} })).status, 200);
+  assert.equal((await request('/api/admin/update/unknown', { headers: sessions[adminId] })).status, 404);
 });
 
 test('dashboard extensions enforce admin and CSRF, and follow the installed lifecycle', async () => {

@@ -70,7 +70,8 @@ async function keygen(args) {
   console.log('Back it up offline (for example in a password manager). Never commit or upload it.');
   console.log(`Key ID:      ${signature.keyId(publicKey)}`);
   console.log(`Public key:  ${signature.rawPublicKey(publicKey)}`);
-  console.log('Add the public key to "publicKeys" in src/services/update/trust.json and release it.');
+  console.log('Send only the public key. In src/services/update/trust.json, "publicKeys" gets:');
+  console.log(`  { "publisher": "<your GitHub name>", "key": "${signature.rawPublicKey(publicKey)}" }`);
 }
 
 async function sign(args) {

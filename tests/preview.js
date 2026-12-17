@@ -47,6 +47,8 @@ Object.assign(process.env, {
   DATABASE_AUTO_INIT: 'true',
   DATABASE_PATH: path.join(directory, 'preview.sqlite'),
   DASH_PLUGINS_DIR: path.join(directory, 'plugins'),
+  // The preview never contacts GitHub; mock /api/admin/update to review update states.
+  DASH_UPDATE_MODE: 'off',
 });
 const env = require('../src/env');
 process.chdir(root);

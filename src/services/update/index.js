@@ -222,7 +222,8 @@ function settingsFrom(updateEnv = {}) {
   } catch (error) {
     keyError = error.code || 'UPDATE_PUBLIC_KEY_INVALID';
   }
-  const requireSignature = typeof updateEnv.requireSignature === 'boolean' ? updateEnv.requireSignature : keyTexts.length > 0;
+  // Signed releases are the default. Only an explicit false (for a fork without keys) turns the check off.
+  const requireSignature = updateEnv.requireSignature !== false;
   return {
     mode: ['install', 'check', 'off'].includes(updateEnv.mode) ? updateEnv.mode : 'install',
     repository,
@@ -409,6 +410,7 @@ function createUpdater(options = {}) {
   async function start(user, version) {
     if (!user?.discord_id || user.admin !== 1) throw Object.assign(fail('ADMIN_REQUIRED'), { statusCode: 403 });
     if (!VERSION.test(String(version || ''))) throw Object.assign(fail('UPDATE_VERSION_INVALID'), { statusCode: 400 });
+    if (settings.mode !== 'install') throw Object.assign(fail('UPDATE_DISABLED'), { statusCode: 409 });
     if (job || launching) throw Object.assign(fail('UPDATE_BUSY'), { statusCode: 409 });
     launching = true;
     let release;

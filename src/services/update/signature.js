@@ -46,10 +46,11 @@ function keyId(key) {
   return crypto.createHash('sha256').update(key.export({ format: 'der', type: 'spki' })).digest('hex').slice(0, 16);
 }
 
-function trustedKeys(texts) {
+// Entries are key texts or { publisher, key } objects from trust.json.
+function trustedKeys(entries) {
   const keys = new Map();
-  for (const text of texts) {
-    const key = publicKeyFromText(text);
+  for (const entry of entries) {
+    const key = publicKeyFromText(typeof entry === 'string' ? entry : entry?.key);
     keys.set(keyId(key), key);
   }
   return keys;

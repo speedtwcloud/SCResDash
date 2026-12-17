@@ -116,6 +116,7 @@ npm --silent run environment:panel
 | `npm --silent run environment:links` | 官網、文件、社群邀請及使用條款等連結 |
 | `npm --silent run environment:api` | Dash API 開關、限流、代幣調整上限與 CORS |
 | `npm --silent run environment:defaults` | 初始品牌、語言與資源 |
+| `npm --silent run environment:update` | 一鍵更新的模式、私人儲存庫 token 與發布簽章，見 [一鍵更新](../UPDATES.md) |
 
 完成後執行 `exit` 返回管理帳號，再設定 [系統服務與自動啟動](service.md)。
 

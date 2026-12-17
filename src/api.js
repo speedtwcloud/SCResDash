@@ -1378,6 +1378,8 @@ async function handleAdminApi(req, res, url, user) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin') {
+    // Refresh the cached release in the background (at most every few hours) for the console notice.
+    updater().check().catch(() => {});
     sendJson(res, 200, adminStatsPayload());
     return true;
   }
