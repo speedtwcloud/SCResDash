@@ -2663,21 +2663,28 @@ function releaseNotesHtml(notes) {
   return blocks.join('') || `<p class="muted">${escapeHtml(t('admin.update.notes.empty'))}</p>`;
 }
 
-function adminUpdateStateLabel(data) {
+function adminUpdateStatus(data) {
   if (data.mode === 'off') return adminStatus(t('admin.update.state.off'), 'neutral');
   if (data.checkError) return adminStatus(t('admin.update.state.unknown'), 'danger');
   if (!data.latest) return adminStatus(t('admin.update.state.unknown'), 'neutral');
   return data.available ? adminStatus(t('admin.update.state.available'), 'warning') : adminStatus(t('admin.update.state.latest'), 'success');
 }
 
-function adminUpdateVersionPanel(data) {
+// Versions, one primary action and only the reasons that change what the admin can do.
+function adminUpdateOverview(data) {
   const active = UPDATE_ACTIVE.includes(data.status?.state);
   const blocked = data.mode === 'install' && data.available ? data.preflight.errors : [];
   const canInstall = data.mode === 'install' && data.available && !blocked.length && !active;
-  const latest = data.latest ? `<code>v${escapeHtml(data.latest.version)}</code> ${adminUpdateStateLabel(data)}` : adminUpdateStateLabel(data);
-  const actions = `<div class="admin-update-actions">
-    ${data.mode === 'off' ? '' : `<button type="button" class="button ghost" data-update-check ${active ? 'disabled' : ''}>${icon('refresh')}${escapeHtml(t('admin.update.check'))}</button>`}
-    ${canInstall ? `<button type="button" class="primary" data-update-install="${escapeHtml(data.latest.version)}">${icon('download')}${escapeHtml(t('admin.update.installTo', { version: data.latest.version }))}</button>` : ''}
+  const version = (label, value) => `<div class="admin-update-version"><span>${escapeHtml(label)}</span><strong>v${escapeHtml(value)}</strong></div>`;
+  const versions = `${version(t('admin.update.version.current'), data.current)}${data.available
+    ? `<span class="admin-update-arrow" aria-hidden="true">${icon('arrowRight')}</span>${version(t('admin.update.version.latest'), data.latest.version)}`
+    : ''}`;
+  const meta = data.mode === 'off'
+    ? t('admin.update.offHint')
+    : data.checkedAt ? t('admin.update.checkedAt', { time: formatDate(data.checkedAt) }) : t('admin.update.version.never');
+  const actions = data.mode === 'off' ? '' : `<div class="admin-update-actions">
+    <button type="button" class="button ghost" data-update-check ${active ? 'disabled' : ''}>${icon('refresh')}${escapeHtml(t('admin.update.check'))}</button>
+    ${canInstall ? `<button type="button" class="primary" data-update-install="${escapeHtml(data.latest.version)}" data-update-from="${escapeHtml(data.current)}">${icon('download')}${escapeHtml(t('admin.update.installTo', { version: data.latest.version }))}</button>` : ''}
   </div>`;
   const checkError = data.mode !== 'off' && data.checkError
     ? `<p class="admin-update-reason">${escapeHtml(translated(`errors.api.${data.checkError}`, data.checkError))}</p>`
@@ -2687,71 +2694,65 @@ function adminUpdateVersionPanel(data) {
     <ul>${blocked.map(item => `<li>${escapeHtml(updateErrorText(item))}</li>`).join('')}</ul>
     <a href="${UPDATE_GUIDE}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('admin.update.blocked.guide'))}${icon('external')}</a>
   </div>` : '';
-  return adminPanel(t('admin.update.version.title'), `${adminKeyValues([
-    [t('admin.update.version.current'), `<code>v${escapeHtml(data.current)}</code>`],
-    [t('admin.update.version.latest'), latest],
-    ...(data.latest?.publishedAt ? [[t('admin.update.version.published'), escapeHtml(formatDate(data.latest.publishedAt))]] : []),
-    [t('admin.update.version.checked'), data.checkedAt ? escapeHtml(formatDate(data.checkedAt)) : escapeHtml(t('admin.update.version.never'))],
-  ])}${checkError}${actions}${reasons}`, 'refresh');
-}
-
-function adminUpdateSecurityPanel(data) {
-  const warnings = data.preflight.warnings.map(item => `<li>${escapeHtml(updateErrorText(item))}</li>`).join('');
-  return adminPanel(t('admin.update.security.title'), `${adminKeyValues([
-    [t('admin.update.security.source'), `<code>${escapeHtml(data.repository)}</code>`],
-    [t('admin.update.security.checksum'), escapeHtml(t('admin.update.security.checksumValue'))],
-    [t('admin.update.security.signature'), data.verification.signature
-      ? adminStatus(t('admin.update.security.signatureRequired'), 'success')
-      : adminStatus(t('admin.update.security.signatureOff'), 'warning')],
-    [t('admin.update.security.rollback'), escapeHtml(t('admin.update.security.rollbackValue'))],
-  ])}${warnings ? `<ul class="admin-update-warnings">${warnings}</ul>` : ''}`, 'shield');
+  const warnings = data.mode === 'install' && data.available && !blocked.length
+    ? data.preflight.warnings.map(item => `<li>${escapeHtml(updateErrorText(item))}</li>`).join('')
+    : '';
+  return `<section class="admin-section panel admin-update-overview">
+    <div class="admin-update-overview-row">
+      <div class="admin-update-overview-text">
+        <div class="admin-update-versions">${versions}</div>
+        <p class="admin-update-state">${adminUpdateStatus(data)}<span>${escapeHtml(meta)}</span></p>
+        ${checkError}
+      </div>
+      ${actions}
+    </div>
+    ${reasons}${warnings ? `<ul class="admin-update-warnings">${warnings}</ul>` : ''}
+  </section>`;
 }
 
 function adminUpdateProgress(data) {
   const status = data.status;
   const state = status.state;
-  const failedAt = ['failed', 'rolled_back', 'rollback_failed', 'interrupted'].includes(state) ? status.step : null;
-  const current = data.steps.indexOf(status.step);
-  const tone = { running: 'info', restarting: 'info', succeeded: 'success', failed: 'danger', rolled_back: 'warning', rollback_failed: 'danger', interrupted: 'danger' }[state] || 'neutral';
-  const steps = data.steps.map((step, index) => {
-    let mark = 'pending';
-    if (state === 'succeeded' || index < current || (state === 'restarting' && index <= current)) mark = 'done';
-    else if (index === current) mark = failedAt ? 'failed' : 'current';
-    const glyph = { done: icon('check'), failed: icon('close'), current: '<span class="loading-spinner" aria-hidden="true"></span>', pending: '<span class="admin-update-dot" aria-hidden="true"></span>' }[mark];
-    return `<li data-step-state="${mark}"${mark === 'current' ? ' aria-current="step"' : ''}>${glyph}<span>${escapeHtml(t(`admin.update.step.${step}`))}</span></li>`;
-  }).join('');
-  const values = { from: status.from, to: status.to };
-  const terminal = !UPDATE_ACTIVE.includes(state);
+  const active = UPDATE_ACTIVE.includes(state);
   const unresolved = ['rollback_failed', 'interrupted'].includes(state);
-  const failure = status.message && !['succeeded'].includes(state) ? `<p class="admin-update-reason">${escapeHtml(translated(`errors.api.${status.message}`, status.message))}</p>` : '';
-  const log = (status.log || []).map(line => line.text).join('\n');
-  const actions = terminal ? `<div class="admin-update-actions">
-    ${state === 'succeeded' && updateView.sawRestart ? `<button type="button" class="primary" data-update-reload>${icon('refresh')}${escapeHtml(t('admin.update.progress.reload'))}</button>` : ''}
+  const failed = ['failed', 'rolled_back', 'rollback_failed', 'interrupted'].includes(state);
+  const index = Math.max(0, data.steps.indexOf(status.step));
+  const stepName = t(`admin.update.step.${data.steps[index]}`);
+  const done = state === 'succeeded';
+  const tone = { running: 'info', restarting: 'info', succeeded: 'success', failed: 'danger', rolled_back: 'warning', rollback_failed: 'danger', interrupted: 'danger' }[state] || 'neutral';
+  const chip = adminStatus(t(`admin.update.status.${state}`), tone);
+  const stepText = t('admin.update.progress.step', { step: index + 1, total: data.steps.length, name: stepName });
+  const progress = active ? `<progress class="admin-update-bar" max="${data.steps.length}" value="${index + 1}" aria-label="${escapeHtml(stepText)}"></progress>
+    <p class="admin-update-step">${escapeHtml(stepText)}</p>` : '';
+  const reason = failed && status.message ? `<p class="admin-update-reason">${escapeHtml(translated(`errors.api.${status.message}`, status.message))}</p>` : '';
+  const details = failed ? `<p class="admin-update-meta">${escapeHtml(t('admin.update.progress.failedAt', { name: stepName }))}${status.backup && unresolved ? `<br>${escapeHtml(t('admin.update.progress.backup'))}: <code>${escapeHtml(status.backup)}</code>` : ''}</p>` : '';
+  const log = done ? '' : (status.log || []).map(line => line.text).join('\n');
+  const actions = active ? '' : `<div class="admin-update-actions">
+    ${done && updateView.sawRestart ? `<button type="button" class="primary" data-update-reload>${icon('refresh')}${escapeHtml(t('admin.update.progress.reload'))}</button>` : ''}
     <button type="button" class="button ghost" data-update-dismiss="${unresolved ? 'confirm' : 'plain'}">${escapeHtml(t(unresolved ? 'admin.update.progress.resolve' : 'admin.update.progress.dismiss'))}</button>
-  </div>` : '';
-  return `<section class="admin-section panel admin-update-progress" aria-live="polite">
+  </div>`;
+  return `<section class="admin-section panel admin-update-progress" data-state="${escapeHtml(state)}" aria-live="polite">
     <div class="admin-update-progress-head">
-      <h2 class="admin-section-title">${icon('download')}${escapeHtml(t('admin.update.progress.title'))}</h2>
-      ${adminStatus(t(`admin.update.status.${state}`), tone)}
+      <h2 class="admin-section-title">${icon(failed ? 'alert' : done ? 'check' : 'download')}${escapeHtml(t('admin.update.progress.heading', { from: status.from, to: status.to }))}${done ? chip : ''}</h2>
+      ${done ? actions : chip}
     </div>
-    <p class="admin-update-summary">${escapeHtml(t(`admin.update.summary.${state}`, values))}</p>
-    ${failure}
-    ${updateView.offline && UPDATE_ACTIVE.includes(state) ? `<p class="admin-update-reason" role="status">${escapeHtml(t('admin.update.progress.offline'))}</p>` : ''}
-    <ol class="admin-update-steps">${steps}</ol>
-    <p class="muted admin-update-meta">${escapeHtml(t('admin.update.progress.startedBy', { name: status.startedByName || status.startedBy || '-', time: formatDate(status.startedAt) }))}${status.backup && unresolved ? ` · ${escapeHtml(t('admin.update.progress.backup'))}: <code>${escapeHtml(status.backup)}</code>` : ''}</p>
+    ${done ? '' : `<p class="admin-update-summary">${escapeHtml(t(`admin.update.summary.${state}`, { from: status.from, to: status.to }))}</p>`}
+    ${progress}${reason}${details}
+    ${updateView.offline && active ? `<p class="admin-update-reason" role="status">${escapeHtml(t('admin.update.progress.offline'))}</p>` : ''}
     ${log ? `<details class="admin-update-log" ${updateView.logOpen ? 'open' : ''}><summary>${escapeHtml(t('admin.update.progress.log'))}</summary><pre>${escapeHtml(log)}</pre></details>` : ''}
-    ${actions}
+    ${done ? '' : actions}
   </section>`;
 }
 
 function adminUpdateBody(data) {
+  // While an update runs, or one still needs a manual restore, only that update matters.
+  if ([...UPDATE_ACTIVE, 'rollback_failed', 'interrupted'].includes(data.status?.state)) return adminUpdateProgress(data);
   const notes = data.latest && data.available
-    ? adminPanel(t('admin.update.notes.title', { version: data.latest.version }), `<div class="admin-update-notes">${releaseNotesHtml(data.latest.notes)}</div>
+    ? adminPanel(t('admin.update.notes.title', { version: data.latest.version }), `${data.latest.publishedAt ? `<p class="admin-update-published">${escapeHtml(t('admin.update.publishedAt', { time: formatDate(data.latest.publishedAt) }))}</p>` : ''}
+      <div class="admin-update-notes">${releaseNotesHtml(data.latest.notes)}</div>
       <a class="admin-update-link" href="${escapeHtml(data.latest.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('admin.update.notes.open'))}${icon('external')}</a>`, 'history')
     : '';
-  return `${data.status ? adminUpdateProgress(data) : ''}
-    <div class="admin-detail-grid">${adminUpdateVersionPanel(data)}${adminUpdateSecurityPanel(data)}</div>
-    ${notes}`;
+  return `${data.status ? adminUpdateProgress(data) : ''}${adminUpdateOverview(data)}${notes}`;
 }
 
 function scheduleUpdatePoll(data) {
@@ -2811,7 +2812,7 @@ async function refreshUpdatePage(request, button) {
 
 async function startAdminUpdate(button) {
   const version = button.dataset.updateInstall;
-  const current = root.querySelector('#admin-update-live code')?.textContent?.replace(/^v/, '') || '';
+  const current = button.dataset.updateFrom || '';
   const result = await dialog({
     icon: 'warning',
     titleText: t('admin.update.confirm.title', { version }),
