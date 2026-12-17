@@ -6,7 +6,11 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 
 
 新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
-## 目前版本 `v0.4.5`
+## 目前版本 `v0.5.0`
+
+本版加入外掛與主題管理，SpeedCloud 成為內建預設主題，並改版管理員控制台與載入、空白及失敗畫面。本版新增執行依賴，套用封包後請執行 `npm ci --omit=dev`，無需資料庫遷移。詳情見 [v0.5.0 說明](releases/v0.5.0.md) 與 [v0.5.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.5.0)。
+
+## 歷史版本 `v0.4.5`
 
 本版將操作文件集中於 GitHub，部署封包保留執行檔案與 README。安裝指南的 `curl` 指令會自動下載最新版並驗證 SHA-256。詳情見 [v0.4.5 說明](releases/v0.4.5.md) 與 [v0.4.5 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.4.5)。
 
