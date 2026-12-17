@@ -1,0 +1,8 @@
+.starter-greeting {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--dash-subtle);
+  color: var(--text);
+}

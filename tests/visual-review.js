@@ -14,6 +14,7 @@ const { values } = parseArgs({ options: {
   role: { type: 'string', default: 'admin' },
   browser: { type: 'string', default: process.platform === 'win32' ? 'msedge' : 'chrome' },
   motion: { type: 'string', default: 'normal' },
+  plugin: { type: 'string', multiple: true },
   help: { type: 'boolean' },
 } });
 if (values.help) {
@@ -23,6 +24,7 @@ if (values.help) {
     '--role admin|user  --browser msedge|chrome|chromium  --full-page',
     '--motion normal|reduce 指定系統動態偏好，預設使用一般動態。',
     '--click "CSS 選擇器" 可依序指定，對每個路由執行相同操作。--wait-for "CSS 選擇器" 等待目標可見。',
+    '--plugin <套件目錄> 可重複指定，先安裝並啟用（主題則套用）再擷取。',
     '自動登入本機隔離站。PNG、ARIA 快照與 report.json 儲存在 tmp/visual-review/ 下的新目錄。',
   ].join('\n'));
   process.exit(0);
@@ -92,7 +94,8 @@ async function capture(page, origin, route, viewport, stem, directory) {
 }
 
 async function captureBatch(browser, scenarios, directory, results) {
-  const child = fork(path.join(__dirname, 'preview.js'), ['--role', values.role, '--port', '0'], { windowsHide: true });
+  const pluginArgs = (values.plugin || []).flatMap(source => ['--plugin', path.resolve(source)]);
+  const child = fork(path.join(__dirname, 'preview.js'), ['--role', values.role, '--port', '0', ...pluginArgs], { windowsHide: true });
   let context;
   try {
     const origin = await readyOrigin(child);
