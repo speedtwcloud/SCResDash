@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T13:36:18.076Z
+    at: 2026-12-17T08:27:48.528Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -75,7 +75,7 @@ sources:
     resource: repo://tests/setup-env.test.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-16T13:36:18.076Z" }
+generated: { by: "claude-code", at: "2026-12-17T08:27:48.528Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -190,11 +190,11 @@ npm ci
 npm run wiki:setup
 ```
 
-OpenWiki 0.9.0 固定在 devDependencies 與 lockfile；setup script 使用該版本的官方 installer，管理 `.agents/skills/openwiki/` 和 `.codex/config.toml`。MCP 以 `npx --no-install openwiki mcp --host codex` 使用本機套件；從此儲存庫開啟 Codex，重啟後載入整合。正式服務若只需應用，可省略 devDependencies。
+OpenWiki 0.9.0 固定在 devDependencies 與 lockfile；setup script 使用該版本的官方 installer，依序以專案範圍安裝 Codex 與 Claude Code 兩個整合。Codex 使用 `.agents/skills/openwiki/` 和 `.codex/config.toml`，Claude Code 使用 `.claude/skills/openwiki/` 和 `.mcp.json`。兩者的 MCP 都以 `npx --no-install openwiki mcp --host <codex|claude>` 啟動本機套件，不依賴全域安裝；原生 Windows 上的 Claude Code 項目改經 `cmd /c` 執行 `npx`。重跑 setup 時已安裝的整合會回報 already installed。安裝後在此儲存庫重新開啟 Codex 或 Claude Code 才會載入，Claude Code 首次使用專案 MCP 需核准。正式服務若只需應用，可省略 devDependencies。
 
-Git 忽略安裝器產生的 `.agents/skills/openwiki/` 和本機 `.codex/config.toml`。新 checkout 要用 MCP 才需執行 `wiki:setup`，直接讀取 Wiki Markdown 不需安裝。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
+Git 忽略安裝器產生的 `.agents/skills/openwiki/`、`.codex/config.toml`、`.claude/skills/openwiki/` 與 `.mcp.json`，`.openwikiignore` 也把 `.claude/` 和 `.mcp.json` 排除在 Wiki 來源外。新 checkout 要用 MCP 才需執行 `wiki:setup`，直接讀取 Wiki Markdown 不需安裝。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
 
-在 Codex 要求「依目前原始碼與測試更新此專案的 OpenWiki，使用繁體中文 zh-TW」。整合由目前 coding-agent session 研究與寫作，OpenWiki 管理頁面佇列、Claims、證據版本、索引與完成狀態，不需要另外提供模型 key。檢索時可詢問具體問題，讓 `openwiki_search` 找到段落，再以 `openwiki_read` 讀取必要內容並核對 source。
+在 Codex 或 Claude Code 要求「依目前原始碼與測試更新此專案的 OpenWiki，使用繁體中文 zh-TW」。兩者走同一套 OpenWiki 生命週期，更新同一份頁面、Claims 與 page manifest，任一方都能接續另一方上次的結果；完成 metadata 會記錄由哪個 host 完成。整合由目前 coding-agent session 研究與寫作，OpenWiki 管理頁面佇列、Claims、證據版本、索引與完成狀態，不需要另外提供模型 key。檢索時可詢問具體問題，讓 `openwiki_search` 找到段落，再以 `openwiki_read` 讀取必要內容並核對 source。
 
 不要直接修改 `.claims`、`.run.json`、manifest、生成索引或 provenance。先確認工作流或程式來源已定稿，再經 OpenWiki 的頁面佇列逐頁核對來源並完成更新。設計決策集中維護在 `DESIGN.md`，Wiki 保留摘要與入口。`.openwikiignore` 排除真實環境檔、資料、附件、暫存與相依套件，並允許 `.env.example`。文件描述程式，不認證真實站點狀態。
 
@@ -204,7 +204,7 @@ Git 忽略安裝器產生的 `.agents/skills/openwiki/` 和本機 `.codex/config
 
 Codex、Cursor、OpenCode 等支援 `AGENTS.md` 的工具使用共用入口；`CLAUDE.md` 與 `GEMINI.md` 透過各自支援的 import 語法載入它，Copilot 則有 `.github/copilot-instructions.md` 指向共用規則與快速導覽。這些小檔案需要隨儲存庫提交，與前述被忽略的本機 Skill／MCP 安裝設定不同。
 
-沒有 MCP、沒有安裝 npm 套件或沒有模型 API key 時，仍可直接讀 Markdown。這項設定沒有替所有工具安裝 OpenWiki MCP，也不能控制沒有檔案存取的聊天介面或關閉專案指令的客戶端。新會話應確認工具載入指令，再請模型指出實際讀過的頁面；目前已驗證設定檔、引用路徑與 OpenWiki 更新保留規則，沒有對每個廠商客戶端逐一做 live 測試。
+沒有 MCP、沒有安裝 npm 套件或沒有模型 API key 時，仍可直接讀 Markdown。`wiki:setup` 只為 Codex 與 Claude Code 安裝 OpenWiki MCP，沒有涵蓋其他工具，也不能控制沒有檔案存取的聊天介面或關閉專案指令的客戶端。新會話應確認工具載入指令，再請模型指出實際讀過的頁面；目前已驗證設定檔、引用路徑與 OpenWiki 更新保留規則，沒有對每個廠商客戶端逐一做 live 測試。
 
 Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki 不可用時應明確回報並改查 source/docs，不應聲稱已讀或自行生成新的 Wiki。工具對照與官方文件連結見 [OpenWiki 使用說明](../../docs/OPENWIKI.md#read-first-in-any-coding-agent)。
 

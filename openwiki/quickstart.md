@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T13:36:18.076Z
+    at: 2026-12-17T08:27:48.528Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -59,7 +59,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-16T13:36:18.076Z" }
+generated: { by: "claude-code", at: "2026-12-17T08:27:48.528Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -133,6 +133,6 @@ npm --silent run environment:setup
 
 專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../docs/OPENWIKI.md#read-first-in-any-coding-agent)。
 
-`npm run wiki:setup` 安裝專案 Codex Skill／MCP。可要求 Codex 根據目前程式更新 OpenWiki，保持 `zh-TW`；檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
+`npm run wiki:setup` 同時安裝 Codex 與 Claude Code 的專案 Skill／MCP，產生的設定留在本機且被 Git 忽略。可要求 Codex 或 Claude Code 根據目前程式更新 OpenWiki，保持 `zh-TW`；兩者維護同一份頁面與 Claims，可互相接續。檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
 
 `npm run wiki:visualize` 開啟本機互動圖譜，`npm run wiki:export` 匯出至 `dist/openwiki/`。生成索引、Claims、來源版本與執行狀態交由 OpenWiki 維護。功能 PR 只更新人工文件；合併到 `main` 後，OpenWiki Update 工作流以最新 `main` 增量更新，一次只跑一個，通過完成狀態與文件檢查後集中到單一 `openwiki/update` PR 供維護者審查。它需要另設 `OPENAI_API_KEY` 並允許 Actions 建立 PR，缺少金鑰時會略過生成。詳見 [OpenWiki 使用說明](../docs/OPENWIKI.md#openwiki-updates-after-a-merge)與[維護流程](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)。

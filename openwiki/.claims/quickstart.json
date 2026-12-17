@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bcf25fe2e9f7d77f549e3dfa5dfb933a94c5fd2fe0c23aacad3c72bb4ef175ed",
+  "pageVersion": "sha256:d4ce02a65a57e95327a64f42dc23254b056fc1a6e827898b0255f4b98e0d3469",
   "claims": [
     {
       "id": "claim_1a5d56c355bc4203931fc4a66dc9551b",
@@ -212,7 +212,7 @@
     },
     {
       "id": "claim_252bbdbdc3714f23916c978c85e4bcc1",
-      "statement": "專案提供 Codex 專用的 OpenWiki setup 與本機 Wiki 視覺化、匯出指令；main 的 OpenWiki 更新工作流需要 OPENAI_API_KEY，缺少時略過生成，成功時才集中建立 openwiki/update PR。",
+      "statement": "專案提供同時安裝 Codex 與 Claude Code 整合的 OpenWiki setup，以及本機 Wiki 視覺化、匯出指令；main 的 OpenWiki 更新工作流需要 OPENAI_API_KEY，缺少時略過生成，成功時才集中建立 openwiki/update PR。",
       "evidence": [
         {
           "resource": "repo://.github/workflows/openwiki-update.yml#L16-L40",
@@ -227,8 +227,8 @@
           "version": "repo-lines-v1:sha256:7164fd2d8cc963f0ad1ea77c139999ee891d74ae5739a9af9d1300628a075e6b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhlMWFiZjkwMzY4ZTU2MzMxYTEzNjAyZDdkOTliZWJlOTE2NzI4NWQ2MDJjYzNmMDJjOGJjN2NkODBmMjU5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY2MjIwZGJmMjBlODdkZWMyMzRlYWZkMzNjNTQwYmQ1NWZiNDgwZjNlYjllNjZlOWE3YWUzZmIxYTE5Y2Y5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTZiMjc0MTJhZTE5MDU2MWQ5N2U5Y2VmZWU0MThkOGQ2YmEyNjZlZDEwNzc5YzI5NDA2YTUyZDYxOWU1Yjg2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjRjZjI0ZGE4ZGI2MGU2OWUyOTIxNzc2MmVmZWU1YTAzNTc2ZWM3ZjI3Mzc3NmE4NWQxYzMyNzMxNjA4NmRhOCJ9"
         },
         {
-          "resource": "repo://scripts/setup-openwiki.js#L1-L15",
-          "version": "repo-lines-v1:sha256:85a394a88ba4c3f6472f73dd63caffb788153db10cdd5f9a98df10cc40f2041b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4YWNjNDZiYmU2YWJlYmIyNmQ2OTNjYmI4YmViZjA3MzJmYTQ1NzQ4MWQ2ZTIzZDlkOGQ2MzZiOTZkOGM3MTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEwOGMzMDI1NTJiM2Q5YmFjNDMwZTk0ODk4NzZjMjcwZGU0YjY0ZTUwYmU2NGI1ZWZiYjk4NjI3YmI2MTViNmEifQ"
+          "resource": "repo://scripts/setup-openwiki.js#L4-L25",
+          "version": "repo-lines-v1:sha256:45abcaf2da5eaf2fdb5dbe39a75c26905ef900c4b75c39755d3bae5eca08d2a9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ZGE5ZjUzNDFjMWFjOGY4YWMxNmM2ZGIwMzZlN2Y4MTVmMmIxNDJlMjNjY2U0ODdlMTYzM2I2YjVhMGJiY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhYWMyNWM0MmZkNTFiNzE4MzlhNmRhNjBjOGMzYTgwMWQxMDEwZGZhNzI2Yjg0OWM2NGVhMjRjYjg0ODgyZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE0MGMwMTViNzU1YTY4MDZmZjAzYzk2M2ZiNjBmNjQzODRmOWNhMjFmYjc3MWI3MDFhODVhYjVhNTFlMDc3YWUifQ"
         }
       ]
     },
@@ -249,6 +249,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-16T13:36:18.076Z"
+    "at": "2026-12-17T08:27:48.528Z"
   }
 }
