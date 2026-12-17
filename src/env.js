@@ -98,6 +98,16 @@ const env = {
     corsOrigins: String(process.env.DASH_API_CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
   },
   activePanel,
+  // One-click updates. The release source is fixed here and in code, never in the admin UI.
+  update: {
+    mode: String(process.env.DASH_UPDATE_MODE || 'install').trim().toLowerCase(),
+    repository: String(process.env.DASH_UPDATE_REPOSITORY || '').trim(),
+    token: String(process.env.DASH_UPDATE_GITHUB_TOKEN || '').trim(),
+    publicKeys: String(process.env.DASH_UPDATE_PUBLIC_KEYS || '').split(',').map((key) => key.trim()).filter(Boolean),
+    requireSignature: process.env.DASH_UPDATE_REQUIRE_SIGNATURE === undefined || process.env.DASH_UPDATE_REQUIRE_SIGNATURE === ''
+      ? undefined : bool(process.env.DASH_UPDATE_REQUIRE_SIGNATURE),
+    restart: String(process.env.DASH_UPDATE_RESTART || '').trim().toLowerCase(),
+  },
   branding: {
     name: process.env.DASH_NAME || 'SCResDash',
     defaultLanguage: process.env.DASH_DEFAULT_LANGUAGE || 'zh-TW',

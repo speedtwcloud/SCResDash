@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+// Publisher tool for signed releases. The private key never belongs in this
+// repository, a release asset or a CI secret that other people can read.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const readline = require('node:readline');
+const signature = require('../src/services/update/signature');
+const trust = require('../src/services/update/trust.json');
+
+const ROOT = path.resolve(__dirname, '..');
+const ARCHIVE = /^dash-v((0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5}))\.tar\.gz$/;
+const usage = `Usage:
+  npm run release:keygen -- [--out <folder>]
+      Create an Ed25519 signing key outside this repository (default: ~/.scresdash)
+      and print the public key to add to src/services/update/trust.json.
+  npm run release:sign -- <dist/dash-vX.Y.Z.tar.gz> --key <private-key.pem>
+      Write <archive>.sig next to the archive. Upload both files to the release.
+  npm run release:verify -- <dist/dash-vX.Y.Z.tar.gz> [--sig <file>]
+      Check a signature against the keys trusted by this checkout.
+
+A passphrase can be given with SCRESDASH_RELEASE_KEY_PASSPHRASE instead of the prompt.`;
+
+function option(args, name) {
+  const index = args.indexOf(name);
+  return index === -1 ? '' : args[index + 1] || '';
+}
+
+function inside(parent, child) {
+  const relative = path.relative(parent, child);
+  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+}
+
+function askHidden(question) {
+  if (process.env.SCRESDASH_RELEASE_KEY_PASSPHRASE !== undefined) return Promise.resolve(process.env.SCRESDASH_RELEASE_KEY_PASSPHRASE);
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    let muted = false;
+    rl._writeToOutput = (text) => { if (!muted) process.stdout.write(text); };
+    rl.question(question, (answer) => {
+      rl.close();
+      process.stdout.write('\n');
+      resolve(answer);
+    });
+    muted = true;
+  });
+}
+
+function describeArchive(file) {
+  const name = path.basename(file);
+  const match = ARCHIVE.exec(name);
+  if (!match) throw new Error('The archive must be named dash-vX.Y.Z.tar.gz.');
+  const sha256 = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  return { file: name, version: match[1], sha256 };
+}
+
+async function keygen(args) {
+  const folder = path.resolve(option(args, '--out') || path.join(os.homedir(), '.scresdash'));
+  if (inside(ROOT, folder)) throw new Error('Keep the private key outside this repository. Choose another --out folder.');
+  const file = path.join(folder, 'scresdash-release.key');
+  if (fs.existsSync(file)) throw new Error(`${file} already exists. Move it away first if you really want a new key.`);
+  const passphrase = await askHidden('Passphrase for the private key (recommended; empty for none): ');
+  if (passphrase && await askHidden('Repeat the passphrase: ') !== passphrase) throw new Error('The passphrases do not match.');
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const pem = privateKey.export({ format: 'pem', type: 'pkcs8', ...(passphrase ? { cipher: 'aes-256-cbc', passphrase } : {}) });
+  fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(file, pem, { flag: 'wx', mode: 0o600 });
+  console.log(`Private key: ${file}`);
+  console.log('Back it up offline (for example in a password manager). Never commit or upload it.');
+  console.log(`Key ID:      ${signature.keyId(publicKey)}`);
+  console.log(`Public key:  ${signature.rawPublicKey(publicKey)}`);
+  console.log('Add the public key to "publicKeys" in src/services/update/trust.json and release it.');
+}
+
+async function sign(args) {
+  const archive = args.find(arg => !arg.startsWith('--') && arg !== option(args, '--key'));
+  const keyFile = option(args, '--key');
+  if (!archive || !keyFile) throw new Error(usage);
+  if (inside(ROOT, path.resolve(keyFile))) throw new Error('The private key is inside this repository. Move it out before signing.');
+  const pem = fs.readFileSync(keyFile, 'utf8');
+  const encrypted = pem.includes('ENCRYPTED PRIVATE KEY');
+  const privateKey = crypto.createPrivateKey(encrypted ? { key: pem, passphrase: await askHidden('Passphrase: ') } : pem);
+  const details = describeArchive(archive);
+  const signed = signature.signRelease({ ...details, privateKey });
+  const output = `${archive}.sig`;
+  fs.writeFileSync(output, `${JSON.stringify(signed, null, 2)}\n`);
+  const trusted = signature.trustedKeys(trust.publicKeys);
+  console.log(`Signed ${details.file} (v${details.version}, sha256 ${details.sha256})`);
+  console.log(`Signature: ${output} (key ${signed.keyId})`);
+  if (!trusted.has(signed.keyId)) console.warn('WARNING: this key is not in src/services/update/trust.json, so sites will reject the signature.');
+}
+
+function verify(args) {
+  const archive = args.find(arg => !arg.startsWith('--') && arg !== option(args, '--sig'));
+  if (!archive) throw new Error(usage);
+  const details = describeArchive(archive);
+  const keys = signature.trustedKeys([...trust.publicKeys, ...String(process.env.DASH_UPDATE_PUBLIC_KEYS || '').split(',').map(key => key.trim()).filter(Boolean)]);
+  const keyId = signature.verifyRelease({ ...details, signatureFile: fs.readFileSync(option(args, '--sig') || `${archive}.sig`), keys });
+  console.log(`OK: ${details.file} v${details.version} is signed by trusted key ${keyId}`);
+}
+
+async function main() {
+  const [command, ...args] = process.argv.slice(2);
+  if (command === 'keygen') return keygen(args);
+  if (command === 'sign') return sign(args);
+  if (command === 'verify') return verify(args);
+  console.log(usage);
+  if (command && command !== '--help' && command !== '-h') process.exitCode = 1;
+}
+
+main().catch((error) => {
+  console.error(error.code ? `${error.code}: ${error.message}` : error.message);
+  process.exitCode = 1;
+});

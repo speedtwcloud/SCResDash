@@ -10,6 +10,7 @@ const apiStore = require('./apiStore');
 const pterodactyl = require('./services/pterodactyl');
 const panelAccounts = require('./services/panelAccounts');
 const plugins = require('./services/plugins');
+const { updater } = require('./services/update');
 const { readBytes, readJson, sendJson } = require('./lib/http');
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
@@ -1146,6 +1147,7 @@ function adminStatsPayload() {
   const stats = db.dashboardStats();
   return {
     stats,
+    update: updater().summary(),
     cards: [
       { id: 'users', label: '總用戶數', value: stats.users, today: stats.usersToday, unit: '人' },
       { id: 'servers', label: '總伺服器數', value: stats.servers, today: stats.serversToday, unit: '台' },
@@ -1341,6 +1343,34 @@ async function claimOrphanServer(adminUser, pteroServerId) {
   return { record, targetUser };
 }
 
+// Update errors carry a stable code for the UI and an optional technical detail.
+async function handleAdminUpdate(req, res, url, user) {
+  const update = updater();
+  try {
+    if (req.method === 'GET' && url.pathname === '/api/admin/update') {
+      sendJson(res, 200, await update.payload());
+    } else if (req.method === 'POST' && url.pathname === '/api/admin/update/check') {
+      await update.check({ force: true });
+      sendJson(res, 200, await update.payload({ refresh: false }));
+    } else if (req.method === 'POST' && url.pathname === '/api/admin/update') {
+      const body = await readJson(req);
+      await update.start(user, body?.version);
+      sendJson(res, 202, await update.payload({ refresh: false }));
+    } else if (req.method === 'POST' && url.pathname === '/api/admin/update/dismiss') {
+      const body = await readJson(req);
+      update.dismiss(user, { confirm: body?.confirm === true });
+      sendJson(res, 200, await update.payload({ refresh: false }));
+    } else {
+      sendJson(res, 404, { error: 'API_NOT_FOUND' });
+    }
+  } catch (error) {
+    if (!error.code) throw error;
+    const [, detail = ''] = String(error.message).split(/: (.*)/s);
+    sendJson(res, error.statusCode || 500, { error: error.code, ...(detail ? { detail } : {}) });
+  }
+  return true;
+}
+
 async function handleAdminApi(req, res, url, user) {
   if (user.admin !== 1 || db.isBanActive(user)) {
     sendJson(res, 403, { error: 'ADMIN_REQUIRED' });
@@ -1350,6 +1380,10 @@ async function handleAdminApi(req, res, url, user) {
   if (req.method === 'GET' && url.pathname === '/api/admin') {
     sendJson(res, 200, adminStatsPayload());
     return true;
+  }
+
+  if (url.pathname === '/api/admin/update' || url.pathname.startsWith('/api/admin/update/')) {
+    return handleAdminUpdate(req, res, url, user);
   }
 
   if (url.pathname === '/api/admin/plugins') {
