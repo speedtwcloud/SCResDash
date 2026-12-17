@@ -4540,8 +4540,9 @@ body:has(.main.admin-console)::after {
 .admin-console .admin-update-notice {
   --notice: var(--admin-warning);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   margin-block-end: 16px;
   padding: 10px 14px;
   color: var(--text);
@@ -4552,9 +4553,12 @@ body:has(.main.admin-console)::after {
 }
 .admin-console .admin-update-notice[data-tone="danger"] { --notice: var(--admin-danger); }
 .admin-console .admin-update-notice > .icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--notice); }
-.admin-console .admin-update-notice > span { flex: 1; min-width: 0; }
+.admin-console .admin-update-notice > span { flex: 1 1 14rem; min-width: 0; }
 .admin-console .admin-update-notice strong { display: inline-flex; align-items: center; gap: 4px; color: var(--admin-primary); font-weight: 600; white-space: nowrap; }
 .admin-console .admin-update-notice strong .icon { width: 15px; height: 15px; }
+@media (max-width: 560px) {
+  .admin-console .admin-update-notice strong { flex-basis: 100%; padding-inline-start: 28px; }
+}
 .admin-console .admin-update-notice:hover { border-color: color-mix(in srgb, var(--notice) 60%, transparent); }
 .admin-console .admin-update-notice:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .admin-console .admin-update { display: grid; gap: 16px; }

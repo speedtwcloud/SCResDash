@@ -2665,7 +2665,7 @@ function releaseNotesHtml(notes) {
 
 function adminUpdateStateLabel(data) {
   if (data.mode === 'off') return adminStatus(t('admin.update.state.off'), 'neutral');
-  if (data.checkError) return adminStatus(t('admin.update.state.unknown'), 'danger', translated(`errors.api.${data.checkError}`, data.checkError));
+  if (data.checkError) return adminStatus(t('admin.update.state.unknown'), 'danger');
   if (!data.latest) return adminStatus(t('admin.update.state.unknown'), 'neutral');
   return data.available ? adminStatus(t('admin.update.state.available'), 'warning') : adminStatus(t('admin.update.state.latest'), 'success');
 }
@@ -2679,6 +2679,9 @@ function adminUpdateVersionPanel(data) {
     ${data.mode === 'off' ? '' : `<button type="button" class="button ghost" data-update-check ${active ? 'disabled' : ''}>${icon('refresh')}${escapeHtml(t('admin.update.check'))}</button>`}
     ${canInstall ? `<button type="button" class="primary" data-update-install="${escapeHtml(data.latest.version)}">${icon('download')}${escapeHtml(t('admin.update.installTo', { version: data.latest.version }))}</button>` : ''}
   </div>`;
+  const checkError = data.mode !== 'off' && data.checkError
+    ? `<p class="admin-update-reason">${escapeHtml(translated(`errors.api.${data.checkError}`, data.checkError))}</p>`
+    : '';
   const reasons = blocked.length ? `<div class="admin-update-blocked" role="note">
     <strong>${icon('lock')}${escapeHtml(t('admin.update.blocked.title'))}</strong>
     <ul>${blocked.map(item => `<li>${escapeHtml(updateErrorText(item))}</li>`).join('')}</ul>
@@ -2689,7 +2692,7 @@ function adminUpdateVersionPanel(data) {
     [t('admin.update.version.latest'), latest],
     ...(data.latest?.publishedAt ? [[t('admin.update.version.published'), escapeHtml(formatDate(data.latest.publishedAt))]] : []),
     [t('admin.update.version.checked'), data.checkedAt ? escapeHtml(formatDate(data.checkedAt)) : escapeHtml(t('admin.update.version.never'))],
-  ])}${actions}${reasons}`, 'refresh');
+  ])}${checkError}${actions}${reasons}`, 'refresh');
 }
 
 function adminUpdateSecurityPanel(data) {
