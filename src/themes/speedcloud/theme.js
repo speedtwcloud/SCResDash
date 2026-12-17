@@ -921,6 +921,7 @@
       },
       emptyArt: () => brandImage("", "mascot", "panel", "empty-cloud"),
       startupArt: () => brandImage("", "mascot", "page", "startup-cloud"),
+      loadingArt: () => `<span class="cloud-loader">${brandImage("", "mascot", "panel", "cloud-loader-mascot")}<span class="cloud-loader-wind"><i></i><i></i><i></i></span><span class="cloud-loader-shadow"></span></span>`,
       brandAsset(resolved) {
         const filename = resolved.split("/").at(-1);
         return bundledBrand.has(filename) && resolved === "/assets/brand/" + filename ? new URL("assets/" + filename, base).pathname : resolved;

@@ -1602,16 +1602,40 @@ function friendlyEmpty(title, detail, action = '') {
   return `<div class="friendly-empty">${theme.emptyArt?.() || ''}<strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p>${action}</div>`;
 }
 
+// Member areas get the theme's illustrated loader; admin work keeps a compact progress line with row placeholders.
+function loadingState(zone = 'member', { title = t('common.loading'), hint = '', className = '' } = {}) {
+  const classes = ['loading-state', `loading-${zone}`, className].filter(Boolean).join(' ');
+  const copy = `<span class="loading-copy"><strong>${escapeHtml(title)}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ''}</span>`;
+  if (zone === 'admin') {
+    return `<div class="${classes}" role="status" aria-live="polite">
+      <span class="loading-progress" aria-hidden="true"></span>
+      <span class="loading-heading"><span class="loading-spinner" aria-hidden="true"></span>${copy}</span>
+      <span class="loading-skeleton" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>`;
+  }
+  const art = theme.loadingArt?.() || '<span class="loading-dots"><i></i><i></i><i></i></span>';
+  return `<div class="${classes}" role="status" aria-live="polite">
+    <span class="loading-visual" aria-hidden="true">${art}</span>${copy}
+  </div>`;
+}
+
+// Fade freshly loaded admin content in where the loader stood; member pages already rise in with their own panels.
+function revealLoadedContent() {
+  const page = root.querySelector('.main');
+  if (!page) return;
+  page.classList.remove('content-arrive');
+  void page.offsetWidth;
+  page.classList.add('content-arrive');
+  clearTimeout(revealLoadedContent.timer);
+  revealLoadedContent.timer = setTimeout(() => page.classList.remove('content-arrive'), 420);
+}
+
 function dashboardServerLoading() {
-  return `
-    <div class="dashboard-server-loading" aria-live="polite">
-      <span class="loading-dot"></span>
-      <div>
-        <strong>${t('dashboard.loadingServers')}</strong>
-        <small>${t('dashboard.loadingServersHint')}</small>
-      </div>
-    </div>
-  `;
+  return loadingState('member', {
+    title: t('dashboard.loadingServers'),
+    hint: t('dashboard.loadingServersHint'),
+    className: 'dashboard-server-loading',
+  });
 }
 
 function dashboardServerLoadError(message) {
@@ -3270,7 +3294,7 @@ async function adminServersPage() {
 async function adminDataDialog(title, load, content, description = '', errorLabel = '') {
   await dialog({
     titleText: title,
-    html: `${description ? `<p class="admin-form-note muted">${escapeHtml(description)}</p>` : ''}<div data-admin-dialog-content aria-busy="true"><p role="status">${t('common.loading')}</p></div>`,
+    html: `${description ? `<p class="admin-form-note muted">${escapeHtml(description)}</p>` : ''}<div data-admin-dialog-content aria-busy="true">${loadingState('admin', { className: 'loading-compact' })}</div>`,
     confirmButtonText: t('common.done'),
     customClass: { popup: 'speedcloud-modal admin-modal-data' },
     didOpen: async popup => {
@@ -3702,18 +3726,20 @@ async function render() {
   const showResources = ['/servers/create', '/resources'].includes(location.pathname) || location.pathname.startsWith('/dashboard/servers/');
   const path = location.pathname;
   if (path === '/admin/settings/plugins') {
-    setShellContent(pluginPageLayout(`<div class="plugin-empty" role="status" aria-busy="true">${t('common.loading')}</div>`), false);
+    setShellContent(pluginPageLayout(loadingState('admin')), false);
   } else if (/^\/admin(?:\/|$)/.test(path) && root.querySelector('.main')?.dataset.adminPath !== path) {
-    setShellContent(`<div class="admin-table-panel admin-table-empty" role="status" aria-busy="true">${t('common.loading')}</div>`, false);
+    setShellContent(`<div class="admin-table-panel" aria-busy="true">${loadingState('admin')}</div>`, false);
   } else if (!root.querySelector('.app-shell')) {
-    setShellContent(`<div class="empty" role="status" aria-busy="true">${t('common.loading')}</div>`, showResources);
+    setShellContent(`<div class="loading-page" aria-busy="true">${loadingState('member')}</div>`, showResources);
   } else {
     syncShellState();
   }
   try {
     const content = await pageContent(path);
     if (renderId !== state.renderId || location.pathname !== path) return;
+    const replacesLoader = Boolean(root.querySelector('.main .loading-state'));
     setShellContent(content, ['/servers/create', '/resources'].includes(location.pathname) || location.pathname.startsWith('/dashboard/servers/'));
+    if (replacesLoader) revealLoadedContent();
     if (path === '/dashboard') hydrateDashboardServers(renderId);
   } catch (error) {
     if (renderId !== state.renderId) return;
