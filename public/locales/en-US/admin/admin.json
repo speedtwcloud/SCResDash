@@ -49,5 +49,7 @@
   "admin.ui.sections": "Page sections",
   "admin.ui.system": "System",
   "admin.ui.writeScopes": "Write scopes",
-  "admin.ui.moreFilters": "More filters"
+  "admin.ui.moreFilters": "More filters",
+  "admin.feedback.errorTitle": "Couldn't load this page",
+  "admin.feedback.offlineTitle": "Connection lost"
 }

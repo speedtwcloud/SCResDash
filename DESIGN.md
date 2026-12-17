@@ -47,7 +47,7 @@
 | 表格與列表 | `adminCollection` 負責查找、篩選與分頁，`adminTable` 提供欄名、列標頭與窄版標籤。身分放一起、可比較的數值對齊、操作跟著對象。檢查無資料、搜尋無結果、長名稱及窄版欄位；詳情與複製操作應能用鍵盤觸發。 |
 | 用戶與配額 | 從 `/admin/users` 的編輯連結進入 `/admin/users/<identity>`。目前的 `adminUserResourcesForm` 編輯總額，每欄鄰近保留已分配量及單位；代幣為餘額。保留髒值判斷、捨棄、儲存、失敗回饋及離頁保護。停權與刪除和一般儲存分區，對自己的防護隨身分驗證。 |
 | 對話框與暫時性資訊 | 沿用 SweetAlert2 與既有管理員對話框，長內容在對話框內捲動，保留標題、取消及確認。成功 toast 短暫且不搶焦點；需要處理的錯誤停在相關欄位或操作附近。Drawer 適合既有窄螢幕導覽情境，要能關閉、返回原焦點。 |
-| 載入、空白與失敗 | 對局部資料延遲顯示該資料區狀態。載入用 `loadingState(zone)`：會員區顯示主題的 `loadingArt`（SpeedCloud 為飛行雲朵），後台顯示進度線、文字與骨架列；`dashboardServerLoading` 是其會員版本。空白與失敗沿用 `friendlyEmpty`、`dashboardServerLoadError` 等現有入口。分清首次使用、篩選無結果、讀取失敗及未授權，只有可重試的錯誤提供重試。 |
+| 載入、空白與失敗 | 對局部資料延遲顯示該資料區狀態。載入用 `loadingState(zone)`：會員區顯示主題的 `loadingArt`（SpeedCloud 為飛行雲朵），後台顯示進度線、文字與骨架列；`dashboardServerLoading` 是其會員版本。空白與失敗依情境選 `kind`（`empty`、`search`、`error`、`offline`、`locked`）：會員區用 `friendlyEmpty(title, detail, action, { kind })`，顯示主題的 `feedbackArt(kind)`（SpeedCloud 的雲朵分別帶閃光、細雨、訊號波或貼紙），沒有插圖的主題顯示色調圖示；後台用 `adminFeedback(kind, message, { title, action })`，以狀態色圖示搭配文字。網路中斷由 `api()` 標成 `offline` 並顯示翻譯後的提示。分清首次使用、篩選無結果、讀取失敗及未授權，只有可重試的錯誤提供重試。 |
 
 ## 視覺尺度與互動
 

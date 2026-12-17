@@ -270,7 +270,7 @@ label {
   z-index: 2;
 }
 
-.boot-screen img {
+.boot-screen > img {
   width: min(560px, 86vw);
   filter: drop-shadow(0 18px 32px rgba(0, 0, 0, 0.36));
   animation: logoFloat 3.6s ease-in-out infinite;
@@ -1363,6 +1363,148 @@ body[data-theme="light"] .dashboard-title-block p {
 
 body .main.admin-console.content-arrive > * {
   animation: contentArrive 220ms ease-out both;
+}
+
+/* Feedback states: members see the theme's illustration for each mood (or a tinted badge), admins a status-toned icon. */
+.friendly-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 20px 28px;
+  text-align: center;
+  animation: feedbackAppear 280ms ease-out both;
+}
+
+.friendly-empty strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.friendly-empty p {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.friendly-empty button,
+.friendly-empty .button {
+  margin-top: 8px;
+}
+
+.feedback-visual {
+  display: grid;
+  justify-items: center;
+  margin-bottom: 4px;
+}
+
+.feedback-compact {
+  --feedback-art-size: 11px;
+  gap: 6px;
+}
+
+.feedback-hero {
+  --feedback-art-size: 26px;
+}
+
+.feedback-badge {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--primary-strong);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  animation: feedbackPop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 80ms both;
+}
+
+.feedback-badge .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.feedback-compact .feedback-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.feedback-compact .feedback-badge .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.feedback-error .feedback-badge {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.feedback-offline .feedback-badge {
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+}
+
+.feedback-page {
+  min-height: min(58vh, 480px);
+  display: grid;
+  place-items: center;
+}
+
+.admin-feedback {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  color: var(--admin-muted, var(--muted));
+  text-align: center;
+  animation: feedbackAppear 220ms ease-out both;
+}
+
+.admin-feedback-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: var(--admin-muted, var(--muted));
+  background: color-mix(in srgb, var(--admin-muted, var(--muted)) 11%, transparent);
+  animation: feedbackPop 360ms cubic-bezier(0.3, 1.4, 0.5, 1) 60ms both;
+}
+
+.admin-feedback-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-feedback-search .admin-feedback-icon {
+  color: var(--admin-info, var(--primary));
+  background: color-mix(in srgb, var(--admin-info, var(--primary)) 12%, transparent);
+}
+
+.admin-feedback-error .admin-feedback-icon {
+  color: var(--admin-danger, var(--danger));
+  background: color-mix(in srgb, var(--admin-danger, var(--danger)) 12%, transparent);
+  animation: feedbackPop 360ms cubic-bezier(0.3, 1.4, 0.5, 1) 60ms both, feedbackNudge 420ms ease-in-out 420ms;
+}
+
+.admin-feedback-offline .admin-feedback-icon {
+  color: var(--admin-warning, var(--amber));
+  background: color-mix(in srgb, var(--admin-warning, var(--amber)) 14%, transparent);
+}
+
+.admin-feedback-copy {
+  display: grid;
+  gap: 4px;
+  max-width: 56ch;
+}
+
+.admin-feedback-copy strong {
+  color: var(--admin-text, var(--text));
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.admin-feedback-copy span {
+  font-size: 0.86rem;
+  line-height: 1.6;
 }
 
 .server-table {
@@ -2605,6 +2747,33 @@ body[data-theme="light"] .create-cost-summary {
   height: .21em;
 }
 
+/* Toast icons keep SweetAlert's draw-in motion but take the theme's status colors, matching inline feedback. */
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-success {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-success .swal2-success-ring {
+  border-color: color-mix(in srgb, var(--ok) 32%, transparent);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-success [class^="swal2-success-line"] {
+  background-color: var(--ok);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-error [class^="swal2-x-mark-line"] {
+  background-color: var(--danger);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-timer-progress-bar {
+  background: color-mix(in srgb, var(--primary) 40%, transparent);
+}
+
 .swal2-popup.swal2-toast.speedcloud-modal .swal2-title.speedcloud-title {
   grid-column: 2;
   align-self: center;
@@ -3051,6 +3220,41 @@ body[data-theme="light"] .create-cost-summary {
   }
 }
 
+@keyframes feedbackAppear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes feedbackPop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes feedbackNudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
 @keyframes contentArrive {
   from {
     opacity: 0;
@@ -3485,7 +3689,11 @@ body[data-theme="light"] .create-cost-summary {
     display: none;
   }
 
-  .loading-state {
+  .loading-state,
+  .friendly-empty,
+  .feedback-badge,
+  .admin-feedback,
+  .admin-feedback-icon {
     animation: none;
   }
 }

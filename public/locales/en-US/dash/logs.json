@@ -73,5 +73,6 @@
   "logs.type.serverUnsuspend": "Unsuspend server",
   "logs.type": "Operation Type",
   "logs.typePlaceholder": "e.g. login / redeem",
-  "logs.until": "End Time"
+  "logs.until": "End Time",
+  "logs.noResults": "No records match these filters."
 }
