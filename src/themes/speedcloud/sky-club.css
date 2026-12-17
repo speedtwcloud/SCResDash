@@ -372,6 +372,49 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
 @keyframes cloudLoaderFloat { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(2deg); } }
 @keyframes cloudLoaderWind { 0% { opacity: 0; transform: translateX(12px) scaleX(.35); } 35% { opacity: .6; } 100% { opacity: 0; transform: translateX(-16px) scaleX(1); } }
 @keyframes cloudLoaderShadow { 0%, 100% { transform: scaleX(1); opacity: .9; } 50% { transform: scaleX(.7); opacity: .5; } }
+/* Feedback moods share the loader's mascot and shadow. Sizes are in em so --feedback-art-size scales the whole scene. */
+.cloud-feedback { position: relative; display: block; width: 9em; height: 6.6em; font-size: var(--feedback-art-size, 16px); }
+.cloud-feedback-body { position: absolute; left: 1em; top: 0; width: 7em; height: 6em; animation: cloudFeedbackFloat 3.2s ease-in-out infinite; }
+.cloud-feedback .cloud-feedback-mascot { display: block; width: 100%; height: 100%; margin: 0; object-fit: contain; opacity: 1; filter: drop-shadow(0 .25em 0 var(--club-paper)) drop-shadow(0 .6em .9em #5977b52a); }
+.cloud-feedback-shadow { position: absolute; left: 50%; bottom: .2em; width: 4.4em; height: .5em; margin-left: -2.2em; border-radius: 50%; background: color-mix(in srgb, var(--club-ink) 18%, transparent); animation: cloudFeedbackShadow 3.2s ease-in-out infinite; }
+.cloud-feedback-sticker { position: absolute; left: 4.85em; top: .7em; width: 1.75em; height: 1.75em; display: grid; place-items: center; border: .125em solid var(--surface-solid); border-radius: .5em; background: var(--club-lilac); color: var(--club-ink); box-shadow: 0 .25em .6em #5977b524; transform: rotate(9deg); }
+.cloud-feedback-sticker .icon { width: 1em; height: 1em; }
+.cloud-feedback-sparkles i, .cloud-feedback-rain i, .cloud-feedback-signal i { position: absolute; display: block; font-style: normal; }
+.cloud-feedback-sparkles i { color: var(--community-sky); line-height: 1; animation: cloudFeedbackTwinkle 2.4s ease-in-out infinite; }
+.cloud-feedback-sparkles i:nth-child(1) { left: .2em; top: .9em; font-size: 1.15em; }
+.cloud-feedback-sparkles i:nth-child(2) { left: 5.9em; top: .5em; font-size: .95em; animation-delay: .8s; }
+.cloud-feedback-sparkles i:nth-child(3) { left: 6.5em; top: 4.5em; font-size: .8em; animation-delay: 1.6s; }
+.cloud-feedback-rain { position: absolute; left: 2.3em; top: 4.45em; width: 2.6em; height: 1.6em; }
+.cloud-feedback-rain i { top: 0; width: .125em; height: .55em; border-radius: .1em; background: var(--community-sky); opacity: 0; animation: cloudFeedbackRain 1.1s linear infinite; }
+.cloud-feedback-rain i:nth-child(1) { left: 0; }
+.cloud-feedback-rain i:nth-child(2) { left: 34%; animation-delay: .55s; }
+.cloud-feedback-rain i:nth-child(3) { left: 66%; animation-delay: .25s; }
+.cloud-feedback-rain i:nth-child(4) { left: 100%; animation-delay: .8s; }
+.cloud-feedback-signal { position: absolute; left: 4.85em; top: .7em; width: 1.75em; height: 1.75em; }
+.cloud-feedback-signal i { inset: 0; border: .125em solid var(--community-sky); border-radius: 50%; opacity: 0; animation: cloudFeedbackSignal 2s ease-out infinite; }
+.cloud-feedback-signal i:nth-child(2) { animation-delay: 1s; }
+.cloud-feedback-error .cloud-feedback-body { animation: cloudFeedbackDroop 3.6s ease-in-out infinite; }
+.cloud-feedback-error .cloud-feedback-mascot { filter: saturate(.72) drop-shadow(0 .25em 0 var(--club-paper)) drop-shadow(0 .6em .9em #5977b52a); }
+.cloud-feedback-error .cloud-feedback-sticker { background: var(--club-pink); color: color-mix(in srgb, var(--danger) 55%, var(--club-ink)); }
+.cloud-feedback-offline .cloud-feedback-body { animation: cloudFeedbackSearch 3.6s ease-in-out infinite; }
+.cloud-feedback-offline .cloud-feedback-mascot { opacity: .72; filter: grayscale(.45) drop-shadow(0 .25em 0 var(--club-paper)); }
+.cloud-feedback-search .cloud-feedback-sticker { animation: cloudFeedbackLook 2.8s ease-in-out infinite; }
+.cloud-feedback-locked .cloud-feedback-sticker { animation: cloudFeedbackWiggle .7s ease-in-out .3s both; }
+.panel > h2 + .feedback-compact { margin-top: 12px; }
+@keyframes cloudFeedbackFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.35em); } }
+@keyframes cloudFeedbackShadow { 0%, 100% { transform: scaleX(1); opacity: .9; } 50% { transform: scaleX(.78); opacity: .55; } }
+@keyframes cloudFeedbackTwinkle { 0%, 100% { opacity: .2; transform: scale(.55) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } }
+@keyframes cloudFeedbackRain { 0% { opacity: 0; transform: translate(0, 0) rotate(14deg); } 20% { opacity: .75; } 100% { opacity: 0; transform: translate(-.4em, 1.3em) rotate(14deg); } }
+@keyframes cloudFeedbackDroop { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(.15em) rotate(1.5deg); } }
+@keyframes cloudFeedbackSearch { 0%, 100% { transform: translateX(-.2em) rotate(-3deg); } 50% { transform: translateX(.2em) rotate(3deg); } }
+@keyframes cloudFeedbackSignal { 0% { opacity: .7; transform: scale(.9); } 100% { opacity: 0; transform: scale(2.2); } }
+@keyframes cloudFeedbackLook { 0%, 100% { transform: translate(0, 0) rotate(9deg); } 30% { transform: translate(-.5em, .2em) rotate(-6deg); } 60% { transform: translate(-1.1em, -.1em) rotate(4deg); } }
+@keyframes cloudFeedbackWiggle { 0%, 100% { transform: rotate(9deg); } 25% { transform: rotate(-8deg); } 50% { transform: rotate(14deg); } 75% { transform: rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) {
   .cloud-scene-mascot, .cloud-scene-chip, .welcome-cloud { animation: none; }
+  .cloud-feedback-body, .cloud-feedback-shadow, .cloud-feedback-sticker, .cloud-feedback-sparkles i, .cloud-feedback-rain i { animation: none; }
+  .cloud-feedback-sparkles i { opacity: .8; }
+  .cloud-feedback-rain i { opacity: .55; transform: translate(-.15em, .45em) rotate(14deg); }
+  .cloud-feedback-rain i:nth-child(even) { transform: translate(-.25em, .9em) rotate(14deg); }
+  .cloud-feedback-signal { display: none; }
 }

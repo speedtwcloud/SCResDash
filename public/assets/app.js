@@ -60,6 +60,10 @@ const icons = {
   check: '<svg viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></svg>',
   chevron: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
   menu: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  alert: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5m0 3.5h.01"/></svg>',
+  offline: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.3-1.7M2 9.5a15 15 0 0 1 4.6-3M22 9.5A15 15 0 0 0 11 5.1M12 20h.01"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3m-4 4v2"/></svg>',
+  inbox: '<svg viewBox="0 0 24 24"><path d="M4 13l2.5-7.5A2 2 0 0 1 8.4 4h7.2a2 2 0 0 1 1.9 1.5L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm0 0h4.5l1.5 3h4l1.5-3H20"/></svg>',
 };
 
 const navItems = [
@@ -1005,8 +1009,18 @@ function prefetchAvailableLocales() {
   }, 0);
 }
 
+// Browsers word a dropped connection differently ("Failed to fetch", "Load failed"), so people get one translated message.
+async function fetchOrOffline(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (error) {
+    const fallback = state.lang === 'en-US' ? "Can't reach the server. Check your connection and try again." : '連不上伺服器，請檢查網路連線後再試一次。';
+    throw Object.assign(new Error(translated('errors.network', fallback), { cause: error }), { kind: 'network' });
+  }
+}
+
 async function refreshBootstrap() {
-  const response = await fetch('/api/bootstrap', { cache: 'no-store' });
+  const response = await fetchOrOffline('/api/bootstrap', { cache: 'no-store' });
   state.bootstrap = await response.json();
   const preferredLanguage =
     state.bootstrap.user?.language ||
@@ -1035,7 +1049,7 @@ async function api(path, options = {}) {
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers.set('x-csrf-token', state.bootstrap?.csrfToken || '');
   const requestOptions = { ...options, method, headers };
   if (method === 'GET') requestOptions.cache = 'no-store';
-  const response = await fetch(path, requestOptions);
+  const response = await fetchOrOffline(path, requestOptions);
   const data = await response.json().catch(() => ({}));
   if (response.status === 401) {
     state.bootstrap.user = null;
@@ -1598,8 +1612,38 @@ function dashboardServerTable(servers) {
   return `<div class="dashboard-server-desktop">${activeTable}${pendingTable}</div><div class="dashboard-server-mobile">${activeServers.map((server) => mobileCard(server)).join('')}${pendingServers.length ? `<h3 class="mobile-pending-title">${t('dashboard.pendingClaimServers')}</h3>${pendingServers.map((server) => mobileCard(server, true)).join('')}` : ''}</div>`;
 }
 
-function friendlyEmpty(title, detail, action = '') {
-  return `<div class="friendly-empty">${theme.emptyArt?.() || ''}<strong>${escapeHtml(title)}</strong><p>${escapeHtml(detail)}</p>${action}</div>`;
+const feedbackIcons = { empty: 'inbox', search: 'search', error: 'alert', offline: 'offline', locked: 'lock' };
+
+function feedbackKind(error) {
+  return error?.kind === 'network' ? 'offline' : 'error';
+}
+
+// Member feedback uses the theme's illustration for each kind; themes without one get a tinted icon badge.
+function feedbackArt(kind = 'empty') {
+  const art = theme.feedbackArt?.(kind) || (kind === 'empty' ? theme.emptyArt?.() : '');
+  return `<span class="feedback-visual" aria-hidden="true">${art || `<span class="feedback-badge">${icon(feedbackIcons[kind] || 'inbox')}</span>`}</span>`;
+}
+
+function friendlyEmpty(title, detail, action = '', { kind = 'empty', className = '' } = {}) {
+  const classes = ['friendly-empty', `feedback-${kind}`, className].filter(Boolean).join(' ');
+  const role = kind === 'error' || kind === 'offline' ? ' role="alert"' : '';
+  return `<div class="${classes}"${role}>${feedbackArt(kind)}${title ? `<strong>${escapeHtml(title)}</strong>` : ''}${detail ? `<p>${escapeHtml(detail)}</p>` : ''}${action}</div>`;
+}
+
+// Admin feedback stays compact: a status-toned icon, the message and any retry beside it.
+function adminFeedback(kind, message, { title = '', action = '', className = '' } = {}) {
+  const classes = ['admin-table-empty', 'admin-feedback', `admin-feedback-${kind}`, className].filter(Boolean).join(' ');
+  const role = kind === 'error' || kind === 'offline' ? ' role="alert"' : '';
+  return `<div class="${classes}"${role}>
+    <span class="admin-feedback-icon" aria-hidden="true">${icon(feedbackIcons[kind] || 'inbox')}</span>
+    <span class="admin-feedback-copy">${title ? `<strong>${escapeHtml(title)}</strong>` : ''}<span>${escapeHtml(message)}</span></span>${action}
+  </div>`;
+}
+
+function pageRetryButton(zone = 'member') {
+  return zone === 'admin'
+    ? `<button type="button" data-page-retry>${icon('refresh')}${t('admin.plugins.retry')}</button>`
+    : `<button type="button" class="ghost" data-page-retry>${icon('refresh')}${t('dashboard.retry')}</button>`;
 }
 
 // Member areas get the theme's illustrated loader; admin work keeps a compact progress line with row placeholders.
@@ -1638,8 +1682,8 @@ function dashboardServerLoading() {
   });
 }
 
-function dashboardServerLoadError(message) {
-  return friendlyEmpty(t('dashboard.loadErrorTitle'), message, `<button type="button" class="ghost" data-dashboard-retry>${icon('refresh')}${t('dashboard.retry')}</button>`);
+function dashboardServerLoadError(message, kind = 'error') {
+  return friendlyEmpty(t('dashboard.loadErrorTitle'), message, `<button type="button" class="ghost" data-dashboard-retry>${icon('refresh')}${t('dashboard.retry')}</button>`, { kind });
 }
 
 async function hydrateDashboardServers(renderId) {
@@ -1660,7 +1704,7 @@ async function hydrateDashboardServers(renderId) {
     const nextHost = root.querySelector('[data-dashboard-servers]');
     if (nextHost) {
       unmountTheme(nextHost);
-      nextHost.innerHTML = dashboardServerLoadError(error.message || t('dashboard.loadErrorHint'));
+      nextHost.innerHTML = dashboardServerLoadError(error.message || t('dashboard.loadErrorHint'), feedbackKind(error));
       mountTheme(nextHost);
     }
   }
@@ -2191,8 +2235,8 @@ function logFilterForm(admin = false) {
   `;
 }
 
-function logList(logs) {
-  if (!logs.length) return `<div class="empty">${t('common.none')}</div>`;
+function logList(logs, { filtered = false } = {}) {
+  if (!logs.length) return friendlyEmpty('', t(filtered ? 'logs.noResults' : 'common.none'), '', { kind: filtered ? 'search' : 'empty', className: 'empty feedback-compact' });
   return `
     <div class="log-list">
       ${logs
@@ -2215,7 +2259,7 @@ async function logsPage() {
   return `
     ${pageHead(t('logs.title'), t('logs.subtitle'))}
     ${logFilterForm(false)}
-    ${logList(logs.logs)}
+    ${logList(logs.logs, { filtered: Boolean(location.search) })}
   `;
 }
 
@@ -2256,7 +2300,7 @@ async function adminPage() {
 function adminLockedPage() {
   return `
     ${pageHead(t('admin.title'), t('admin.subtitle'))}
-    <div class="admin-table-panel admin-table-empty" role="alert">${t('admin.locked')}</div>
+    <div class="admin-table-panel">${adminFeedback('locked', t('admin.locked'))}</div>
   `;
 }
 
@@ -2332,7 +2376,7 @@ function statusBadge(status) {
 }
 
 function adminTable(title, columns, items, cellsFor, { empty = t('common.none'), actions = false, rowAttributes, kind = '', numeric = [] } = {}) {
-  if (!items.length) return `<div class="admin-table-empty">${escapeHtml(empty)}</div>`;
+  if (!items.length) return adminFeedback('empty', empty);
   const labels = columns.map((key) => escapeHtml(t(key)));
   const cellClass = (index) => actions && index === labels.length - 1 ? ' class="admin-table-actions"' : numeric.includes(index) ? ' class="admin-numeric"' : '';
   return `
@@ -2411,7 +2455,7 @@ function adminCollectionResults({ records, table, view, searchable, filters, ord
   view.page = Math.max(1, Math.min(view.page, pages));
   const start = (view.page - 1) * view.size;
   const visible = items.slice(start, start + view.size);
-  return `${visible.length ? table(visible) : `<div class="admin-table-empty">${escapeHtml(records.length ? t('admin.ui.noResults') : empty || t('common.none'))}</div>`}
+  return `${visible.length ? table(visible) : records.length ? adminFeedback('search', t('admin.ui.noResults')) : adminFeedback('empty', empty || t('common.none'))}
     <footer class="plugin-pagination">
       <span role="status" tabindex="-1" data-admin-range>${escapeHtml(t(limited ? 'admin.ui.loadedRange' : 'admin.ui.range', {
         first: number(visible.length ? start + 1 : 0), last: number(start + visible.length), total: number(items.length),
@@ -3304,7 +3348,7 @@ async function adminDataDialog(title, load, content, description = '', errorLabe
         if (host.isConnected) host.innerHTML = content(result);
       } catch (error) {
         const message = errorLabel ? t(errorLabel, { message: error.message }) : error.message;
-        if (host.isConnected) host.innerHTML = `<div class="admin-table-empty" role="alert">${escapeHtml(message)}</div>`;
+        if (host.isConnected) host.innerHTML = adminFeedback(feedbackKind(error), message);
       } finally {
         host.removeAttribute('aria-busy');
       }
@@ -3319,7 +3363,7 @@ async function showAdminOrphanServers() {
       return `<div class="admin-orphan-state"><p>${t('admin.servers.orphans.notConfigured')}</p>
         <a class="button" href="/admin/settings/panel" data-admin-orphan-settings>${t('admin.pterodactyl.title')}</a></div>`;
     }
-    if (!orphans.length) return `<div class="admin-table-empty">${t('admin.servers.orphans.empty')}</div>`;
+    if (!orphans.length) return adminFeedback('empty', t('admin.servers.orphans.empty'));
     return `<p class="admin-surface-meta">${escapeHtml(t('admin.ui.resultCount', { count: number(orphans.length) }))}</p>
     ${adminTable(title, ['admin.servers.columns.name', 'admin.servers.columns.owner', 'admin.servers.columns.node', 'admin.servers.columns.actions'], orphans, server => [
       `${server.admin_url ? `<a href="${escapeHtml(server.admin_url)}" target="_blank" rel="noopener">${escapeHtml(server.name)}</a>` : `<strong>${escapeHtml(server.name)}</strong>`}
@@ -3744,9 +3788,11 @@ async function render() {
   } catch (error) {
     if (renderId !== state.renderId) return;
     if (error.message !== 'AUTH_REQUIRED') {
-      setShellContent(path.startsWith('/admin') ? `<section class="admin-table-panel admin-table-empty">
-        <p role="alert">${escapeHtml(error.message)}</p><button type="button" data-admin-retry>${pluginText('retry')}</button>
-      </section>` : `<div class="empty" role="alert">${escapeHtml(error.message)}</div>`, showResources);
+      const kind = feedbackKind(error);
+      const titleKey = kind === 'offline' ? 'offlineTitle' : 'errorTitle';
+      setShellContent(path.startsWith('/admin')
+        ? `<section class="admin-table-panel">${adminFeedback(kind, error.message, { title: t(`admin.feedback.${titleKey}`), action: pageRetryButton('admin') })}</section>`
+        : `<div class="feedback-page">${friendlyEmpty(t(`feedback.${titleKey}`), error.message, pageRetryButton(), { kind })}</div>`, showResources);
     }
   }
 }
@@ -3992,7 +4038,7 @@ async function handleClick(event) {
     }
     return;
   }
-  if (event.target.closest('[data-admin-retry]')) { await render(); return; }
+  if (event.target.closest('[data-page-retry]')) { await render(); return; }
   if (state.userDockOpen && !event.target.closest('.sidebar-user-area')) {
     state.userDockOpen = false;
     state.languageMenuOpen = false;
@@ -4957,7 +5003,8 @@ async function start() {
 function showStartupError(error) {
   unmountTheme();
   const retryText = translated('dashboard.retry', state.lang === 'en-US' ? 'Try again' : '再試一次');
-  root.innerHTML = `<main class="boot-screen">${theme.startupArt?.() || ''}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
+  const art = theme.feedbackArt ? `<span class="feedback-visual feedback-hero" aria-hidden="true">${theme.feedbackArt(feedbackKind(error))}</span>` : theme.startupArt?.() || '';
+  root.innerHTML = `<main class="boot-screen">${art}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
   document.getElementById('locale-retry').addEventListener('click', (event) => {
     event.currentTarget.disabled = true;
     start().catch(showStartupError);

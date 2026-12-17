@@ -52,5 +52,6 @@
   "errors.server.sameType": "此伺服器已經是這個類型。",
   "errors.server.typeRestoreFailed": "更改類型失敗，且無法恢復原類型：{reason}",
   "errors.server.typeRollback": "更改類型失敗，已使用原類型重新建立乾淨伺服器。原因：{reason}",
-  "errors.validation.nonNegative": "{field} 不能是負數。"
+  "errors.validation.nonNegative": "{field} 不能是負數。",
+  "errors.network": "連不上伺服器，請檢查網路連線後再試一次。"
 }

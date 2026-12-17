@@ -67,5 +67,7 @@
   "status.recreateFailed": "重建失敗",
   "status.recreating": "重建中",
   "status.suspended": "暫停中",
-  "status.unknown": "未知"
+  "status.unknown": "未知",
+  "feedback.errorTitle": "這一頁暫時打不開",
+  "feedback.offlineTitle": "網路連線中斷"
 }

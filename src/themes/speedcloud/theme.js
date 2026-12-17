@@ -35,6 +35,8 @@
       "dashboard.noServers": "Start with a server and give your idea a home.",
       "dashboard.firstServer": "Create your first server",
       "dashboard.retry": "Try again",
+      "feedback.errorTitle": "Hit some turbulence. This page can't open yet.",
+      "feedback.offlineTitle": "The little cloud lost its signal.",
       "dashboard.accountName": "Discord ID",
       "create.identityTitle": "Give your world a name",
       "create.identityHint": "Choose a name that makes your server easy to find.",
@@ -113,6 +115,8 @@
       "dashboard.noServers": "從一台伺服器開始，讓你的點子有個家。",
       "dashboard.firstServer": "建立第一台伺服器",
       "dashboard.retry": "再試一次",
+      "feedback.errorTitle": "遇到一點亂流，這頁暫時打不開。",
+      "feedback.offlineTitle": "小雲朵暫時收不到訊號。",
       "dashboard.accountName": "Discord ID",
       "create.identityTitle": "替小世界取個名字",
       "create.identityHint": "用一個好認的名字，找到你的伺服器。",
@@ -921,6 +925,18 @@
       },
       emptyArt: () => brandImage("", "mascot", "panel", "empty-cloud"),
       startupArt: () => brandImage("", "mascot", "page", "startup-cloud"),
+      // Each feedback mood reuses the mascot: sparkles wait for something new, drizzle marks a failure,
+      // signal ripples search for the connection, and a sticker names searches and locked areas.
+      feedbackArt: (kind) => {
+        const effects = {
+          empty: '<span class="cloud-feedback-sparkles"><i>✦</i><i>✧</i><i>✦</i></span>',
+          error: '<span class="cloud-feedback-rain"><i></i><i></i><i></i><i></i></span>',
+          offline: '<span class="cloud-feedback-signal"><i></i><i></i></span>',
+        };
+        const stickers = { error: 'alert', offline: 'offline', search: 'search', locked: 'lock' };
+        const sticker = stickers[kind] ? `<span class="cloud-feedback-sticker">${icon(stickers[kind])}</span>` : '';
+        return `<span class="cloud-feedback cloud-feedback-${escapeHtml(kind)}"><span class="cloud-feedback-body">${brandImage("", "mascot", "panel", "cloud-feedback-mascot")}${effects[kind] || ''}${sticker}</span><span class="cloud-feedback-shadow"></span></span>`;
+      },
       loadingArt: () => `<span class="cloud-loader">${brandImage("", "mascot", "panel", "cloud-loader-mascot")}<span class="cloud-loader-wind"><i></i><i></i><i></i></span><span class="cloud-loader-shadow"></span></span>`,
       brandAsset(resolved) {
         const filename = resolved.split("/").at(-1);

@@ -73,5 +73,6 @@
   "logs.type.serverUnsuspend": "恢復伺服器",
   "logs.type": "操作類型",
   "logs.typePlaceholder": "例如 login / redeem",
-  "logs.until": "結束時間"
+  "logs.until": "結束時間",
+  "logs.noResults": "沒有符合條件的紀錄。"
 }
