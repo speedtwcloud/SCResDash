@@ -1,4 +1,6 @@
 {
   "repository": "speedtwcloud/SCResDash",
-  "publicKeys": []
+  "publicKeys": [
+    { "publisher": "oyzjerry", "key": "7PQzIkkwYglfaZzjsEoANUFx6MkdtECAXdnvmxhzb+8=" }
+  ]
 }
