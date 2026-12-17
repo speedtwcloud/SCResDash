@@ -15,6 +15,7 @@
     "environment:discord": "node scripts/setup-env.js discord",
     "environment:links": "node scripts/setup-env.js links",
     "environment:api": "node scripts/setup-env.js api",
+    "environment:update": "node scripts/setup-env.js update",
     "environment:database": "node scripts/setup-env.js database",
     "environment:defaults": "node scripts/setup-env.js defaults",
     "environment:panel": "node --disable-warning=ExperimentalWarning scripts/migrate-panel.js",
