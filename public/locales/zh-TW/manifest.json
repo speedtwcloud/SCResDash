@@ -23,6 +23,7 @@
     "admin/settings/discord.json",
     "admin/settings/api.json",
     "admin/settings/dashboard.json",
+    "admin/settings/update.json",
     "admin/settings/pterodactyl/pterodactyl.json",
     "admin/settings/pterodactyl/nodes.json",
     "admin/settings/pterodactyl/nests.json",

@@ -110,6 +110,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error.code ? `${error.code}: ${error.message}` : error.message);
+  console.error(error.message);
   process.exitCode = 1;
 });
