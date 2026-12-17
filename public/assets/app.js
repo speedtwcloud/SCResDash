@@ -569,15 +569,16 @@ async function dialog(options) {
     return swal.fire(config);
   }
   const text = options.text || String(options.html || '').replace(/<[^>]*>/g, ' ');
-  if (options.showCancelButton) return { isConfirmed: window.confirm(`${options.title || ''}\n\n${text}`) };
-  window.alert(`${options.title || ''}\n\n${text}`);
+  const title = options.titleText || options.title || '';
+  if (options.showCancelButton) return { isConfirmed: window.confirm(`${title}\n\n${text}`) };
+  window.alert(`${title}\n\n${text}`);
   return { isConfirmed: true };
 }
 
 async function confirmDialog(title, text, confirmButtonText = t('common.confirm'), danger = false) {
   return dialog({
     icon: 'warning',
-    title,
+    titleText: title,
     text,
     showCancelButton: true,
     confirmButtonText,
@@ -696,7 +697,7 @@ function notify(message, type = 'success') {
         toast: true,
         position: 'top-end',
         icon: type,
-        title: message,
+        titleText: message,
         showConfirmButton: false,
         timer: 2600,
         timerProgressBar: true,
@@ -1043,7 +1044,12 @@ async function api(path, options = {}) {
     await render();
     throw new Error('AUTH_REQUIRED');
   }
-  if (!response.ok) throw new Error(localizeApiMessage(data.error || data.message || 'Request failed.'));
+  if (!response.ok) {
+    throw Object.assign(new Error(localizeApiMessage(data.error || data.message || 'Request failed.')), {
+      code: typeof data.error === 'string' ? data.error : undefined,
+      field: typeof data.field === 'string' ? data.field : undefined,
+    });
+  }
   return data;
 }
 
@@ -1349,7 +1355,7 @@ function handleKeydown(event) {
     return;
   }
   if (event.key === 'Escape') {
-    const actions = event.target.closest('.plugin-more[open], .admin-more[open]');
+    const actions = event.target.closest('.admin-more[open]');
     if (actions) {
       actions.open = false;
       actions.querySelector('summary')?.focus();
@@ -1412,7 +1418,7 @@ function setShellContent(content, showResources) {
 
   syncShellState();
   const page = root.querySelector('.main');
-  const isAdminConsole = /^\/admin(?:\/|$)/.test(location.pathname) && location.pathname !== '/admin/settings/plugins';
+  const isAdminConsole = /^\/admin(?:\/|$)/.test(location.pathname);
   if (page) {
     page.classList.toggle('admin-console', isAdminConsole);
     if (isAdminConsole) page.dataset.adminPath = location.pathname;
@@ -2331,8 +2337,9 @@ function adminTableDetails(values) {
   return `<dl class="admin-cell-details">${values.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 
-function adminMore(actions) {
-  const label = escapeHtml(t('admin.plugins.more'));
+/** 列操作選單。傳入資料列名稱時，螢幕閱讀器會聽到是哪一列的選單。 */
+function adminMore(actions, name = '') {
+  const label = escapeHtml(name ? t('admin.plugins.moreFor', { name }) : t('admin.plugins.more'));
   return `<details class="admin-more">
     <summary title="${label}" aria-label="${label}">${icon('more')}</summary>
     <div class="admin-more-actions">${actions}</div>
@@ -2483,7 +2490,7 @@ function dashboardPluginCards() {
   return (state.bootstrap.pluginCards || []).map(card => `
     <section class="dashboard-panel plugin-dashboard-card">
       <h2>${escapeHtml(card.title)}</h2><p>${escapeHtml(card.body)}</p>
-      ${card.url ? `<a href="${escapeHtml(card.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(card.linkLabel)}</a>` : ''}
+      ${card.url ? `<a class="button plugin-card-link" href="${escapeHtml(card.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(card.linkLabel)}${icon('external')}</a>` : ''}
     </section>`).join('');
 }
 
@@ -2491,23 +2498,26 @@ const pluginCategories = ['all', 'plugin', 'theme', 'language'];
 const pluginErrors = {
   PLUGIN_ARCHIVE_INVALID: 'invalidArchive', PLUGIN_IN_USE: 'inUse',
   'Request body is too large.': 'archiveTooLarge',
-  PLUGIN_MANIFEST_INVALID: 'invalidManifest', PLUGIN_ASSET_INVALID: 'invalidManifest',
+  PLUGIN_MANIFEST_INVALID: 'invalidManifest', PLUGIN_ASSET_INVALID: 'invalidAsset',
   PLUGIN_THEME_HOST_INSTALL: 'hostTheme', PLUGIN_INCOMPATIBLE: 'incompatible',
   PLUGIN_VERSION_EXISTS: 'duplicate', PLUGIN_ACTION_INVALID: 'invalidAction',
   PLUGIN_PACKAGE_UNAVAILABLE: 'unavailable', PLUGIN_LANGUAGE_CONFLICT: 'languageConflict',
   PLUGIN_STATE_INVALID: 'stateError', PLUGIN_BUSY: 'busy', PLUGIN_DEFAULT_FORCED: 'forcedDefault',
+  PLUGIN_PATH_INVALID: 'pathInvalid',
 };
 
 function pluginText(key, values) { return t(`admin.plugins.${key}`, values); }
 
-const pluginView = { catalog: null, category: 'all', query: '', filter: 'all', sort: 'name', page: 1, size: 10, pending: false };
-const pluginPageSizes = [10, 25, 50];
+const pluginView = { catalog: null, category: 'all', pending: false };
 const pluginStates = ['active', 'enabled', 'disabled', 'installed', 'available', 'incompatible', 'unavailable'];
-const pluginSorts = ['name', 'nameDesc', 'author', 'versionDesc'];
 const pluginIcons = { plugin: 'gift', theme: 'sun', language: 'globe' };
+const pluginTones = { active: 'info', enabled: 'success', incompatible: 'danger', unavailable: 'danger' };
 
+/** 伺服器回傳欄位時一併顯示，讓管理員知道 plugin.json 要改哪裡。 */
 function pluginError(error) {
-  return pluginErrors[error.message] ? pluginText(pluginErrors[error.message]) : error.message;
+  const code = error.code || error.message;
+  const message = pluginErrors[code] ? pluginText(pluginErrors[code]) : error.message;
+  return error.field ? pluginText('fieldError', { message, field: error.field }) : message;
 }
 
 function pluginCategoryUrl(category) {
@@ -2529,117 +2539,110 @@ function pluginVersion(item) {
   return item.installed || item.versions[0]?.version;
 }
 
-function pluginAction(item, action, label = action) {
+function newerPluginVersion(version, current) {
+  const [left, right] = [version, current].map(value => value.split('.').map(Number));
+  return (left[0] - right[0] || left[1] - right[1] || left[2] - right[2]) > 0;
+}
+
+function pluginRequirement(item) {
+  const required = pluginStatus(item) === 'incompatible' && item.versions.find(option => option.minDashVersion)?.minDashVersion;
+  return required ? pluginText('requiresDash', { version: required }) : '';
+}
+
+/** 套件列的按鈕。版本操作會帶入目標版本，事件處理不必再從選單推測。 */
+function pluginAction(item, action, { label = action, version = '', className = '', iconName = '', locked = '' } = {}) {
   const reload = item.category === 'theme' && (item.active || action === 'activate');
-  const danger = ['uninstall', 'remove'].includes(action);
-  return `<button type="button" class="${danger ? 'danger' : 'ghost'}" data-plugin-action="${action}" data-plugin-id="${escapeHtml(item.id)}" ${reload ? 'data-plugin-reload' : ''} ${pluginView.pending ? 'disabled' : ''}>${pluginText(label)}</button>`;
+  const attributes = [
+    'type="button"', className ? `class="${className}"` : '', `data-plugin-action="${action}"`,
+    `data-plugin-id="${escapeHtml(item.id)}"`, version ? `data-plugin-version="${escapeHtml(version)}"` : '',
+    reload ? 'data-plugin-reload' : '', locked ? `data-plugin-locked title="${escapeHtml(locked)}"` : '',
+    pluginView.pending || locked ? 'disabled' : '',
+  ].filter(Boolean).join(' ');
+  return `<button ${attributes}>${iconName ? icon(iconName) : ''}${escapeHtml(pluginText(label, { version }))}</button>`;
 }
 
-function pluginActions(item, catalog) {
-  const versions = item.versions.filter(option => option.version !== item.installed);
-  const compatible = versions.filter(option => option.compatible);
-  let primary = '';
-  if (!item.installed && compatible.length) primary = pluginAction(item, 'install');
-  else if (item.category === 'theme') {
-    const canApply = item.builtin ? catalog.configuredTheme !== item.id : !item.active && !catalog.forcedDefault;
-    if (item.installed && !item.unavailable && canApply) primary = pluginAction(item, 'activate');
-  } else if (item.installed && (item.enabled || !item.unavailable)) {
-    primary = pluginAction(item, item.enabled ? 'disable' : 'enable');
+function pluginPrimaryAction(item, catalog) {
+  if (!item.installed) return item.latest ? pluginAction(item, 'install', { version: item.latest }) : '';
+  if (item.category === 'theme') {
+    const canApply = item.builtin ? catalog.configuredTheme !== item.id : !item.active && !item.unavailable && !catalog.forcedDefault;
+    return canApply ? pluginAction(item, 'activate') : '';
   }
-  const chooseVersion = compatible.length && (item.installed || compatible.length > 1);
-  const versionControl = chooseVersion ? `<div class="plugin-version-action">
-    <select data-plugin-version aria-label="${pluginText('version')}" ${pluginView.pending ? 'disabled' : ''}>
-      ${versions.map(option => `<option value="${escapeHtml(option.version)}" ${option.compatible ? '' : 'disabled'}>${escapeHtml(option.version)}${option.compatible ? '' : ` · ${pluginText('incompatible')}`}</option>`).join('')}
-    </select>
-    ${pluginAction(item, item.installed ? 'update' : 'install', item.installed ? 'update' : 'installSelected')}
-  </div>` : '';
-  const destructive = item.builtin || item.inUse ? '' : `<div class="plugin-destructive">
-    ${item.installed ? pluginAction(item, 'uninstall') : ''}
-    ${pluginAction(item, 'remove')}
-  </div>`;
-  const details = `<button type="button" data-plugin-details="${escapeHtml(item.id)}">${pluginText('details')}</button>`;
-  return `<div class="plugin-actions">
-    ${primary}
-    ${versionControl || destructive ? `<details class="plugin-more">
-      <summary title="${pluginText('more')}" aria-label="${escapeHtml(pluginText('moreFor', { name: item.name }))}">${icon('more')}</summary>
-      <div class="plugin-menu">
-        ${details}
-        ${versionControl}
-        ${destructive}
-      </div>
-    </details>` : details}
-  </div>`;
+  if (item.enabled) return pluginAction(item, 'disable');
+  return item.unavailable ? '' : pluginAction(item, 'enable');
 }
 
-function pluginRow(item, catalog) {
+function pluginMenu(item) {
+  const versions = item.versions.filter(option => option.compatible && option.version !== item.installed &&
+    !(option.version === item.latest && (!item.installed || item.updateAvailable))).map(option => {
+    if (!item.installed) return pluginAction(item, 'install', { label: 'installVersion', version: option.version });
+    const newer = newerPluginVersion(option.version, item.installed);
+    return pluginAction(item, 'update', { label: newer ? 'updateTo' : 'switchTo', version: option.version, iconName: newer ? 'arrowUp' : 'history' });
+  });
+  const locked = item.inUse ? pluginText('inUse') : '';
+  const destructive = item.builtin ? [] : [
+    item.installed ? pluginAction(item, 'uninstall', { locked }) : '',
+    pluginAction(item, 'remove', { className: 'danger', iconName: 'trash', locked }),
+  ].filter(Boolean);
+  const details = `<button type="button" data-plugin-details="${escapeHtml(item.id)}">${pluginText('details')}</button>`;
+  return adminMore([[details], versions, destructive].filter(group => group.length).map(group => group.join(''))
+    .join('<span class="admin-more-divider" role="separator"></span>'), item.name);
+}
+
+function pluginCells(item, catalog) {
   const status = pluginStatus(item);
   const version = pluginVersion(item);
-  const cell = (heading, content) => `<td role="cell"><span class="plugin-cell-label" aria-hidden="true">${pluginText(heading)}</span>${content}</td>`;
-  return `<tr role="row" data-plugin-row="${escapeHtml(item.id)}">
-    <th scope="row" role="rowheader"><div class="plugin-identity">
+  return [
+    `<div class="plugin-identity">
       <span class="plugin-package-icon">${icon(pluginIcons[item.category])}</span>
       <div class="plugin-package-copy">
-        <div class="plugin-name"><strong>${escapeHtml(item.name)}</strong>${item.builtin ? `<span class="plugin-builtin">${pluginText('builtin')}</span>` : ''}</div>
-        ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
+        <span class="plugin-name"><strong>${escapeHtml(item.name)}</strong>${item.builtin ? `<span class="plugin-builtin">${pluginText('builtin')}</span>` : ''}</span>
+        <small class="table-note">${pluginText(`kind.${item.category}`)} · <bdi>${escapeHtml(item.id)}</bdi></small>
+        ${item.description ? `<small class="table-note plugin-description">${escapeHtml(item.description)}</small>` : ''}
       </div>
-    </div></th>
-    ${cell('author', escapeHtml(item.author || '—'))}
-    ${cell('version', version ? `<span class="plugin-version">${escapeHtml(version)}</span>` : '—')}
-    ${cell('category', pluginText(item.category))}
-    ${cell('status', `<span class="plugin-status" data-status="${status}">${pluginText(status)}</span>`)}
-    <td role="cell" class="plugin-action-cell">${pluginActions(item, catalog)}</td>
-  </tr>`;
+    </div>`,
+    `<span class="plugin-version">${version ? escapeHtml(version) : '—'}</span>
+      ${pluginRequirement(item) ? `<small class="table-note">${escapeHtml(pluginRequirement(item))}</small>` : ''}
+      ${item.updateAvailable ? pluginAction(item, 'update', { label: 'updateTo', version: item.latest, className: 'plugin-update', iconName: 'arrowUp' }) : ''}`,
+    adminStatus(pluginText(status), pluginTones[status], status === 'unavailable' ? pluginText('unavailableDetail') : ''),
+    item.author ? escapeHtml(item.author) : '—',
+    `<div class="table-actions">${pluginPrimaryAction(item, catalog)}${pluginMenu(item)}</div>`,
+  ];
 }
 
-function pluginResults() {
-  const catalog = pluginView.catalog;
-  const query = pluginView.query.trim().toLocaleLowerCase(state.lang);
-  const categoryItems = catalog.items.filter(item => pluginView.category === 'all' || item.category === pluginView.category);
-  const rows = categoryItems.filter(item => {
-    if (pluginView.filter !== 'all' && pluginStatus(item) !== pluginView.filter) return false;
-    return !query || [item.name, item.description, item.author, item.id, pluginVersion(item)]
-      .some(value => value?.toLocaleLowerCase(state.lang).includes(query));
-  });
-  const compare = new Intl.Collator(state.lang, { numeric: true, sensitivity: 'base' }).compare;
-  rows.sort((a, b) => {
-    const byName = compare(a.name, b.name) || compare(a.id, b.id);
-    if (pluginView.sort === 'author') return Number(!a.author) - Number(!b.author) || compare(a.author || '', b.author || '') || byName;
-    if (pluginView.sort === 'versionDesc') return compare(pluginVersion(b) || '', pluginVersion(a) || '') || byName;
-    return pluginView.sort === 'nameDesc' ? -byName : byName;
-  });
-  const pages = Math.max(1, Math.ceil(rows.length / pluginView.size));
-  pluginView.page = Math.min(pluginView.page, pages);
-  const start = (pluginView.page - 1) * pluginView.size;
-  const visible = rows.slice(start, start + pluginView.size);
-  const selection = pluginText('range', { from: number(rows.length ? start + 1 : 0), to: number(start + visible.length), total: number(rows.length) });
-  const heading = (key, sort) => `<th scope="col" role="columnheader" ${sort ? `aria-sort="${sort}"` : ''}>${pluginText(key)}</th>`;
-  const nameSort = { name: 'ascending', nameDesc: 'descending' }[pluginView.sort];
-  return `
-    ${visible.length ? `<table class="plugin-table" role="table" aria-label="${pluginText('title')}">
-      <thead role="rowgroup"><tr role="row">
-        ${heading('name', nameSort)}${heading('author', pluginView.sort === 'author' ? 'ascending' : '')}
-        ${heading('version', pluginView.sort === 'versionDesc' ? 'descending' : '')}
-        ${heading('category')}${heading('status')}${heading('actions')}
-      </tr></thead>
-      <tbody role="rowgroup">${visible.map(item => pluginRow(item, catalog)).join('')}</tbody>
-    </table>` : `<div class="plugin-empty"><span class="plugin-package-icon">${icon(query ? 'search' : 'gift')}</span>
-      <strong>${pluginText(categoryItems.length ? 'noResults' : 'empty')}</strong>
-      ${query || pluginView.filter !== 'all' ? `<button type="button" class="ghost" data-plugin-clear>${pluginText('clearFilters')}</button>` : ''}
-    </div>`}
-    <footer class="plugin-pagination">
-      <span role="status" tabindex="-1" data-plugin-range>${selection}</span>
-      <div class="plugin-page-controls">
-        <label>${pluginText('pageSize')} <select id="plugin-page-size">${pluginPageSizes.map(size =>
-          `<option value="${size}" ${size === pluginView.size ? 'selected' : ''}>${number(size)}</option>`).join('')}</select></label>
-        <button class="ghost" type="button" data-plugin-page="-1" ${pluginView.page <= 1 ? 'disabled' : ''}>${pluginText('previous')}</button>
-        <button class="ghost" type="button" data-plugin-page="1" ${pluginView.page >= pages ? 'disabled' : ''}>${pluginText('next')}</button>
-      </div>
-    </footer>`;
+/** 無法讀取的套件不會出現在清單，改在這裡列出路徑與原因，避免套件無聲消失。 */
+function pluginIssues(issues = []) {
+  if (!issues.length) return '';
+  const reason = issue => {
+    const message = pluginErrors[issue.error] ? pluginText(pluginErrors[issue.error]) : issue.error;
+    const detail = issue.detail === 'ENOENT' ? pluginText('fileMissing') : issue.detail;
+    return `${escapeHtml(message)}${issue.field ? ` <code>${escapeHtml(issue.field)}</code>` : ''}${detail ? `<small class="table-note">${escapeHtml(detail)}</small>` : ''}`;
+  };
+  return `<details class="admin-table-panel plugin-issues">
+    <summary>${icon('ban')}${escapeHtml(pluginText('issuesTitle', { count: number(issues.length) }))}</summary>
+    <p class="admin-table-note">${escapeHtml(pluginText('issuesHelp'))}</p>
+    <ul>${issues.map(issue => `<li><code><bdi>packages/${escapeHtml(issue.id)}${issue.version ? `/${escapeHtml(issue.version)}` : ''}</bdi></code><span>${reason(issue)}</span></li>`).join('')}</ul>
+  </details>`;
 }
 
-function pluginPageLayout(content) {
-  const header = adminHead(pluginText('title'), pluginText('subtitle'), adminBack('/admin/settings'));
-  return `<div class="plugins-page">${header}<section class="plugin-catalog">${content}</section></div>`;
+function pluginNotice(catalog) {
+  let notice = '';
+  if (catalog.forcedDefault) notice = 'forcedDefault';
+  else if (catalog.activeTheme !== catalog.configuredTheme) notice = 'fallback';
+  else if (document.body.dataset.siteTheme === '_recovery') notice = 'preview';
+  return notice ? `<p class="admin-surface-meta plugin-notice" role="status">${pluginText(notice)}</p>` : '';
+}
+
+function pluginHelp() {
+  return `<details class="admin-help plugin-help">
+    <summary>${pluginText('help.title')}</summary>
+    <ul>${['upload', 'theme', 'recovery'].map(key => `<li>${escapeHtml(pluginText(`help.${key}`))}</li>`).join('')}</ul>
+  </details>`;
+}
+
+/** 載入、錯誤與完成狀態共用同一個標頭和面板，切換時版面不跳動。 */
+function pluginPageLayout(content, actions = adminBack('/admin/settings'), before = '') {
+  return `${adminHead(pluginText('title'), pluginText('subtitle'), actions)}${before}
+    <section class="admin-table-panel plugin-catalog">${content}</section>`;
 }
 
 async function pluginsPage() {
@@ -2650,71 +2653,84 @@ async function pluginsPage() {
     pluginView.catalog = catalog;
     const requested = new URLSearchParams(location.search).get('category');
     const category = pluginCategories.includes(requested) ? requested : 'all';
-    if (category !== pluginView.category) pluginView.page = 1;
+    const view = adminListPreferences.get('plugins');
+    if (view && category !== pluginView.category) view.page = 1;
     pluginView.category = category;
     const counts = { all: catalog.items.length, plugin: 0, theme: 0, language: 0 };
     for (const item of catalog.items) counts[item.category]++;
-    let notice = '';
-    if (catalog.forcedDefault) notice = 'forcedDefault';
-    else if (catalog.activeTheme !== catalog.configuredTheme) notice = 'fallback';
-    else if (document.body.dataset.siteTheme === '_recovery') notice = 'preview';
-    const options = (keys, value, prefix = '') => keys.map(key => `<option value="${key}" ${key === value ? 'selected' : ''}>${pluginText(prefix + key)}</option>`).join('');
-    return pluginPageLayout(`
-      <nav class="plugin-categories" aria-label="${pluginText('category')}">
-        ${pluginCategories.map(key => {
-          const url = escapeHtml(pluginCategoryUrl(key));
-          return `<a href="${url}" data-nav="${url}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}<span>${number(counts[key])}</span></a>`;
-        }).join('')}
-      </nav>
-      <div class="plugin-toolbar">
-        <label class="plugin-search">${icon('search')}<span class="sr-only">${pluginText('search')}</span><input id="plugin-search" type="search" placeholder="${pluginText('search')}" value="${escapeHtml(pluginView.query)}" /></label>
-        <label>${pluginText('filter')} <select id="plugin-filter">${options(['all', ...pluginStates], pluginView.filter)}</select></label>
-        <label>${pluginText('sort')} <select id="plugin-sort">${options(pluginSorts, pluginView.sort, 'sort.')}</select></label>
-        <button class="primary plugin-upload" type="button" data-plugin-upload title="${pluginText('importHelp')}" ${pluginView.pending ? 'disabled' : ''}>${icon('plus')}${pluginText('importPackage')}</button>
-        <input type="file" id="plugin-archive" aria-label="${pluginText('importPackage')}" accept=".zip,application/zip" hidden />
-      </div>
-      ${notice ? `<p class="plugin-warning" role="status">${pluginText(notice)}</p>` : ''}
-      <p class="plugin-warning" data-plugin-processing role="status" ${pluginView.pending ? '' : 'hidden'}>${pluginText('processing')}</p>
-      <div data-plugin-results>${pluginResults()}</div>`);
+    const compare = new Intl.Collator(state.lang, { numeric: true, sensitivity: 'base' }).compare;
+    const byName = (a, b) => compare(a.name, b.name) || compare(a.id, b.id);
+    const rows = catalog.items.filter(item => category === 'all' || item.category === category).sort(byName);
+    const statuses = new Set(rows.map(pluginStatus));
+    const table = visible => adminTable(pluginText('title'),
+      ['admin.plugins.package', 'admin.plugins.version', 'admin.plugins.status', 'admin.plugins.author', 'admin.plugins.actions'],
+      visible, item => pluginCells(item, catalog),
+      { actions: true, kind: 'plugins', rowAttributes: item => `data-plugin-row="${escapeHtml(item.id)}"` });
+    const upload = `<button class="primary" type="button" data-plugin-upload ${pluginView.pending ? 'disabled' : ''}>${icon('plus')} ${pluginText('importPackage')}</button>
+      <input type="file" id="plugin-archive" aria-label="${pluginText('importPackage')}" accept=".zip,application/zip" hidden />`;
+    const tabs = `<nav class="plugin-categories" aria-label="${pluginText('category')}">
+      ${pluginCategories.map(key => {
+        const url = escapeHtml(pluginCategoryUrl(key));
+        return `<a class="admin-tab" href="${url}" data-nav="${url}" ${category === key ? 'aria-current="page"' : ''}>${pluginText(key)}<span class="plugin-count">${number(counts[key])}</span></a>`;
+      }).join('')}
+    </nav>`;
+    return pluginPageLayout(`${tabs}${pluginNotice(catalog)}${pluginHelp()}
+      <p class="admin-surface-meta" data-plugin-processing role="status" ${pluginView.pending ? '' : 'hidden'}>${pluginText('processing')}</p>
+      ${adminCollection('plugins', rows, table, {
+        searchable: item => [item.name, item.description, item.author, item.id, pluginVersion(item)],
+        filters: [['status', pluginText('status'), pluginStates.filter(status => statuses.has(status)).map(status => [status, pluginText(status)]),
+          (item, status) => pluginStatus(item) === status]],
+        orders: [
+          ['nameDesc', pluginText('sort.nameDesc'), (a, b) => byName(b, a)],
+          ['author', pluginText('sort.author'), (a, b) => Number(!a.author) - Number(!b.author) || compare(a.author || '', b.author || '') || byName(a, b)],
+          ['versionDesc', pluginText('sort.versionDesc'), (a, b) => compare(pluginVersion(b) || '', pluginVersion(a) || '') || byName(a, b)],
+        ],
+        empty: pluginText('empty'),
+      })}`, adminPageActions('/admin/settings', upload), pluginIssues(catalog.issues));
   } catch (error) {
     if (renderId !== state.renderId || error.message === 'AUTH_REQUIRED') return '';
-    return pluginPageLayout(`<div class="plugin-empty"><p role="alert">${escapeHtml(pluginError(error))}</p>
-      <button type="button" class="ghost" data-plugin-retry>${pluginText('retry')}</button></div>`);
-  }
-}
-
-function refreshPluginResults(focusSelector) {
-  const host = root.querySelector('[data-plugin-results]');
-  if (!host) return;
-  host.innerHTML = pluginResults();
-  if (focusSelector) {
-    const control = host.querySelector(focusSelector);
-    (control && !control.disabled ? control : host.querySelector('[data-plugin-range]'))?.focus({ preventScroll: true });
+    return pluginPageLayout(`<div class="admin-table-empty"><p role="alert">${escapeHtml(pluginError(error))}</p>
+      <button type="button" data-plugin-retry>${pluginText('retry')}</button></div>`);
   }
 }
 
 async function showPluginDetails(item) {
+  const versions = item.versions.map(({ version, compatible, minDashVersion }) => compatible ? version
+    : `${version} (${minDashVersion ? pluginText('requiresDash', { version: minDashVersion }) : pluginText('incompatible')})`);
   const fields = [
-    ['version', pluginVersion(item) || '—'], ['status', pluginText(pluginStatus(item))],
-    ['identifier', item.id], ['category', pluginText(item.category)], ['author', item.author || '—'],
+    ['identifier', `<bdi>${escapeHtml(item.id)}</bdi>`], ['category', escapeHtml(pluginText(`kind.${item.category}`))],
+    ['status', escapeHtml(pluginText(pluginStatus(item)))], ['version', escapeHtml(pluginVersion(item) || '—')],
+    ['author', escapeHtml(item.author || '—')],
+    ...(versions.length ? [['versions', escapeHtml(versions.join(', '))]] : []),
   ];
-  const versions = item.versions.map(({ version, compatible }) => compatible ? version : `${version} (${pluginText('incompatible')})`);
-  if (versions.length) fields.push(['versions', versions.join(', ')]);
   await dialog({
     titleText: item.name,
-    html: `${adminKeyValues(fields.map(([label, value]) => [pluginText(label), escapeHtml(value)]))}
+    html: `${adminKeyValues(fields.map(([label, value]) => [pluginText(label), value]))}
       ${item.description ? `<p class="plugin-full-description">${escapeHtml(item.description)}</p>` : ''}`,
-    confirmButtonText: t('common.confirm'),
+    confirmButtonText: t('common.done'),
   });
 }
 
 function setPluginProcessing(pending) {
   pluginView.pending = pending;
-  const page = root.querySelector('.plugins-page');
-  if (!page) return;
-  const status = page.querySelector('[data-plugin-processing]');
-  if (status) status.hidden = !pending;
-  for (const control of page.querySelectorAll('[data-plugin-action], [data-plugin-version], [data-plugin-upload]')) control.disabled = pending;
+  const page = root.querySelector('.main');
+  const status = page?.querySelector('[data-plugin-processing]');
+  if (!status) return;
+  status.hidden = !pending;
+  for (const control of page.querySelectorAll('[data-plugin-action], [data-plugin-upload]')) {
+    control.disabled = pending || control.hasAttribute('data-plugin-locked');
+  }
+}
+
+/** 操作完成後把焦點留在同一列；上傳後移到新套件並短暫標示。 */
+function focusPluginRow(id, highlight = false) {
+  const row = id && root.querySelector(`[data-plugin-row="${CSS.escape(id)}"]`);
+  const target = row?.querySelector('.table-actions > button:not(:disabled), .admin-more summary') || root.querySelector('[data-plugin-upload]');
+  target?.focus({ preventScroll: !highlight });
+  if (row && highlight) {
+    row.dataset.pluginHighlight = '';
+    setTimeout(() => delete row.dataset.pluginHighlight, 2400);
+  }
 }
 
 async function updatePlugin(request, control, reload = false) {
@@ -2728,19 +2744,17 @@ async function updatePlugin(request, control, reload = false) {
       location.replace(url.href);
       return;
     }
-    if (result.importedCategory && location.pathname === '/admin/settings/plugins') {
-      pluginView.query = '';
-      pluginView.filter = 'all';
-      pluginView.page = 1;
-      history.replaceState(null, '', pluginCategoryUrl(result.importedCategory));
+    const imported = result.imported;
+    if (imported && location.pathname === '/admin/settings/plugins') {
+      adminListPreferences.delete('plugins');
+      history.replaceState(null, '', pluginCategoryUrl(imported.category));
     }
     await refreshBootstrap();
     setPluginProcessing(false);
     await render();
-    const id = control.dataset.pluginId;
-    const row = id && root.querySelector(`[data-plugin-row="${CSS.escape(id)}"]`);
-    (row?.querySelector('.plugin-actions > button, summary') || root.querySelector('[data-plugin-upload]'))?.focus({ preventScroll: true });
-    notify(pluginText(result.importedCategory ? 'uploaded' : 'saved'));
+    focusPluginRow(imported?.id || control.dataset.pluginId, Boolean(imported));
+    const name = result.items?.find(item => item.id === imported?.id)?.name || imported?.id;
+    notify(imported ? pluginText('uploadedNamed', { name, version: imported.version }) : pluginText('saved'));
   } catch (error) {
     if (error.message !== 'AUTH_REQUIRED') notify(pluginError(error), 'error');
   } finally {
@@ -2882,7 +2896,7 @@ function adminApiKeyCells(key) {
     `${key.last_used_at ? formatDate(key.last_used_at) : t('admin.api.unused')}<small class="table-note">${escapeHtml(key.last_used_ip || '')}</small>`,
     `<div class="table-actions">
       ${key.status === 'active' ? `<button type="button" data-api-key-rotate="${escapeHtml(key.id)}">${t('admin.api.rotate')}</button>` : ''}
-      ${key.revoked_at ? '' : adminMore(`<button type="button" class="danger" data-api-key-revoke="${escapeHtml(key.id)}">${t('admin.api.revoke')}</button>`)}
+      ${key.revoked_at ? '' : adminMore(`<button type="button" class="danger" data-api-key-revoke="${escapeHtml(key.id)}">${t('admin.api.revoke')}</button>`, key.name)}
     </div>`,
   ];
 }
@@ -3110,7 +3124,7 @@ function nodeCells(node) {
         <button type="button" data-admin-node-save ${draft ? '' : 'disabled'}>${t('admin.nodes.save')}</button>
         ${adminMore(`
           <button type="button" data-admin-node-toggle data-active="${node.is_active === 1 ? '1' : '0'}">${node.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
-          <button class="danger" type="button" data-admin-node-delete ${adminDeleteRestriction(node.server_count)}>${icon('trash')} ${t('admin.nodes.delete')}</button>`)}
+          <button class="danger" type="button" data-admin-node-delete ${adminDeleteRestriction(node.server_count)}>${icon('trash')} ${t('admin.nodes.delete')}</button>`, name)}
       </div>`,
   ];
 }
@@ -3161,7 +3175,7 @@ function eggCells(egg) {
         ${url ? `<a class="button" href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${icon('external')} ${t('admin.nests.openPanel')}</a>` : ''}
         ${adminMore(`
           <button type="button" data-admin-egg-toggle data-active="${egg.is_active === 1 ? '1' : '0'}">${egg.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
-          <button class="danger" type="button" data-admin-egg-delete ${adminDeleteRestriction(egg.server_count)}>${icon('trash')} ${t('admin.nests.delete')}</button>`)}
+          <button class="danger" type="button" data-admin-egg-delete ${adminDeleteRestriction(egg.server_count)}>${icon('trash')} ${t('admin.nests.delete')}</button>`, egg.egg_name)}
       </div>`,
   ];
 }
@@ -3232,7 +3246,7 @@ function adminServerActions(server) {
       }
       ${adminMore(`
         <button type="button" data-admin-server-action="${suspended ? 'unsuspend' : 'suspend'}" data-admin-server-id="${server.id}" data-admin-server-name="${escapeHtml(server.name)}" ${disabled ? 'disabled' : ''}>${icon(suspended ? 'play' : 'pause')} ${changeStatus}</button>
-        <button class="danger" type="button" data-admin-server-action="delete" data-admin-server-id="${server.id}">${icon('trash')} ${t('admin.servers.actions.delete')}</button>`)}
+        <button class="danger" type="button" data-admin-server-action="delete" data-admin-server-id="${server.id}">${icon('trash')} ${t('admin.servers.actions.delete')}</button>`, server.name)}
     </div>
   `;
 }
@@ -3622,7 +3636,7 @@ function adminCodeCells(code) {
     formatDate(code.created_at),
     `<div class="table-actions">
       <button type="button" data-admin-code-toggle data-code="${codeValue}" data-active="${active ? '1' : '0'}">${t(active ? 'admin.codes.disable' : 'admin.codes.enable')}</button>
-      ${adminMore(`<button class="danger" type="button" data-admin-code-delete data-code="${codeValue}">${icon('trash')} ${t('admin.codes.delete')}</button>`)}
+      ${adminMore(`<button class="danger" type="button" data-admin-code-delete data-code="${codeValue}">${icon('trash')} ${t('admin.codes.delete')}</button>`, code.code)}
     </div>`,
   ];
 }
@@ -3972,7 +3986,7 @@ async function handleClick(event) {
     state.languageMenuOpen = false;
     syncShellState();
   }
-  for (const menu of root.querySelectorAll('.plugin-more[open], .admin-more[open]')) {
+  for (const menu of root.querySelectorAll('.admin-more[open]')) {
     if (!menu.contains(event.target)) {
       menu.open = false;
     } else if (event.target.closest('.admin-more-actions button:not(:disabled)')) {
@@ -3987,31 +4001,7 @@ async function handleClick(event) {
   const detailsButton = event.target.closest('[data-plugin-details]');
   if (detailsButton) {
     const item = pluginView.catalog?.items.find(item => item.id === detailsButton.dataset.pluginDetails);
-    if (item) {
-      const menu = detailsButton.closest('.plugin-more');
-      if (menu) {
-        menu.open = false;
-        menu.querySelector('summary')?.focus();
-      }
-      await showPluginDetails(item);
-    }
-    return;
-  }
-  const pageButton = event.target.closest('[data-plugin-page]');
-  if (pageButton) {
-    pluginView.page += Number(pageButton.dataset.pluginPage);
-    refreshPluginResults(`[data-plugin-page="${pageButton.dataset.pluginPage}"]`);
-    return;
-  }
-  if (event.target.closest('[data-plugin-clear]')) {
-    pluginView.query = '';
-    pluginView.filter = 'all';
-    pluginView.page = 1;
-    root.querySelector('#plugin-filter').value = 'all';
-    const search = root.querySelector('#plugin-search');
-    search.value = '';
-    refreshPluginResults();
-    search.focus();
+    if (item) await showPluginDetails(item);
     return;
   }
   if (event.target.closest('[data-plugin-retry]')) {
@@ -4021,23 +4011,19 @@ async function handleClick(event) {
   const pluginButton = event.target.closest('[data-plugin-action]');
   if (pluginButton) {
     if (pluginView.pending || pluginButton.disabled) return;
-    const { pluginAction: action, pluginId: id } = pluginButton.dataset;
+    const { pluginAction: action, pluginId: id, pluginVersion: version } = pluginButton.dataset;
     if (action === 'remove' || action === 'uninstall') {
+      const name = pluginView.catalog?.items.find(item => item.id === id)?.name || id;
+      const remove = action === 'remove';
       pluginButton.disabled = true;
       let confirmed;
       try {
-        confirmed = (await confirmDialog(pluginText(action), pluginText(`${action}Confirm`), pluginText(action))).isConfirmed;
+        confirmed = (await confirmDialog(pluginText(`${action}Title`, { name }), pluginText(`${action}Confirm`), pluginText(action), remove)).isConfirmed;
       } finally { pluginButton.disabled = false; }
       if (!confirmed) {
-        pluginButton.focus();
+        (pluginButton.closest('.admin-more')?.querySelector('summary') || pluginButton).focus();
         return;
       }
-    }
-    let version;
-    if (action === 'install' || action === 'update') {
-      const item = pluginView.catalog.items.find(item => item.id === id);
-      version = pluginButton.closest('.plugin-version-action')?.querySelector('[data-plugin-version]')?.value ||
-        item?.versions.find(option => option.compatible)?.version;
     }
     await updatePlugin({ body: JSON.stringify({ action, id, version }) }, pluginButton, pluginButton.hasAttribute('data-plugin-reload'));
     return;
@@ -4786,15 +4772,6 @@ async function handleChange(event) {
     }, filter === 'size' ? '[data-admin-filter="size"]' : '');
     return;
   }
-  if (['plugin-filter', 'plugin-sort', 'plugin-page-size'].includes(event.target.id)) {
-    const { id, value } = event.target;
-    if (id === 'plugin-filter') pluginView.filter = value;
-    if (id === 'plugin-sort') pluginView.sort = value;
-    if (id === 'plugin-page-size') pluginView.size = Number(value);
-    pluginView.page = 1;
-    refreshPluginResults(id === 'plugin-page-size' ? '#plugin-page-size' : undefined);
-    return;
-  }
   if (event.target.id === 'plugin-archive') {
     const input = event.target;
     const file = input.files[0];
@@ -4848,12 +4825,6 @@ function handleInput(event) {
   if (edit) {
     edit.querySelector('[data-admin-edit-error]').hidden = true;
     syncAdminResourceForm(edit);
-    return;
-  }
-  if (event.target.id === 'plugin-search' && !event.isComposing) {
-    pluginView.query = event.target.value;
-    pluginView.page = 1;
-    refreshPluginResults();
     return;
   }
   syncColorInput(event.target);
