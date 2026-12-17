@@ -436,11 +436,13 @@ body[data-theme="light"] .resource-buy-card { background: var(--community-soft);
 .log-actor { font-size: .79rem; min-height: auto; }
 .log-row span { color: var(--muted); }
 .orphan-server-row, .swal-list-item { border-radius: 12px; background: var(--community-soft); }
-.swal2-popup.speedcloud-modal { border-radius: 23px; padding: 28px 22px; border-color: var(--line); background: var(--surface-solid); }
+.swal2-popup.speedcloud-modal { border-radius: 23px; padding: 28px 22px; border-color: var(--line); background: linear-gradient(var(--surface-solid), var(--surface-solid)), var(--bg); }
 .swal2-title.speedcloud-title { font-size: 1.35rem; padding-top: 12px; letter-spacing: -.03em; }
 .swal2-html-container.speedcloud-html { font-size: .89rem; line-height: 1.8; }
 .swal2-confirm.speedcloud-confirm { background: var(--brand-blue) !important; color: #fff !important; border-radius: 12px !important; border-color: var(--brand-blue) !important; font-weight: 600 !important; min-height: 44px !important; }
-.swal2-cancel.speedcloud-cancel, .swal2-deny.speedcloud-deny { border-radius: 12px !important; min-height: 44px !important; }
+.swal2-cancel.speedcloud-cancel, .swal2-deny.speedcloud-deny, .swal2-confirm.speedcloud-secondary { border-radius: 12px !important; min-height: 44px !important; }
+.panel-review-value { border-radius: 14px; background: var(--community-soft); }
+.panel-review-value button { min-height: 36px; border-radius: 10px; }
 .swal-form-grid { gap: 17px; }
 .swal-form-grid label { font-size: .8rem; font-weight: 500; }
 .swal-password { border-radius: 12px; }

@@ -596,26 +596,84 @@ async function showRootAdminProfileReview() {
   const { review } = await api('/api/panel/profile-review');
   if (!review || state.bootstrap?.user?.discord_id !== userId || location.pathname !== '/dashboard') return;
 
+  // 依面板中的修改順序排列：外部 ID 須先於登入帳號更新。
   const fields = [
-    [t('dashboard.rootAdminExternalId'), review.externalId],
-    [t('dashboard.panelUsername'), review.username],
-  ].filter(([, value]) => value);
-  const instructions = [t('dashboard.rootAdminProfileBody')];
-  if (review.externalId && review.username) instructions.push(t('dashboard.rootAdminExternalIdFirst'));
+    review.externalId && {
+      name: t('dashboard.rootAdminExternalIdName'),
+      step: t('dashboard.rootAdminExternalIdStep'),
+      hint: t('dashboard.rootAdminExternalIdHint'),
+      value: String(review.externalId),
+    },
+    review.username && {
+      name: t('dashboard.rootAdminUsernameName'),
+      step: t('dashboard.rootAdminUsernameStep'),
+      hint: review.externalId ? t('dashboard.rootAdminExternalIdFirst') : '',
+      value: String(review.username),
+    },
+  ].filter(Boolean);
   const panelUrl = /^https?:\/\//i.test(review.panelUrl) ? review.panelUrl : '';
+  const step = (title, hint, body) => `
+    <li class="panel-review-step">
+      <div class="panel-review-step-text"><strong>${escapeHtml(title)}</strong>${hint ? `<span>${escapeHtml(hint)}</span>` : ''}</div>
+      ${body}
+    </li>`;
+  const copyLabel = (copied) => `${icon(copied ? 'check' : 'copy')}<span>${escapeHtml(t(copied ? 'dashboard.copied' : 'dashboard.copy'))}</span>`;
   await dialog({
-    icon: 'info',
     title: t('dashboard.rootAdminProfileTitle'),
     ...(getSwal() ? {
-      html: `${instructions.map((line) => `<p>${escapeHtml(line)}</p>`).join('')}
-        <div class="swal-form-grid single panel-credentials-details">
-          ${fields.map(([label, value]) => `<div><strong>${escapeHtml(label)}</strong><span class="swal-password">${escapeHtml(value)}</span></div>`).join('')}
-        </div>`,
-      footer: panelUrl ? `<a class="button ghost" href="${escapeHtml(panelUrl)}" target="_blank" rel="noopener noreferrer">${t('dashboard.openPanel')}</a>` : '',
+      html: `
+        <p class="panel-review-lead"><span>${escapeHtml(t('dashboard.rootAdminProfileBody'))}</span> <span>${escapeHtml(t('dashboard.rootAdminProfileWhy'))}</span></p>
+        <ol class="panel-review-steps">
+          ${step(t('dashboard.rootAdminProfileOpenStep'), t('dashboard.rootAdminProfileOpenHint'), panelUrl
+            ? `<a class="button primary panel-review-open" href="${escapeHtml(panelUrl)}" target="_blank" rel="noopener noreferrer" autofocus>${escapeHtml(t('dashboard.openPanel'))}${icon('external')}</a>`
+            : '')}
+          ${fields.map((field, index) => step(field.step, field.hint, `
+            <div class="panel-review-value">
+              <code>${escapeHtml(field.value)}</code>
+              <button type="button" class="button ghost" data-panel-review-copy="${index}" aria-label="${escapeHtml(t('dashboard.copyValue', { label: field.name }))}">${copyLabel(false)}</button>
+            </div>`)).join('')}
+        </ol>
+        <p class="panel-review-reminder">${escapeHtml(t('dashboard.rootAdminProfileReminder'))}</p>
+        <p class="panel-review-status" role="status" data-panel-review-status></p>`,
+      didOpen: (popup) => {
+        const status = popup.querySelector('[data-panel-review-status]');
+        const timers = new Map();
+        popup.querySelectorAll('[data-panel-review-copy]').forEach((button) => {
+          const field = fields[Number(button.dataset.panelReviewCopy)];
+          button.addEventListener('click', async () => {
+            clearTimeout(timers.get(button));
+            try {
+              await navigator.clipboard.writeText(field.value);
+              button.classList.add('is-copied');
+              button.innerHTML = copyLabel(true);
+              status.classList.remove('is-visible');
+              status.textContent = t('dashboard.valueCopied', { label: field.name });
+              timers.set(button, setTimeout(() => {
+                button.classList.remove('is-copied');
+                button.innerHTML = copyLabel(false);
+              }, 2000));
+            } catch {
+              const range = document.createRange();
+              range.selectNodeContents(button.previousElementSibling);
+              window.getSelection().removeAllRanges();
+              window.getSelection().addRange(range);
+              status.classList.add('is-visible');
+              status.textContent = t('dashboard.valueCopyManually', { label: field.name });
+            }
+          });
+        });
+      },
+      customClass: { popup: 'speedcloud-modal panel-review-modal', confirmButton: 'speedcloud-secondary' },
     } : {
-      text: [...instructions, ...fields.map(([label, value]) => `${label}: ${value}`), panelUrl].filter(Boolean).join('\n'),
+      text: [
+        t('dashboard.rootAdminProfileBody'),
+        t('dashboard.rootAdminProfileWhy'),
+        ...fields.map((field) => `${field.step}: ${field.value}`),
+        panelUrl,
+        t('dashboard.rootAdminProfileReminder'),
+      ].filter(Boolean).join('\n'),
     }),
-    confirmButtonText: t('common.later'),
+    confirmButtonText: t('dashboard.rootAdminProfileClose'),
   });
 }
 
