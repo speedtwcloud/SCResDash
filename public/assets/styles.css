@@ -2443,7 +2443,8 @@ body[data-theme="light"] .create-cost-summary {
 .swal2-popup.speedcloud-modal {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: var(--surface-solid);
+  /* 站點可調低面板不透明度；對話框疊在頁面上，墊底色以免背後文字透出。 */
+  background: linear-gradient(var(--surface-solid), var(--surface-solid)), var(--bg);
   color: var(--text);
   box-shadow: var(--shadow);
 }
@@ -2523,7 +2524,8 @@ body[data-theme="light"] .create-cost-summary {
 }
 
 .swal2-cancel.speedcloud-cancel,
-.swal2-deny.speedcloud-deny {
+.swal2-deny.speedcloud-deny,
+.swal2-confirm.speedcloud-secondary {
   min-height: 40px !important;
   border: 1px solid var(--line) !important;
   border-radius: var(--radius) !important;
@@ -2562,6 +2564,152 @@ body[data-theme="light"] .create-cost-summary {
   line-height: 1.5;
   resize: none;
   overflow-wrap: anywhere;
+}
+
+/* Root 管理員面板帳號建議：依面板中的操作順序編號，每個值旁提供複製。 */
+.panel-review-modal .swal2-html-container {
+  margin-top: 10px;
+}
+
+.panel-review-lead {
+  margin: 0 0 20px;
+  text-wrap: balance;
+}
+
+/* 兩句各自成行；只有一句放不下時才在句內換行，避免把「完成後」之類的詞拆開。 */
+.panel-review-lead span {
+  display: inline-block;
+}
+
+.panel-review-steps {
+  container: panel-review / inline-size;
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: panel-review-step;
+  text-align: start;
+}
+
+.panel-review-step {
+  counter-increment: panel-review-step;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 10px;
+}
+
+.panel-review-step::before {
+  content: counter(panel-review-step);
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.panel-review-step > * {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.panel-review-step-text {
+  display: grid;
+  gap: 2px;
+  line-height: 1.55;
+}
+
+.panel-review-step-text strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.panel-review-step-text span {
+  font-size: 0.9em;
+}
+
+.panel-review-open {
+  justify-self: start;
+}
+
+.panel-review-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 10px);
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+.panel-review-value code {
+  color: var(--text);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+  font-size: 0.95em;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.panel-review-value button {
+  min-height: 36px;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.panel-review-value button .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.panel-review-value button.is-copied {
+  color: var(--ok);
+}
+
+/* 18 位數 Discord ID 須維持一行；空間不足時複製鍵只留圖示，名稱仍由 aria-label 提供。 */
+@container panel-review (max-width: 290px) {
+  .panel-review-value button {
+    width: 36px;
+    padding: 0;
+  }
+
+  .panel-review-value button span:not(.icon) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .panel-review-modal .swal2-html-container {
+    padding-inline: 4px;
+  }
+}
+
+.panel-review-reminder {
+  margin: 20px 0 0;
+  font-size: 0.86em;
+}
+
+.panel-review-status {
+  margin: 8px 0 0;
+  font-size: 0.86em;
+}
+
+.panel-review-status:not(.is-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
 }
 
 .swal-form-grid {
