@@ -33,6 +33,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 - **批次看圖。** 每次 `ui:audit` 在 `tmp/visual-review/capture-*/` 產生 PNG、`.aria.txt` 及 `report.json`。報告含瀏覽器版本、角色、路由、視窗與內容寬度、主題及錯誤。打開 PNG 看實際字級、邊界與對齊。改前與改後使用相同路由、身分、語言、資料及尺寸。用 `--full-page` 查看全頁，`--motion reduce` 驗證減少動態。詳細選項見 `npm run ui:audit -- --help`。
 - **互動驗收。** 執行 `npm run ui:preview -- --role admin --port 0`，開啟輸出的 `http://127.0.0.1:<port>/auth/discord`，再前往 `/admin` 或指定路由。以 `--role user` 啟動另一個預覽可檢查一般會員權限，請用不同的瀏覽器工作階段隔開身分。可用內建瀏覽器操作，或以 Playwright 的 `getByRole` 操作按鈕、擷取 `ariaSnapshot()`、監聽 `console`、`pageerror`、`requestfailed` 與 HTTP 錯誤狀態。結束互動預覽按 Ctrl+C。[Playwright Locator](https://playwright.dev/docs/api/class-locator#locator-aria-snapshot)
+- **外掛與主題。** `ui:preview` 和 `ui:audit` 可重複加上 `--plugin <套件目錄>`，在隔離站安裝並啟用本機套件（主題會直接套用）。先用 `npm run plugin:check -- <套件目錄>` 檢查格式。步驟見 [外掛與主題](../PLUGINS.md#開發套件)。
 - **資料。** [預覽入口](../../tests/preview.js) 從空暫存目錄載入設定，使用獨立 SQLite、外掛目錄與隨機 session 密鑰。服務只綁 IPv4 loopback，透過原有開發登入流程取得 session。正式服務依原有 `npm run dev`／`npm start` 和站點設定啟動。擷取畫面用預覽入口；原有的 `.env`、正式 OAuth 和面板金鑰都不需要。
 - **故障排查。** Windows 若禁止 `npm.ps1`，請改用 `npm.cmd`。遇到埠被占用選 `--port 0`，以本次輸出的 URL 為準。若瀏覽器和服務在不同沙箱導致 127.0.0.1 連線逾時，用同一執行環境的 `ui:audit` 一起建立兩者。若主機政策擋下執行瀏覽器或 loopback，使用客戶端核准流程；保留錯誤並標示未測範圍。
 
