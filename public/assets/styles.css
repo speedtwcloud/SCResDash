@@ -2746,6 +2746,33 @@ body[data-theme="light"] .create-cost-summary {
   height: .21em;
 }
 
+/* Toast icons keep SweetAlert's draw-in motion but take the theme's status colors, matching inline feedback. */
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-success {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-success .swal2-success-ring {
+  border-color: color-mix(in srgb, var(--ok) 32%, transparent);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-success [class^="swal2-success-line"] {
+  background-color: var(--ok);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-icon.swal2-error [class^="swal2-x-mark-line"] {
+  background-color: var(--danger);
+}
+
+.swal2-popup.swal2-toast.speedcloud-modal .swal2-timer-progress-bar {
+  background: color-mix(in srgb, var(--primary) 40%, transparent);
+}
+
 .swal2-popup.swal2-toast.speedcloud-modal .swal2-title.speedcloud-title {
   grid-column: 2;
   align-self: center;

@@ -51,5 +51,5 @@
   "admin.ui.writeScopes": "寫入權限",
   "admin.ui.moreFilters": "更多篩選",
   "admin.feedback.errorTitle": "無法載入此頁",
-  "admin.feedback.offlineTitle": "無法連線到伺服器"
+  "admin.feedback.offlineTitle": "網路連線中斷"
 }

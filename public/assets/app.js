@@ -4038,7 +4038,14 @@ async function handleClick(event) {
     }
     return;
   }
-  if (event.target.closest('[data-page-retry]')) { await render(); return; }
+  const pageRetry = event.target.closest('[data-page-retry]');
+  if (pageRetry) {
+    // Show the loader where the failure stood, so a slow retry still answers the click.
+    const host = pageRetry.closest('.feedback-page, .admin-table-panel');
+    if (host) host.innerHTML = loadingState(host.matches('.admin-table-panel') ? 'admin' : 'member');
+    await render();
+    return;
+  }
   if (state.userDockOpen && !event.target.closest('.sidebar-user-area')) {
     state.userDockOpen = false;
     state.languageMenuOpen = false;
