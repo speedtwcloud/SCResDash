@@ -1,16 +1,20 @@
 ---
 type: operations
 title: 安裝、開發驗收與 Wiki 維護
-description: 環境設定、AI 開發工作流、隔離預覽與視覺驗收、測試範圍，以及部署、回復和 OpenWiki 維護。
+description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔離預覽與視覺驗收、測試範圍，以及部署、回復和 OpenWiki 維護與 main 合併後更新。
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T10:49:01.936Z
+    at: 2026-12-16T13:36:18.076Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
+  - id: openwiki-source-1e075575622e1a77a3dc46e6
+    resource: repo://.github/pull_request_template.md
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
     resource: repo://.github/workflows/openwiki-update.yml
   - id: openwiki-source-ea70eb6c045047448e446296
@@ -19,6 +23,8 @@ sources:
     resource: repo://AGENTS.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
     resource: repo://CLAUDE.md
+  - id: openwiki-source-f317ee207e1653d2033c81a4
+    resource: repo://CONTRIBUTING.md
   - id: openwiki-source-aa39d0e4646bbbbd0cc94372
     resource: repo://docs/ai/guide.md
   - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
@@ -33,6 +39,8 @@ sources:
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
+  - id: openwiki-source-eeabb994a9e37125840ebd0f
+    resource: repo://scripts/check-doc-links.js
   - id: openwiki-source-722e8927e01bfcd59d531b8a
     resource: repo://scripts/env-settings.js
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
@@ -67,12 +75,12 @@ sources:
     resource: repo://tests/setup-env.test.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
+generated: { by: "claude-code", at: "2026-12-16T13:36:18.076Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
 
-Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有前端編譯步驟。開發環境用 `npm ci` 安裝完整相依。正式部署可用 `npm ci --omit=dev`，保留 mysql2 等執行相依，略過 OpenWiki 與 Playwright Core。
+Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有前端編譯步驟。開發環境用 `npm ci` 安裝完整相依。正式部署可用 `npm ci --omit=dev`，保留 mysql2 等執行相依，略過 marked、OpenWiki 與 Playwright Core 這些文件與驗收工具。
 
 ## 安裝與環境設定
 
@@ -110,10 +118,17 @@ npm --silent run environment:setup
 ```sh
 npm run check
 npm test
+npm run check:docs
 git diff --check
 ```
 
-`check` 驗證 JS、JSON 與兩個內建語言包的合約。`test` 使用 Node test runner 執行 `tests/*.test.js`。
+`check` 驗證 JS、JSON 與兩個內建語言包的合約。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在。帶 scheme 的網址、以 `/` 開頭的路徑、純錨點與查詢字串不在檢查範圍，因此它不驗證外部網址或標題錨點。有缺失時列出檔案與連結並以非零結束碼結束。
+
+### 貢獻流程與 CI
+
+[貢獻指南](../../CONTRIBUTING.md)要求從 `main` 開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面四項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由集中流程更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
+
+`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 執行 `npm ci`、`npm run check`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。基本 CI 使用測試內建的隔離 SQLite；MySQL、真實 Discord／託管面板與視覺驗收不在其中，需依影響另行記錄。
 
 | 測試 | 主要保護的行為 |
 | --- | --- |
@@ -164,7 +179,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
-`package.json` 目前為 `0.4.5`。[v0.4.5 說明](../../docs/releases/v0.4.5.md)記錄最新版下載與 SHA-256 驗證。發布時依[版本安裝與更新](../../docs/RELEASE.md)從固定 Git 標籤打包 tar.gz，依 `.gitattributes` 排除 `docs/`、OpenWiki 與開發代理設定，並檢查封包不含 `.env`、資料庫或 node_modules。
+`package.json` 目前為 `0.4.5`。[v0.4.5 說明](../../docs/releases/v0.4.5.md)記錄最新版下載與 SHA-256 驗證。發布時依[版本安裝與更新](../../docs/RELEASE.md)從固定 Git 標籤打包 tar.gz，依 `.gitattributes` 排除 `docs/`、OpenWiki、`.github/`、貢獻指南、設計規範與開發代理設定，並檢查封包不含 `.env`、資料庫或 node_modules。
 
 更新前停止服務，備份 `.env`、使用中的資料庫與[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 
@@ -181,7 +196,7 @@ Git 忽略安裝器產生的 `.agents/skills/openwiki/` 和本機 `.codex/config
 
 在 Codex 要求「依目前原始碼與測試更新此專案的 OpenWiki，使用繁體中文 zh-TW」。整合由目前 coding-agent session 研究與寫作，OpenWiki 管理頁面佇列、Claims、證據版本、索引與完成狀態，不需要另外提供模型 key。檢索時可詢問具體問題，讓 `openwiki_search` 找到段落，再以 `openwiki_read` 讀取必要內容並核對 source。
 
-不要直接修改 `.claims`、`.run.json`、manifest、生成索引或 provenance。先確認工作流或程式來源已定稿，再經 OpenWiki 排程逐頁核對來源並完成更新。設計決策集中維護在 `DESIGN.md`，Wiki 保留摘要與入口。`.openwikiignore` 排除真實環境檔、資料、附件、暫存與相依套件，並允許 `.env.example`。文件描述程式，不認證真實站點狀態。
+不要直接修改 `.claims`、`.run.json`、manifest、生成索引或 provenance。先確認工作流或程式來源已定稿，再經 OpenWiki 的頁面佇列逐頁核對來源並完成更新。設計決策集中維護在 `DESIGN.md`，Wiki 保留摘要與入口。`.openwikiignore` 排除真實環境檔、資料、附件、暫存與相依套件，並允許 `.env.example`。文件描述程式，不認證真實站點狀態。
 
 ## 跨模型先讀 Wiki
 
@@ -193,12 +208,16 @@ Codex、Cursor、OpenCode 等支援 `AGENTS.md` 的工具使用共用入口；`C
 
 Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki 不可用時應明確回報並改查 source/docs，不應聲稱已讀或自行生成新的 Wiki。工具對照與官方文件連結見 [OpenWiki 使用說明](../../docs/OPENWIKI.md#read-first-in-any-coding-agent)。
 
-## 視覺化與排程
+## 視覺化與 main 合併後更新
 
 `npm run wiki:visualize` 啟動本機互動圖譜和閱讀器；以它輸出的 URL 開啟。`npm run wiki:export` 輸出靜態版本到 Git 忽略的 `dist/openwiki/`，不會自動發布。
 
-初始化建立的 `.github/workflows/openwiki-update.yml` 每日 08:00 UTC，即台灣 16:00，可另手動觸發。它安裝固定版 OpenWiki，以 standalone 模型更新文件並建立 PR，要求 contents／pull-requests write。這個 Node.js 22 job 用於 Wiki，不是 Dash runtime 或應用回歸測試。
+`.github/workflows/openwiki-update.yml` 在 `main` 推送或手動觸發時執行，沒有定時排程。只改 `openwiki/` 的推送不觸發，所以合併 Wiki PR 不會再啟動一輪更新。所有執行共用 `openwiki-main` 並行群組，一次只跑一個，新的執行會排隊而不取消進行中的更新。工作流層級權限為空，只有生成 job 取得 contents 與 pull-requests write。
 
-Workflow 預設使用 repository secret `OPENAI_API_KEY`，可選 LangSmith secrets 用於 connector／tracing；沒有繼承 Codex 登入。本次整合只建立範本，沒有設定密鑰或驗證遠端排程。檢查模型設定與 Actions 的 PR 權限後，才可依賴自動更新。完整操作見 [OpenWiki 指南](../../docs/OPENWIKI.md)。
+第一個 job 只檢查 repository secret `OPENAI_API_KEY`。缺少時發出警告並略過生成 job，因此整體執行仍可能顯示成功，但沒有產生 Wiki；判讀時要確認「從 main 生成 OpenWiki」確實有跑。有金鑰時，生成 job 取出 `main` 的完整歷史，以 Node.js 24 執行 `npm ci`，再用 OpenAI provider 的 standalone runner 以 zh-TW 增量更新。模型預設 `gpt-5.4-mini`，可用 Actions 變數 `OPENWIKI_MODEL_ID` 改成金鑰可用的其他模型。這條路徑使用自己的模型金鑰，不繼承 Codex 或其他 coding agent 的登入。
+
+生成後若 `openwiki/` 除 `.last-update.json` 外沒有變更，就不建立 PR。有變更時先確認 `.last-update.json` 的狀態為 `complete`、語言為 `zh-TW`，且 `gitHead` 等於本次 checkout 的 HEAD，再執行 `git diff --check -- openwiki/` 與 `npm run check:docs`。全部通過後，才以 `openwiki/update` 分支建立或更新指向 `main` 的單一 PR，只加入 `openwiki/` 的檔案；任何一步失敗都不改動既有 PR。合併與審查由維護者負責。
+
+要讓 PR 建立成功，儲存庫需另外設定金鑰，並在 Actions 的 Workflow permissions 允許 GitHub Actions 建立 PR；這些是 GitHub 上的設定，原始碼無法證明已完成。設定後或要從失敗中恢復時，在 `main` 手動執行 **OpenWiki Update**。完整操作見 [OpenWiki 指南](../../docs/OPENWIKI.md#openwiki-updates-after-a-merge)。
 
 相關主題：[快速導覽](../quickstart.md)、[面板](../integrations/hosting-panels.md)、[Dash API](../integrations/dash-api.md)、[前端多語言](../development/frontend-and-locales.md)。
