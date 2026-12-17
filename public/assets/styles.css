@@ -3310,21 +3310,17 @@ body:has(#main-content .plugins-page)::after {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.admin-console .plugin-version { display: block; font-variant-numeric: tabular-nums; }
-.admin-console .admin-data-table .plugin-update {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.admin-console .plugin-version-line { display: inline-flex; align-items: center; gap: 8px; }
+.admin-console .plugin-version { font-variant-numeric: tabular-nums; }
+.admin-console .plugin-version-line .table-icon-button {
+  width: 28px;
+  min-width: 28px;
   min-height: 28px;
-  margin-block-start: 6px;
-  padding: 2px 8px;
   border-color: color-mix(in srgb, var(--admin-info) 40%, var(--admin-border));
+  background: color-mix(in srgb, var(--admin-info) 8%, transparent);
   color: var(--admin-info);
-  font-size: .78rem;
-  white-space: nowrap;
 }
-.admin-console .plugin-update .icon { width: 14px; height: 14px; }
-.admin-console .admin-data-table[data-kind="plugins"] .table-actions > button { white-space: nowrap; }
+.admin-console .plugin-version-line .table-icon-button .icon { width: 14px; height: 14px; }
 :is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(2) { width: 9.5rem; }
 :is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(3) { width: 8.5rem; }
 :is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(4) { width: 9rem; }
@@ -3332,6 +3328,22 @@ body:has(#main-content .plugins-page)::after {
 .admin-console .admin-data-table[data-kind="plugins"] tbody tr { transition: background-color .6s; }
 
 .admin-console .admin-more-divider { height: 1px; margin: 2px 4px; background: var(--admin-border); }
+/* Row actions are square icon buttons the same size as the row menu, so every row lines up. */
+.admin-console .admin-data-table .table-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--admin-border);
+}
+.admin-console .admin-data-table .table-icon-button .icon { width: 16px; height: 16px; }
+.admin-console .admin-data-table [data-admin-node-save]:not(:disabled) {
+  border-color: var(--primary-strong);
+  background: var(--management-tint);
+  color: var(--primary-strong);
+}
 .admin-console .admin-more-actions button .icon { width: 15px; height: 15px; }
 
 .admin-console .plugin-issues { border-color: color-mix(in srgb, var(--admin-warning) 40%, var(--admin-border)); }
@@ -3365,7 +3377,7 @@ body:has(#main-content .plugins-page)::after {
 }
 
 @container (max-width: 850px) {
-  .admin-console .admin-data-table[data-kind="plugins"] tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)) 10rem; }
+  .admin-console .admin-data-table[data-kind="plugins"] tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
   .admin-console .admin-data-table[data-kind="plugins"] :is(th, td) { width: auto; }
   .admin-console .admin-data-table[data-kind="plugins"] tbody .admin-table-actions { grid-column: auto; align-self: end; }
 }
@@ -3588,6 +3600,7 @@ body:has(#main-content .plugins-page)::after {
   .admin-console .admin-quota-grid { grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr)); }
   .admin-console .admin-quota-card { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   :is(.admin-console, .admin-modal) .admin-data-table .admin-more summary { width: 40px; min-height: 40px; }
+  .admin-console .admin-data-table .table-actions > .table-icon-button { width: 40px; min-width: 40px; min-height: 40px; }
 }
 
 /* The approved extension catalog supplies the layout and palette for admin work. */

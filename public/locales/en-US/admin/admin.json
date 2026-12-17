@@ -23,6 +23,7 @@
   "admin.ui.bot": "Bot settings",
   "admin.ui.breadcrumb": "Page location",
   "admin.ui.close": "Close",
+  "admin.ui.actionFor": "{action}: {name}",
   "admin.ui.coinOrder": "Tokens high to low",
   "admin.ui.copy": "Copy",
   "admin.ui.defaultOrder": "Default order",

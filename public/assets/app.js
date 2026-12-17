@@ -38,6 +38,9 @@ const icons = {
   pencil: '<svg viewBox="0 0 24 24"><path d="m14 6 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15z"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
   arrowUp: '<svg viewBox="0 0 24 24"><path d="M12 20V4m0 0-6 6m6-6 6 6"/></svg>',
+  download: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9v.5"/></svg>',
+  save: '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>',
   gift: '<svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8m16 0H4m16 0v-2a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2m8-4v12M12 8H8.5A2.5 2.5 0 1 1 11 5.5zm0 0h3.5A2.5 2.5 0 1 0 13 5.5z"/></svg>',
   history: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v6h6m3-2v5l4 2"/></svg>',
   server: '<svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v2A2.5 2.5 0 0 1 17.5 11h-11A2.5 2.5 0 0 1 4 8.5zm0 9A2.5 2.5 0 0 1 6.5 13h11a2.5 2.5 0 0 1 2.5 2.5v2a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM8 7.5h.01M8 16.5h.01"/></svg>',
@@ -2337,6 +2340,18 @@ function adminTableDetails(values) {
   return `<dl class="admin-cell-details">${values.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 
+/** 資料列的主要操作只顯示圖示；提示文字與無障礙名稱寫出動作及對象。 */
+function adminIconAction(iconName, label, name, attributes = '') {
+  const accessible = escapeHtml(name ? t('admin.ui.actionFor', { action: label, name }) : label);
+  return `<button type="button" class="table-icon-button" title="${escapeHtml(label)}" aria-label="${accessible}" ${attributes}>${icon(iconName)}</button>`;
+}
+
+/** 連到外部頁面的列操作，外觀與 adminIconAction 相同。 */
+function adminIconLink(iconName, label, name, href) {
+  const accessible = escapeHtml(name ? t('admin.ui.actionFor', { action: label, name }) : label);
+  return `<a class="button table-icon-button" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(label)}" aria-label="${accessible}">${icon(iconName)}</a>`;
+}
+
 /** 列操作選單。傳入資料列名稱時，螢幕閱讀器會聽到是哪一列的選單。 */
 function adminMore(actions, name = '') {
   const label = escapeHtml(name ? t('admin.plugins.moreFor', { name }) : t('admin.plugins.more'));
@@ -2549,41 +2564,52 @@ function pluginRequirement(item) {
   return required ? pluginText('requiresDash', { version: required }) : '';
 }
 
-/** 套件列的按鈕。版本操作會帶入目標版本，事件處理不必再從選單推測。 */
-function pluginAction(item, action, { label = action, version = '', className = '', iconName = '', locked = '' } = {}) {
+/** 套件操作的資料屬性。版本操作會帶入目標版本，事件處理不必再從畫面推測。 */
+function pluginActionAttributes(item, action, version = '', locked = '') {
   const reload = item.category === 'theme' && (item.active || action === 'activate');
-  const attributes = [
-    'type="button"', className ? `class="${className}"` : '', `data-plugin-action="${action}"`,
-    `data-plugin-id="${escapeHtml(item.id)}"`, version ? `data-plugin-version="${escapeHtml(version)}"` : '',
-    reload ? 'data-plugin-reload' : '', locked ? `data-plugin-locked title="${escapeHtml(locked)}"` : '',
-    pluginView.pending || locked ? 'disabled' : '',
+  return [
+    `data-plugin-action="${action}"`, `data-plugin-id="${escapeHtml(item.id)}"`,
+    version ? `data-plugin-version="${escapeHtml(version)}"` : '', reload ? 'data-plugin-reload' : '',
+    locked ? `data-plugin-locked title="${escapeHtml(locked)}"` : '', pluginView.pending || locked ? 'disabled' : '',
   ].filter(Boolean).join(' ');
-  return `<button ${attributes}>${iconName ? icon(iconName) : ''}${escapeHtml(pluginText(label, { version }))}</button>`;
+}
+
+/** 選單中的文字按鈕。 */
+function pluginAction(item, action, { label = action, version = '', className = '', iconName = '', locked = '' } = {}) {
+  return `<button type="button" ${className ? `class="${className}" ` : ''}${pluginActionAttributes(item, action, version, locked)}>${iconName ? icon(iconName) : ''}${escapeHtml(pluginText(label, { version }))}</button>`;
+}
+
+const pluginActionIcons = { install: 'download', activate: 'check', enable: 'play', disable: 'pause', update: 'arrowUp' };
+
+/** 列上的圖示按鈕：主要操作與「更新至」版本。 */
+function pluginIconAction(item, action, version = '') {
+  const label = pluginText(action === 'update' ? 'updateTo' : action, { version });
+  return adminIconAction(pluginActionIcons[action], label, item.name, pluginActionAttributes(item, action, version));
 }
 
 function pluginPrimaryAction(item, catalog) {
-  if (!item.installed) return item.latest ? pluginAction(item, 'install', { version: item.latest }) : '';
+  if (!item.installed) return item.latest ? pluginIconAction(item, 'install', item.latest) : '';
   if (item.category === 'theme') {
     const canApply = item.builtin ? catalog.configuredTheme !== item.id : !item.active && !item.unavailable && !catalog.forcedDefault;
-    return canApply ? pluginAction(item, 'activate') : '';
+    return canApply ? pluginIconAction(item, 'activate') : '';
   }
-  if (item.enabled) return pluginAction(item, 'disable');
-  return item.unavailable ? '' : pluginAction(item, 'enable');
+  if (item.enabled) return pluginIconAction(item, 'disable');
+  return item.unavailable ? '' : pluginIconAction(item, 'enable');
 }
 
 function pluginMenu(item) {
   const versions = item.versions.filter(option => option.compatible && option.version !== item.installed &&
     !(option.version === item.latest && (!item.installed || item.updateAvailable))).map(option => {
-    if (!item.installed) return pluginAction(item, 'install', { label: 'installVersion', version: option.version });
+    if (!item.installed) return pluginAction(item, 'install', { label: 'installVersion', version: option.version, iconName: 'download' });
     const newer = newerPluginVersion(option.version, item.installed);
     return pluginAction(item, 'update', { label: newer ? 'updateTo' : 'switchTo', version: option.version, iconName: newer ? 'arrowUp' : 'history' });
   });
   const locked = item.inUse ? pluginText('inUse') : '';
   const destructive = item.builtin ? [] : [
-    item.installed ? pluginAction(item, 'uninstall', { locked }) : '',
+    item.installed ? pluginAction(item, 'uninstall', { iconName: 'close', locked }) : '',
     pluginAction(item, 'remove', { className: 'danger', iconName: 'trash', locked }),
   ].filter(Boolean);
-  const details = `<button type="button" data-plugin-details="${escapeHtml(item.id)}">${pluginText('details')}</button>`;
+  const details = `<button type="button" data-plugin-details="${escapeHtml(item.id)}">${icon('info')}${escapeHtml(pluginText('details'))}</button>`;
   return adminMore([[details], versions, destructive].filter(group => group.length).map(group => group.join(''))
     .join('<span class="admin-more-divider" role="separator"></span>'), item.name);
 }
@@ -2600,9 +2626,9 @@ function pluginCells(item, catalog) {
         ${item.description ? `<small class="table-note plugin-description">${escapeHtml(item.description)}</small>` : ''}
       </div>
     </div>`,
-    `<span class="plugin-version">${version ? escapeHtml(version) : '—'}</span>
-      ${pluginRequirement(item) ? `<small class="table-note">${escapeHtml(pluginRequirement(item))}</small>` : ''}
-      ${item.updateAvailable ? pluginAction(item, 'update', { label: 'updateTo', version: item.latest, className: 'plugin-update', iconName: 'arrowUp' }) : ''}`,
+    `<span class="plugin-version-line"><span class="plugin-version">${version ? escapeHtml(version) : '—'}</span>
+      ${item.updateAvailable ? pluginIconAction(item, 'update', item.latest) : ''}</span>
+      ${pluginRequirement(item) ? `<small class="table-note">${escapeHtml(pluginRequirement(item))}</small>` : ''}`,
     adminStatus(pluginText(status), pluginTones[status], status === 'unavailable' ? pluginText('unavailableDetail') : ''),
     item.author ? escapeHtml(item.author) : '—',
     `<div class="table-actions">${pluginPrimaryAction(item, catalog)}${pluginMenu(item)}</div>`,
@@ -2895,8 +2921,8 @@ function adminApiKeyCells(key) {
     key.expires_at ? formatDate(key.expires_at) : t('admin.api.never'),
     `${key.last_used_at ? formatDate(key.last_used_at) : t('admin.api.unused')}<small class="table-note">${escapeHtml(key.last_used_ip || '')}</small>`,
     `<div class="table-actions">
-      ${key.status === 'active' ? `<button type="button" data-api-key-rotate="${escapeHtml(key.id)}">${t('admin.api.rotate')}</button>` : ''}
-      ${key.revoked_at ? '' : adminMore(`<button type="button" class="danger" data-api-key-revoke="${escapeHtml(key.id)}">${t('admin.api.revoke')}</button>`, key.name)}
+      ${key.status === 'active' ? adminIconAction('refresh', t('admin.api.rotate'), key.name, `data-api-key-rotate="${escapeHtml(key.id)}"`) : ''}
+      ${key.revoked_at ? '' : adminMore(`<button type="button" class="danger" data-api-key-revoke="${escapeHtml(key.id)}">${icon('ban')} ${t('admin.api.revoke')}</button>`, key.name)}
     </div>`,
   ];
 }
@@ -3121,9 +3147,9 @@ function nodeCells(node) {
     `<div class="table-actions">
         ${input('is_active', node.is_active, 'hidden')}
         <small class="admin-node-dirty" data-node-dirty ${draft ? '' : 'hidden'}>${t('admin.users.unsaved')}</small>
-        <button type="button" data-admin-node-save ${draft ? '' : 'disabled'}>${t('admin.nodes.save')}</button>
+        ${adminIconAction('save', t('admin.nodes.save'), name, `data-admin-node-save ${draft ? '' : 'disabled'}`)}
         ${adminMore(`
-          <button type="button" data-admin-node-toggle data-active="${node.is_active === 1 ? '1' : '0'}">${node.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
+          <button type="button" data-admin-node-toggle data-active="${node.is_active === 1 ? '1' : '0'}">${icon(node.is_active === 1 ? 'pause' : 'play')} ${node.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
           <button class="danger" type="button" data-admin-node-delete ${adminDeleteRestriction(node.server_count)}>${icon('trash')} ${t('admin.nodes.delete')}</button>`, name)}
       </div>`,
   ];
@@ -3172,9 +3198,9 @@ function eggCells(egg) {
     egg.egg_description ? adminLongText(egg.egg_description, egg.egg_name) : '-',
     badge(egg.is_active === 1),
     `<div class="table-actions">
-        ${url ? `<a class="button" href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${icon('external')} ${t('admin.nests.openPanel')}</a>` : ''}
+        ${url ? adminIconLink('external', t('admin.nests.openPanel'), egg.egg_name, url) : ''}
         ${adminMore(`
-          <button type="button" data-admin-egg-toggle data-active="${egg.is_active === 1 ? '1' : '0'}">${egg.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
+          <button type="button" data-admin-egg-toggle data-active="${egg.is_active === 1 ? '1' : '0'}">${icon(egg.is_active === 1 ? 'pause' : 'play')} ${egg.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
           <button class="danger" type="button" data-admin-egg-delete ${adminDeleteRestriction(egg.server_count)}>${icon('trash')} ${t('admin.nests.delete')}</button>`, egg.egg_name)}
       </div>`,
   ];
@@ -3235,14 +3261,12 @@ function adminServerActions(server) {
   const suspended = server.status?.status === 'suspended' || Number(server.suspended) === 1;
   const disabled = server.status?.status === 'pending_claim';
   const changeStatus = t(suspended ? 'admin.servers.actions.unsuspend' : 'admin.servers.actions.suspend');
-  const openPanel = escapeHtml(t('admin.servers.actions.openPanel'));
-  const noPanel = escapeHtml(t('admin.servers.actions.noPanelId'));
   return `
     <div class="table-actions">
       ${
         server.admin_url
-          ? `<a class="button table-icon-button" href="${escapeHtml(server.admin_url)}" target="_blank" rel="noopener" title="${openPanel}" aria-label="${openPanel}">${icon('external')}</a>`
-          : `<button class="table-icon-button" type="button" disabled title="${noPanel}" aria-label="${noPanel}">${icon('external')}</button>`
+          ? adminIconLink('external', t('admin.servers.actions.openPanel'), server.name, server.admin_url)
+          : adminIconAction('external', t('admin.servers.actions.noPanelId'), '', 'disabled')
       }
       ${adminMore(`
         <button type="button" data-admin-server-action="${suspended ? 'unsuspend' : 'suspend'}" data-admin-server-id="${server.id}" data-admin-server-name="${escapeHtml(server.name)}" ${disabled ? 'disabled' : ''}>${icon(suspended ? 'play' : 'pause')} ${changeStatus}</button>
@@ -3635,7 +3659,7 @@ function adminCodeCells(code) {
     codeStatusBadge(code),
     formatDate(code.created_at),
     `<div class="table-actions">
-      <button type="button" data-admin-code-toggle data-code="${codeValue}" data-active="${active ? '1' : '0'}">${t(active ? 'admin.codes.disable' : 'admin.codes.enable')}</button>
+      ${adminIconAction(active ? 'pause' : 'play', t(active ? 'admin.codes.disable' : 'admin.codes.enable'), code.code, `data-admin-code-toggle data-code="${codeValue}" data-active="${active ? '1' : '0'}"`)}
       ${adminMore(`<button class="danger" type="button" data-admin-code-delete data-code="${codeValue}">${icon('trash')} ${t('admin.codes.delete')}</button>`, code.code)}
     </div>`,
   ];
