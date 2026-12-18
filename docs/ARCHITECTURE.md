@@ -21,7 +21,7 @@
 - API key 管理位於 `/api/admin/api-keys`，需要有效管理員 session 與寫入 CSRF；外部 key 無法管理其他 key。
 - v1 寫入需要 `Idempotency-Key`，業務變更、活動日誌與重試紀錄在同一資料庫交易提交，重試保留 24 小時。
 
-MySQL 連線在 Worker 中以 mysql2 執行，資料層沿用同步 API。Dash 在每次查詢完成後繼續處理請求，因此資料庫延遲會影響同一程序中的請求。MySQL 的寫入交易使用資料庫層級的 Dash advisory lock，內層交易以 savepoint 管理。
+MySQL 連線在 Worker 中以 mysql2 執行，資料層沿用同步 API。Dash 在每次查詢完成後繼續處理請求，因此資料庫延遲會影響同一程序中的請求。寫入交易統一使用 `src/database/transaction.js`：最外層在讀取前先取得寫入鎖（SQLite 的 `BEGIN IMMEDIATE`、MySQL 的 Dash advisory lock），內層呼叫改用 savepoint，所以需要交易的資料函式可以在 API 交易中呼叫，失敗時一起回復。交易內的動作必須是同步的。
 - 每把 key 有獨立的 scopes、到期日與每分鐘限流；驗證不信任 proxy 的來源 IP 標頭。設定與遷移請見 [api.md](api.md)。
 - OAuth state 存在 session，callback 會驗證。
 - 所選面板的 Application API key 只放在後端 `.env`，不送到前端。
