@@ -1,0 +1,13 @@
+{
+  "id": "theme-script-starter",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "category": "theme",
+  "name": "Script starter (sample)",
+  "description": "Keeps the basic layout and adds a greeting above member pages with a theme script.",
+  "author": "SCResDash examples",
+  "minDashVersion": "0.4.5",
+  "baseStyles": true,
+  "styles": ["starter.css"],
+  "script": "theme.js"
+}

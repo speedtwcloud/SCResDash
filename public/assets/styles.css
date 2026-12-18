@@ -3703,14 +3703,14 @@ body:has(#main-content .plugins-page)::after {
   opacity: calc(var(--dashboard-background-opacity, 0) * .45);
 }
 
-:is(.admin-console, .plugins-page) {
+.admin-console {
   container-type: inline-size;
   min-width: 0;
   --management-surface: color-mix(in srgb, var(--surface-solid) 93%, var(--bg));
   --management-tint: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 
-:is(.admin-console, .plugins-page) > .page-head {
+.admin-console > .page-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
@@ -3722,32 +3722,25 @@ body:has(#main-content .plugins-page)::after {
   animation: none;
 }
 
-:is(.admin-console, .plugins-page) > .page-head .page-context {
+.admin-console > .page-head .page-context {
   display: block;
   margin: 0 0 5px;
   font-size: .78rem;
   letter-spacing: normal;
 }
 
-:is(.admin-console, .plugins-page) > .page-head .page-title {
+.admin-console > .page-head .page-title {
   font-size: clamp(1.45rem, 1.15rem + 1cqw, 1.95rem);
   letter-spacing: normal;
 }
 
-:is(.admin-console, .plugins-page) > .page-head .page-subtitle {
+.admin-console > .page-head .page-subtitle {
   margin: 5px 0 0;
   color: var(--muted);
   font-size: .875rem;
 }
 
-.plugins-page .plugin-catalog,
-.plugins-page .plugin-menu {
-  background: linear-gradient(var(--management-surface), var(--management-surface)), var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
-
-:is(.plugins-page, .admin-console) .plugin-categories {
+.admin-console .plugin-categories {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3756,45 +3749,15 @@ body:has(#main-content .plugins-page)::after {
   border-bottom: 1px solid var(--line);
 }
 
-.plugins-page .plugin-categories a {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 10px;
-  border-radius: 7px;
-  color: var(--muted);
-  text-decoration: none;
-  font-size: .875rem;
-}
-
-.plugins-page .plugin-categories a span {
-  font-variant-numeric: tabular-nums;
-  font-size: .75rem;
-  padding: 0 6px;
-  border-radius: 5px;
-  background: var(--management-tint);
-}
-
-.plugins-page .plugin-categories a:hover,
-.plugins-page .plugin-categories a[aria-current] {
-  color: var(--text);
-  background: var(--management-tint);
-}
-
-.plugins-page .plugin-categories a[aria-current] {
-  box-shadow: inset 0 -2px var(--primary);
-  font-weight: 700;
-}
-
-:is(.plugins-page, .admin-console) :is(.plugin-toolbar, .plugin-page-controls) {
+.admin-console :is(.plugin-toolbar, .plugin-page-controls) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
 }
 
-:is(.plugins-page, .admin-console) .plugin-toolbar { padding: 11px 14px; border-bottom: 1px solid var(--line); }
-:is(.plugins-page, .admin-console) :is(.plugin-toolbar, .plugin-page-controls) label {
+.admin-console .plugin-toolbar { padding: 11px 14px; border-bottom: 1px solid var(--line); }
+.admin-console :is(.plugin-toolbar, .plugin-page-controls) label {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3802,123 +3765,16 @@ body:has(#main-content .plugins-page)::after {
   font-size: .8rem;
 }
 
-:is(.plugins-page, .admin-console) .plugin-search {
+.admin-console .plugin-search {
   position: relative;
   flex: 1 1 180px;
   min-width: 0;
   margin-inline-end: auto;
 }
 
-:is(.plugins-page, .admin-console) .plugin-search .icon { position: absolute; inset-inline-start: 10px; width: 15px; height: 15px; pointer-events: none; }
-:is(.plugins-page, .admin-console) .plugin-search input { padding-inline-start: 32px; }
-.plugins-page :is(button, select, input[type="search"], summary) {
-  min-height: 34px;
-  border-radius: 7px;
-  font-size: .83rem;
-}
-
-.plugins-page :is(button, summary) { box-shadow: none; transition: background-color .15s, border-color .15s; }
-.plugins-page button:hover:not(:disabled) { box-shadow: none; transform: none; }
-.plugins-page button:disabled { opacity: .48; }
-.plugins-page select { width: auto; max-width: 100%; }
-.plugins-page :is(button, summary, a, input, select):focus-visible {
-  outline: 2px solid var(--primary-strong);
-  outline-offset: 2px;
-}
-
-.plugins-page .plugin-upload .icon { width: 16px; height: 16px; }
-.plugins-page .plugin-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; text-align: start; }
-.plugins-page .plugin-table :is(th, td) {
-  padding: 11px 12px;
-  vertical-align: middle;
-  text-align: start;
-  border-bottom: 1px solid var(--line);
-  overflow-wrap: anywhere;
-}
-.plugins-page .plugin-table thead th { color: var(--muted); background: var(--management-tint); font-size: .78rem; font-weight: 650; }
-.plugins-page .plugin-table tbody th { font-weight: 400; }
-.plugins-page .plugin-table tbody td { font-size: .84rem; }
-.plugins-page .plugin-table :is(th, td):first-child { padding-inline-start: 16px; }
-.plugins-page .plugin-table thead th:nth-child(2) { width: 14%; }
-.plugins-page .plugin-table thead th:nth-child(3) { width: 10%; }
-.plugins-page .plugin-table thead th:nth-child(4) { width: 12%; }
-.plugins-page .plugin-table thead th:nth-child(5) { width: 15%; }
-.plugins-page .plugin-table thead th:last-child { width: 156px; text-align: end; padding-inline-end: 16px; }
-.plugins-page .plugin-table tbody tr:hover > * { background: var(--management-tint); }
-.plugins-page .plugin-table tbody .plugin-action-cell { padding-inline-end: 16px; }
-.plugins-page .plugin-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.plugins-page .plugin-package-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  color: var(--primary-strong);
-  background: var(--management-tint);
-}
-.plugins-page .plugin-package-icon .icon { width: 17px; height: 17px; }
-.plugins-page .plugin-package-copy { min-width: 0; }
-.plugins-page .plugin-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
-.plugins-page .plugin-name strong { font-size: .94rem; font-weight: 700; }
-.plugins-page .plugin-identity p { margin: 3px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; color: var(--muted); }
-.plugins-page .plugin-builtin { padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: .72rem; }
-.plugins-page .plugin-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  padding: 3px 7px;
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
-  border-radius: 6px;
-  font-size: .76rem;
-  color: var(--muted);
-  background: color-mix(in srgb, currentColor 8%, transparent);
-}
-.plugins-page .plugin-status::before { content: ''; width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; background: currentColor; }
-.plugins-page .plugin-status[data-status="enabled"] { color: var(--ok); }
-.plugins-page .plugin-status[data-status="active"] { color: var(--community-sky, var(--primary-strong)); }
-.plugins-page .plugin-status:is([data-status="unavailable"], [data-status="incompatible"]) { color: var(--danger); }
-.plugins-page .plugin-version { font-variant-numeric: tabular-nums; }
-.plugins-page .plugin-cell-label { display: none; }
-.plugins-page .plugin-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.plugins-page .plugin-actions > button { padding-inline: 8px; }
-.plugins-page .plugin-more { position: relative; flex: 0 0 auto; }
-.plugins-page .plugin-more summary {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  border: 1px solid var(--line);
-  cursor: pointer;
-  list-style: none;
-  background: var(--management-tint);
-}
-.plugins-page .plugin-more summary::-webkit-details-marker { display: none; }
-.plugins-page .plugin-more[open] summary { border-color: var(--primary); }
-.plugins-page .plugin-more summary .icon { width: 17px; height: 17px; }
-.plugins-page .plugin-menu {
-  position: absolute;
-  z-index: 6;
-  inset-block-start: calc(100% + 5px);
-  inset-inline-end: 0;
-  display: grid;
-  gap: 5px;
-  padding: 6px;
-  width: min(215px, calc(100cqw - 24px));
-  text-align: start;
-  box-shadow: var(--soft-shadow);
-}
-.plugins-page .plugin-menu button { width: 100%; justify-content: flex-start; background: transparent; border-color: transparent; text-align: start; }
-.plugins-page .plugin-menu button:hover { background: var(--management-tint); }
-.plugins-page .plugin-version-action,
-.plugins-page .plugin-destructive { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 5px; }
-.plugins-page .plugin-version-action select { width: 100%; }
-.plugin-full-description { white-space: pre-wrap; overflow-wrap: anywhere; }
-.plugins-page .plugin-warning { margin: 0; padding: 9px 14px; font-size: .85rem; color: var(--muted); border-bottom: 1px solid var(--line); }
-.plugins-page .plugin-empty { display: grid; justify-items: center; gap: 10px; padding: 26px 14px; text-align: center; color: var(--muted); border-bottom: 1px solid var(--line); }
-.plugins-page .plugin-empty p { margin: 0; }
-:is(.plugins-page, .admin-console) .plugin-pagination {
+.admin-console .plugin-search .icon { position: absolute; inset-inline-start: 10px; width: 15px; height: 15px; pointer-events: none; }
+.admin-console .plugin-search input { padding-inline-start: 32px; }
+.admin-console .plugin-pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3928,49 +3784,153 @@ body:has(#main-content .plugins-page)::after {
   color: var(--muted);
   font-size: .8rem;
 }
-:is(.plugins-page, .admin-console) .plugin-page-controls { gap: 6px; }
-.plugins-page .plugin-pagination button { padding-inline: 10px; }
+.admin-console .plugin-page-controls { gap: 6px; }
+
+/* Package categories are links so each list can be bookmarked; they reuse the console tab look. */
+.admin-console .plugin-categories a.admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  border-radius: 8px;
+  font-size: .875rem;
+  text-decoration: none;
+}
+.admin-console .plugin-categories a.admin-tab[aria-current="page"] {
+  background: var(--admin-hover);
+  border-block-end-color: var(--primary);
+  color: var(--admin-text);
+  font-weight: 650;
+}
+.admin-console .plugin-count {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--management-tint);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.admin-console .plugin-catalog.admin-table-panel > .admin-help { margin: 12px 16px; }
+.admin-console .plugin-catalog > .plugin-notice { border-block-end: 1px solid var(--admin-border); color: var(--admin-warning); }
+.admin-console .plugin-catalog > :is(.plugin-empty, .admin-table-empty) { display: grid; justify-items: center; gap: 10px; padding: 24px 16px; color: var(--muted); text-align: center; }
+.admin-console .plugin-catalog > .admin-table-empty p { margin: 0; }
+
+.admin-console .plugin-identity { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.admin-console .plugin-package-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--management-tint);
+  color: var(--admin-info);
+}
+.admin-console .plugin-package-icon .icon { width: 16px; height: 16px; }
+.admin-console .plugin-package-copy { display: grid; gap: 2px; min-width: 0; }
+.admin-console .plugin-package-copy .table-note { margin: 0; }
+.admin-console .plugin-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
+.admin-console .plugin-name strong { font-weight: 650; }
+.admin-console .plugin-builtin { padding: 0 5px; border: 1px solid var(--admin-border); border-radius: 4px; color: var(--admin-secondary); font-size: .72rem; }
+.admin-console .plugin-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.admin-console .plugin-version { font-variant-numeric: tabular-nums; }
+/* An available update is a note in the version column; the update itself is in the row menu. */
+.admin-console .plugin-update-note { display: flex; align-items: center; gap: 3px; color: var(--admin-info); font-weight: 600; }
+.admin-console .plugin-update-note .icon { flex: none; width: 13px; height: 13px; }
+:is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(2) { width: 9.5rem; }
+:is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(3) { width: 8.5rem; }
+:is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(4) { width: 9rem; }
+.admin-console .admin-data-table[data-kind="plugins"] tbody tr[data-plugin-highlight] { background: var(--admin-hover); }
+.admin-console .admin-data-table[data-kind="plugins"] tbody tr { transition: background-color .6s; }
+
+.admin-console .admin-more-divider { height: 1px; margin: 2px 4px; background: var(--admin-border); }
+/* Row actions are square icon buttons the same size as the row menu, so every row lines up. */
+.admin-console .admin-data-table .table-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--admin-border);
+}
+.admin-console .admin-data-table .table-icon-button .icon { width: 16px; height: 16px; }
+/* Delete and revoke sit on the row as red icons; the confirmation dialog names the item. */
+.admin-console .admin-data-table .table-icon-button.danger { color: var(--admin-danger); }
+/* A field that can't be edited, such as a redeem code's own code, reads as fixed. */
+.admin-modal .admin-dialog-form input:disabled { color: var(--muted); background: var(--management-tint); cursor: not-allowed; }
+.admin-console .admin-data-table .table-icon-button.danger:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--admin-danger) 62%, var(--admin-border));
+  background: color-mix(in srgb, var(--admin-danger) 8%, transparent);
+}
+.admin-console .admin-data-table [data-admin-node-save]:not(:disabled) {
+  border-color: var(--primary-strong);
+  background: var(--management-tint);
+  color: var(--primary-strong);
+}
+.admin-console .admin-more-actions button .icon { width: 15px; height: 15px; }
+
+.admin-console .plugin-issues { border-color: color-mix(in srgb, var(--admin-warning) 40%, var(--admin-border)); }
+.admin-console .plugin-issues summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  color: var(--admin-warning);
+  font-weight: 650;
+  cursor: pointer;
+}
+.admin-console .plugin-issues summary .icon { width: 16px; height: 16px; }
+.admin-console .plugin-issues ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.admin-console .plugin-issues li {
+  display: grid;
+  grid-template-columns: minmax(10rem, .4fr) minmax(0, 1fr);
+  gap: 4px 16px;
+  padding: 10px 16px;
+  border-block-start: 1px solid var(--admin-border);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.admin-console .plugin-issues li .table-note { margin-block-start: 2px; }
+.admin-console .plugin-issues .admin-table-note { color: var(--admin-secondary); font-size: .85rem; }
+.plugin-full-description { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @container (max-width: 860px) {
-  :is(.plugins-page, .admin-console) .plugin-toolbar { gap: 8px; }
-  :is(.plugins-page, .admin-console) .plugin-toolbar label { flex-wrap: wrap; }
-  .plugins-page .plugin-table :is(th, td) { padding-inline: 8px; }
-  .plugins-page .plugin-table thead th:last-child { width: 136px; }
+  .admin-console .plugin-toolbar { gap: 8px; }
+  .admin-console .plugin-toolbar label { flex-wrap: wrap; }
+}
+
+@container (max-width: 850px) {
+  .admin-console .admin-data-table[data-kind="plugins"] tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+  .admin-console .admin-data-table[data-kind="plugins"] :is(th, td) { width: auto; }
+  .admin-console .admin-data-table[data-kind="plugins"] tbody .admin-table-actions { grid-column: auto; align-self: end; }
+}
+
+@container (max-width: 540px) {
+  .admin-console .admin-data-table[data-kind="plugins"] tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-console .admin-data-table[data-kind="plugins"] tbody .admin-table-actions { grid-column: 1 / -1; }
 }
 
 @container (max-width: 700px) {
-  :is(.plugins-page, .admin-console) .plugin-categories { padding-inline: 8px; }
-  :is(.plugins-page, .admin-console) .plugin-toolbar { padding-inline: 10px; }
-  :is(.plugins-page, .admin-console) .plugin-search { flex-basis: 100%; }
-  .plugins-page .plugin-toolbar .plugin-upload { margin-inline-start: auto; }
-  .plugins-page .plugin-table,
-  .plugins-page .plugin-table tbody { display: block; }
-  .plugins-page .plugin-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  .plugins-page .plugin-table tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 9px 12px;
-    padding: 12px;
-    border-bottom: 1px solid var(--line);
-  }
-  .plugins-page .plugin-table tbody :is(th, td),
-  .plugins-page .plugin-table tbody :is(th, td):first-child { display: block; min-width: 0; padding: 0; border: 0; }
-  .plugins-page .plugin-table tbody th,
-  .plugins-page .plugin-table tbody .plugin-action-cell { grid-column: 1 / -1; padding: 0; }
-  .plugins-page .plugin-more summary { width: 38px; min-height: 38px; }
-  .plugins-page .plugin-table tbody tr:hover > * { background: none; }
-  .plugins-page .plugin-cell-label { display: block; margin-block-end: 2px; font-size: .72rem; color: var(--muted); }
-  :is(.plugins-page, .admin-console) .plugin-pagination { padding-inline: 10px; }
+  .admin-console .plugin-categories { padding-inline: 8px; }
+  .admin-console .plugin-toolbar { padding-inline: 10px; }
+  .admin-console .plugin-search { flex-basis: 100%; }
+  .admin-console .plugin-pagination { padding-inline: 10px; }
+  .admin-console .plugin-issues li { grid-template-columns: minmax(0, 1fr); }
 }
 
 @container (max-width: 380px) {
-  .plugins-page .plugin-toolbar label:not(.plugin-search) { flex: 1 1 115px; }
-  .plugins-page .plugin-toolbar label:not(.plugin-search) select { width: 100%; }
-  .plugins-page .plugin-categories a { padding-inline: 7px; gap: 4px; }
+  .admin-console .plugin-categories a.admin-tab { padding-inline: 7px; gap: 4px; }
 }
 
 .plugin-dashboard-card { padding: 20px; }
 .plugin-dashboard-card p { color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+.plugin-dashboard-card .plugin-card-link { display: inline-flex; align-items: center; gap: 6px; width: auto; text-decoration: none; }
+.plugin-dashboard-card .plugin-card-link .icon { width: 15px; height: 15px; }
 
 .admin-console {
   --admin-border: var(--line);
@@ -4151,6 +4111,8 @@ body:has(#main-content .plugins-page)::after {
   }
   .admin-console .admin-table-panel > .admin-data-table:first-child tbody tr:first-child { border-block-start: 0; }
   :is(.admin-console, .admin-modal) .admin-data-table tbody :is(th, td) { display: block; min-width: 0; border: 0; padding: 0; }
+  /* Column widths set for the desktop table would push card cells past the card edge. */
+  :is(.admin-console, .admin-modal) .admin-data-table[data-kind] tbody :is(th, td):nth-child(n) { width: auto; }
   :is(.admin-console, .admin-modal) .admin-data-table tbody :is(th, .admin-table-actions) { grid-column: 1 / -1; }
   :is(.admin-console, .admin-modal) .admin-data-table tbody tr:hover { background: transparent; }
   :is(.admin-console, .admin-modal) .admin-cell-label { display: block; margin-block-end: 2px; color: var(--muted); font-size: .74rem; }
@@ -4168,6 +4130,7 @@ body:has(#main-content .plugins-page)::after {
   .admin-console .admin-quota-grid { grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr)); }
   .admin-console .admin-quota-card { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   :is(.admin-console, .admin-modal) .admin-data-table .admin-more summary { width: 40px; min-height: 40px; }
+  .admin-console .admin-data-table .table-actions > .table-icon-button { width: 40px; min-width: 40px; min-height: 40px; }
 }
 
 /* The approved extension catalog supplies the layout and palette for admin work. */

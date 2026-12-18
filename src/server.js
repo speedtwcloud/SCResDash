@@ -24,7 +24,7 @@ const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
 async function sendIndex(res, recovery) {
   const theme = plugins.publicTheme(recovery);
   const styles = theme.styles.map(name => `<link rel="stylesheet" data-theme-asset href="${plugins.assetUrl(theme, name)}" />`);
-  if (!theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css?v=20261130-plugins.3" />');
+  if (theme.baseStyles ?? !theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css?v=20261130-plugins.3" />');
   const script = theme.script ? `<script data-theme-entry src="${plugins.assetUrl(theme, theme.script)}" defer></script>` : '';
   const speedCloud = theme.builtin || theme.id === 'speedcloud';
   const brand = speedCloud

@@ -143,6 +143,32 @@ test('system update routes require an admin session and CSRF, validate input and
   assert.equal((await request('/api/admin/update/unknown', { headers: sessions[adminId] })).status, 404);
 });
 
+test('admins edit a redeem code without changing its code, usage or state', async () => {
+  const created = await request('/api/admin/codes', { method: 'POST', headers: sessions[adminId],
+    body: { code: 'EDIT-ME', type: 'reusable', max_uses: 5, prize_coin: 3 } });
+  assert.equal(created.status, 201);
+  assert.equal((await request('/api/redeem', { method: 'POST', headers: sessions[userId], body: { code: 'EDIT-ME' } })).status, 200);
+  const endpoint = '/api/admin/codes/edit-me/update';
+  assert.equal((await request(endpoint, { method: 'POST', headers: sessions[userId], body: {} })).status, 403);
+
+  const single = await request(endpoint, { method: 'POST', headers: sessions[adminId], body: { type: 'single' } });
+  assert.equal(single.status, 200, 'single use with one redemption fits its limit');
+  const reusable = { type: 'reusable', max_uses: 0, prize_coin: 9, prize_ram: 512, valid_until: '2099-01-01T00:00:00.000Z' };
+  const updated = await request(endpoint, { method: 'POST', headers: sessions[adminId], body: reusable });
+  assert.equal(updated.status, 200);
+  assert.deepEqual(
+    (({ code, type, max_uses, used_count, prize_coin, prize_ram, valid_until, is_active }) => ({ code, type, max_uses, used_count, prize_coin, prize_ram, valid_until, is_active }))(updated.body.code),
+    { code: 'EDIT-ME', type: 'reusable', max_uses: 0, used_count: 1, prize_coin: 9, prize_ram: 512, valid_until: '2099-01-01T00:00:00.000Z', is_active: 1 }
+  );
+
+  db.createRedeemCode({ code: 'EDIT-TWO', type: 'reusable', max_uses: 5 });
+  for (const id of [adminId, userId]) assert.equal((await request('/api/redeem', { method: 'POST', headers: sessions[id], body: { code: 'EDIT-TWO' } })).status, 200);
+  const rejected = await request('/api/admin/codes/EDIT-TWO/update', { method: 'POST', headers: sessions[adminId], body: { type: 'reusable', max_uses: 1 } });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.body.error, '總兌換上限不能低於已兌換次數。');
+  assert.equal((await request('/api/admin/codes/MISSING-CODE/update', { method: 'POST', headers: sessions[adminId], body: {} })).status, 404);
+});
+
 test('dashboard extensions enforce admin and CSRF, and follow the installed lifecycle', async () => {
   const manifest = require('../examples/plugins/dashboard-notice/plugin.json');
   const endpoint = '/api/admin/plugins';
@@ -156,11 +182,18 @@ test('dashboard extensions enforce admin and CSRF, and follow the installed life
   assert.equal((await uploadPlugin(Buffer.from('not a zip'))).body.error, 'PLUGIN_ARCHIVE_INVALID');
   assert.equal((await uploadPlugin(Buffer.alloc(plugins.MAX_ARCHIVE_BYTES + 1))).status, 413);
   assert.equal((await uploadPlugin(zipManifest(manifest, 'README.md'))).body.error, 'PLUGIN_ARCHIVE_INVALID');
+  const invalidCard = await uploadPlugin(zipManifest({ ...manifest, dashboardCard: { title: 'No body' } }));
+  assert.deepEqual([invalidCard.status, invalidCard.body], [400, { error: 'PLUGIN_MANIFEST_INVALID', field: 'dashboardCard.body' }]);
   const uploaded = (await uploadPlugin(imported)).body;
   assert.equal(uploaded.importedCategory, 'plugin');
+  assert.deepEqual(uploaded.imported, { id: manifest.id, version: manifest.version, category: 'plugin' });
+  assert.deepEqual(uploaded.issues, []);
   assert.equal(uploaded.items.find(item => item.id === manifest.id).author, null);
   assert.equal((await uploadPlugin(imported)).body.error, 'PLUGIN_VERSION_EXISTS');
   assert.equal((await update({ action: 'install', version: '1.0.0' })).status, 200);
+  const audit = inspection.prepare("SELECT detailed FROM user_log WHERE operate_type = 'admin_plugin_update' ORDER BY id DESC LIMIT 1").get();
+  assert.equal(audit.detailed, `install: ${manifest.id}@1.0.0`);
+  assert.equal((await action([])).body.error, 'PLUGIN_ACTION_INVALID');
   assert.deepEqual(await cards(), []);
   assert.equal((await update({ action: 'enable' })).status, 200);
   assert.deepEqual(await cards(), [manifest.dashboardCard]);
