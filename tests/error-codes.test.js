@@ -21,7 +21,7 @@ function messages(lang) {
 }
 
 test('browser API errors are codes, and every code the UI can show has a message in each language', () => {
-  const app = read('public/assets/app.js');
+  const app = read('public/assets/app/messages.js');
   const start = app.indexOf('const apiErrorKeys = {');
   const keys = vm.runInNewContext(`(${app.slice(app.indexOf('{', start), app.indexOf('};', start) + 1)})`);
   const codes = new Set();

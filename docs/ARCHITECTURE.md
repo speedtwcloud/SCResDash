@@ -3,7 +3,7 @@
 ## 分層
 
 - `src/server.js`：HTTP 入口、路由分派、靜態檔案與 SPA fallback。
-- `src/lib/http.js`、`src/lib/assets.js`：靜態檔依 `Accept-Encoding` 回傳 Brotli 或 gzip，附 ETag 並支援 304。首頁輸出時把 `/assets/`、`/vendor/` 網址的 `?v=` 換成內容雜湊，版本相符的網址快取一年；`app.js` 的版本同時涵蓋 `public/locales/`。`index.html` 與 `src/server.js` 插入的網址不寫 `?v=`，由伺服器補上；只有前端自行建立的網址（例如主題回復時載入的 `default-theme.css`）沒有雜湊，會在一小時內重新驗證。
+- `src/lib/http.js`、`src/lib/assets.js`：靜態檔依 `Accept-Encoding` 回傳 Brotli 或 gzip，附 ETag 並支援 304。首頁輸出時把 `/assets/`、`/vendor/` 網址的 `?v=` 換成內容雜湊，版本相符的網址快取一年；`app/i18n.js` 的版本同時涵蓋 `public/locales/`。首頁另寫入 import map 與 `modulepreload`，把 `public/assets/app/` 每個模組對應到附雜湊的網址，模組之間照常用相對路徑匯入；這段內嵌的 import map 由當次回應的 CSP 以 SHA-256 雜湊放行。`index.html` 與 `src/server.js` 插入的網址不寫 `?v=`，由伺服器補上；只有前端自行建立的網址（例如主題回復時載入的 `default-theme.css`）沒有雜湊，會在一小時內重新驗證。
 - `src/db.js`：共用 schema、migration、初始資料與資料存取函式。`src/database/` 提供 SQLite 與 MySQL 連線及 SQL 差異處理。
 - `src/services/auth.js`：Session、CSRF、登入狀態。
 - `src/services/discord.js`：Discord OAuth2 與 guild/role 檢查。
@@ -14,7 +14,8 @@
 - `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。
 - `src/services/panelAccounts.js`：建立面板帳號、產生初始登入提示並加密暫存登入資料。
 - `src/services/update/`：一鍵更新。`github.js` 讀取 Release，`signature.js` 驗證 Ed25519 簽章，`tarball.js` 安全解壓，`index.js` 負責檢查、備份、切換、試啟動、重啟與還原。流程見 [一鍵更新](UPDATES.md)。
-- `public/assets/app.js`：前端狀態、頁面渲染、API 呼叫、主題與語言切換。
+- `public/assets/app.js`：前端入口，以 `<script type="module">` 載入，在所有模組載入後建立主題並呼叫 `start()`。
+- `public/assets/app/`：前端的原生 ES 模組，不需建置。`core.js` 放共用狀態與根節點，`i18n.js`、`messages.js` 負責翻譯與錯誤訊息，`api.js` 負責 API 呼叫與站內導覽，`shell.js` 是殼層，`member.js` 是使用者頁面，`admin-*.js` 是後台各區，`router.js` 有路由表與 `render()`，`events.js` 處理整頁事件，`startup.js` 是啟動流程，`theme.js` 載入主題並提供主題用的 `ui` 介面。模組間的函式不再掛在 `window`；主題與外掛只能使用 `ui` 提供的部分。
 
 ## 安全基線
 

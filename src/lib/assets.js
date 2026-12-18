@@ -8,8 +8,9 @@ const { fileHash } = require('./http');
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const REVALIDATE = 'public, max-age=3600';
-// app.js builds locale URLs from its own ?v=, so its version also covers the locale files.
-const COVERS = { '/assets/app.js': ['locales'] };
+// app/i18n.js builds locale URLs from its own ?v=, so its version also covers the locale files.
+const COVERS = { '/assets/app/i18n.js': ['locales'] };
+const MODULE_DIRECTORY = path.join(PUBLIC_ROOT, 'assets', 'app');
 const VERSIONED_URL = /((?:href|src)=")(\/(?:assets|vendor)\/[^"?#]+)(?:\?v=[^"#]*)?(")/g;
 
 let template = { key: '', html: '' };
@@ -62,6 +63,25 @@ async function withAssetVersions(html) {
   });
 }
 
+// The app's modules import each other by plain relative URLs. The import map points each
+// one at its content-hash URL, so modules are cached for a year like other assets and one
+// page never mixes modules from two releases; modulepreload fetches them all at once.
+// scriptHash is the Content-Security-Policy source that allows the inline map.
+async function appModules() {
+  const imports = {};
+  for (const file of await treeFiles(MODULE_DIRECTORY)) {
+    if (!file.endsWith('.js')) continue;
+    const urlPath = `/${path.relative(PUBLIC_ROOT, file).split(path.sep).join('/')}`;
+    imports[urlPath] = `${urlPath}?v=${await assetVersion(urlPath)}`;
+  }
+  const map = JSON.stringify({ imports });
+  const preloads = Object.values(imports).map((url) => `<link rel="modulepreload" href="${url}" />`);
+  return {
+    html: [`<script type="importmap">${map}</script>`, ...preloads].join('\n    '),
+    scriptHash: `sha256-${crypto.createHash('sha256').update(map).digest('base64')}`,
+  };
+}
+
 // The page template, read again only when the file changes.
 async function indexTemplate(filePath = path.join(PUBLIC_ROOT, 'index.html')) {
   const stat = await fs.promises.stat(filePath);
@@ -70,4 +90,4 @@ async function indexTemplate(filePath = path.join(PUBLIC_ROOT, 'index.html')) {
   return template.html;
 }
 
-module.exports = { assetVersion, cacheControl, indexTemplate, withAssetVersions };
+module.exports = { appModules, assetVersion, cacheControl, indexTemplate, withAssetVersions };

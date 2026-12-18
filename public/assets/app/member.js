@@ -1,0 +1,761 @@
+// Member pages: dashboard, server creation and management, resources, redeem codes and logs.
+
+import { root, state, icon, escapeHtml } from './core.js';
+import { t, resourceLabel } from './i18n.js';
+import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText } from './messages.js';
+import { dialog, notify } from './dialogs.js';
+import { api } from './api.js';
+import { formatDate, number, formatMib } from './format.js';
+import { pageHead, feedbackKind, friendlyEmpty, loadingState } from './shell.js';
+import { dashboardPluginCards } from './admin-plugins.js';
+import { render } from './router.js';
+import { renderThemeView, mountTheme, unmountTheme } from './theme.js';
+
+function serverCard(server) {
+  const suspended = Number(server.suspended) === 1 || server.status === 'suspended';
+  const pendingClaim = server.status === 'pending_claim';
+  return `
+    <article class="server-card">
+      <div class="server-card-header">
+        <div>
+          <h3>${escapeHtml(server.name)}</h3>
+          <div class="muted">${escapeHtml(server.identifier || server.uuid || '-')}</div>
+        </div>
+        <span class="tag">${escapeHtml(localizedStatusInfo(server.status_info || {}, server.status).label)}</span>
+      </div>
+      <div class="server-specs">
+        <div class="spec"><span>${t('resources.cpu')}</span><strong>${server.cpu}%</strong></div>
+        <div class="spec"><span>${t('resources.ram')}</span><strong>${formatMib(server.ram)}</strong></div>
+        <div class="spec"><span>${t('resources.disk')}</span><strong>${formatMib(server.disk)}</strong></div>
+        <div class="spec"><span>${t('manage.serverType')}</span><strong>${escapeHtml(server.egg_name || server.egg_id || '-')}</strong></div>
+      </div>
+      <div class="actions">
+        ${
+          pendingClaim
+            ? `<button type="button" class="primary" data-server-action="inherit" data-server-id="${server.id}">${icon('check')} ${t('dashboard.inherit')}</button>`
+            : `
+              <button type="button" data-server-action="${suspended ? 'unsuspend' : 'suspend'}" data-server-id="${server.id}">
+                ${suspended ? t('manage.unsuspend') : t('manage.suspend')}
+              </button>
+              <button type="button" data-server-action="reinstall" data-server-id="${server.id}">${t('manage.reinstall')}</button>
+              <button type="button" class="danger" data-server-action="delete" data-server-id="${server.id}">${t('manage.delete')}</button>
+            `
+        }
+      </div>
+    </article>
+  `;
+}
+
+function serverStatusBlock(server) {
+  const status = localizedStatusInfo(server.status_info || {}, server.status || 'normal');
+  return `<div class="server-status-stack"><span class="status-badge ${escapeHtml(status.key)}">${escapeHtml(status.label)}</span>${status.detailHtml}</div>`;
+}
+
+function dashboardServerTable(servers) {
+  if (!servers.length) {
+    return friendlyEmpty(t('dashboard.emptyTitle'), t('dashboard.noServers'), `<button type="button" class="primary" data-nav="/servers/create">${icon('plus')}${t('dashboard.firstServer')}</button>`);
+  }
+  const activeServers = servers.filter((server) => server.status !== 'pending_claim');
+  const pendingServers = servers.filter((server) => server.status === 'pending_claim');
+  const activeRows = activeServers
+    .map(
+      (server) => `
+        <tr>
+          <td>
+            <div class="server-name-cell">
+              <span class="table-server-icon">${icon('server')}</span>
+              <div>
+                <strong>${escapeHtml(server.name)}</strong>
+                <small>${escapeHtml(server.egg_name || t('dashboard.unknownEgg'))}</small>
+              </div>
+            </div>
+          </td>
+          <td><strong class="table-blue">${server.cpu}%</strong></td>
+          <td><strong class="table-green">${formatMib(server.ram)}</strong></td>
+          <td><strong class="table-amber">${formatMib(server.disk)}</strong></td>
+          <td>${serverStatusBlock(server)}</td>
+          <td>
+            <div class="table-actions">
+              <button type="button" class="table-icon-button" data-nav="/dashboard/servers/${encodeURIComponent(server.identifier || server.uuid || server.id)}" title="${t('dashboard.manageServer')}">${icon('settings')}</button>
+            </div>
+          </td>
+        </tr>
+      `
+    )
+    .join('');
+  const pendingRows = pendingServers
+    .map(
+      (server) => `
+        <tr>
+          <td>
+            <div class="server-name-cell">
+              <span class="table-server-icon">${icon('server')}</span>
+              <div>
+                <strong>${escapeHtml(server.name)}</strong>
+                <small>${escapeHtml(server.identifier || server.uuid || t('dashboard.pendingClaim'))}</small>
+              </div>
+            </div>
+          </td>
+          <td><strong class="table-blue">${server.cpu}%</strong></td>
+          <td><strong class="table-green">${formatMib(server.ram)}</strong></td>
+          <td><strong class="table-amber">${formatMib(server.disk)}</strong></td>
+          <td>
+            <div class="table-actions">
+              <button type="button" class="primary" data-server-action="inherit" data-server-id="${server.id}">${icon('check')} ${t('dashboard.inherit')}</button>
+            </div>
+          </td>
+        </tr>
+      `
+    )
+    .join('');
+  const activeTable = activeServers.length
+    ? `
+      <div class="server-table-wrap">
+        <table class="server-table">
+          <thead>
+            <tr>
+              <th>${t('dashboard.serverName')}</th>
+              <th>${t('resources.cpu')}</th>
+              <th>${t('resources.ram')}</th>
+              <th>${t('resources.disk')}</th>
+              <th>${t('common.status')}</th>
+              <th>${t('common.actions')}</th>
+            </tr>
+          </thead>
+          <tbody>${activeRows}</tbody>
+        </table>
+      </div>
+    `
+    : '';
+  const pendingTable = pendingServers.length
+    ? `
+      <section class="pending-claim-section">
+        <h3>${t('dashboard.pendingClaimServers')}</h3>
+        <div class="server-table-wrap">
+          <table class="server-table pending-claim-table">
+            <thead>
+              <tr>
+                <th>${t('dashboard.serverName')}</th>
+                <th>${t('resources.cpu')}</th>
+                <th>${t('resources.ram')}</th>
+                <th>${t('resources.disk')}</th>
+                <th>${t('common.actions')}</th>
+              </tr>
+            </thead>
+            <tbody>${pendingRows}</tbody>
+          </table>
+        </div>
+      </section>
+    `
+    : '';
+  const mobileCard = (server, pending = false) => `
+    <article class="mobile-server-card">
+      <div class="mobile-server-header"><span class="table-server-icon">${icon('server')}</span><div><h3>${escapeHtml(server.name)}</h3><p>${escapeHtml(server.egg_name || t('dashboard.unknownEgg'))}</p></div></div>
+      ${pending ? `<span class="tag">${t('dashboard.pendingClaim')}</span>` : serverStatusBlock(server)}
+      <dl class="mobile-server-resources"><div><dt>${t('resources.cpu')}</dt><dd>${number(server.cpu)}%</dd></div><div><dt>${t('resources.ram')}</dt><dd>${formatMib(server.ram)}</dd></div><div><dt>${t('resources.disk')}</dt><dd>${formatMib(server.disk)}</dd></div></dl>
+      ${pending
+        ? `<button type="button" class="primary" data-server-action="inherit" data-server-id="${escapeHtml(server.id)}">${icon('check')}${t('dashboard.inherit')}</button>`
+        : `<button type="button" class="ghost" data-nav="/dashboard/servers/${encodeURIComponent(server.identifier || server.uuid || server.id)}">${icon('settings')}${t('dashboard.manageServer')}${icon('arrowRight')}</button>`}
+    </article>`;
+  return `<div class="dashboard-server-desktop">${activeTable}${pendingTable}</div><div class="dashboard-server-mobile">${activeServers.map((server) => mobileCard(server)).join('')}${pendingServers.length ? `<h3 class="mobile-pending-title">${t('dashboard.pendingClaimServers')}</h3>${pendingServers.map((server) => mobileCard(server, true)).join('')}` : ''}</div>`;
+}
+
+export function dashboardServerLoading() {
+  return loadingState('member', {
+    title: t('dashboard.loadingServers'),
+    hint: t('dashboard.loadingServersHint'),
+    className: 'dashboard-server-loading',
+  });
+}
+
+function dashboardServerLoadError(message, kind = 'error') {
+  return friendlyEmpty(t('dashboard.loadErrorTitle'), message, `<button type="button" class="ghost" data-dashboard-retry>${icon('refresh')}${t('dashboard.retry')}</button>`, { kind });
+}
+
+export async function hydrateDashboardServers(renderId) {
+  const host = root.querySelector('[data-dashboard-servers]');
+  if (!host) return;
+  host.innerHTML = dashboardServerLoading();
+  try {
+    const serverData = await api('/api/servers');
+    if (renderId !== state.renderId || location.pathname !== '/dashboard') return;
+    const nextHost = root.querySelector('[data-dashboard-servers]');
+    if (nextHost) {
+      unmountTheme(nextHost);
+      nextHost.innerHTML = dashboardServerTable(serverData.servers || []);
+      mountTheme(nextHost);
+    }
+  } catch (error) {
+    if (renderId !== state.renderId || location.pathname !== '/dashboard') return;
+    const nextHost = root.querySelector('[data-dashboard-servers]');
+    if (nextHost) {
+      unmountTheme(nextHost);
+      nextHost.innerHTML = dashboardServerLoadError(error.message || t('dashboard.loadErrorHint'), feedbackKind(error));
+      mountTheme(nextHost);
+    }
+  }
+}
+
+export async function dashboardPage() {
+  const { resources } = await api("/api/resources");
+  state.bootstrap.resources = resources;
+  return renderThemeView("renderDashboard", resources, dashboardPluginCards());
+}
+
+export async function createPage() {
+  const [resourceData, catalog] = await Promise.all([api('/api/resources'), api('/api/catalog')]);
+  state.bootstrap.resources = resourceData.resources;
+  state.bootstrap.resourcePrices = resourceData.prices || state.bootstrap.resourcePrices || [];
+  state.catalog = catalog;
+  const firstEgg = catalog.eggs[0] || { min_cpu: 0, min_ram: 0, min_disk: 0 };
+  const minimums = {
+    cpu: minimumServerResource(firstEgg.min_cpu),
+    ram: minimumServerResource(firstEgg.min_ram),
+    disk: minimumServerResource(firstEgg.min_disk),
+  };
+  const canCreate = catalog.eggs.length > 0 && catalog.nodes.length > 0;
+  const eggPicker = eggPickerHtml(catalog.eggs);
+  const nodePicker = nodePickerHtml(catalog.nodes);
+  return `
+    ${pageHead(t('create.title'), t('create.subtitle'))}
+    <section class="panel create-form-panel">
+      <form id="create-server-form" class="form-grid create-flow-form" novalidate>
+        <div class="full form-section-heading"><span class="form-step">01</span><div><h2>${t('create.identityTitle')}</h2><p>${t('create.identityHint')}</p></div></div>
+        <label class="full">${t('create.name')}<input name="name" required minlength="3" maxlength="48" placeholder="Survival-01" /></label>
+        <div class="full form-section-heading"><span class="form-step">02</span><div><h2>${t('create.environmentTitle')}</h2><p>${t('create.environmentHint')}</p></div></div>
+        <label class="full create-picker-field">${t('create.type')}${eggPicker}</label>
+        <label class="full create-picker-field">${t('create.node')}${nodePicker}</label>
+        <div class="full form-section-heading"><span class="form-step">03</span><div><h2>${t('create.resourcesTitle')}</h2><p>${t('create.resourcesHint')}</p></div></div>
+        <label>${t('create.cpu')}<input name="cpu" type="number" min="${minimums.cpu}" value="${minimums.cpu}" /></label>
+        <label>${t('create.memory')}<input name="ram" type="number" min="${minimums.ram}" value="${minimums.ram}" /></label>
+        <label>${t('create.disk')}<input name="disk" type="number" min="${minimums.disk}" value="${minimums.disk}" /></label>
+        <label>${t('create.extraPorts')}<input name="additional_port" type="number" min="0" value="0" /></label>
+        <label>${t('create.backups')}<input name="backup" type="number" min="0" value="0" /></label>
+        <label>${t('resources.databases')}<input name="databases" type="number" min="0" value="0" /></label>
+        <div class="full create-cost-summary" data-create-server-cost>
+          ${createServerCostHtml(localCreateServerQuote(null, { ...minimums, additional_port: 0, backup: 0, databases: 0 }), state.bootstrap.user?.coin || 0, canCreate)}
+        </div>
+      </form>
+    </section>
+  `;
+}
+
+function groupedEggs(eggs) {
+  const groups = new Map();
+  for (const egg of eggs) {
+    const nest = egg.egg_nests || t('create.uncategorized');
+    if (!groups.has(nest)) groups.set(nest, []);
+    groups.get(nest).push(egg);
+  }
+  return [...groups.entries()];
+}
+
+function eggPickerHtml(eggs, selectedEggId = null) {
+  const selectedEgg = eggs.find((egg) => String(egg.egg_id) === String(selectedEggId)) || eggs[0];
+  if (!selectedEgg) {
+    return `
+      <div class="egg-picker disabled" data-egg-picker>
+        <input type="hidden" name="egg_id" value="" data-egg-input />
+        <button class="create-picker-trigger" type="button" disabled>${escapeHtml(t('create.noEggs'))}</button>
+      </div>
+    `;
+  }
+
+  const groups = groupedEggs(eggs)
+    .map(([nest, group]) => {
+      const options = group
+        .map(
+          (egg) => `
+            <button class="create-picker-option ${String(egg.egg_id) === String(selectedEgg.egg_id) ? 'active' : ''}" type="button" data-egg-option="${egg.egg_id}">
+              ${escapeHtml(egg.egg_name)}
+            </button>
+          `
+        )
+        .join('');
+      return `
+        <div class="create-picker-group">
+          <div class="create-picker-group-title">${escapeHtml(nest)}</div>
+          ${options}
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="egg-picker" data-egg-picker>
+      <input type="hidden" name="egg_id" value="${selectedEgg.egg_id}" data-egg-input />
+      <button class="create-picker-trigger" type="button" data-egg-picker-toggle aria-expanded="false">
+        <span data-egg-picker-label>${escapeHtml(selectedEgg.egg_name)}</span>
+        ${icon('chevron')}
+      </button>
+      <div class="create-picker-menu" role="listbox">
+        ${groups}
+      </div>
+    </div>
+  `;
+}
+
+function nodePickerHtml(nodes) {
+  const firstNode = nodes[0];
+  if (!firstNode) {
+    return `
+      <div class="node-picker disabled" data-node-picker>
+        <input type="hidden" name="node_id" value="" data-node-input />
+        <button class="create-picker-trigger" type="button" disabled>${escapeHtml(t('create.noNodes'))}</button>
+      </div>
+    `;
+  }
+
+  const options = nodes
+    .map((node) => {
+      const name = node.display_name || node.name || t('common.nodeId', { id: node.ptero_node_id });
+      return `
+        <button class="create-picker-option ${node.ptero_node_id === firstNode.ptero_node_id ? 'active' : ''}" type="button" data-node-option="${node.ptero_node_id}">
+          ${escapeHtml(name)}
+        </button>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="node-picker" data-node-picker>
+      <input type="hidden" name="node_id" value="${firstNode.ptero_node_id}" data-node-input />
+      <button class="create-picker-trigger" type="button" data-node-picker-toggle aria-expanded="false">
+        <span data-node-picker-label>${escapeHtml(firstNode.display_name || firstNode.name || t('common.nodeId', { id: firstNode.ptero_node_id }))}</span>
+        ${icon('chevron')}
+      </button>
+      <div class="create-picker-menu" role="listbox">
+        <div class="create-picker-group">
+          ${options}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function minimumServerResource(value) {
+  return Math.max(Number(value) || 0, 1);
+}
+
+export function closeEggPickers(except = null) {
+  document.querySelectorAll('[data-egg-picker].open, [data-node-picker].open').forEach((picker) => {
+    if (picker === except) return;
+    picker.classList.remove('open');
+    picker.querySelector('[data-egg-picker-toggle], [data-node-picker-toggle]')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
+export function applyEggMinimums(eggId) {
+  if (!state.catalog) return;
+  const egg = state.catalog.eggs.find((item) => String(item.egg_id) === String(eggId));
+  if (!egg) return;
+  const form = document.getElementById('create-server-form');
+  if (!form) return;
+  for (const [name, value] of [
+    ['cpu', minimumServerResource(egg.min_cpu)],
+    ['ram', minimumServerResource(egg.min_ram)],
+    ['disk', minimumServerResource(egg.min_disk)],
+  ]) {
+    const input = form.elements[name];
+    if (!input) continue;
+    input.min = value;
+    if (Number(input.value) < Number(value)) input.value = value;
+  }
+}
+
+function resourcePurchaseItems() {
+  return [
+    { resource: 'cpu', icon: 'cpu', label: t('upgrade.resource.cpu'), priceLabel: t('upgrade.price.cpu') },
+    { resource: 'ram', icon: 'ram', label: t('upgrade.resource.ram'), priceLabel: t('upgrade.price.ram') },
+    { resource: 'disk', icon: 'disk', label: t('upgrade.resource.disk'), priceLabel: t('upgrade.price.disk') },
+    { resource: 'max_server', icon: 'server', label: t('upgrade.resource.max_server'), priceLabel: t('upgrade.price.max_server') },
+    { resource: 'additional_port', icon: 'port', label: t('upgrade.resource.additional_port'), priceLabel: t('upgrade.price.additional_port') },
+    { resource: 'backup', icon: 'backup', label: t('upgrade.resource.backup'), priceLabel: t('upgrade.price.backup') },
+    { resource: 'databases', icon: 'database', label: t('upgrade.resource.databases'), priceLabel: t('upgrade.price.databases') },
+  ];
+}
+
+function resourcePriceMap() {
+  return Object.fromEntries((state.bootstrap.resourcePrices || []).map((item) => [item.resource, item]));
+}
+
+function resourcePurchasePayload(form = document.getElementById('resource-upgrade-form')) {
+  const resources = {};
+  if (!form) return resources;
+  form.querySelectorAll('[data-resource-purchase]').forEach((input) => {
+    const value = Math.max(Math.trunc(Number(input.value) || 0), 0);
+    resources[input.name] = value;
+    if (String(input.value) !== String(value)) input.value = String(value);
+  });
+  return resources;
+}
+
+function localResourceQuote(resources) {
+  const prices = resourcePriceMap();
+  const labels = Object.fromEntries(resourcePurchaseItems().map((item) => [item.resource, item.label.replace(/ \(.+\)$/, '')]));
+  const items = Object.entries(resources || {})
+    .map(([resource, amount]) => {
+      const value = Math.max(Math.trunc(Number(amount) || 0), 0);
+      if (!value) return null;
+      const price = prices[resource] || {};
+      const unitAmount = Math.max(Number(price.unit_amount || 1), 1);
+      return {
+        resource,
+        label: labels[resource] || resource,
+        amount: value,
+        price: Math.max(Math.ceil((Number(price.price || 0) * value) / unitAmount), 0),
+      };
+    })
+    .filter(Boolean);
+  return {
+    items,
+    total_price: items.reduce((sum, item) => sum + item.price, 0),
+  };
+}
+
+const CREATE_SERVER_PRICE_RESOURCES = ['cpu', 'ram', 'disk', 'additional_port', 'backup', 'databases'];
+
+function localCreateServerQuote(form = document.getElementById('create-server-form'), fallback = {}) {
+  const prices = resourcePriceMap();
+  const labels = Object.fromEntries(resourcePurchaseItems().map((item) => [item.resource, item.label.replace(/ \(.+\)$/, '')]));
+  const percent = Math.min(Math.max(Math.trunc(Number(state.bootstrap.config?.server_create_price_percent || 0)), 0), 100);
+  const valueFor = (name) => Math.max(Math.trunc(Number(form?.elements?.[name]?.value ?? fallback[name] ?? 0) || 0), 0);
+  const resources = {
+    cpu: valueFor('cpu'),
+    ram: valueFor('ram'),
+    disk: valueFor('disk'),
+    additional_port: valueFor('additional_port'),
+    backup: valueFor('backup'),
+    databases: valueFor('databases'),
+  };
+  const items = CREATE_SERVER_PRICE_RESOURCES.map((resource) => {
+    const amount = resources[resource];
+    const price = prices[resource] || {};
+    const unitAmount = Math.max(Number(price.unit_amount || 1), 1);
+    if (!amount) return null;
+    return {
+      resource,
+      label: labels[resource] || resource,
+      amount,
+      price: Math.max(Math.ceil((Number(price.price || 0) * amount) / unitAmount), 0),
+    };
+  }).filter(Boolean);
+  const subtotal = items.reduce((sum, item) => sum + item.price, 0);
+  return {
+    percent,
+    items,
+    subtotal_price: subtotal,
+    total_price: Math.max(Math.ceil((subtotal * percent) / 100), 0),
+  };
+}
+
+function createServerCostHtml(quote, coin, canCreate = true) {
+  const total = Number(quote.total_price || 0);
+  const enough = Number(coin || 0) >= total;
+  return `
+    <div class="create-cost-heading">
+      ${icon('coin')}
+      <strong>${t('create.createFee')}</strong>
+    </div>
+    <div class="create-cost-actions">
+      <div class="resource-summary-totals">
+        <div class="resource-total-line">
+          <span>${t('upgrade.needCoins')}</span>
+          <strong class="${!enough && total > 0 ? 'danger-text' : ''}">${icon('coin')} ${number(total)}</strong>
+        </div>
+        <div class="resource-balance-line">
+          <span>${t('upgrade.balance')}</span>
+          <strong>${icon('coin')} ${number(coin || 0)}</strong>
+        </div>
+      </div>
+      <button class="primary" type="submit" ${canCreate ? '' : 'disabled'}>${icon('check')} ${t('create.submit')}</button>
+    </div>
+  `;
+}
+
+// Avoid replacing a focused action on blur when the input event already rendered the same quote.
+function updateSummaryMarkup(host, html) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  if (host.innerHTML !== template.innerHTML) host.replaceChildren(template.content);
+}
+
+export function updateCreateServerCost() {
+  const host = document.querySelector('[data-create-server-cost]');
+  if (!host) return;
+  const form = host.closest('form');
+  const canCreate = Boolean(form?.elements?.egg_id?.value && form?.elements?.node_id?.value);
+  updateSummaryMarkup(host, createServerCostHtml(localCreateServerQuote(), state.bootstrap.user?.coin || 0, canCreate));
+}
+
+function resourceSubtotalHtml(quote, coin) {
+  const items = quote.items || [];
+  const total = Number(quote.total_price || 0);
+  const enough = Number(coin || 0) >= total;
+  const rows = items.length
+    ? items
+        .map((item) => `<li><span>${escapeHtml(item.label)} +${number(item.amount)}</span><strong>${icon('coin')} ${number(item.price)}</strong></li>`)
+        .join('')
+    : `<li class="muted">${t('upgrade.noneSelected')}</li>`;
+  return `
+    <div class="resource-summary-main">
+      <span class="eyebrow">${t('upgrade.summary')}</span>
+      <ul class="resource-summary-list">${rows}</ul>
+    </div>
+    <div class="resource-summary-totals">
+      <div class="resource-total-line">
+        <span>${t('upgrade.needCoins')}</span>
+        <strong class="${!enough && total > 0 ? 'danger-text' : ''}">${icon('coin')} ${number(total)}</strong>
+      </div>
+      <div class="resource-balance-line">
+        <span>${t('upgrade.balance')}</span>
+        <strong>${icon('coin')} ${number(coin || 0)}</strong>
+      </div>
+    </div>
+    <button type="button" class="primary" data-resource-buy ${total > 0 ? '' : 'disabled'}>${icon('check')} ${t('upgrade.buyResources')}</button>
+  `;
+}
+
+export function updateResourceSubtotal() {
+  const host = document.querySelector('[data-resource-subtotal]');
+  if (!host) return;
+  const quote = localResourceQuote(resourcePurchasePayload());
+  updateSummaryMarkup(host, resourceSubtotalHtml(quote, state.bootstrap.user?.coin || 0));
+}
+
+export function resourceQuoteRows(quote) {
+  const itemLabels = Object.fromEntries(resourcePurchaseItems().map((item) => [item.resource, item.label]));
+  return (quote.items || [])
+    .map((item) => {
+      const label = itemLabels[item.resource] || resourceLabel(item.resource);
+      const unitLabel = ['cpu', 'ram', 'disk'].includes(item.resource) ? item.unit_label || '' : '';
+      return `
+        <li>
+          <span>${escapeHtml(label)} +${number(item.amount)}${unitLabel ? ` ${escapeHtml(unitLabel)}` : ''}</span>
+          <strong>${icon('coin')} ${number(item.price)}</strong>
+        </li>
+      `;
+    })
+    .join('');
+}
+
+export async function buyResources() {
+  const resources = resourcePurchasePayload();
+  const quoteData = await api('/api/resources/upgrade/quote', {
+    method: 'POST',
+    body: JSON.stringify({ resources }),
+  });
+  const quote = quoteData.quote;
+  const rows = resourceQuoteRows(quote);
+  const result = await dialog({
+    icon: 'question',
+    title: t('upgrade.confirmTitle'),
+    html: `
+      <div class="resource-confirm-box">
+        <ul class="resource-summary-list">${rows}</ul>
+        <div class="resource-total-line">
+          <span>${t('upgrade.confirmSpend')}</span>
+          <strong>${icon('coin')} ${number(quote.total_price)}</strong>
+        </div>
+      </div>
+    `,
+    showCancelButton: true,
+    confirmButtonText: t('upgrade.confirmBuy'),
+  });
+  if (!result.isConfirmed) return;
+  const data = await api('/api/resources/upgrade', {
+    method: 'POST',
+    body: JSON.stringify({ resources }),
+  });
+  state.bootstrap.user = data.user;
+  state.bootstrap.resources = data.resources;
+  notify(t('upgrade.success'));
+  render();
+}
+
+export async function resourcesPage() {
+  const resourceData = await api('/api/resources');
+  state.bootstrap.resources = resourceData.resources;
+  state.bootstrap.resourcePrices = resourceData.prices || state.bootstrap.resourcePrices || [];
+  const user = state.bootstrap.user;
+  const priceMap = Object.fromEntries((state.bootstrap.resourcePrices || []).map((item) => [item.resource, item]));
+  const rows = resourcePurchaseItems()
+    .map((item) => {
+      const price = priceMap[item.resource] || {};
+      const unitPrice = number(price.price || 0);
+      return `
+        <label class="resource-buy-card">
+          <span class="resource-buy-icon">${icon(item.icon)}</span>
+          <span class="resource-buy-main">
+            <span class="resource-buy-title">${escapeHtml(item.label)}</span>
+            <span class="resource-buy-price">${escapeHtml(item.priceLabel)} ${icon('coin')} <strong>${unitPrice}</strong></span>
+          </span>
+          <span class="resource-buy-input">
+            <input data-resource-purchase name="${escapeHtml(item.resource)}" type="number" inputmode="numeric" min="0" step="1" value="0" aria-label="${escapeHtml(t('upgrade.amountAria', { resource: item.label }))}" />
+          </span>
+        </label>
+      `;
+    })
+    .join('');
+  return `
+    ${pageHead(t('upgrade.title'), t('upgrade.subtitle'), `<span class="tag">${t('common.coin')} ${number(user.coin)}</span>`)}
+    <section class="panel resource-shop">
+      <form id="resource-upgrade-form" class="resource-buy-grid">
+        ${rows}
+      </form>
+      <aside class="resource-subtotal" data-resource-subtotal>
+        ${resourceSubtotalHtml({ items: [], total_price: 0 }, user.coin)}
+      </aside>
+    </section>
+  `;
+}
+
+export async function redeemPage() {
+  const logs = await api("/api/logs");
+  return renderThemeView("renderRedeem", logs);
+}
+
+async function managePage() {
+  const serverData = await api('/api/servers');
+  const html = serverData.servers.length
+    ? `<div class="server-list">${serverData.servers.map(serverCard).join('')}</div>`
+    : `<div class="empty">${t('dashboard.noServers')}</div>`;
+  return `
+    ${pageHead(t('manage.title'), t('manage.subtitle'))}
+    ${html}
+  `;
+}
+
+function serverEggSelect(eggs, currentEggId) {
+  return eggPickerHtml(eggs, currentEggId);
+}
+
+function serverDetailInput(label, name, value) {
+  return `
+    <label class="server-detail-field">
+      <span>${escapeHtml(label)}</span>
+      <div class="server-detail-input">
+        <input name="${escapeHtml(name)}" type="number" min="${['cpu', 'ram', 'disk'].includes(name) ? '1' : '0'}" value="${escapeHtml(value)}" />
+      </div>
+    </label>
+  `;
+}
+
+export async function serverDetailPage(path) {
+  const uid = decodeURIComponent(path.split('/').pop() || '');
+  const [detail, catalog] = await Promise.all([api(`/api/servers/${encodeURIComponent(uid)}`), api('/api/catalog')]);
+  const server = detail.server;
+  const panelButton = server.panel_url
+    ? `<a class="button" href="${escapeHtml(server.panel_url)}" target="_blank" rel="noopener">${icon('external')} ${t('dashboard.openPanel')}</a>`
+    : `<button type="button" disabled>${icon('external')} ${t('dashboard.openPanel')}</button>`;
+  return `
+    ${pageHead(t('manage.detailTitle'), t('manage.detailSubtitle'), `<button class="button ghost" type="button" data-nav="/dashboard">${t('manage.back')}</button>`)}
+    <section class="dashboard-panel server-detail-panel" data-server-detail data-server-uid="${escapeHtml(server.identifier || uid)}" data-current-egg-id="${escapeHtml(server.egg_id || '')}">
+      <header class="server-detail-hero">
+        <div>
+          <h2>${escapeHtml(server.name)} <span>${escapeHtml(server.identifier || server.uuid || '-')}</span></h2>
+        </div>
+        <div class="server-detail-meta">
+          <span>${icon('server')} ${escapeHtml(server.node_name || '-')}</span>
+          ${serverStatusBlock(server)}
+        </div>
+      </header>
+
+      <div class="server-detail-grid">
+        <label class="server-detail-field span-2">
+          <span>${t('manage.serverName')}</span>
+          <div class="server-detail-inline">
+            <input name="name" value="${escapeHtml(server.name)}" />
+            <button type="button" class="primary" data-server-detail-save="name">${icon('check')} ${t('manage.change')}</button>
+          </div>
+        </label>
+
+        <label class="server-detail-field span-2">
+          <span>${t('manage.serverType')}</span>
+          <div class="server-detail-inline">
+            ${serverEggSelect(catalog.eggs, server.egg_id)}
+            <button type="button" class="primary" data-server-detail-save="egg">${icon('check')} ${t('manage.change')}</button>
+          </div>
+        </label>
+
+        ${serverDetailInput(t('upgrade.resource.cpu'), 'cpu', server.cpu)}
+        ${serverDetailInput(t('upgrade.resource.ram'), 'ram', server.ram)}
+        ${serverDetailInput(t('upgrade.resource.disk'), 'disk', server.disk)}
+        ${serverDetailInput(t('upgrade.resource.additional_port'), 'additional_port', server.additional_port)}
+        ${serverDetailInput(t('upgrade.resource.backup'), 'backup', server.backup)}
+        ${serverDetailInput(t('upgrade.resource.databases'), 'databases', server.databases)}
+      </div>
+
+      <div class="server-detail-actions">
+        <button type="button" class="primary" data-server-detail-save="resources">${icon('refresh')} ${t('manage.changeResources')}</button>
+        ${panelButton}
+        <button type="button" class="danger" data-server-action="delete" data-server-id="${server.id}" data-after-delete="/dashboard">${icon('trash')} ${t('manage.deleteServer')}</button>
+      </div>
+    </section>
+  `;
+}
+
+export function currentFilters() {
+  return Object.fromEntries(new URLSearchParams(location.search).entries());
+}
+
+export function filterValue(filters, key) {
+  return escapeHtml(filters[key] || '');
+}
+
+// Filter values are the stored log types. The server matches a type and its
+// suffixed variants, so "server_egg_update" also finds the failed attempts.
+export function logTypeSelect(selected, { admin = false } = {}) {
+  const types = Object.keys(logTypeKeys).filter(type => !type.startsWith('bot_') &&
+    !/_(?:rollback|failed)$/.test(type) && (admin || !/^(?:admin|api_key|api_code)_/.test(type)));
+  if (selected && !types.includes(selected)) types.push(selected);
+  const options = [['', t(admin ? 'admin.logs.typeAll' : 'logs.typeAll')], ...types.map(type => [type, logTypeLabel(type)])];
+  return `<select name="type">${options.map(([value, label]) =>
+    `<option value="${escapeHtml(value)}" ${value === selected ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select>`;
+}
+
+function logFilterForm(admin = false) {
+  const filters = currentFilters();
+  const prefix = admin ? 'admin.logs' : 'logs';
+  return `
+    <form id="log-filter-form" class="log-filter-form ${admin ? 'admin' : 'user'}">
+      <label>${t(`${prefix}.keyword`)}<input name="q" value="${filterValue(filters, 'q')}" placeholder="${t(`${prefix}.keywordPlaceholder`)}" /></label>
+      ${admin ? `<label>${t('admin.logs.actor')}<input name="user" value="${filterValue(filters, 'user')}" placeholder="${t('admin.logs.userPlaceholder')}" /></label>` : ''}
+      <label>${t(`${prefix}.type`)}${logTypeSelect(filters.type || '', { admin })}</label>
+      <label>${t(`${prefix}.from`)}<input name="from" type="datetime-local" value="${filterValue(filters, 'from')}" /></label>
+      <label>${t(`${prefix}.until`)}<input name="until" type="datetime-local" value="${filterValue(filters, 'until')}" /></label>
+      <div class="log-filter-actions">
+        <button class="primary" type="submit">${icon('search')} ${t(`${prefix}.filter`)}</button>
+        <button type="button" data-log-filter-clear>${t(`${prefix}.clear`)}</button>
+      </div>
+    </form>
+  `;
+}
+
+export function logList(logs, { filtered = false } = {}) {
+  if (!logs.length) return friendlyEmpty('', t(filtered ? 'logs.noResults' : 'common.none'), '', { kind: filtered ? 'search' : 'empty', className: 'empty feedback-compact' });
+  return `
+    <div class="log-list">
+      ${logs
+        .map(
+          (log) => `
+            <article class="log-row">
+              <strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>
+              <span>${escapeHtml(logDetailText(log))}</span>
+              <time class="muted">${formatDate(log.operate_at)}</time>
+            </article>
+          `
+        )
+        .join('')}
+    </div>
+  `;
+}
+
+export async function logsPage() {
+  const logs = await api(`/api/logs${location.search}`);
+  return `
+    ${pageHead(t('logs.title'), t('logs.subtitle'))}
+    ${logFilterForm(false)}
+    ${logList(logs.logs, { filtered: Boolean(location.search) })}
+  `;
+}
