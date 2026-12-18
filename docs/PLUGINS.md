@@ -152,8 +152,10 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `mount(scope)`／`unmount(scope)` | 主題內容掛上或移除時，用於註冊與清除事件、計時器 |
 | `applyConfig(config)` | 站點設定（品牌、連結等）載入或變更時 |
 | `brandAsset(resolved, role, suppliedValue)` | 決定 logo、favicon 等品牌圖片網址；回傳 `undefined` 沿用預設 |
-| `emptyArt()` | 空白狀態上方的插圖 HTML |
-| `startupArt()` | 介面文字載入失敗時，啟動畫面上的插圖 HTML |
+| `loadingArt()` | 使用者區域載入中的插圖 HTML；沒有提供時顯示三個跳動圓點。後台固定使用進度線與骨架列 |
+| `feedbackArt(kind)` | 使用者區域回饋狀態的插圖 HTML，`kind` 目前為 `empty`、`search`、`error` 或 `offline`，遇到其他值請回傳通用插圖；啟動失敗畫面也優先使用它。沒有回傳時，空白狀態改用 `emptyArt()`，其他狀態顯示對應圖示 |
+| `emptyArt()` | 空白狀態上方的插圖 HTML；有 `feedbackArt` 時只作為空白狀態的備用 |
+| `startupArt()` | 介面文字載入失敗時，啟動畫面上的插圖 HTML；主題提供 `feedbackArt` 時不會使用 |
 | `attachNavigation()`、`syncNavigation()`、`openNavigation()`、`closeNavigation()`、`stepNavigation(direction)`、`cancelNavigation()` | 自訂導覽的建立、同步、開關與鍵盤移動 |
 | `navigateFromMenu(link)`、`onKeydown(event)` | 回傳 `true` 表示主題已處理該事件，Dash 不再處理 |
 | `messages` | 由語言代碼索引的翻譯物件，例如 `{ 'zh-TW': { 'my.key': '…' }, 'en-US': { … } }`。會覆寫同語言的核心文字；目前語言沒有的鍵改用 en-US |
