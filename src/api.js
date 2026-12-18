@@ -673,6 +673,26 @@ function requireCurrentUser(res, session) {
   return user;
 }
 
+const rateLimit = require('./lib/rateLimit');
+
+// Quotes only calculate a price, so they are left out like reads.
+function memberRateRules(method, pathname) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(method) || pathname.endsWith('/quote')) return [];
+  if (pathname === '/api/redeem') return ['write', 'redeem'];
+  if (pathname === '/api/servers') return ['write', 'server.create'];
+  if (/^\/api\/servers\/[^/]+\/(?:egg|reinstall)$/.test(pathname)) return ['write', 'server.rebuild'];
+  if (pathname === '/api/panel/reset-password') return ['write', 'panel.password'];
+  return ['write'];
+}
+
+function rejectRateLimited(req, res, url, user) {
+  const { allowed, retryAfter } = rateLimit.consume(user.discord_id, memberRateRules(req.method, url.pathname));
+  if (allowed) return false;
+  res.setHeader('Retry-After', String(retryAfter));
+  sendJson(res, 429, { error: 'RATE_LIMITED', retry_after: retryAfter });
+  return true;
+}
+
 function publicBootstrap(session) {
   const user = currentUser(session);
   const extensions = plugins.publicExtensions();
@@ -1698,6 +1718,7 @@ async function handleApi(req, res, url) {
     if (url.pathname.startsWith('/api/admin')) {
       return await handleAdminApi(req, res, url, user);
     }
+    if (rejectRateLimited(req, res, url, user)) return true;
 
     if (req.method === 'GET' && url.pathname === '/api/me') {
       sendJson(res, 200, { user: serializeUser(user) });

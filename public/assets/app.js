@@ -233,12 +233,27 @@ const statusDetailKeys = {
   '未同意條款': 'status.detail.missingTerms',
 };
 
-function localizeApiMessage(message) {
+function formatWait(seconds) {
+  const minutes = seconds >= 60;
+  const value = Math.max(1, Math.ceil(minutes ? seconds / 60 : seconds));
+  try {
+    return new Intl.NumberFormat(state.lang, { style: 'unit', unit: minutes ? 'minute' : 'second', unitDisplay: 'long' }).format(value);
+  } catch {
+    return `${value} ${minutes ? 'min' : 's'}`;
+  }
+}
+
+function apiErrorVars(data) {
+  const seconds = Number(data?.retry_after);
+  return Number.isFinite(seconds) && seconds > 0 ? { wait: formatWait(seconds) } : {};
+}
+
+function localizeApiMessage(message, vars = {}) {
   const text = String(message || '').trim();
   if (!text) return t('errors.generic');
   if (text === 'AUTH_REQUIRED') return text;
   if (apiErrorKeys[text]) return t(apiErrorKeys[text]);
-  if (hasLocaleKey(`errors.api.${text}`)) return t(`errors.api.${text}`);
+  if (hasLocaleKey(`errors.api.${text}`)) return t(`errors.api.${text}`, vars);
 
   let match = text.match(/^(.+) 不能是負數。$/u);
   if (match) return t('errors.validation.nonNegative', { field: resourceLabel(match[1]) });
@@ -1143,7 +1158,7 @@ async function api(path, options = {}) {
     throw new Error('AUTH_REQUIRED');
   }
   if (!response.ok) {
-    throw Object.assign(new Error(localizeApiMessage(data.error || data.message || 'Request failed.')), {
+    throw Object.assign(new Error(localizeApiMessage(data.error || data.message || 'Request failed.', apiErrorVars(data))), {
       code: typeof data.error === 'string' ? data.error : undefined,
       field: typeof data.field === 'string' ? data.field : undefined,
     });

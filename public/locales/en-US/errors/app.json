@@ -12,6 +12,7 @@
   "errors.create.resourcePositive": "{resource} must be greater than 0.",
   "errors.create.serverLimit": "You have reached your server limit.",
   "errors.generic": "The request could not be completed.",
+  "errors.api.RATE_LIMITED": "Too many attempts in a short time. Try again in {wait}.",
   "errors.localeUnavailable": "Interface text could not be loaded. Please try again.",
   "errors.panel.matchFailed": "Panel servers could not be matched.",
   "errors.panel.unknown": "An unknown panel API error occurred.",
