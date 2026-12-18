@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { send, sendJson } = require('../lib/http');
+const { sendFile, sendJson } = require('../lib/http');
 const manifest = require('./pluginManifest');
 
 const { ID, LIMITS, MIME, VERSION, assetFile, compareVersions, compatible, fail, object } = manifest;
@@ -350,21 +350,27 @@ function assetUrl(theme, name) {
   return '/_dash-theme/' + theme.id + '/' + theme.version + '/' + name;
 }
 
-function serveAsset(res, pathname) {
+async function serveAsset(res, pathname, req) {
   const match = /^\/_dash-theme\/([^/]+)\/([^/]+)\/(.+)$/.exec(pathname);
   if (!match) return sendJson(res, 404, { error: 'NOT_FOUND' });
   const theme = match[1] === DEFAULT.id ? DEFAULT : publicTheme(false, false);
   if (theme.id === match[1] && theme.version === match[2]) {
     const name = match[3];
     const extension = path.extname(name).toLowerCase();
+    let file;
     try {
       if (!theme.styles.includes(name) && theme.script !== name &&
           !(name.startsWith('assets/') && extension !== '.js' && extension !== '.css')) fail('PLUGIN_ASSET_INVALID');
       const directory = theme.builtin ? bundledThemeDir : packageDir(theme.id, theme.version);
-      const file = assetFile(directory, name);
-      send(res, 200, fs.readFileSync(file), { 'Content-Type': MIME[extension], 'Cache-Control': 'public, max-age=3600' });
-      return;
+      file = assetFile(directory, name);
     } catch { /* Invalid or unavailable asset. */ }
+    if (file) {
+      // The built-in theme can change without a version bump, so assets are revalidated by ETag.
+      try {
+        await sendFile(req, res, file, { contentType: MIME[extension], cacheControl: 'public, max-age=3600' });
+        return;
+      } catch { /* The file disappeared after it was resolved. */ }
+    }
   }
   sendJson(res, 404, { error: 'NOT_FOUND' });
 }
