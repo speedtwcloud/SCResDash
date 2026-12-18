@@ -19,7 +19,7 @@
   "logs.detail.adminUserDelete": "Deleted account {name} ({id})",
   "logs.detail.adminUserResources": "Updated {name}'s resource quota",
   "logs.detail.adminUserUnban": "Unsuspended {name}",
-  "logs.detail.login": "Signed in",
+  "logs.detail.login": "Signed in to the dashboard",
   "logs.detail.passwordReset": "Reset panel login password",
   "logs.detail.redeem": "Redeemed code {code}",
   "logs.detail.resourceIncrease": "{resource} increased by {amount}",
@@ -74,7 +74,7 @@
   "logs.type.serverTypeUpdate": "Change type",
   "logs.type.serverUnsuspend": "Unsuspend server",
   "logs.type": "Operation Type",
-  "logs.typePlaceholder": "e.g. login / redeem",
+  "logs.typeAll": "All types",
   "logs.until": "End Time",
   "logs.noResults": "No records match these filters."
 }

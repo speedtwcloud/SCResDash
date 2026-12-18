@@ -19,7 +19,7 @@
   "logs.detail.adminUserDelete": "刪除帳號 {name}（{id}）",
   "logs.detail.adminUserResources": "更新 {name} 的資源配額",
   "logs.detail.adminUserUnban": "解除停權 {name}",
-  "logs.detail.login": "登入",
+  "logs.detail.login": "登入儀表板",
   "logs.detail.passwordReset": "重設面板登入密碼",
   "logs.detail.redeem": "使用兌換碼 {code}",
   "logs.detail.resourceIncrease": "{resource}增加 {amount}",
@@ -74,7 +74,7 @@
   "logs.type.serverTypeUpdate": "更改類型",
   "logs.type.serverUnsuspend": "恢復伺服器",
   "logs.type": "操作類型",
-  "logs.typePlaceholder": "例如 login / redeem",
+  "logs.typeAll": "全部類型",
   "logs.until": "結束時間",
   "logs.noResults": "沒有符合條件的紀錄。"
 }

@@ -11,7 +11,7 @@
   "admin.logs.time": "時間",
   "admin.logs.title": "面板日誌",
   "admin.logs.type": "操作類型",
-  "admin.logs.typePlaceholder": "例如 login / redeem",
+  "admin.logs.typeAll": "全部類型",
   "admin.logs.until": "結束時間",
   "admin.logs.userPlaceholder": "名稱、Email 或 Discord ID"
 }

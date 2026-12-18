@@ -235,6 +235,64 @@ select:focus {
   border-radius: 5px;
 }
 
+.image-field {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.image-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-height: 36px;
+  overflow: hidden;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+}
+
+/* The thumbnail never sets the row height; the path input does. */
+.image-preview img {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  object-fit: contain;
+}
+
+.image-preview .icon {
+  display: none;
+  width: 18px;
+  height: 18px;
+  color: var(--admin-warning, var(--amber));
+}
+
+.image-preview[data-state="ready"] { border-style: solid; }
+.image-preview[data-state="error"] img { display: none; }
+.image-preview[data-state="error"] .icon { display: inline-flex; }
+.form-grid label small.image-field-error { color: var(--admin-warning, var(--amber)); }
+
+.range-field {
+  display: grid;
+  max-width: 420px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.range-field input[type="range"] {
+  min-height: 0;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--primary-strong);
+  cursor: pointer;
+}
+
 label {
   display: grid;
   gap: 7px;
@@ -4257,12 +4315,34 @@ body:has(.main.admin-console)::after {
   white-space: nowrap;
 }
 .admin-console :is(.admin-toolbar, .plugin-page-controls) select { width: auto; min-width: 0; max-width: 100%; }
-.admin-console .admin-filter-disclosure summary {
-  cursor: pointer;
-  padding: 8px;
+/* Filter disclosures read as toolbar buttons: same size as the buttons beside
+   them, with a chevron that turns when the extra filters are shown. */
+.admin-console :is(.admin-filter-disclosure, .admin-filter-advanced) > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 0 12px;
+  border: 1px solid var(--admin-border);
+  background: transparent;
   color: var(--admin-text);
-  font-weight: 600;
+  font-size: .9rem;
+  font-weight: 650;
+  white-space: nowrap;
+  list-style: none;
+  cursor: pointer;
 }
+.admin-console :is(.admin-filter-disclosure, .admin-filter-advanced) > summary::-webkit-details-marker { display: none; }
+.admin-console :is(.admin-filter-disclosure, .admin-filter-advanced) > summary:hover { background: var(--admin-hover); }
+.admin-console :is(.admin-filter-disclosure, .admin-filter-advanced)[open] > summary { border-color: var(--primary-strong); }
+.admin-console :is(.admin-filter-disclosure, .admin-filter-advanced) > summary .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--admin-secondary);
+  transform: rotate(180deg);
+  transition: transform .15s;
+}
+.admin-console :is(.admin-filter-disclosure, .admin-filter-advanced)[open] > summary .icon { transform: none; }
 .admin-console .admin-filter-disclosure[open] { flex: 1 0 100%; }
 .admin-console .admin-filter-options {
   display: flex;
@@ -4299,14 +4379,13 @@ body:has(.main.admin-console)::after {
 }
 .admin-console .admin-api-overview { padding: 16px; }
 .admin-console .admin-tab-set [role="tabpanel"] > .admin-surface-meta { border-block-end: 1px solid var(--admin-border); }
-.admin-console :is(.admin-help, .admin-filter-advanced) summary { cursor: pointer; }
+.admin-console .admin-help summary { cursor: pointer; }
 .admin-console details.admin-help summary { width: fit-content; min-height: 0; color: var(--admin-text); font-weight: 650; }
 .admin-console .admin-filter-form { justify-content: start; align-items: flex-end; }
 .admin-console .admin-filter-form > label { flex: 1 1 124px; display: grid; }
 .admin-console .admin-filter-form :is(input, select) { width: 100%; min-width: 0; }
 .admin-console .admin-filter-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .admin-console .admin-filter-advanced { flex-basis: 100%; color: var(--admin-secondary); }
-.admin-console .admin-filter-advanced summary { width: fit-content; min-height: 30px; padding: 6px; }
 .admin-console .admin-filter-advanced .form-grid { max-width: 560px; padding-block-start: 4px; }
 .admin-console .admin-form-note { margin: 0 0 12px; }
 .admin-console .admin-form-actions {
@@ -4489,7 +4568,7 @@ body:has(.main.admin-console)::after {
   .admin-modal :is(button, .button) { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .admin-console :is(button, .button, summary) { transition: none; }
+  .admin-console :is(button, .button, summary, summary .icon) { transition: none; }
   /* SweetAlert2 waits for an end event whenever either computed duration is positive. */
   .swal2-popup.admin-modal { animation: none !important; transition: none !important; }
 }

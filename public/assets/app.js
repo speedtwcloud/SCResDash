@@ -463,6 +463,12 @@ function signedNumberLabel(value) {
   return `${numeric > 0 ? '+' : ''}${number(numeric)}`;
 }
 
+// A detail that only repeats the type label adds nothing to the row.
+function logDetailText(log) {
+  const detail = formatLogDetail(log);
+  return detail === logTypeLabel(log.operate_type) ? '' : detail;
+}
+
 function formatLogDetail(log) {
   const detail = String(log.detailed || '').trim();
   const type = String(log.operate_type || '');
@@ -1217,12 +1223,6 @@ function number(value) {
   return Number(value || 0).toLocaleString(state.lang);
 }
 
-function formatMb(value) {
-  const mb = Number(value || 0);
-  if (mb >= 1024) return `${(mb / 1024).toFixed(mb >= 10240 ? 0 : 1)} GB`;
-  return `${number(mb)} MB`;
-}
-
 function formatMib(value) {
   return `${number(value)} MiB`;
 }
@@ -1335,8 +1335,8 @@ function resourceDefinitions(resources) {
   const total = resources.total;
   return [
     { key: 'cpu', icon: 'cpu', label: t('resources.cpuUsage'), used: used.cpu, total: total.cpu, value: number(used.cpu), unit: `/ ${number(total.cpu)}%`, color: 'blue' },
-    { key: 'ram', icon: 'ram', label: t('resources.ram'), used: used.ram, total: total.ram, value: number(used.ram), unit: `/ ${number(total.ram)} MB`, color: 'green' },
-    { key: 'disk', icon: 'disk', label: t('resources.disk'), used: used.disk, total: total.disk, value: number(used.disk), unit: `/ ${number(total.disk)} MB`, color: 'purple' },
+    { key: 'ram', icon: 'ram', label: t('resources.ram'), used: used.ram, total: total.ram, value: number(used.ram), unit: `/ ${formatMib(total.ram)}`, color: 'green' },
+    { key: 'disk', icon: 'disk', label: t('resources.disk'), used: used.disk, total: total.disk, value: number(used.disk), unit: `/ ${formatMib(total.disk)}`, color: 'purple' },
     { key: 'port', icon: 'port', label: t('resources.port'), used: used.additional_port, total: total.additional_port, value: number(used.additional_port), unit: `/ ${number(total.additional_port)}`, color: 'cyan' },
     { key: 'backup', icon: 'backup', label: t('resources.backup'), used: used.backup, total: total.backup, value: number(used.backup), unit: `/ ${number(total.backup)}`, color: 'rose' },
     { key: 'database', icon: 'database', label: t('resources.databases'), used: used.databases, total: total.databases, value: number(used.databases), unit: `/ ${number(total.databases)}`, color: 'teal' },
@@ -2322,6 +2322,17 @@ function filterValue(filters, key) {
   return escapeHtml(filters[key] || '');
 }
 
+// Filter values are the stored log types. The server matches a type and its
+// suffixed variants, so "server_egg_update" also finds the failed attempts.
+function logTypeSelect(selected, { admin = false } = {}) {
+  const types = Object.keys(logTypeKeys).filter(type => !type.startsWith('bot_') &&
+    !/_(?:rollback|failed)$/.test(type) && (admin || !/^(?:admin|api_key|api_code)_/.test(type)));
+  if (selected && !types.includes(selected)) types.push(selected);
+  const options = [['', t(admin ? 'admin.logs.typeAll' : 'logs.typeAll')], ...types.map(type => [type, logTypeLabel(type)])];
+  return `<select name="type">${options.map(([value, label]) =>
+    `<option value="${escapeHtml(value)}" ${value === selected ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select>`;
+}
+
 function logFilterForm(admin = false) {
   const filters = currentFilters();
   const prefix = admin ? 'admin.logs' : 'logs';
@@ -2329,11 +2340,11 @@ function logFilterForm(admin = false) {
     <form id="log-filter-form" class="log-filter-form ${admin ? 'admin' : 'user'}">
       <label>${t(`${prefix}.keyword`)}<input name="q" value="${filterValue(filters, 'q')}" placeholder="${t(`${prefix}.keywordPlaceholder`)}" /></label>
       ${admin ? `<label>${t('admin.logs.actor')}<input name="user" value="${filterValue(filters, 'user')}" placeholder="${t('admin.logs.userPlaceholder')}" /></label>` : ''}
-      <label>${t(`${prefix}.type`)}<input name="type" value="${filterValue(filters, 'type')}" placeholder="${t(`${prefix}.typePlaceholder`)}" /></label>
+      <label>${t(`${prefix}.type`)}${logTypeSelect(filters.type || '', { admin })}</label>
       <label>${t(`${prefix}.from`)}<input name="from" type="datetime-local" value="${filterValue(filters, 'from')}" /></label>
       <label>${t(`${prefix}.until`)}<input name="until" type="datetime-local" value="${filterValue(filters, 'until')}" /></label>
       <div class="log-filter-actions">
-        <button class="primary" type="submit">${icon('settings')} ${t(`${prefix}.filter`)}</button>
+        <button class="primary" type="submit">${icon('search')} ${t(`${prefix}.filter`)}</button>
         <button type="button" data-log-filter-clear>${t(`${prefix}.clear`)}</button>
       </div>
     </form>
@@ -2349,7 +2360,7 @@ function logList(logs, { filtered = false } = {}) {
           (log) => `
             <article class="log-row">
               <strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>
-              <span>${escapeHtml(formatLogDetail(log))}</span>
+              <span>${escapeHtml(logDetailText(log))}</span>
               <time class="muted">${formatDate(log.operate_at)}</time>
             </article>
           `
@@ -2561,7 +2572,7 @@ function adminCollection(key, records, table, { searchable, filters = [], orders
     ${controls ? `<div class="plugin-toolbar admin-toolbar">
       ${searchable ? `<label class="plugin-search">${icon('search')}<span class="sr-only">${t('admin.ui.search')}</span><input type="search" data-admin-query placeholder="${escapeHtml(t('admin.ui.search'))}" value="${escapeHtml(view.query)}" /></label>` : ''}
       ${filters.filter(([name]) => !extraFilters.includes(name)).map(filterControl).join('')}
-      ${extraFilters.length ? `<details class="admin-filter-disclosure"><summary>${t('admin.ui.moreFilters')}<span data-admin-extra-count>${adminExtraFilterCount(config)}</span></summary>
+      ${extraFilters.length ? `<details class="admin-filter-disclosure"><summary>${t('admin.ui.moreFilters')}<span data-admin-extra-count>${adminExtraFilterCount(config)}</span>${icon('chevron')}</summary>
         <div class="admin-filter-options">${filters.filter(([name]) => extraFilters.includes(name)).map(filterControl).join('')}${orderControl}</div>
       </details>` : orderControl}
       ${toolbar}</div>` : toolbar}
@@ -3396,6 +3407,67 @@ function colorInput(name, value, fallback = '#000000') {
   `;
 }
 
+// Path fields for site images show a thumbnail of what the path loads, so a
+// typo or a blocked address is visible before saving.
+function imagePathInput(name, value) {
+  const path = String(value ?? '').trim();
+  return `
+    <span class="image-field" data-image-field>
+      <span class="image-preview" data-image-preview data-state="${path ? 'loading' : 'empty'}" data-src="${escapeHtml(path)}" aria-hidden="true">${imagePreviewContent(path)}</span>
+      ${input(name, value, 'text', 'data-image-path spellcheck="false"')}
+    </span>
+    <small class="image-field-error" data-image-error hidden>${t('admin.dashboardSettings.imageUnavailable')}</small>
+  `;
+}
+
+function imagePreviewContent(path) {
+  return path ? `<img src="${escapeHtml(path)}" alt="" />${icon('alert')}` : '';
+}
+
+const imagePreviewTimers = new WeakMap();
+
+function scheduleImagePreview(field, delay = 400) {
+  clearTimeout(imagePreviewTimers.get(field));
+  imagePreviewTimers.set(field, setTimeout(() => {
+    const path = field.querySelector('[data-image-path]').value.trim();
+    const preview = field.querySelector('[data-image-preview]');
+    if (preview.dataset.src === path) return;
+    preview.dataset.src = path;
+    preview.dataset.state = path ? 'loading' : 'empty';
+    preview.innerHTML = imagePreviewContent(path);
+    field.parentElement.querySelector('[data-image-error]')?.setAttribute('hidden', '');
+  }, delay));
+}
+
+// Image load and error events do not bubble, so previews listen while capturing.
+for (const type of ['load', 'error']) {
+  document.addEventListener(type, (event) => {
+    if (!(event.target instanceof HTMLImageElement)) return;
+    const preview = event.target.closest('[data-image-preview]');
+    if (!preview) return;
+    preview.dataset.state = type === 'load' ? 'ready' : 'error';
+    preview.closest('[data-image-field]').parentElement.querySelector('[data-image-error]')?.toggleAttribute('hidden', type === 'load');
+  }, true);
+}
+
+function percentRangeInput(name, value, label) {
+  return `
+    <span class="range-field" data-range-field>
+      ${input(name, value, 'number', 'min="0" max="100" step="1" data-range-number')}
+      <input type="range" min="0" max="100" step="1" value="${escapeHtml(value)}" data-range-slider aria-label="${escapeHtml(label)}" />
+    </span>
+  `;
+}
+
+function syncRangeInput(target) {
+  const field = target.closest?.('[data-range-field]');
+  if (!field) return;
+  const slider = field.querySelector('[data-range-slider]');
+  const value = field.querySelector('[data-range-number]');
+  if (target === slider) value.value = slider.value;
+  else if (target === value && value.value.trim() !== '' && Number.isFinite(Number(value.value))) slider.value = value.value;
+}
+
 async function adminDashboardSettingsPage() {
   const data = await api('/api/admin/settings/dashboard');
   const config = data.config;
@@ -3411,10 +3483,10 @@ async function adminDashboardSettingsPage() {
         </div>
         <div class="form-grid">
           <label>${t('admin.dashboardSettings.brand.name')} ${input('config.name', config.name)}</label>
-          <label>${t('admin.dashboardSettings.brand.icon')} ${input('config.ico', config.ico)}<small>${t('admin.dashboardSettings.brand.iconHelp')}</small></label>
-          <label>${t('admin.dashboardSettings.brand.banner')} ${input('config.banner', config.banner)}<small>${t('admin.dashboardSettings.brand.bannerHelp')}</small></label>
-          <label>${t('admin.dashboardSettings.brand.sidebarBanner')} ${input('config.sidebar_banner', config.sidebar_banner)}<small>${t('admin.dashboardSettings.brand.sidebarBannerHelp')}</small></label>
-          <label>${t('admin.dashboardSettings.brand.background')} ${input('config.background', config.background)}</label>
+          <label>${t('admin.dashboardSettings.brand.icon')} ${imagePathInput('config.ico', config.ico)}<small>${t('admin.dashboardSettings.brand.iconHelp')}</small></label>
+          <label>${t('admin.dashboardSettings.brand.banner')} ${imagePathInput('config.banner', config.banner)}<small>${t('admin.dashboardSettings.brand.bannerHelp')}</small></label>
+          <label>${t('admin.dashboardSettings.brand.sidebarBanner')} ${imagePathInput('config.sidebar_banner', config.sidebar_banner)}<small>${t('admin.dashboardSettings.brand.sidebarBannerHelp')}</small></label>
+          <label>${t('admin.dashboardSettings.brand.background')} ${imagePathInput('config.background', config.background)}</label>
           <div class="form-divider" aria-hidden="true"></div>
           <label>${t('admin.dashboardSettings.brand.lightColor')} ${colorInput('config.light_hex_color', config.light_hex_color, '#f3f7ff')}</label>
           <label>${t('admin.dashboardSettings.brand.deepColor')} ${colorInput('config.deep_hex_color', config.deep_hex_color, '#20243c')}</label>
@@ -3422,17 +3494,17 @@ async function adminDashboardSettingsPage() {
           <label>${t('admin.dashboardSettings.appearance.panelDeepColor')} ${colorInput('config.panel_deep_hex_color', config.panel_deep_hex_color, '#2b304d')}</label>
           <label>
             ${t('admin.dashboardSettings.appearance.panelOpacity')}
-            ${input('config.panel_opacity', config.panel_opacity ?? 92, 'number', 'min="0" max="100" step="1"')}
+            ${percentRangeInput('config.panel_opacity', config.panel_opacity ?? 92, t('admin.dashboardSettings.appearance.panelOpacity'))}
             <small>${t('admin.dashboardSettings.appearance.panelOpacityHelp')}</small>
           </label>
           <label>
             ${t('admin.dashboardSettings.appearance.menuOpacity')}
-            ${input('config.menu_opacity', config.menu_opacity ?? 98, 'number', 'min="0" max="100" step="1"')}
+            ${percentRangeInput('config.menu_opacity', config.menu_opacity ?? 98, t('admin.dashboardSettings.appearance.menuOpacity'))}
             <small>${t('admin.dashboardSettings.appearance.menuOpacityHelp')}</small>
           </label>
           <label>
             ${t('admin.dashboardSettings.appearance.backgroundBlur')}
-            ${input('config.background_blur', config.background_blur ?? 58, 'number', 'min="0" max="100" step="1"')}
+            ${percentRangeInput('config.background_blur', config.background_blur ?? 58, t('admin.dashboardSettings.appearance.backgroundBlur'))}
             <small>${t('admin.dashboardSettings.appearance.backgroundBlurHelp')}</small>
           </label>
         </div>
@@ -3525,8 +3597,8 @@ function nodeCells(node) {
     `<strong>${escapeHtml(node.name)}</strong><small class="table-note">${escapeHtml(t('common.nodeId', { id: node.ptero_node_id }))}</small>`,
     field('display_name', name, t('admin.nodes.displayName')),
     `${escapeHtml(node.location || '-')}<small class="table-note">${node.fqdn ? adminLongText(node.fqdn, t('admin.nodes.fqdn')) : '-'}</small>`,
-    `${number(node.max_ram)} MB`,
-    `${number(node.max_disk)} MB`,
+    formatMib(node.max_ram),
+    formatMib(node.max_disk),
     badge(node.is_active === 1),
     field('priority', node.priority, t('admin.nodes.priority'), 'number'),
     `<div class="table-actions">
@@ -3624,13 +3696,13 @@ function adminLogFilterForm() {
   return `<form id="log-filter-form" class="plugin-toolbar admin-filter-form">
     ${adminFilterInput('admin.logs.keyword', 'q')}
     ${adminFilterInput('admin.logs.actor', 'user')}
-    ${adminFilterInput('admin.logs.type', 'type')}
+    <label>${t('admin.logs.type')}${logTypeSelect(filters.type || '', { admin: true })}</label>
     <div class="admin-filter-actions">
       <button class="primary" type="submit">${t('admin.logs.filter')}</button>
       <button type="button" data-log-filter-clear>${t('admin.logs.clear')}</button>
     </div>
     <details class="admin-filter-advanced" ${filters.from || filters.until ? 'open' : ''}>
-      <summary>${t('admin.ui.advanced')}</summary>
+      <summary>${t('admin.ui.advanced')}${icon('chevron')}</summary>
       <div class="form-grid">${adminFilterInput('admin.logs.from', 'from', 'datetime-local')}${adminFilterInput('admin.logs.until', 'until', 'datetime-local')}</div>
     </details>
   </form>`;
@@ -3784,8 +3856,8 @@ const adminResources = [
   ['coin', 'common.coin', '', 'coin'],
   ['max_server', 'resources.serverCount', '', 'server', 'server_count'],
   ['cpu', 'resources.cpu', '%', 'cpu', 'cpu'],
-  ['ram', 'resources.ram', 'MB', 'ram', 'ram'],
-  ['disk', 'resources.disk', 'MB', 'disk', 'disk'],
+  ['ram', 'resources.ram', 'MiB', 'ram', 'ram'],
+  ['disk', 'resources.disk', 'MiB', 'disk', 'disk'],
   ['additional_port', 'resources.port', '', 'port', 'additional_port'],
   ['backup', 'resources.backup', '', 'backup', 'backup'],
   ['databases', 'resources.databases', '', 'database', 'databases'],
@@ -3901,6 +3973,7 @@ function adminFormEdits(form) {
 function syncAdminDashboardForm(form) {
   const fields = Object.keys(adminFormEdits(form)).map(name => form.elements.namedItem(name));
   const pending = dashboardSettingsSaving;
+  for (const field of form.querySelectorAll('[data-image-field]')) scheduleImagePreview(field);
   const actions = form.querySelector('.admin-settings-save');
   actions.hidden = !pending && !fields.length;
   for (const field of form.querySelectorAll('input, .admin-settings-save button')) field.disabled = pending;
@@ -3967,8 +4040,8 @@ function codeRewards(code) {
   const rewards = [
     ['prize_coin', 'common.coin', ''],
     ['prize_cpu', 'resources.cpu', '%'],
-    ['prize_ram', 'resources.ram', ' MB'],
-    ['prize_disk', 'resources.disk', ' MB'],
+    ['prize_ram', 'resources.ram', ' MiB'],
+    ['prize_disk', 'resources.disk', ' MiB'],
     ['prize_databases', 'resources.databases', ''],
     ['prize_backup', 'resources.backup', ''],
     ['prize_port', 'resources.port', ''],
@@ -4188,7 +4261,7 @@ async function showAdminUserServers(identity) {
     ${adminTable(title, ['admin.servers.columns.name', 'resources.cpu', 'resources.ram', 'resources.disk'], servers, server => [
       `<div class="server-name-cell"><span class="table-server-icon">${icon('server')}</span><div><strong>${escapeHtml(server.name)}</strong>
         <small>${escapeHtml(server.identifier || server.uuid || '-')}</small></div></div>`,
-      `${number(server.cpu)}%`, `${number(server.ram)} MB`, `${number(server.disk)} MB`,
+      `${number(server.cpu)}%`, formatMib(server.ram), formatMib(server.disk),
     ], { empty: t('admin.users.noServers'), numeric: [1, 2, 3] })}`);
 }
 
@@ -5260,6 +5333,7 @@ async function handleChange(event) {
     return;
   }
   syncColorInput(event.target);
+  syncRangeInput(event.target);
   const dashboardForm = event.target.closest('#admin-dashboard-settings-form');
   if (dashboardForm) syncAdminDashboardForm(dashboardForm);
   const eggSelect = event.target.closest('[data-egg-select]');
@@ -5303,6 +5377,7 @@ function handleInput(event) {
     return;
   }
   syncColorInput(event.target);
+  syncRangeInput(event.target);
   const dashboardForm = event.target.closest('#admin-dashboard-settings-form');
   if (dashboardForm) syncAdminDashboardForm(dashboardForm);
   if (event.target.closest('[data-resource-purchase]')) {
