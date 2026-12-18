@@ -13,6 +13,7 @@ const plugins = require('./services/plugins');
 const { readBytes, readJson, sendJson } = require('./lib/http');
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
+const { sendError } = require('./lib/http');
 
 const UPGRADE_PLANS = [
   { id: 'cpu-50', resource: 'cpu', amount: 50, price: 30, title: '+50% CPU', detail: '適合需要更穩定 TPS 或短時間尖峰的服務。' },
@@ -1133,14 +1134,7 @@ async function resetPanelPassword(user) {
 }
 
 function handleError(res, error) {
-  const status = error.statusCode || 500;
-  if (status >= 500) {
-    console.error(error);
-  }
-  sendJson(res, status, {
-    error: error.message || 'Internal server error.',
-    ...(status < 500 && typeof error.field === 'string' ? { field: error.field } : {}),
-  });
+  sendError(res, error);
 }
 
 function adminStatsPayload() {

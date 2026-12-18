@@ -14,6 +14,7 @@ const { redirect, send, sendJson, serveStatic } = require('./lib/http');
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
+const { sendError } = require('./lib/http');
 
 async function sendIndex(res, recovery) {
   const theme = plugins.publicTheme(recovery);
@@ -96,7 +97,7 @@ async function completeLogin(profile, flags, session, res, options = {}) {
     }
   }
 
-  auth.loginSession(session, user.discord_id);
+  auth.loginSession(session, user.discord_id, res);
   db.logUserAction(user.discord_id, 'login', '登入 Dash');
   redirect(res, reviewPanelProfile ? '/dashboard?review-panel-profile=1' : '/dashboard');
 }
@@ -224,14 +225,7 @@ async function router(req, res) {
 
     await sendIndex(res, url.searchParams.get('theme') === 'default');
   } catch (error) {
-    console.error(error);
-    if (!res.headersSent) {
-      sendJson(res, error.statusCode || 500, {
-        error: error.message || 'Internal server error.',
-      });
-    } else {
-      res.end();
-    }
+    sendError(res, error);
   }
 }
 
