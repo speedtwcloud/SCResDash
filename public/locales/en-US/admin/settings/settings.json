@@ -80,6 +80,7 @@
   "admin.plugins.kind.theme": "Theme",
   "admin.plugins.kind.language": "Language pack",
   "admin.plugins.updateTo": "Update to {version}",
+  "admin.plugins.updateAvailable": "{version} available",
   "admin.plugins.switchTo": "Switch to {version}",
   "admin.plugins.installVersion": "Install {version}",
   "admin.plugins.fieldError": "{message} (field: {field})",

@@ -1,6 +1,7 @@
 {
   "errors.admin.claimUserNotFound": "No matching dashboard user was found for this server.",
   "errors.admin.codeNotFound": "This redeem code could not be found.",
+  "errors.admin.codeBelowUsed": "The total limit can’t be lower than the number of redemptions so far.",
   "errors.admin.eggNotFound": "This Egg could not be found.",
   "errors.admin.expiryFuture": "The suspension end time must be in the future.",
   "errors.admin.nodeNotFound": "This node could not be found.",

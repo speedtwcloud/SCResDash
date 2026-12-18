@@ -3310,17 +3310,10 @@ body:has(#main-content .plugins-page)::after {
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.admin-console .plugin-version-line { display: inline-flex; align-items: center; gap: 8px; }
 .admin-console .plugin-version { font-variant-numeric: tabular-nums; }
-.admin-console .plugin-version-line .table-icon-button {
-  width: 28px;
-  min-width: 28px;
-  min-height: 28px;
-  border-color: color-mix(in srgb, var(--admin-info) 40%, var(--admin-border));
-  background: color-mix(in srgb, var(--admin-info) 8%, transparent);
-  color: var(--admin-info);
-}
-.admin-console .plugin-version-line .table-icon-button .icon { width: 14px; height: 14px; }
+/* An available update is a note in the version column; the update itself is in the row menu. */
+.admin-console .plugin-update-note { display: flex; align-items: center; gap: 3px; color: var(--admin-info); font-weight: 600; }
+.admin-console .plugin-update-note .icon { flex: none; width: 13px; height: 13px; }
 :is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(2) { width: 9.5rem; }
 :is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(3) { width: 8.5rem; }
 :is(.admin-console, .admin-modal) .admin-data-table[data-kind="plugins"] :is(th, td):nth-child(4) { width: 9rem; }
@@ -3339,6 +3332,14 @@ body:has(#main-content .plugins-page)::after {
   border: 1px solid var(--admin-border);
 }
 .admin-console .admin-data-table .table-icon-button .icon { width: 16px; height: 16px; }
+/* Delete and revoke sit on the row as red icons; the confirmation dialog names the item. */
+.admin-console .admin-data-table .table-icon-button.danger { color: var(--admin-danger); }
+/* A field that can't be edited, such as a redeem code's own code, reads as fixed. */
+.admin-modal .admin-dialog-form input:disabled { color: var(--muted); background: var(--management-tint); cursor: not-allowed; }
+.admin-console .admin-data-table .table-icon-button.danger:not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--admin-danger) 62%, var(--admin-border));
+  background: color-mix(in srgb, var(--admin-danger) 8%, transparent);
+}
 .admin-console .admin-data-table [data-admin-node-save]:not(:disabled) {
   border-color: var(--primary-strong);
   background: var(--management-tint);
@@ -3583,6 +3584,8 @@ body:has(#main-content .plugins-page)::after {
   }
   .admin-console .admin-table-panel > .admin-data-table:first-child tbody tr:first-child { border-block-start: 0; }
   :is(.admin-console, .admin-modal) .admin-data-table tbody :is(th, td) { display: block; min-width: 0; border: 0; padding: 0; }
+  /* Column widths set for the desktop table would push card cells past the card edge. */
+  :is(.admin-console, .admin-modal) .admin-data-table[data-kind] tbody :is(th, td):nth-child(n) { width: auto; }
   :is(.admin-console, .admin-modal) .admin-data-table tbody :is(th, .admin-table-actions) { grid-column: 1 / -1; }
   :is(.admin-console, .admin-modal) .admin-data-table tbody tr:hover { background: transparent; }
   :is(.admin-console, .admin-modal) .admin-cell-label { display: block; margin-block-end: 2px; color: var(--muted); font-size: .74rem; }

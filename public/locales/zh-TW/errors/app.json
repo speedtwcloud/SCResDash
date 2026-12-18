@@ -1,6 +1,7 @@
 {
   "errors.admin.claimUserNotFound": "找不到可歸戶的使用者。",
   "errors.admin.codeNotFound": "找不到這個兌換碼。",
+  "errors.admin.codeBelowUsed": "總兌換上限不能低於已兌換次數。",
   "errors.admin.eggNotFound": "找不到這個 Egg。",
   "errors.admin.expiryFuture": "暫停到期時間必須晚於現在。",
   "errors.admin.nodeNotFound": "找不到這個節點。",
