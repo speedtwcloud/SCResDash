@@ -1,49 +1,206 @@
 # 外掛與主題
 
-從 **管理員控制台 → 系統設定 → 儀表板管理 → 外掛** 管理站點套件。原有 `/admin/settings/dashboard` 網址可直接進入儀表板設定。
+Dash 的站點套件分三類。管理員從 **管理員控制台 → 系統設定 → 外掛**（`/admin/settings/plugins`）安裝、啟用與切換版本。
 
 | 類別 | 用途 | 安裝來源 |
 | --- | --- | --- |
-| 功能外掛 | 儀表板上的公告或連結區塊 | 管理畫面上傳 ZIP，或由維運者放入套件目錄 |
-| 主題 | 改變登入頁、站點框架、儀表板、區塊版面及互動 | 維運者放入套件目錄 |
-| 語言包 | 新增可選語言，缺少的翻譯沿用 en-US | 管理畫面上傳 ZIP，或由維運者放入套件目錄 |
+| 功能外掛 | 在會員儀表板加上公告或連結卡片 | 後台上傳 ZIP，或由維運者放入套件目錄 |
+| 主題 | 改變登入頁、站點框架、儀表板、區塊版面及互動 | 只能由維運者放入套件目錄 |
+| 語言包 | 新增可選語言，缺少的翻譯沿用 en-US | 後台上傳 ZIP，或由維運者放入套件目錄 |
 
 SpeedCloud 是隨 Dash 提供的預設主題。使用原先內建主題的站點升級後會使用內建 SpeedCloud，已選用的外部主題則依原有設定載入。
 
-在清單上方按「上傳套件」選擇 ZIP。將一份 `plugin.json` 放在壓縮檔根目錄或第一層資料夾，ZIP 上限為 4 MB，系統只會讀取該資訊檔。上傳完成後，在清單選擇版本並按「安裝」。
+本文分四部分：[管理外掛](#管理外掛)給站點管理員，[套件目錄與復原](#套件目錄與復原)給主機維運者，[開發套件](#開發套件)與[套件格式 v1](#套件格式-v1)給套件作者，最後是[錯誤代碼](#錯誤代碼)。
 
-功能外掛和語言包可啟用或停用。主題經由「套用主題」成為全站主題，每站同時使用一套。明暗模式仍是個人偏好。「更多操作」提供詳細資訊，以及目前狀態允許的版本切換、解除安裝與移除操作。解除安裝會清除安裝狀態，套件仍可再次安裝。移除套件會刪除所有版本和安裝設定。操作前請先停用外掛或語言包，或切換到其他主題。
+## 管理外掛
+
+外掛頁與其他後台列表使用同一套表格：上方以「全部／功能外掛／佈景主題／語言包」分類，可搜尋名稱、描述、作者、套件 ID 或版本，並依狀態篩選。每列的操作都在列尾的「⋯」選單，項目以圖示加文字列出：最上面是目前狀態的主要操作，例如安裝、啟用、停用、套用主題或更新，其下是詳細資訊、版本切換、解除安裝與移除。
+
+| 狀態 | 意義 | 可做的事 |
+| --- | --- | --- |
+| 可安裝 | 套件已上傳或放入目錄，尚未安裝 | 選單的「安裝」安裝最新的相容版本，也可選其他版本 |
+| 已啟用／已停用 | 功能外掛或語言包已安裝 | 啟用或停用；選單可切換版本、解除安裝、移除 |
+| 已安裝／套用中 | 主題已安裝；「套用中」代表全站目前的主題 | 選單的「套用主題」設為全站主題，每站同時使用一套 |
+| 版本不相容 | 每個版本都需要較新的 Dash | 版本欄顯示需要的 Dash 版本；升級 Dash 後即可安裝 |
+| 套件無法使用 | 已安裝版本的檔案遺失或不相容 | 選單改用其他版本，或修好檔案後重新整理 |
+
+- **更新版本。** 已安裝的套件有較新的相容版本時，版本號下方會顯示「可更新至 x.y.z」，選單最上面就是「更新至 x.y.z」。選單另列出其他可用版本，舊版顯示為「改用 x.y.z」，方便退回。
+- **上傳套件。** 按右上角「上傳套件」選擇 ZIP（4 MB 以內）。壓縮檔根目錄或第一層資料夾放一份 `plugin.json`，系統只讀取這份資訊檔。上傳後清單會切到該套件的分類並標示它，再從該列選單按「安裝」或「更新至」完成。上傳失敗時，訊息會指出 `plugin.json` 中要修正的欄位，例如 `dashboardCard.body`。
+- **解除安裝與移除。** 解除安裝只清除安裝狀態，套件仍留在清單中可再安裝。移除會刪除該套件所有版本與安裝設定。使用中的外掛、語言包或主題需先停用或切換到其他主題，相關選項在此之前無法選取。
+- **無法讀取的套件。** 套件目錄中格式錯誤的版本不會出現在清單。頁面上方會列出「N 個套件版本無法讀取」，展開可看到路徑、原因與出錯的欄位。修正後重新整理頁面即可。
+
+明暗模式仍是個人偏好，主題只決定全站外觀。
 
 ## 套件目錄與復原
 
-預設目錄是 `data/plugins`，可用 `DASH_PLUGINS_DIR` 設定絕對路徑。套件放在 `<外掛目錄>/packages/<id>/<version>/`。每個版本對應一份固定內容，發布變更時新增版本目錄，瀏覽器會依版本區分資產快取。備份時一起保留外掛目錄與資料庫。多個 Dash 程序共用同一站點時，使用支援同一套檔案鎖與原子替換的共享目錄。若異常終止留下 `write.lock`，先停止所有 Dash 程序並確認無正在進行的管理操作，再移除該鎖檔。
+預設目錄是 `data/plugins`，可用 `DASH_PLUGINS_DIR` 設定絕對路徑。套件放在 `<外掛目錄>/packages/<id>/<version>/`，資料夾名稱必須與 `plugin.json` 的 `id`、`version` 相同。每個版本對應一份固定內容；發布變更時新增版本目錄，瀏覽器會依版本區分資產快取。備份時一起保留外掛目錄與資料庫。
 
-維運者放入的主題 JavaScript 會在 Dash 網頁同一來源執行，能接觸當前頁面與同源 API，因此請像部署應用程式一樣審核套件。管理頁上傳支援資料型功能外掛和語言包。套件管理寫入沿用管理員 session 和 CSRF 驗證。
+外掛目錄中的 `state.json` 記錄安裝狀態，`write.lock` 讓同時進行的管理操作依序寫入。多個 Dash 程序共用同一站點時，使用支援同一套檔案鎖與原子替換的共享目錄。鎖檔內記錄建立的程序與時間；異常終止留下的鎖檔超過 10 分鐘後，下一次管理操作會自動清除並在伺服器紀錄留下警告。在此之前的操作會回應 `PLUGIN_BUSY`。
 
-若外部主題缺少必要檔案，Dash 會使用內建 SpeedCloud，外掛頁會提示目前的復原狀態。若主題程式中斷操作，可直接開啟 `/admin/settings/plugins?theme=default` 進入救援介面，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。在內建 SpeedCloud 的套件列按「套用主題」，即可將它設為全站主題。
+維運者放入的主題 JavaScript 會在 Dash 網頁同一來源執行，能接觸當前頁面與同源 API，因此請像部署應用程式一樣審核套件。後台上傳只接受資料型的功能外掛和語言包。套件管理寫入沿用管理員 session 和 CSRF 驗證，並寫入操作日誌（含套件 ID 與版本）。
+
+若外部主題缺少必要檔案，或繪製函式拋出錯誤、回傳空白，Dash 會改用內建 SpeedCloud 或救援介面，外掛頁會提示目前的復原狀態。若主題讓畫面無法操作，可直接開啟 `/admin/settings/plugins?theme=default` 進入救援介面，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。在內建 SpeedCloud 那列的選單按「套用主題」，即可將它設為全站主題。
+
+## 開發套件
+
+### 1. 從範例開始
+
+| 範例 | 類別 | 示範 |
+| --- | --- | --- |
+| [dashboard-notice](../examples/plugins/dashboard-notice/plugin.json) | 功能外掛 | 只有 `plugin.json` 的儀表板公告卡片，可直接壓成 ZIP 上傳 |
+| [language-ja](../examples/plugins/language-ja/plugin.json) | 語言包 | 部分翻譯的日文語言包，缺少的鍵沿用 en-US |
+| [theme-css-palette](../examples/plugins/theme-css-palette/plugin.json) | 主題 | 純 CSS 主題，沿用基本版面並覆寫 `--dash-*` 色彩變數 |
+| [theme-script-starter](../examples/plugins/theme-script-starter/plugin.json) | 主題 | 腳本主題，以 `baseStyles` 保留基本版面，只改寫部分畫面 |
+
+複製最接近的範例，修改 `id`、`version`、`name` 與內容。
+
+### 2. 檢查套件
+
+```powershell
+npm run plugin:check -- examples/plugins/theme-script-starter
+```
+
+`plugin:check` 使用與 Dash 相同的驗證規則，可檢查套件目錄或 ZIP，並對每個錯誤說明原因與欄位要求。資料夾放在 `packages/<id>/<version>/` 下時，也會比對資料夾名稱。一次可檢查多個路徑；加上 `--json` 會輸出機器可讀的結果，有錯誤時結束代碼為 1，適合放進 CI。
+
+### 3. 在本機預覽
+
+```powershell
+npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-script-starter
+```
+
+預覽服務使用獨立的暫存資料庫與外掛目錄。`--plugin` 可重複指定：功能外掛與語言包會安裝並啟用，主題會安裝並套用。開啟輸出的登入網址即可操作，結束時暫存資料會清除。要批次截圖時，同樣的參數可傳給 `npm run ui:audit`，例如 `npm run ui:audit -- --route /dashboard --plugin examples/plugins/theme-css-palette`。
+
+### 4. 發布
+
+- **功能外掛與語言包：** 將 `plugin.json` 壓成 ZIP，放在根目錄或第一層資料夾，交給管理員從後台上傳。
+- **主題：** 將整個版本資料夾交給維運者，放到 `<外掛目錄>/packages/<id>/<version>/` 後，在外掛頁重新整理並安裝。
+- 每次發布都提高 `version`，不要覆寫已發布的版本目錄。需要新版 Dash 才能運作時，設定 `minDashVersion`，舊版 Dash 會顯示「版本不相容」而不會載入。
 
 ## 套件格式 v1
 
-- `id` 是小寫英文字母開頭的識別碼，可包含數字與連字號。`default` 保留給 Dash。
-- `version` 和 `minDashVersion`（選填）使用 `主版.次版.修補版`。`apiVersion` 為 `1`。
-- `category` 使用 `plugin`、`theme` 或 `language`，並提供 `name` 與選填的 `description`、`author`。作者欄位最多 100 個字元。
+所有套件共用下列欄位。字數上限以字元計，超過時會回報欄位名稱。
 
-功能外掛的 `dashboardCard` 包含 `title`、`body`，可加上 `url` 和 `linkLabel`。範例見 [儀表板公告](../examples/plugins/dashboard-notice/plugin.json)。語言包使用 `locale` 物件，包含 `code`（例如 `ja-JP`）、`name`、`direction`（`ltr` 或 `rtl`）和 `messages`（鍵值皆為文字翻譯）。新增同一語言只可同時啟用其中一套。內建語言與 `public/locales` 現有的語言優先。
+| 欄位 | 必填 | 規則 |
+| --- | --- | --- |
+| `id` | 是 | 小寫英文字母開頭，可含數字與連字號，最多 63 字元。`default` 保留給 Dash |
+| `version` | 是 | `主版.次版.修補版`，例如 `1.2.0` |
+| `apiVersion` | 是 | 目前為 `1` |
+| `category` | 是 | `plugin`、`theme` 或 `language` |
+| `name` | 是 | 最多 100 字元 |
+| `description` | 否 | 最多 500 字元 |
+| `author` | 否 | 最多 100 字元 |
+| `minDashVersion` | 否 | 需要的最低 Dash 版本，格式同 `version` |
 
-### 主題介面
+`plugin.json` 須為 UTF-8 的 JSON 物件，大小不超過 1 MB。
 
-主題透過 `styles` 列出依序載入的 CSS，可再宣告同目錄下的 `script`。圖片和字型放於 `assets/`，CSS 可使用相對路徑。僅 CSS 的套件以基本版面為底，保留原有主題相容性。含腳本的主題用 `window.SCResDashTheme = function (ui) { ... }` 登錄工廠。Dash 會傳入目前頁面及常用繪製 helpers。工廠可以回傳下列畫面函式，其中省略的畫面函式使用基本版面。
+### 功能外掛
+
+`dashboardCard` 物件決定儀表板上的卡片。
+
+| 欄位 | 必填 | 規則 |
+| --- | --- | --- |
+| `dashboardCard.title` | 是 | 最多 100 字元 |
+| `dashboardCard.body` | 是 | 最多 1,200 字元，保留換行 |
+| `dashboardCard.url` | 否 | `http` 或 `https` 網址，不可含帳號密碼，最多 1,000 字元。在新分頁開啟 |
+| `dashboardCard.linkLabel` | 有 `url` 時 | 連結按鈕文字，最多 80 字元 |
+
+### 語言包
+
+| 欄位 | 必填 | 規則 |
+| --- | --- | --- |
+| `locale.code` | 是 | 例如 `ja-JP`；內建的 `zh-TW`、`en-US` 不可使用 |
+| `locale.name` | 是 | 語言選單顯示的名稱，最多 80 字元 |
+| `locale.direction` | 是 | `ltr` 或 `rtl` |
+| `locale.messages` | 是 | 1 到 2,200 筆翻譯。鍵由英數、底線、點或連字號組成，值為最多 3,000 字元的文字，可使用 `{name}` 等變數 |
+
+翻譯鍵與 `public/locales/en-US` 相同，缺少的鍵沿用 en-US。內建語言與 `public/locales` 已有的語言優先；同一語言只可同時啟用一套語言包。
+
+### 主題
+
+| 欄位 | 必填 | 規則 |
+| --- | --- | --- |
+| `styles` | 沒有 `script` 時 | 依序載入的 CSS，最多 12 個，路徑相對於版本資料夾 |
+| `script` | 否 | 一個 `.js` 入口檔，安裝時會做語法檢查 |
+| `baseStyles` | 否 | 布林值。`true` 會先載入基本版面的 CSS。預設只有純 CSS 主題載入，含 `script` 的主題不載入 |
+
+資產需放在版本資料夾內，單檔不超過 16 MB，副檔名限 `.css`、`.js`、`.svg`、`.png`、`.jpg`、`.jpeg`、`.webp`、`.ico`、`.woff`、`.woff2`。圖片和字型可放在 `assets/`，CSS 以相對路徑引用。
+
+純 CSS 主題以基本版面為底，覆寫 `--dash-*` 等 CSS 變數即可換色（見 `theme-css-palette`）。腳本主題若只想改寫部分畫面，請設定 `"baseStyles": true`；否則未覆寫的畫面會沒有基本版面的樣式。
+
+## 主題介面
+
+腳本主題用 `window.SCResDashTheme = function (ui) { ... }` 登錄工廠。工廠回傳的物件會合併到基本版面上，省略的函式沿用基本版面。範例見 [theme-script-starter](../examples/plugins/theme-script-starter/theme.js)。
+
+### 繪製函式
 
 | 函式 | 畫面 |
 | --- | --- |
 | `renderLogin()` | 登入頁，保留 `/auth/discord` 等登入入口 |
 | `renderShell(content, showResources)` | 共用殼層，主內容使用 `id="main-content"` 和 `.main`，讓單頁路由可更新它 |
-| `renderDashboard(resources, pluginCards)` | 儀表板。`[data-dashboard-servers]` 接收伺服器列表，`pluginCards` 是已由 Dash 產生的外掛內容 |
+| `renderDashboard(resources, pluginCards)` | 儀表板。`[data-dashboard-servers]` 接收伺服器列表，`pluginCards` 是已由 Dash 產生的外掛卡片 |
 | `renderRedeem(logs)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"` |
-| `renderPage(path, content)` | 可重新包裝其他頁面的核心內容，保留表單和操作所需的 ID 與資料屬性 |
+| `renderPage(path, content)` | 包裝其他頁面的核心內容，保留表單和操作所需的 ID 與資料屬性 |
 
-可選 hooks 包括 `mount(scope)`、`unmount(scope)`、`applyConfig(config)`、`brandAsset(resolved, role, suppliedValue)`、`attachNavigation()`、`syncNavigation()`、`openNavigation()`、`closeNavigation()`、`stepNavigation(direction)`、`cancelNavigation()`、`navigateFromMenu(link)` 和 `onKeydown(event)`。兩個事件 hook 回傳 `true` 表示已處理事件。主題可用 `messages` 傳入由語言代碼索引的翻譯，其值為鍵值皆為文字的物件。
+繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用救援介面，避免整站無法操作。
+
+`renderPage` 會套用在每個路由，包含 `/admin` 後台。除非刻意改寫後台，請對 `/admin` 開頭的路徑原樣回傳 `content`，讓管理員控制台保有一致版面。文字插入 HTML 前請用 `ui.escapeHtml` 處理。
+
+### 可選 hooks
+
+| Hook | 時機 |
+| --- | --- |
+| `mount(scope)`／`unmount(scope)` | 主題內容掛上或移除時，用於註冊與清除事件、計時器 |
+| `applyConfig(config)` | 站點設定（品牌、連結等）載入或變更時 |
+| `brandAsset(resolved, role, suppliedValue)` | 決定 logo、favicon 等品牌圖片網址；回傳 `undefined` 沿用預設 |
+| `emptyArt()` | 空白狀態上方的插圖 HTML |
+| `startupArt()` | 介面文字載入失敗時，啟動畫面上的插圖 HTML |
+| `attachNavigation()`、`syncNavigation()`、`openNavigation()`、`closeNavigation()`、`stepNavigation(direction)`、`cancelNavigation()` | 自訂導覽的建立、同步、開關與鍵盤移動 |
+| `navigateFromMenu(link)`、`onKeydown(event)` | 回傳 `true` 表示主題已處理該事件，Dash 不再處理 |
+| `messages` | 由語言代碼索引的翻譯物件，例如 `{ 'zh-TW': { 'my.key': '…' }, 'en-US': { … } }`。會覆寫同語言的核心文字；目前語言沒有的鍵改用 en-US |
+
+### `ui` 參數提供的工具
+
+| 名稱 | 用途 |
+| --- | --- |
+| `root`、`state` | 應用程式根節點與目前狀態（`state.bootstrap` 含使用者、設定與資源） |
+| `t(key, values)` | 取得翻譯文字並代入變數 |
+| `escapeHtml(text)` | 將文字轉成可安全插入 HTML 的字串 |
+| `icon(name)` | Dash 內建圖示，例如 `home`、`plus`、`gift`、`settings`、`external` |
+| `navigate(path)` | 單頁路由前往站內路徑 |
+| `syncShellState()` | 依目前路徑與狀態更新殼層的導覽、選單與語言 |
+| `pageHead(title, subtitle, actions)` | 標準頁首 |
+| `navItems` | 會員導覽項目清單（路徑、翻譯鍵、圖示） |
+| `brandImage(value, role, surface, className, alt)`、`refreshBrandImages()` | 繪製或更新品牌圖片 |
+| `communityLink(className)` | 社群（Discord）連結按鈕；未設定時回傳空字串 |
+| `avatar(user)`、`greeting()` | 使用者頭像與依時段的問候語 |
+| `resourceStrip()`、`resourceDefinitions(resources)`、`resourceCard(item, index)` | 資源用量條與卡片 |
+| `dashboardServerLoading()` | 儀表板伺服器列表的載入狀態 |
+| `logList(logs)` | 操作紀錄列表 |
+| `number(value)`、`formatShortDate(value)`、`clampPercent(value, fallback)` | 數字、日期與百分比格式 |
+
+### 殼層合約
 
 殼層使用 `data-nav` 前往站內頁面、`data-sidebar-toggle`／`data-sidebar-close` 管理共用側欄、`data-user-toggle`／`data-language-menu`／`data-language-option` 管理帳戶選單，以及 `data-theme-toggle` 切換明暗。沿用 API、驗證與表單合約才能保持現有站點功能。
+
+## 錯誤代碼
+
+後台與 `plugin:check` 使用相同代碼。後台 API 在可定位時另回傳 `field`，指出 `plugin.json` 中的欄位。
+
+| 代碼 | 原因 | 處理方式 |
+| --- | --- | --- |
+| `PLUGIN_MANIFEST_INVALID` | 欄位缺少、型別錯誤、超過上限，或 `plugin.json` 不是有效 JSON | 依 `field` 修正；`plugin.json` 欄位附有 JSON 解析訊息 |
+| `PLUGIN_ASSET_INVALID` | CSS／JS 路徑無效、檔案不存在、副檔名不支援、超過 16 MB，或腳本語法錯誤 | 確認檔案在版本資料夾內且名稱正確 |
+| `PLUGIN_INCOMPATIBLE` | `apiVersion` 不是 `1`，或 `minDashVersion` 格式錯誤 | 修正該欄位 |
+| `PLUGIN_THEME_HOST_INSTALL` | 以 ZIP 上傳主題 | 主題請放入主機的套件目錄 |
+| `PLUGIN_ARCHIVE_INVALID` | ZIP 無法讀取、超過 256 個項目，或沒有恰好一份 `plugin.json` | 重新壓縮，`plugin.json` 放在根目錄或第一層資料夾 |
+| `PLUGIN_PATH_INVALID` | 資料夾不是 `packages/<id>/<version>/`，或與 `plugin.json` 不一致 | 依 `id`、`version` 重新命名資料夾 |
+| `PLUGIN_VERSION_EXISTS` | 上傳的版本已存在。已發布的版本不會被覆寫 | 提高 `version` 後再上傳 |
+| `PLUGIN_IN_USE` | 嘗試解除安裝或移除使用中的套件 | 先停用，或切換到其他主題 |
+| `PLUGIN_LANGUAGE_CONFLICT` | 已有其他啟用的語言包提供同一語言 | 先停用另一套語言包 |
+| `PLUGIN_PACKAGE_UNAVAILABLE` | 要安裝或啟用的版本不存在、無法讀取，或需要較新的 Dash | 重新上傳、放回檔案，或升級 Dash |
+| `PLUGIN_ACTION_INVALID` | 目前狀態不允許此操作，或請求格式錯誤 | 重新整理頁面後再試 |
+| `PLUGIN_BUSY` | 另一項套件變更正在進行 | 稍後再試；異常留下的鎖檔 10 分鐘後自動清除 |
+| `PLUGIN_DEFAULT_FORCED` | 伺服器設定了 `DASH_FORCE_DEFAULT_THEME=1` | 取消該設定並重啟後才能切換主題 |
+| `PLUGIN_STATE_INVALID` | 無法讀取 `state.json` | 從備份還原外掛目錄 |
 
 救援介面與基本版面的設計參考 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop) 方法。
