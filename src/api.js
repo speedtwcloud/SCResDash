@@ -16,8 +16,8 @@ const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 
 const UPGRADE_PLANS = [
   { id: 'cpu-50', resource: 'cpu', amount: 50, price: 30, title: '+50% CPU', detail: '適合需要更穩定 TPS 或短時間尖峰的服務。' },
-  { id: 'ram-512', resource: 'ram', amount: 512, price: 40, title: '+512 MB RAM', detail: 'Minecraft、Bot 或資料庫快取都很常用。' },
-  { id: 'disk-1024', resource: 'disk', amount: 1024, price: 25, title: '+1 GB 磁碟', detail: '用於世界檔、插件、備份暫存與 log。' },
+  { id: 'ram-512', resource: 'ram', amount: 512, price: 40, title: '+512 MiB RAM', detail: 'Minecraft、Bot 或資料庫快取都很常用。' },
+  { id: 'disk-1024', resource: 'disk', amount: 1024, price: 25, title: '+1 GiB 磁碟', detail: '用於世界檔、插件、備份暫存與 log。' },
   { id: 'database-1', resource: 'databases', amount: 1, price: 60, title: '+1 資料庫', detail: '給需要 MySQL 的插件或網站使用。' },
   { id: 'backup-1', resource: 'backup', amount: 1, price: 50, title: '+1 備份槽', detail: '讓重要服務能保留更多恢復點。' },
   { id: 'port-1', resource: 'additional_port', amount: 1, price: 50, title: '+1 額外 Port', detail: '適合 Voice、Query、Map 或多服務端口。' },

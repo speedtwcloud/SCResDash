@@ -1335,8 +1335,11 @@ function logFilters(options = {}, { admin = false } = {}) {
     params.push(...(admin ? [like, like, like, like, like] : [like, like]));
   }
   if (type) {
-    where.push(admin ? 'l.operate_type LIKE ?' : 'operate_type LIKE ?');
-    params.push(`%${type}%`);
+    // A type also selects its suffixed variants (server_egg_update_failed) but
+    // never a longer name that merely contains it (admin_server_delete).
+    const column = admin ? 'l.operate_type' : 'operate_type';
+    where.push(`(${column} = ? OR ${column} LIKE ? ESCAPE '!')`);
+    params.push(type, `${type.replace(/[!%_]/g, '!$&')}!_%`);
   }
   if (admin && user) {
     where.push('(l.discord_id LIKE ? OR u.discord_name LIKE ? OR u.email LIKE ?)');

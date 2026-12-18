@@ -11,7 +11,7 @@
   "admin.logs.time": "Time",
   "admin.logs.title": "Panel Logs",
   "admin.logs.type": "Operation Type",
-  "admin.logs.typePlaceholder": "e.g. login / redeem",
+  "admin.logs.typeAll": "All types",
   "admin.logs.until": "End Time",
   "admin.logs.userPlaceholder": "Name, email, or Discord ID"
 }
