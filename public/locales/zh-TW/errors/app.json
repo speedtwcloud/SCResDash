@@ -12,6 +12,7 @@
   "errors.create.resourcePositive": "{resource} 必須大於 0。",
   "errors.create.serverLimit": "你已達到可建立伺服器上限。",
   "errors.generic": "請求無法完成。",
+  "errors.api.RATE_LIMITED": "操作太頻繁了，請在 {wait}後再試一次。",
   "errors.localeUnavailable": "暫時無法載入介面文字，請再試一次。",
   "errors.panel.matchFailed": "無法對照面板伺服器。",
   "errors.panel.unknown": "面板 API 發生未知錯誤。",

@@ -10,6 +10,7 @@
 - 外部 API key：256-bit 隨機 secret、SHA-256 雜湊儲存、固定時間驗證、逐項 scopes、到期／撤銷／輪替管理。
 - Key 管理需要有效管理員 session 與 CSRF；建立者被停權、刪除或失去管理員權限時，key 停止授權。
 - `/api/v1/*` 不使用 cookie 驗證。每個 key 的限流存在資料庫，可跨程序與重啟保留。錯誤驗證另依直接 TCP 來源限流，不信任偽造的 forwarded headers。
+- 會員操作依使用者限流：瀏覽器 session API 的寫入每分鐘 60 次；兌換碼每 10 分鐘 10 次，不論成功與否；建立伺服器、更換類型與重灌合計每 10 分鐘 5 次；重設面板密碼每 15 分鐘 3 次。超過時回傳 429、`RATE_LIMITED` 與 `Retry-After`，頁面顯示需要等待多久。價格試算與管理員 API 不計入。計數存在程序記憶體，重啟後歸零，多程序部署時各自計算。
 - API 寫入強制 JSON（64 KiB）與 Idempotency-Key；入帳、日誌及重試紀錄一起提交，24 小時內重試不會重複執行。
 - 對外 API 錯誤不洩漏內部例外；稽核只保存 key ID、endpoint template 與請求中繼資料，保留 90 天。
 
@@ -18,14 +19,13 @@
 - 設定 `NODE_ENV=production`、公開的 HTTPS `APP_URL`，並在反向代理提供 HTTPS；production 模式的 session cookie 會自動使用 `Secure`。
 - 設定 `ALLOW_DEV_LOGIN=false`，並確認 Discord OAuth 與所選面板的 Application API URL／key 已填妥，避免使用本機 mock mode。
 - 使用固定且足夠長度的 `SESSION_SECRET`；若未設定，每次啟動會產生新值，使現有 session 與尚未確認的初始面板登入資料失效。
-- 在反向代理層對真實 client IP 限流，並補齊瀏覽器 session API 的 user rate limit。反向代理後方的外部 API 驗證失敗桶會共用代理來源。
-- 對兌換碼、建立伺服器、重設密碼加入冷卻時間。
+- 在反向代理層對真實 client IP 限流；程式內的會員限流只以使用者區分。反向代理後方的外部 API 驗證失敗桶會共用代理來源。
 - Discord Bot 權限最小化，只授權檢查 guild member/role 所需權限。
 - Pterodactyl／Pelican Application API key 使用最小可行權限，並定期輪換。
 
 ## 後期防濫用方向
 
-- 每個 Discord 帳號、IP、裝置指紋限制建立伺服器頻率。
+- 依 IP、裝置指紋限制建立伺服器頻率；每個 Discord 帳號的頻率限制已完成。
 - 代幣來源分表記錄，抽獎、聊天、兌換碼都能追蹤來源。
 - 風險分數：新帳號、未驗證 email、短時間多次失敗登入、同 IP 多帳號。
 - 管理員審核隊列：高風險建立伺服器先進 pending 狀態。
