@@ -1237,6 +1237,11 @@ function normalizeRedeemCodeBody(body) {
     error.statusCode = 400;
     throw error;
   }
+  return { code, ...normalizeRedeemCodeValues(body), is_active: body.is_active !== false };
+}
+
+/** 兌換碼可編輯的欄位：類型、上限、期間與獎勵。建立與編輯共用同一套檢查。 */
+function normalizeRedeemCodeValues(body) {
   const valid_from = normalizeOptionalDate(body.valid_from);
   const valid_until = normalizeOptionalDate(body.valid_until);
   if (valid_from && valid_until && new Date(valid_until).getTime() < new Date(valid_from).getTime()) {
@@ -1245,7 +1250,6 @@ function normalizeRedeemCodeBody(body) {
     throw error;
   }
   return {
-    code,
     max_uses: toInt(body.max_uses, 1),
     type: body.type === 'reusable' || body.reusable ? 'reusable' : 'single',
     valid_from,
@@ -1258,7 +1262,6 @@ function normalizeRedeemCodeBody(body) {
     prize_backup: toInt(body.prize_backup),
     prize_port: toInt(body.prize_port),
     prize_server: toInt(body.prize_server),
-    is_active: body.is_active !== false,
   };
 }
 
@@ -1579,6 +1582,16 @@ async function handleAdminApi(req, res, url, user) {
     const code = db.setRedeemCodeActive(codeValue, Boolean(body.is_active));
     if (!code) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
     db.logUserAction(user.discord_id, body.is_active ? 'admin_code_enable' : 'admin_code_disable', `${body.is_active ? '啟用' : '停用'}兌換碼 ${code.code}`);
+    sendJson(res, 200, { code, codes: db.listAdminRedeemCodes() });
+    return true;
+  }
+
+  const adminCodeUpdateMatch = url.pathname.match(/^\/api\/admin\/codes\/([^/]+)\/update$/);
+  if (req.method === 'POST' && adminCodeUpdateMatch) {
+    const values = normalizeRedeemCodeValues(await readJson(req));
+    const code = db.updateRedeemCode(decodePathPart(adminCodeUpdateMatch[1]), values);
+    if (!code) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
+    db.logUserAction(user.discord_id, 'admin_code_update', `更新兌換碼 ${code.code}`);
     sendJson(res, 200, { code, codes: db.listAdminRedeemCodes() });
     return true;
   }

@@ -43,6 +43,8 @@
   "logs.title": "Activity Logs",
   "logs.type.adminCodeCreate": "Create code",
   "logs.type.adminCodeDelete": "Delete code",
+  "logs.type.adminCodeUpdate": "Edit code",
+  "logs.detail.adminCodeUpdate": "Updated redeem code {code}",
   "logs.type.adminCodeDisable": "Disable code",
   "logs.type.adminCodeEnable": "Enable code",
   "logs.type.adminDashboardSettings": "Dashboard settings",

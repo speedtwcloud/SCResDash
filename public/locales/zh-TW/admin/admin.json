@@ -23,6 +23,7 @@
   "admin.ui.bot": "Bot 設定",
   "admin.ui.breadcrumb": "頁面位置",
   "admin.ui.close": "關閉",
+  "admin.ui.actionFor": "{action}「{name}」",
   "admin.ui.coinOrder": "代幣由多到少",
   "admin.ui.copy": "複製",
   "admin.ui.defaultOrder": "預設順序",
