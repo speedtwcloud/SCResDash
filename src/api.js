@@ -15,6 +15,7 @@ const { readBytes, readJson, sendJson } = require('./lib/http');
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const { sendError } = require('./lib/http');
+const { createRouter } = require('./lib/router');
 
 const UPGRADE_PLANS = [
   { id: 'cpu-50', resource: 'cpu', amount: 50, price: 30, title: '+50% CPU', detail: '適合需要更穩定 TPS 或短時間尖峰的服務。' },
@@ -1369,211 +1370,149 @@ async function claimOrphanServer(adminUser, pteroServerId) {
   return { record, targetUser };
 }
 
-// Update errors carry a stable code for the UI and an optional technical detail.
-async function handleAdminUpdate(req, res, url, user) {
-  const update = updater();
-  try {
-    if (req.method === 'GET' && url.pathname === '/api/admin/update') {
-      sendJson(res, 200, await update.payload());
-    } else if (req.method === 'POST' && url.pathname === '/api/admin/update/check') {
-      await update.check({ force: true });
-      sendJson(res, 200, await update.payload({ refresh: false }));
-    } else if (req.method === 'POST' && url.pathname === '/api/admin/update') {
-      const body = await readJson(req);
-      await update.start(user, body?.version);
-      sendJson(res, 202, await update.payload({ refresh: false }));
-    } else if (req.method === 'POST' && url.pathname === '/api/admin/update/dismiss') {
-      const body = await readJson(req);
-      update.dismiss(user, { confirm: body?.confirm === true });
-      sendJson(res, 200, await update.payload({ refresh: false }));
-    } else {
-      sendJson(res, 404, { error: 'API_NOT_FOUND' });
+// Update errors carry a stable code for the UI, with any technical detail after ": " in the message.
+function updateRoute(action) {
+  return async ({ req, res, user }) => {
+    try {
+      const [status, payload] = await action(updater(), { req, user });
+      sendJson(res, status, payload);
+    } catch (error) {
+      if (!error.code) throw error;
+      const [, detail = ''] = String(error.message).split(/: (.*)/s);
+      sendJson(res, error.statusCode || 500, { error: error.code, ...(detail ? { detail } : {}) });
     }
-  } catch (error) {
-    if (!error.code) throw error;
-    const [, detail = ''] = String(error.message).split(/: (.*)/s);
-    sendJson(res, error.statusCode || 500, { error: error.code, ...(detail ? { detail } : {}) });
-  }
-  return true;
+  };
 }
 
-async function handleAdminApi(req, res, url, user) {
-  if (user.admin !== 1 || db.isBanActive(user)) {
-    sendJson(res, 403, { error: 'ADMIN_REQUIRED' });
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin') {
+// Admin console API. Every route here is reached only by an active administrator.
+const adminRoutes = createRouter([
+  ['GET', '/api/admin', async ({ res }) => {
     // Refresh the cached release in the background (at most every few hours) for the console notice.
     updater().check().catch(() => {});
     sendJson(res, 200, adminStatsPayload());
-    return true;
-  }
-
-  if (url.pathname === '/api/admin/update' || url.pathname.startsWith('/api/admin/update/')) {
-    return handleAdminUpdate(req, res, url, user);
-  }
-
-  if (url.pathname === '/api/admin/plugins') {
-    if (req.method === 'GET') {
-      sendJson(res, 200, plugins.catalog());
-      return true;
+  }],
+  ['GET', '/api/admin/update', updateRoute(async update => [200, await update.payload()])],
+  ['POST', '/api/admin/update/check', updateRoute(async (update) => {
+    await update.check({ force: true });
+    return [200, await update.payload({ refresh: false })];
+  })],
+  ['POST', '/api/admin/update', updateRoute(async (update, { req, user }) => {
+    const body = await readJson(req);
+    await update.start(user, body?.version);
+    return [202, await update.payload({ refresh: false })];
+  })],
+  ['POST', '/api/admin/update/dismiss', updateRoute(async (update, { req, user }) => {
+    const body = await readJson(req);
+    update.dismiss(user, { confirm: body?.confirm === true });
+    return [200, await update.payload({ refresh: false })];
+  })],
+  ['GET', '/api/admin/plugins', async ({ res }) => {
+    sendJson(res, 200, plugins.catalog());
+  }],
+  ['POST', '/api/admin/plugins', async ({ req, res, user }) => {
+    const logEvent = event => db.logUserAction(user.discord_id, 'admin_plugin_update',
+      `${event.action}: ${event.id}${event.version ? '@' + event.version : ''}`);
+    if (req.headers['content-type'] === 'application/zip') {
+      const event = await plugins.importArchive(await readBytes(req, plugins.MAX_ARCHIVE_BYTES));
+      logEvent(event);
+      const imported = { id: event.id, version: event.version, category: event.category };
+      sendJson(res, 200, { ...plugins.catalog(), imported, importedCategory: event.category });
+      return;
     }
-    if (req.method === 'POST') {
-      const logEvent = event => db.logUserAction(user.discord_id, 'admin_plugin_update',
-        `${event.action}: ${event.id}${event.version ? '@' + event.version : ''}`);
-      if (req.headers['content-type'] === 'application/zip') {
-        const event = await plugins.importArchive(await readBytes(req, plugins.MAX_ARCHIVE_BYTES));
-        logEvent(event);
-        const imported = { id: event.id, version: event.version, category: event.category };
-        sendJson(res, 200, { ...plugins.catalog(), imported, importedCategory: event.category });
-        return true;
-      }
-      const body = await readJson(req);
-      if (!body || typeof body !== 'object' || Array.isArray(body)) {
-        sendJson(res, 400, { error: 'PLUGIN_ACTION_INVALID' });
-        return true;
-      }
-      logEvent(plugins.applyAction(body));
-      sendJson(res, 200, plugins.catalog());
-      return true;
+    const body = await readJson(req);
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      sendJson(res, 400, { error: 'PLUGIN_ACTION_INVALID' });
+      return;
     }
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/settings/dashboard') {
+    logEvent(plugins.applyAction(body));
+    sendJson(res, 200, plugins.catalog());
+  }],
+  ['GET', '/api/admin/settings/dashboard', async ({ res }) => {
     sendJson(res, 200, configPayload());
-    return true;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/admin/settings/dashboard') {
+  }],
+  ['POST', '/api/admin/settings/dashboard', async ({ req, res, user }) => {
     const body = await readJson(req);
     if (body.config) db.updateConfig(body.config);
     if (body.prices) db.updateResourcePrices(body.prices);
     db.logUserAction(user.discord_id, 'admin_dashboard_settings_update', '更新 Dashboard 設定');
     sendJson(res, 200, configPayload());
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/settings/pterodactyl') {
+  }],
+  ['GET', '/api/admin/settings/pterodactyl', async ({ res }) => {
     sendJson(res, 200, adminPterodactylPayload());
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/settings/discord') {
+  }],
+  ['GET', '/api/admin/settings/discord', async ({ res }) => {
     sendJson(res, 200, adminDiscordPayload());
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/settings/api') {
+  }],
+  ['GET', '/api/admin/settings/api', async ({ res }) => {
     sendJson(res, 200, externalApi.settings());
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/api-keys') {
+  }],
+  ['GET', '/api/admin/api-keys', async ({ res }) => {
     sendJson(res, 200, { keys: apiStore.listKeys().map(apiKeys.publicKey) });
-    return true;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/admin/api-keys') {
+  }],
+  ['POST', '/api/admin/api-keys', async ({ req, res, user }) => {
     sendJson(res, 201, apiKeys.createKey(await readJson(req), user.discord_id));
-    return true;
-  }
-
-  const keyMatch = url.pathname.match(/^\/api\/admin\/api-keys\/([a-f0-9]{16})(\/rotate)?$/);
-  if (keyMatch && req.method === 'DELETE' && !keyMatch[2]) {
-    sendJson(res, 200, { key: apiKeys.revokeKey(keyMatch[1], user.discord_id) });
-    return true;
-  }
-  if (keyMatch && req.method === 'POST' && keyMatch[2]) {
-    sendJson(res, 201, apiKeys.rotateKey(keyMatch[1], user.discord_id));
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/api-requests') {
+  }],
+  ['DELETE', '/api/admin/api-keys/:id([a-f0-9]{16})', async ({ res, user, params }) => {
+    sendJson(res, 200, { key: apiKeys.revokeKey(params.id, user.discord_id) });
+  }],
+  ['POST', '/api/admin/api-keys/:id([a-f0-9]{16})/rotate', async ({ res, user, params }) => {
+    sendJson(res, 201, apiKeys.rotateKey(params.id, user.discord_id));
+  }],
+  ['GET', '/api/admin/api-requests', async ({ res }) => {
     sendJson(res, 200, { requests: apiStore.listAudit() });
-    return true;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/admin/settings/pterodactyl/test') {
+  }],
+  ['POST', '/api/admin/settings/pterodactyl/test', async ({ res }) => {
     const result = await pterodactyl.testConnection();
     sendJson(res, 200, { ...adminPterodactylPayload(), test: result });
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/settings/pterodactyl/nodes') {
+  }],
+  ['GET', '/api/admin/settings/pterodactyl/nodes', async ({ res }) => {
     sendJson(res, 200, { provider: env.panelProvider, nodes: db.listAdminNodes() });
-    return true;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/admin/settings/pterodactyl/nodes/sync') {
+  }],
+  ['POST', '/api/admin/settings/pterodactyl/nodes/sync', async ({ res, user }) => {
     const nodes = await pterodactyl.listNodes();
     for (const node of nodes) db.upsertNodeFromPanel(node);
     db.logUserAction(user.discord_id, 'admin_nodes_sync', `從 ${env.panelProvider} 同步 ${nodes.length} 個節點`);
     sendJson(res, 200, { synced: nodes.length, nodes: db.listAdminNodes() });
-    return true;
-  }
-
-  const nodeUpdateMatch = url.pathname.match(/^\/api\/admin\/settings\/pterodactyl\/nodes\/(\d+)$/);
-  if (req.method === 'POST' && nodeUpdateMatch) {
+  }],
+  ['POST', '/api/admin/settings/pterodactyl/nodes/:id(\\d+)', async ({ req, res, params }) => {
     const body = await readJson(req);
-    const node = db.updateAdminNode(nodeUpdateMatch[1], body);
+    const node = db.updateAdminNode(params.id, body);
     if (!node) throw Object.assign(new Error('找不到節點。'), { statusCode: 404 });
     sendJson(res, 200, { node });
-    return true;
-  }
-
-  const nodeDeleteMatch = url.pathname.match(/^\/api\/admin\/settings\/pterodactyl\/nodes\/(\d+)\/delete$/);
-  if (req.method === 'POST' && nodeDeleteMatch) {
-    db.deleteAdminNode(nodeDeleteMatch[1]);
+  }],
+  ['POST', '/api/admin/settings/pterodactyl/nodes/:id(\\d+)/delete', async ({ res, params }) => {
+    db.deleteAdminNode(params.id);
     sendJson(res, 200, { nodes: db.listAdminNodes() });
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/settings/pterodactyl/nests') {
+  }],
+  ['GET', '/api/admin/settings/pterodactyl/nests', async ({ res }) => {
     sendJson(res, 200, { provider: env.panelProvider, eggs: db.listAdminEggs() });
-    return true;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/admin/settings/pterodactyl/nests/sync') {
+  }],
+  ['POST', '/api/admin/settings/pterodactyl/nests/sync', async ({ res, user }) => {
     const result = await pterodactyl.listNestsWithEggs();
     for (const egg of result.eggs) db.upsertEggFromPanel(egg);
     db.logUserAction(user.discord_id, 'admin_eggs_sync', `從 ${env.panelProvider} 同步 ${result.eggs.length} 個 Egg`);
     sendJson(res, 200, { provider: env.panelProvider, synced: result.eggs.length, nests: result.nests.length, eggs: db.listAdminEggs() });
-    return true;
-  }
-
-  const eggUpdateMatch = url.pathname.match(/^\/api\/admin\/settings\/pterodactyl\/eggs\/(\d+)$/);
-  if (req.method === 'POST' && eggUpdateMatch) {
+  }],
+  ['POST', '/api/admin/settings/pterodactyl/eggs/:id(\\d+)', async ({ req, res, params }) => {
     const body = await readJson(req);
-    const egg = db.updateAdminEgg(eggUpdateMatch[1], body);
+    const egg = db.updateAdminEgg(params.id, body);
     if (!egg) throw Object.assign(new Error('找不到 Egg。'), { statusCode: 404 });
     sendJson(res, 200, { egg });
-    return true;
-  }
-
-  const eggDeleteMatch = url.pathname.match(/^\/api\/admin\/settings\/pterodactyl\/eggs\/(\d+)\/delete$/);
-  if (req.method === 'POST' && eggDeleteMatch) {
-    db.deleteAdminEgg(eggDeleteMatch[1]);
+  }],
+  ['POST', '/api/admin/settings/pterodactyl/eggs/:id(\\d+)/delete', async ({ res, params }) => {
+    db.deleteAdminEgg(params.id);
     sendJson(res, 200, { eggs: db.listAdminEggs() });
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/users') {
+  }],
+  ['GET', '/api/admin/users', async ({ res, url }) => {
     const { items, ...page } = db.listAdminUserPage(adminListOptions(url));
     sendJson(res, 200, { users: items.map(serializeAdminUser), ...page });
-    return true;
-  }
-
-  const adminUserMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)$/);
-  if (req.method === 'GET' && adminUserMatch) {
-    const target = requireAdminTarget(adminUserMatch[1]);
+  }],
+  ['GET', '/api/admin/users/:identity', async ({ res, params }) => {
+    const target = requireAdminTarget(params.identity);
     sendJson(res, 200, serializeAdminUserDetail(target));
-    return true;
-  }
-
-  const adminUserResourcesMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/resources$/);
-  if (req.method === 'POST' && adminUserResourcesMatch) {
-    const target = requireAdminTarget(adminUserResourcesMatch[1]);
+  }],
+  ['POST', '/api/admin/users/:identity/resources', async ({ req, res, user, params }) => {
+    const target = requireAdminTarget(params.identity);
     const body = await readJson(req);
     const used = db.getResourceUsage(target.discord_id).used;
     const minimums = {
@@ -1593,12 +1532,9 @@ async function handleAdminApi(req, res, url, user) {
     const updated = db.updateUserResources(target.discord_id, body);
     db.logUserAction(user.discord_id, 'admin_user_resources_update', `更新 ${target.discord_name} 的資源配額`);
     sendJson(res, 200, serializeAdminUserDetail(updated));
-    return true;
-  }
-
-  const adminUserBanMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/ban$/);
-  if (req.method === 'POST' && adminUserBanMatch) {
-    const target = requireAdminTarget(adminUserBanMatch[1]);
+  }],
+  ['POST', '/api/admin/users/:identity/ban', async ({ req, res, user, params }) => {
+    const target = requireAdminTarget(params.identity);
     if (target.discord_id === user.discord_id) throw Object.assign(new Error('不能停權自己的管理員帳號。'), { statusCode: 409 });
     const body = await readJson(req);
     const expiry = body.ban ? normalizeOptionalDate(body.ban_expiry) : '';
@@ -1609,100 +1545,227 @@ async function handleAdminApi(req, res, url, user) {
     });
     db.logUserAction(user.discord_id, body.ban ? 'admin_user_ban' : 'admin_user_unban', `${body.ban ? '停權' : '解除停權'} ${target.discord_name}`);
     sendJson(res, 200, serializeAdminUserDetail(updated));
-    return true;
-  }
-
-  const adminUserDeleteMatch = url.pathname.match(/^\/api\/admin\/users\/([^/]+)\/delete$/);
-  if (req.method === 'POST' && adminUserDeleteMatch) {
-    const target = requireAdminTarget(adminUserDeleteMatch[1]);
+  }],
+  ['POST', '/api/admin/users/:identity/delete', async ({ res, user, params }) => {
+    const target = requireAdminTarget(params.identity);
     if (target.discord_id === user.discord_id) throw Object.assign(new Error('不能刪除自己的管理員帳號。'), { statusCode: 409 });
     db.deleteUserAccount(target.discord_id);
     db.logUserAction(user.discord_id, 'admin_user_delete', `刪除 Dash 帳號 ${target.discord_name} (${target.discord_id})`);
     sendJson(res, 200, { deleted: true });
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/codes') {
+  }],
+  ['GET', '/api/admin/codes', async ({ res, url }) => {
     const { items, ...page } = db.listAdminRedeemCodePage(adminListOptions(url));
     sendJson(res, 200, { codes: items, ...page });
-    return true;
-  }
-
-  if (req.method === 'POST' && url.pathname === '/api/admin/codes') {
+  }],
+  ['POST', '/api/admin/codes', async ({ req, res, user }) => {
     const code = db.createRedeemCode(normalizeRedeemCodeBody(await readJson(req)));
     db.logUserAction(user.discord_id, 'admin_code_create', `建立兌換碼 ${code.code}`);
     sendJson(res, 201, { code });
-    return true;
-  }
-
-  const adminCodeToggleMatch = url.pathname.match(/^\/api\/admin\/codes\/([^/]+)\/active$/);
-  if (req.method === 'POST' && adminCodeToggleMatch) {
+  }],
+  ['POST', '/api/admin/codes/:code/active', async ({ req, res, user, params }) => {
     const body = await readJson(req);
-    const codeValue = decodePathPart(adminCodeToggleMatch[1]);
+    const codeValue = decodePathPart(params.code);
     const code = db.setRedeemCodeActive(codeValue, Boolean(body.is_active));
     if (!code) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
     db.logUserAction(user.discord_id, body.is_active ? 'admin_code_enable' : 'admin_code_disable', `${body.is_active ? '啟用' : '停用'}兌換碼 ${code.code}`);
     sendJson(res, 200, { code });
-    return true;
-  }
-
-  const adminCodeUpdateMatch = url.pathname.match(/^\/api\/admin\/codes\/([^/]+)\/update$/);
-  if (req.method === 'POST' && adminCodeUpdateMatch) {
+  }],
+  ['POST', '/api/admin/codes/:code/update', async ({ req, res, user, params }) => {
     const values = normalizeRedeemCodeValues(await readJson(req));
-    const code = db.updateRedeemCode(decodePathPart(adminCodeUpdateMatch[1]), values);
+    const code = db.updateRedeemCode(decodePathPart(params.code), values);
     if (!code) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
     db.logUserAction(user.discord_id, 'admin_code_update', `更新兌換碼 ${code.code}`);
     sendJson(res, 200, { code });
-    return true;
-  }
-
-  const adminCodeDeleteMatch = url.pathname.match(/^\/api\/admin\/codes\/([^/]+)\/delete$/);
-  if (req.method === 'POST' && adminCodeDeleteMatch) {
-    const code = decodePathPart(adminCodeDeleteMatch[1]);
+  }],
+  ['POST', '/api/admin/codes/:code/delete', async ({ res, user, params }) => {
+    const code = decodePathPart(params.code);
     if (!db.deleteRedeemCode(code)) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
     db.logUserAction(user.discord_id, 'admin_code_delete', `刪除兌換碼 ${code.toUpperCase()}`);
     sendJson(res, 200, { deleted: true });
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/servers') {
+  }],
+  ['GET', '/api/admin/servers', async ({ res, url }) => {
     sendJson(res, 200, await adminServersPayload(url));
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/servers/orphans') {
+  }],
+  ['GET', '/api/admin/servers/orphans', async ({ res }) => {
     sendJson(res, 200, await adminOrphanServersPayload());
-    return true;
-  }
-
-  const adminOrphanClaimMatch = url.pathname.match(/^\/api\/admin\/servers\/orphans\/(\d+)\/claim$/);
-  if (req.method === 'POST' && adminOrphanClaimMatch) {
-    const result = await claimOrphanServer(user, adminOrphanClaimMatch[1]);
+  }],
+  ['POST', '/api/admin/servers/orphans/:id(\\d+)/claim', async ({ res, user, params }) => {
+    const result = await claimOrphanServer(user, params.id);
     sendJson(res, 200, {
       claimed: true,
       record: result.record,
       user: serializeAdminUser(result.targetUser),
     });
-    return true;
-  }
-
-  const adminServerActionMatch = url.pathname.match(/^\/api\/admin\/servers\/(\d+)\/(suspend|unsuspend|delete)$/);
-  if (req.method === 'POST' && adminServerActionMatch) {
-    const action = adminServerActionMatch[2];
+  }],
+  ['POST', '/api/admin/servers/:id(\\d+)/:action(suspend|unsuspend|delete)', async ({ req, res, user, params }) => {
+    const action = params.action;
     const body = action === 'suspend' ? await readJson(req) : {};
-    const server = await handleAdminServerAction(user, adminServerActionMatch[1], action, body);
+    const server = await handleAdminServerAction(user, params.id, action, body);
     sendJson(res, 200, { server });
-    return true;
-  }
-
-  if (req.method === 'GET' && url.pathname === '/api/admin/logs') {
+  }],
+  ['GET', '/api/admin/logs', async ({ res, url }) => {
     sendJson(res, 200, { logs: db.listAdminLogs(logQueryOptions(url)).map(serializeAdminLog) });
+  }],
+]);
+
+async function handleAdminApi(req, res, url, user) {
+  if (user.admin !== 1 || db.isBanActive(user)) {
+    sendJson(res, 403, { error: 'ADMIN_REQUIRED' });
     return true;
   }
-
-  sendJson(res, 404, { error: 'ADMIN_API_NOT_FOUND' });
+  const found = adminRoutes.match(req.method, url.pathname);
+  if (!found) {
+    sendJson(res, 404, { error: 'ADMIN_API_NOT_FOUND' });
+    return true;
+  }
+  await found.route.handler({ req, res, url, user, params: found.params });
   return true;
 }
+
+// Panel account details need a member who may use the panel at all.
+function rejectPanelAccess(res, user) {
+  if (!db.isBanActive(user) && user.in_dc_server && user.agree_terms) return false;
+  sendJson(res, 403, { error: 'AUTH_REQUIRED' });
+  return true;
+}
+
+// Member API: signed-in users, after CSRF and rate-limit checks.
+const memberRoutes = createRouter([
+  ['GET', '/api/me', async ({ res, user }) => {
+    sendJson(res, 200, { user: serializeUser(user) });
+  }],
+  ['GET', '/api/resources', async ({ res, user }) => {
+    sendJson(res, 200, { resources: db.getResourceUsage(user.discord_id), prices: resourcePriceList() });
+  }],
+  ['GET', '/api/catalog', async ({ res }) => {
+    sendJson(res, 200, { eggs: db.listEggs(), nodes: db.listNodes() });
+  }],
+  ['GET', '/api/servers', async ({ res, user }) => {
+    sendJson(res, 200, { servers: await userServersPayload(user) });
+  }],
+  ['POST', '/api/servers', async ({ req, res, user }) => {
+    const body = await readJson(req);
+    const server = await createServer(user, body);
+    sendJson(res, 201, {
+      server,
+      resources: db.getResourceUsage(user.discord_id),
+    });
+  }],
+  ['GET', '/api/servers/:id', async ({ res, user, params }) => {
+    sendJson(res, 200, { server: await userServerPayload(user, decodePathPart(params.id)) });
+  }],
+  ['POST', '/api/servers/:id/name', async ({ req, res, user, params }) => {
+    const server = await updateUserServerName(user, decodePathPart(params.id), await readJson(req));
+    sendJson(res, 200, { server, resources: db.getResourceUsage(user.discord_id) });
+  }],
+  ['POST', '/api/servers/:id/egg', async ({ req, res, user, params }) => {
+    const server = await updateUserServerEgg(user, decodePathPart(params.id), await readJson(req));
+    sendJson(res, 200, { server, resources: db.getResourceUsage(user.discord_id) });
+  }],
+  ['POST', '/api/servers/:id/resources/quote', async ({ req, res, user, params }) => {
+    const server = requireEditableServer(user, decodePathPart(params.id));
+    const values = validateServerResourceBody(await readJson(req));
+    const egg = db.getEgg(server.egg_id);
+    if (egg && (values.cpu < toInt(egg.min_cpu) || values.ram < toInt(egg.min_ram) || values.disk < toInt(egg.min_disk))) {
+      throw Object.assign(new Error('資源低於目前伺服器類型的最低需求。'), { statusCode: 409 });
+    }
+    assertResourceUpdateCapacity(user, server, values);
+    sendJson(res, 200, {
+      quote: serverResourceUpdateQuote(server, values, user),
+      user: serializeUser(db.getUser(user.discord_id)),
+    });
+  }],
+  ['POST', '/api/servers/:id/resources', async ({ req, res, user, params }) => {
+    const server = await updateUserServerResources(user, decodePathPart(params.id), await readJson(req));
+    sendJson(res, 200, {
+      server,
+      user: serializeUser(db.getUser(user.discord_id)),
+      resources: db.getResourceUsage(user.discord_id),
+    });
+  }],
+  ['POST', '/api/servers/:id(\\d+)/inherit', async ({ res, user, params }) => {
+    const server = await handleServerInherit(user, params.id);
+    sendJson(res, 200, {
+      server,
+      resources: db.getResourceUsage(user.discord_id),
+    });
+  }],
+  ['POST', '/api/servers/:id(\\d+)/:action(suspend|unsuspend|reinstall|delete)', async ({ res, user, params }) => {
+    const server = await handleServerAction(user, params.id, params.action);
+    sendJson(res, 200, {
+      server,
+      resources: db.getResourceUsage(user.discord_id),
+    });
+  }],
+  ['POST', '/api/redeem', async ({ req, res, user }) => {
+    const body = await readJson(req);
+    const result = db.redeemCodeForUser(user.discord_id, body.code);
+    sendJson(res, 200, {
+      result,
+      user: serializeUser(db.getUser(user.discord_id)),
+      resources: db.getResourceUsage(user.discord_id),
+    });
+  }],
+  ['POST', '/api/resources/upgrade/quote', async ({ req, res, user }) => {
+    const quote = resourceUpgradeQuote(await readJson(req), user);
+    sendJson(res, 200, { quote, user: serializeUser(db.getUser(user.discord_id)) });
+  }],
+  ['POST', '/api/resources/upgrade', async ({ req, res, user }) => {
+    const body = await readJson(req);
+    let updated;
+    let quote = null;
+    if (body.plan_id) {
+      const plan = pricedPlans().find((item) => item.id === body.plan_id);
+      if (!plan) throw Object.assign(new Error('找不到這個擴充方案。'), { statusCode: 400 });
+      updated = db.upgradeResource(user.discord_id, plan.resource, plan.amount, plan.price);
+    } else {
+      quote = resourceUpgradeQuote(body, user);
+      updated = db.upgradeResources(user.discord_id, quote.resources, quote.total_price);
+    }
+    sendJson(res, 200, {
+      user: serializeUser(updated),
+      resources: db.getResourceUsage(user.discord_id),
+      quote,
+    });
+  }],
+  ['POST', '/api/preferences', async ({ req, res, user }) => {
+    const body = await readJson(req);
+    if (body.language) {
+      const exists = listLanguages().some((item) => item.code === body.language);
+      if (!exists) throw Object.assign(new Error('找不到這個語言包。'), { statusCode: 400 });
+      db.updateUserLanguage(user.discord_id, body.language);
+    }
+    sendJson(res, 200, { user: serializeUser(db.getUser(user.discord_id)) });
+  }],
+  ['GET', '/api/panel/profile-review', async ({ res, user }) => {
+    if (rejectPanelAccess(res, user)) return;
+    sendJson(res, 200, { review: await pterodactyl.getRootAdminProfileReview(user) });
+  }],
+  ['GET', '/api/panel/initial-credentials', async ({ res, user }) => {
+    if (rejectPanelAccess(res, user)) return;
+    sendJson(res, 200, { credentials: panelAccounts.getInitialCredentials(user) });
+  }],
+  ['DELETE', '/api/panel/initial-credentials', async ({ req, res, user }) => {
+    if (rejectPanelAccess(res, user)) return;
+    const body = await readJson(req);
+    if (typeof body?.id !== 'string' || !body.id) {
+      sendJson(res, 400, { error: 'CREDENTIAL_ID_REQUIRED' });
+      return;
+    }
+    db.deletePanelCredentials(user.discord_id, body.id);
+    sendJson(res, 200, { acknowledged: true });
+  }],
+  ['POST', '/api/panel/reset-password', async ({ res, user }) => {
+    const temporaryPassword = await resetPanelPassword(user);
+    sendJson(res, 200, {
+      temporaryPassword,
+      message: '密碼已重設，請立即到 panel 登入後更換。',
+    });
+  }],
+  ['GET', '/api/logs', async ({ res, url, user }) => {
+    sendJson(res, 200, { logs: db.listUserLogs(user.discord_id, logQueryOptions(url)) });
+  }],
+]);
 
 async function handleApi(req, res, url) {
   try {
@@ -1730,190 +1793,9 @@ async function handleApi(req, res, url) {
     }
     if (rejectRateLimited(req, res, url, user)) return true;
 
-    if (req.method === 'GET' && url.pathname === '/api/me') {
-      sendJson(res, 200, { user: serializeUser(user) });
-      return true;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/api/resources') {
-      sendJson(res, 200, { resources: db.getResourceUsage(user.discord_id), prices: resourcePriceList() });
-      return true;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/api/catalog') {
-      sendJson(res, 200, { eggs: db.listEggs(), nodes: db.listNodes() });
-      return true;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/api/servers') {
-      sendJson(res, 200, { servers: await userServersPayload(user) });
-      return true;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/servers') {
-      const body = await readJson(req);
-      const server = await createServer(user, body);
-      sendJson(res, 201, {
-        server,
-        resources: db.getResourceUsage(user.discord_id),
-      });
-      return true;
-    }
-
-    const serverDetailMatch = url.pathname.match(/^\/api\/servers\/([^/]+)$/);
-    if (req.method === 'GET' && serverDetailMatch) {
-      sendJson(res, 200, { server: await userServerPayload(user, decodePathPart(serverDetailMatch[1])) });
-      return true;
-    }
-
-    const serverNameUpdateMatch = url.pathname.match(/^\/api\/servers\/([^/]+)\/name$/);
-    if (req.method === 'POST' && serverNameUpdateMatch) {
-      const server = await updateUserServerName(user, decodePathPart(serverNameUpdateMatch[1]), await readJson(req));
-      sendJson(res, 200, { server, resources: db.getResourceUsage(user.discord_id) });
-      return true;
-    }
-
-    const serverEggUpdateMatch = url.pathname.match(/^\/api\/servers\/([^/]+)\/egg$/);
-    if (req.method === 'POST' && serverEggUpdateMatch) {
-      const server = await updateUserServerEgg(user, decodePathPart(serverEggUpdateMatch[1]), await readJson(req));
-      sendJson(res, 200, { server, resources: db.getResourceUsage(user.discord_id) });
-      return true;
-    }
-
-    const serverResourceQuoteMatch = url.pathname.match(/^\/api\/servers\/([^/]+)\/resources\/quote$/);
-    if (req.method === 'POST' && serverResourceQuoteMatch) {
-      const server = requireEditableServer(user, decodePathPart(serverResourceQuoteMatch[1]));
-      const values = validateServerResourceBody(await readJson(req));
-      const egg = db.getEgg(server.egg_id);
-      if (egg && (values.cpu < toInt(egg.min_cpu) || values.ram < toInt(egg.min_ram) || values.disk < toInt(egg.min_disk))) {
-        throw Object.assign(new Error('資源低於目前伺服器類型的最低需求。'), { statusCode: 409 });
-      }
-      assertResourceUpdateCapacity(user, server, values);
-      sendJson(res, 200, {
-        quote: serverResourceUpdateQuote(server, values, user),
-        user: serializeUser(db.getUser(user.discord_id)),
-      });
-      return true;
-    }
-
-    const serverResourceUpdateMatch = url.pathname.match(/^\/api\/servers\/([^/]+)\/resources$/);
-    if (req.method === 'POST' && serverResourceUpdateMatch) {
-      const server = await updateUserServerResources(user, decodePathPart(serverResourceUpdateMatch[1]), await readJson(req));
-      sendJson(res, 200, {
-        server,
-        user: serializeUser(db.getUser(user.discord_id)),
-        resources: db.getResourceUsage(user.discord_id),
-      });
-      return true;
-    }
-
-    const serverInheritMatch = url.pathname.match(/^\/api\/servers\/(\d+)\/inherit$/);
-    if (req.method === 'POST' && serverInheritMatch) {
-      const server = await handleServerInherit(user, serverInheritMatch[1]);
-      sendJson(res, 200, {
-        server,
-        resources: db.getResourceUsage(user.discord_id),
-      });
-      return true;
-    }
-
-    const serverActionMatch = url.pathname.match(/^\/api\/servers\/(\d+)\/(suspend|unsuspend|reinstall|delete)$/);
-    if (req.method === 'POST' && serverActionMatch) {
-      const server = await handleServerAction(user, serverActionMatch[1], serverActionMatch[2]);
-      sendJson(res, 200, {
-        server,
-        resources: db.getResourceUsage(user.discord_id),
-      });
-      return true;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/redeem') {
-      const body = await readJson(req);
-      const result = db.redeemCodeForUser(user.discord_id, body.code);
-      sendJson(res, 200, {
-        result,
-        user: serializeUser(db.getUser(user.discord_id)),
-        resources: db.getResourceUsage(user.discord_id),
-      });
-      return true;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/resources/upgrade/quote') {
-      const quote = resourceUpgradeQuote(await readJson(req), user);
-      sendJson(res, 200, { quote, user: serializeUser(db.getUser(user.discord_id)) });
-      return true;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/resources/upgrade') {
-      const body = await readJson(req);
-      let updated;
-      let quote = null;
-      if (body.plan_id) {
-        const plan = pricedPlans().find((item) => item.id === body.plan_id);
-        if (!plan) throw Object.assign(new Error('找不到這個擴充方案。'), { statusCode: 400 });
-        updated = db.upgradeResource(user.discord_id, plan.resource, plan.amount, plan.price);
-      } else {
-        quote = resourceUpgradeQuote(body, user);
-        updated = db.upgradeResources(user.discord_id, quote.resources, quote.total_price);
-      }
-      sendJson(res, 200, {
-        user: serializeUser(updated),
-        resources: db.getResourceUsage(user.discord_id),
-        quote,
-      });
-      return true;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/preferences') {
-      const body = await readJson(req);
-      if (body.language) {
-        const exists = listLanguages().some((item) => item.code === body.language);
-        if (!exists) throw Object.assign(new Error('找不到這個語言包。'), { statusCode: 400 });
-        db.updateUserLanguage(user.discord_id, body.language);
-      }
-      sendJson(res, 200, { user: serializeUser(db.getUser(user.discord_id)) });
-      return true;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/api/panel/profile-review') {
-      if (db.isBanActive(user) || !user.in_dc_server || !user.agree_terms) {
-        sendJson(res, 403, { error: 'AUTH_REQUIRED' });
-        return true;
-      }
-      sendJson(res, 200, { review: await pterodactyl.getRootAdminProfileReview(user) });
-      return true;
-    }
-
-    if (url.pathname === '/api/panel/initial-credentials' && ['GET', 'DELETE'].includes(req.method)) {
-      if (db.isBanActive(user) || !user.in_dc_server || !user.agree_terms) {
-        sendJson(res, 403, { error: 'AUTH_REQUIRED' });
-        return true;
-      }
-      if (req.method === 'GET') {
-        sendJson(res, 200, { credentials: panelAccounts.getInitialCredentials(user) });
-      } else {
-        const body = await readJson(req);
-        if (typeof body?.id !== 'string' || !body.id) {
-          sendJson(res, 400, { error: 'CREDENTIAL_ID_REQUIRED' });
-          return true;
-        }
-        db.deletePanelCredentials(user.discord_id, body.id);
-        sendJson(res, 200, { acknowledged: true });
-      }
-      return true;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/api/panel/reset-password') {
-      const temporaryPassword = await resetPanelPassword(user);
-      sendJson(res, 200, {
-        temporaryPassword,
-        message: '密碼已重設，請立即到 panel 登入後更換。',
-      });
-      return true;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/api/logs') {
-      sendJson(res, 200, { logs: db.listUserLogs(user.discord_id, logQueryOptions(url)) });
+    const found = memberRoutes.match(req.method, url.pathname);
+    if (found) {
+      await found.route.handler({ req, res, url, user, params: found.params });
       return true;
     }
 

@@ -4,6 +4,7 @@
 
 - `src/server.js`：HTTP 入口、路由分派、靜態檔案與 SPA fallback。
 - `src/lib/http.js`、`src/lib/assets.js`：靜態檔依 `Accept-Encoding` 回傳 Brotli 或 gzip，附 ETag 並支援 304。首頁輸出時把 `/assets/`、`/vendor/` 網址的 `?v=` 換成內容雜湊，版本相符的網址快取一年；`app.js` 的版本同時涵蓋 `public/locales/`。index.html 裡手寫的 `?v=` 不需再維護。
+- `src/api.js`：瀏覽器用的 `/api/*`。會員與管理員各有一張路由表，格式見 `src/lib/router.js`；新增 endpoint 時在表中加一列，`:id(\d+)` 這類片段可限制網址格式。
 - `src/db.js`：共用 schema、migration、初始資料與資料存取函式。`src/database/` 提供 SQLite 與 MySQL 連線及 SQL 差異處理。
 - `src/services/auth.js`：Session、CSRF、登入狀態。
 - `src/services/discord.js`：Discord OAuth2 與 guild/role 檢查。
