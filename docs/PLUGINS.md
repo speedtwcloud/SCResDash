@@ -129,7 +129,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 
 ## 主題介面
 
-腳本主題用 `window.SCResDashTheme = function (ui) { ... }` 登錄工廠。工廠回傳的物件會合併到基本版面上，省略的函式沿用基本版面。範例見 [theme-script-starter](../examples/plugins/theme-script-starter/theme.js)。
+腳本主題用 `window.SCResDashTheme = function (ui) { ... }` 登錄工廠。工廠回傳的物件會合併到基本版面上，省略的函式沿用基本版面。主題腳本以一般 `<script>` 載入，工廠在 Dash 的所有模組載入後才被呼叫；Dash 的函式不在 `window` 上，請一律使用 `ui` 提供的部分。範例見 [theme-script-starter](../examples/plugins/theme-script-starter/theme.js)。
 
 ### 繪製函式
 

@@ -19,7 +19,7 @@ delete process.env[TRIAL_ENV];
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
-const { sendError } = require('./lib/http');
+const { contentSecurityPolicy, sendError } = require('./lib/http');
 
 const assets = require('./lib/assets');
 
@@ -35,13 +35,19 @@ async function sendIndex(res, recovery) {
   const loading = speedCloud
     ? '<img data-brand-source="" data-brand-role="stacked" data-brand-surface="page" src="/assets/brand/speedcloud-stacked-light.svg" width="240" height="180" alt="SpeedCloud" />'
     : '<p>SCResDash</p>';
+  const modules = await assets.appModules();
   const html = (await assets.indexTemplate(INDEX_HTML))
+    .replace('<!-- dash-app-modules -->', modules.html)
     .replace('<!-- dash-theme-brand -->', brand)
     .replace('<!-- dash-theme-styles -->', styles.join('\n    '))
     .replace('<!-- dash-theme-script -->', script)
     .replace('<!-- dash-theme-loading -->', loading)
     .replace('data-site-theme="default"', `data-site-theme="${theme.id}"`);
-  send(res, 200, await assets.withAssetVersions(html), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  send(res, 200, await assets.withAssetVersions(html), {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Content-Security-Policy': contentSecurityPolicy({ scriptHashes: [modules.scriptHash] }),
+  });
 }
 
 function loginUrl(params = {}) {

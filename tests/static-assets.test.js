@@ -5,7 +5,8 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const zlib = require('node:zlib');
-const { serveStatic, fileHash } = require('../src/lib/http');
+const crypto = require('node:crypto');
+const { contentSecurityPolicy, serveStatic, fileHash } = require('../src/lib/http');
 const assets = require('../src/lib/assets');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-static-test-'));
@@ -113,13 +114,35 @@ test('the page gets content-hash asset versions and only matching versions are i
   for (const file of ['public/index.html', 'src/server.js']) {
     assert.doesNotMatch(fs.readFileSync(path.resolve(file), 'utf8'), /\?v=/, `${file} leaves asset versions to the server`);
   }
-  // app.js builds locale URLs from its own version, so that version also covers the locale files.
-  assert.notEqual(appVersion, (await fileHash(path.resolve('public/assets/app.js'))).slice(0, 12));
   assert.equal(await assets.assetVersion('/assets/app.js'), appVersion);
 
   assert.equal(await assets.cacheControl('/assets/styles.css', styleVersion), 'public, max-age=31536000, immutable');
   assert.equal(await assets.cacheControl('/assets/styles.css', '20261217-feedback-art'), 'public, max-age=3600');
-  assert.equal(await assets.cacheControl('/locales/zh-TW/common.json', appVersion), 'public, max-age=3600');
+  assert.equal(await assets.cacheControl('/locales/zh-TW/common.json', styleVersion), 'public, max-age=3600');
   assert.equal(await assets.cacheControl('/assets/brand/icon.png', ''), 'public, max-age=3600');
   assert.equal(await assets.assetVersion('/../package.json'), '');
+});
+
+test('the import map gives every app module a content-hash URL that the page preloads and the CSP allows', async () => {
+  const { html, scriptHash } = await assets.appModules();
+  const map = html.match(/<script type="importmap">(.*?)<\/script>/)?.[1];
+  const { imports } = JSON.parse(map);
+  const modules = fs.readdirSync(path.resolve('public/assets/app')).filter((name) => name.endsWith('.js'));
+  assert.ok(modules.length > 10);
+  assert.deepEqual(Object.keys(imports).sort(), modules.map((name) => `/assets/app/${name}`).sort());
+  for (const [urlPath, url] of Object.entries(imports)) {
+    const version = url.match(/\?v=([A-Za-z0-9_-]{12})$/)?.[1];
+    assert.equal(version, await assets.assetVersion(urlPath), urlPath);
+    assert.equal(await assets.cacheControl(urlPath, version), 'public, max-age=31536000, immutable');
+  }
+  const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)" \/>/g)].map((match) => match[1]);
+  assert.deepEqual(preloads, Object.values(imports));
+  assert.equal(scriptHash, `sha256-${crypto.createHash('sha256').update(map).digest('base64')}`);
+  assert.match(contentSecurityPolicy({ scriptHashes: [scriptHash] }), new RegExp(`script-src 'self' '${scriptHash.replace(/[+/]/g, '\\$&')}';`));
+  assert.match(contentSecurityPolicy(), /script-src 'self';/);
+
+  // app/i18n.js builds locale URLs from its own version, so that version also covers the locale files.
+  const i18nVersion = imports['/assets/app/i18n.js'].split('?v=')[1];
+  assert.notEqual(i18nVersion, (await fileHash(path.resolve('public/assets/app/i18n.js'))).slice(0, 12));
+  assert.equal(await assets.cacheControl('/locales/zh-TW/common.json', i18nVersion), 'public, max-age=3600');
 });

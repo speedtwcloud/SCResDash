@@ -2,12 +2,20 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
+// The browser app is ES modules in .js files. Node guesses a .js file's type and does not report
+// syntax errors in one it takes for a module, so those are checked as modules explicitly.
+const MODULE_SOURCES = [path.join('public', 'assets', 'app.js'), path.join('public', 'assets', 'app') + path.sep];
+const isModuleSource = (file) => MODULE_SOURCES.some((source) => file === source || file.startsWith(source));
+
 function check(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name);
     if (entry.isDirectory()) check(file);
     else if (file.endsWith('.js')) {
-      const result = spawnSync(process.execPath, ['--check', file], { stdio: 'inherit', windowsHide: true });
+      const result = isModuleSource(file)
+        ? spawnSync(process.execPath, ['--input-type=module', '--check'], { input: fs.readFileSync(file), stdio: ['pipe', 'inherit', 'inherit'], windowsHide: true })
+        : spawnSync(process.execPath, ['--check', file], { stdio: 'inherit', windowsHide: true });
+      if (result.status !== 0 && isModuleSource(file)) console.error(`Syntax check failed: ${file}`);
       if (result.error) throw result.error;
       if (result.status !== 0) process.exit(result.status || 1);
     } else if (file.endsWith('.json')) JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -39,7 +47,9 @@ for (const key of chineseKeys) {
   const enVariables = variables(english.messages[key]);
   if (zhVariables.join(',') !== enVariables.join(',')) throw new Error(`Locale variables differ for ${key}`);
 }
-const appSource = fs.readFileSync(path.join('public', 'assets', 'app.js'), 'utf8');
+const appFiles = [path.join('public', 'assets', 'app.js'), ...fs.readdirSync(path.join('public', 'assets', 'app'))
+  .filter((name) => name.endsWith('.js')).map((name) => path.join('public', 'assets', 'app', name))];
+const appSource = appFiles.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
 const directKeys = [...appSource.matchAll(/\bt\(['"]([^'"\r\n]+)['"]/g)].map((match) => match[1]);
-compare('Locale keys referenced by app.js are missing', directKeys, chineseKeys);
+compare('Locale keys referenced by the browser app are missing', directKeys, chineseKeys);
 console.log('JavaScript syntax and JSON checks passed.');

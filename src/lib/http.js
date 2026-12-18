@@ -25,22 +25,27 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
+// scriptHashes allow specific inline scripts, such as the page's import map.
+function contentSecurityPolicy({ scriptHashes = [] } = {}) {
+  return [
+    "default-src 'self'",
+    ["script-src 'self'", ...scriptHashes.map((hash) => `'${hash}'`)].join(' '),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https://cdn.discordapp.com https://media.discordapp.net",
+    "connect-src 'self'",
+    "font-src 'self'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
 function securityHeaders(extra = {}) {
   return {
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-    'Content-Security-Policy': [
-      "default-src 'self'",
-      "script-src 'self'",
-      "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: https://cdn.discordapp.com https://media.discordapp.net",
-      "connect-src 'self'",
-      "font-src 'self'",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-    ].join('; '),
+    'Content-Security-Policy': contentSecurityPolicy(),
     ...extra,
   };
 }
@@ -288,6 +293,7 @@ async function serveStatic(req, res, publicRoot, urlPath, { cacheControl } = {})
 
 module.exports = {
   appendSetCookie,
+  contentSecurityPolicy,
   fileHash,
   parseCookies,
   readBody,

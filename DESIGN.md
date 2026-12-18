@@ -15,7 +15,7 @@
 ### 如何套用
 
 1. **先找同區範例。** 新增或調整畫面前，先看同區最接近的任務。以日誌為例，`/logs` 用簡單列表回顧本人操作，`/admin/logs` 用執行者篩選、可追查身分的表格與分頁查核全站紀錄。兩頁各自沿用同區模式。
-2. **同區同用途，使用同一套設計。** 依元件幫使用者完成的事情判定是否同類。管理入口、列表篩選、資料列操作和表單儲存各自統一外觀、操作方式及狀態回饋。從 [app.js](public/assets/app.js) 的 `pageContent` 與 `setShellContent` 確認容器，優先沿用同區共用元件。外掛目錄同樣掛在 `.admin-console`，獨立掛載的 `.admin-modal` 也屬後台。
+2. **同區同用途，使用同一套設計。** 依元件幫使用者完成的事情判定是否同類。管理入口、列表篩選、資料列操作和表單儲存各自統一外觀、操作方式及狀態回饋。從 [router.js](public/assets/app/router.js) 的 `pageContent` 與 [shell.js](public/assets/app/shell.js) 的 `setShellContent` 確認容器，優先沿用同區共用元件。外掛目錄同樣掛在 `.admin-console`，獨立掛載的 `.admin-modal` 也屬後台。
 3. **改進共用設計時同步更新同類頁。** 遇到同類元件有兩套做法時，依查找、操作及窄螢幕表現選定一套，盤點現有使用處並同批調整、驗收。日後有更好的方案時，更新共用元件和它的使用處。資料內容與欄數可隨目的和螢幕重排，保有相同的視覺層級與互動。
 4. **限制樣式範圍，分區驗收。** 兩區可共用品牌、導覽、明暗模式、圖示與無障礙行為。單區樣式限定在該區容器或元件。改到共用層時，分別用兩區的桌機與手機畫面核對，確認會員找得到下一步、管理員能辨認操作對象。
 
@@ -23,9 +23,9 @@
 
 | 要改的畫面 | 先查的來源與契約 |
 | --- | --- |
-| 站點與路由 | Node.js 原生 HTTP 提供靜態 SPA。由 `public/index.html` 的主題插槽、`public/assets/app.js` 的 `render`、`setShellContent` 追到實際頁面。檢查 DOM 中的 `data-site-theme`、`data-theme`、生效的 CSS 與自訂品牌。 |
+| 站點與路由 | Node.js 原生 HTTP 提供靜態 SPA。由 `public/index.html` 的主題插槽、`public/assets/app/router.js` 的 `render`、`shell.js` 的 `setShellContent` 追到實際頁面。檢查 DOM 中的 `data-site-theme`、`data-theme`、生效的 CSS 與自訂品牌。 |
 | 殼層、登入與會員總覽 | 內建 SpeedCloud 位於 `src/themes/speedcloud/`，由 `plugin.json` 決定 CSS 順序與 `theme.js`。天空色、紙張、雲朵導覽及深色夜空是這套主題的識別。基本／救援主題在 `public/assets/default-theme.*`，外部主題另有覆寫入口。 |
-| 後台工作區 | `app.js` 的頁面函式、`public/assets/styles.css` 的 `.admin-console`、掛在殼層外的 `.admin-modal`。修改共用規則時，表格頁與對話框各看一次。 |
+| 後台工作區 | `public/assets/app/admin-*.js` 的頁面函式、`public/assets/styles.css` 的 `.admin-console`、掛在殼層外的 `.admin-modal`。修改共用規則時，表格頁與對話框各看一次。 |
 | 文字、狀態與身分 | 從 `public/locales/{zh-TW,en-US}` 和主題翻譯追查。切回長英文測換行。一般 session、管理員判斷、歸屬及 CSRF 由後端負責；保留現行表單、路由和授權契約。 |
 
 舊版改版筆記可解釋品牌來源。當程式、筆記與畫面不同，追到當前載入的樣式及其計算值。修改共用 shell 時，保留 `#main-content`、`.main`、`data-nav` 和主題生命週期；檢查局部重繪、返回上一頁及未儲存輸入。[主題介面](docs/PLUGINS.md)
