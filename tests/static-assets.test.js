@@ -107,6 +107,12 @@ test('the page gets content-hash asset versions and only matching versions are i
   assert.equal(styleVersion, (await fileHash(path.resolve('public/assets/styles.css'))).slice(0, 12));
   assert.match(html, /\/vendor\/sweetalert2\/sweetalert2\.all\.min\.js\?v=[A-Za-z0-9_-]{12}"/);
   assert.doesNotMatch(html, /\?v=20\d{6}/, 'hand-written dates are replaced');
+  const urls = [...html.matchAll(/(?:href|src)="(\/(?:assets|vendor)\/[^"]+)"/g)].map((match) => match[1]);
+  assert.ok(urls.length >= 7);
+  for (const url of urls) assert.match(url, /\?v=[A-Za-z0-9_-]{12}$/, url);
+  for (const file of ['public/index.html', 'src/server.js']) {
+    assert.doesNotMatch(fs.readFileSync(path.resolve(file), 'utf8'), /\?v=/, `${file} leaves asset versions to the server`);
+  }
   // app.js builds locale URLs from its own version, so that version also covers the locale files.
   assert.notEqual(appVersion, (await fileHash(path.resolve('public/assets/app.js'))).slice(0, 12));
   assert.equal(await assets.assetVersion('/assets/app.js'), appVersion);

@@ -5542,7 +5542,8 @@ function recoverTheme(error) {
   document.querySelectorAll('[data-theme-asset]').forEach(asset => asset.remove());
   const style = document.createElement('link');
   style.rel = 'stylesheet';
-  style.href = '/assets/default-theme.css?v=20261130-plugins.3';
+  // Not in the served page, so it carries no content hash; the server revalidates it within an hour.
+  style.href = '/assets/default-theme.css';
   document.head.appendChild(style);
   document.body.dataset.siteTheme = '_recovery';
   return defaultTheme;

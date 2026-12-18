@@ -26,14 +26,14 @@ const assets = require('./lib/assets');
 async function sendIndex(res, recovery) {
   const theme = plugins.publicTheme(recovery);
   const styles = theme.styles.map(name => `<link rel="stylesheet" data-theme-asset href="${plugins.assetUrl(theme, name)}" />`);
-  if (theme.baseStyles ?? !theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css?v=20261130-plugins.3" />');
+  if (theme.baseStyles ?? !theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css" />');
   const script = theme.script ? `<script data-theme-entry src="${plugins.assetUrl(theme, theme.script)}" defer></script>` : '';
   const speedCloud = theme.builtin || theme.id === 'speedcloud';
   const brand = speedCloud
-    ? '<title>SpeedCloud</title>\n    <link rel="icon" href="/assets/brand/speedcloud-avatar.svg?v=20261008-brand-settings-1" type="image/svg+xml" />'
+    ? '<title>SpeedCloud</title>\n    <link rel="icon" href="/assets/brand/speedcloud-avatar.svg" type="image/svg+xml" />'
     : '<title>SCResDash</title>';
   const loading = speedCloud
-    ? '<img data-brand-source="" data-brand-role="stacked" data-brand-surface="page" src="/assets/brand/speedcloud-stacked-light.svg?v=20260922-brand-kit-2" width="240" height="180" alt="SpeedCloud" />'
+    ? '<img data-brand-source="" data-brand-role="stacked" data-brand-surface="page" src="/assets/brand/speedcloud-stacked-light.svg" width="240" height="180" alt="SpeedCloud" />'
     : '<p>SCResDash</p>';
   const html = (await assets.indexTemplate(INDEX_HTML))
     .replace('<!-- dash-theme-brand -->', brand)
