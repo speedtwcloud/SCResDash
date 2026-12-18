@@ -1139,6 +1139,7 @@ function handleError(res, error) {
   }
   sendJson(res, status, {
     error: error.message || 'Internal server error.',
+    ...(status < 500 && typeof error.field === 'string' ? { field: error.field } : {}),
   });
 }
 
@@ -1358,19 +1359,21 @@ async function handleAdminApi(req, res, url, user) {
       return true;
     }
     if (req.method === 'POST') {
+      const logEvent = event => db.logUserAction(user.discord_id, 'admin_plugin_update',
+        `${event.action}: ${event.id}${event.version ? '@' + event.version : ''}`);
       if (req.headers['content-type'] === 'application/zip') {
         const event = await plugins.importArchive(await readBytes(req, plugins.MAX_ARCHIVE_BYTES));
-        db.logUserAction(user.discord_id, 'admin_plugin_update', `${event.action}: ${event.id}`);
-        sendJson(res, 200, { ...plugins.catalog(), importedCategory: event.category });
+        logEvent(event);
+        const imported = { id: event.id, version: event.version, category: event.category };
+        sendJson(res, 200, { ...plugins.catalog(), imported, importedCategory: event.category });
         return true;
       }
       const body = await readJson(req);
       if (!body || typeof body !== 'object' || Array.isArray(body)) {
-        sendJson(res, 400, { error: 'PLUGIN_MANIFEST_INVALID' });
+        sendJson(res, 400, { error: 'PLUGIN_ACTION_INVALID' });
         return true;
       }
-      const event = plugins.applyAction(body);
-      db.logUserAction(user.discord_id, 'admin_plugin_update', `${event.action}: ${event.id}`);
+      logEvent(plugins.applyAction(body));
       sendJson(res, 200, plugins.catalog());
       return true;
     }

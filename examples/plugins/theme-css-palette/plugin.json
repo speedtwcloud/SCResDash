@@ -1,0 +1,11 @@
+{
+  "id": "theme-css-palette",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "category": "theme",
+  "name": "Harbor palette (sample)",
+  "description": "A CSS-only theme. It keeps the basic layout and changes its colour tokens.",
+  "author": "SCResDash examples",
+  "minDashVersion": "0.4.5",
+  "styles": ["palette.css"]
+}

@@ -1,48 +1,27 @@
+// 套件目錄、安裝狀態與資產服務。套件格式的驗證規則集中在 pluginManifest.js。
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const vm = require('node:vm');
-const { crc32 } = require('node:zlib');
-const yauzl = require('yauzl');
 const { send, sendJson } = require('../lib/http');
+const manifest = require('./pluginManifest');
 
-const DASH_VERSION = require('../../package.json').version;
+const { ID, LIMITS, MIME, VERSION, assetFile, compareVersions, compatible, fail, object } = manifest;
 const bundledThemeDir = path.join(__dirname, '../themes/speedcloud');
 const DEFAULT = Object.freeze({ ...require('../themes/speedcloud/plugin.json'), id: 'default', builtin: true });
 const RECOVERY = Object.freeze({ id: '_recovery', styles: [] });
-const ID = /^[a-z][a-z0-9-]{0,62}$/;
-const VERSION = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
-const LOCALE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8}){1,2}$/;
-const ASSET = /^(?:[a-z0-9][a-z0-9._-]*\/)*[a-z0-9][a-z0-9._-]*$/i;
-const CATEGORIES = ['plugin', 'theme', 'language'];
-const MIME = {
-  '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff',
-};
 const root = path.resolve(process.env.DASH_PLUGINS_DIR || 'data/plugins');
 const packages = path.join(root, 'packages');
 const stateFile = path.join(root, 'state.json');
-const MAX_MANIFEST_BYTES = 1024 * 1024;
-const MAX_ARCHIVE_BYTES = 4 * 1024 * 1024;
-
-function fail(code, statusCode = 400) {
-  throw Object.assign(new Error(code), { statusCode });
-}
-
-function object(value) {
-  return value && typeof value === 'object' && !Array.isArray(value);
-}
-
-function text(value, max, required = false) {
-  if (typeof value !== 'string' || value.length > max || (required && !value.trim())) fail('PLUGIN_MANIFEST_INVALID');
-  return value.trim();
-}
+const lockFile = path.join(root, 'write.lock');
+const MAX_MANIFEST_BYTES = LIMITS.manifestBytes;
+const MAX_ARCHIVE_BYTES = LIMITS.archiveBytes;
+// 套件寫入都在毫秒內完成。異常終止留下的鎖超過此時間即視為過期，避免後台永久停在「忙碌中」。
+const LOCK_STALE_MS = 10 * 60 * 1000;
 
 function directories(directory) {
   try {
     return fs.readdirSync(directory, { withFileTypes: true })
-      .filter(entry => entry.isDirectory()).map(entry => entry.name);
+      .filter(entry => entry.isDirectory() && !entry.name.startsWith('.')).map(entry => entry.name);
   } catch (error) {
     if (error.code === 'ENOENT') return [];
     throw error;
@@ -50,103 +29,35 @@ function directories(directory) {
 }
 
 function packageDir(id, version) {
-  if (typeof id !== 'string' || !ID.test(id) || id === DEFAULT.id ||
-      typeof version !== 'string' || !VERSION.test(version)) fail('PLUGIN_MANIFEST_INVALID');
+  if (!manifest.validIdentity(id, version)) fail('PLUGIN_MANIFEST_INVALID');
   return path.join(packages, id, version);
 }
 
-function assetFile(directory, name) {
-  if (typeof name !== 'string' || !ASSET.test(name) || !Object.hasOwn(MIME, path.extname(name).toLowerCase())) {
-    fail('PLUGIN_ASSET_INVALID');
-  }
-  const base = fs.realpathSync(directory);
-  const file = fs.realpathSync(path.join(base, name));
-  const relative = path.relative(base, file);
-  const stat = fs.statSync(file);
-  if (relative.startsWith('..') || path.isAbsolute(relative) || !stat.isFile() || stat.size > 16 * 1024 * 1024) {
-    fail('PLUGIN_ASSET_INVALID');
-  }
-  return file;
-}
-
-function compareVersions(a, b) {
-  const lhs = a.split('.').map(Number);
-  const rhs = b.split('.').map(Number);
-  return lhs[0] - rhs[0] || lhs[1] - rhs[1] || lhs[2] - rhs[2];
-}
-
-function normalize(input, directory) {
-  if (!object(input) || !CATEGORIES.includes(input.category)) fail('PLUGIN_MANIFEST_INVALID');
-  packageDir(input.id, input.version);
-  if (input.apiVersion !== 1 || (input.minDashVersion !== undefined &&
-      (typeof input.minDashVersion !== 'string' || !VERSION.test(input.minDashVersion)))) fail('PLUGIN_INCOMPATIBLE');
-  const result = {
-    id: input.id, version: input.version, category: input.category, apiVersion: 1,
-    name: text(input.name, 100, true), description: text(input.description ?? '', 500),
-  };
-  if (input.author != null) result.author = text(input.author, 100);
-  if (input.minDashVersion) result.minDashVersion = input.minDashVersion;
-  if (result.category === 'theme') {
-    if (!directory) fail('PLUGIN_THEME_HOST_INSTALL');
-    const styles = input.styles ?? [];
-    if (!Array.isArray(styles) || styles.length > 12) fail('PLUGIN_MANIFEST_INVALID');
-    result.styles = [...new Set(styles)].map(name => {
-      if (typeof name !== 'string' || !name.endsWith('.css')) fail('PLUGIN_ASSET_INVALID');
-      assetFile(directory, name);
-      return name;
-    });
-    if (input.script !== undefined) {
-      if (typeof input.script !== 'string' || !input.script.endsWith('.js')) fail('PLUGIN_ASSET_INVALID');
-      const script = assetFile(directory, input.script);
-      new vm.Script(fs.readFileSync(script, 'utf8'), { filename: input.script });
-      result.script = input.script;
-    }
-    if (!result.styles.length && !result.script) fail('PLUGIN_MANIFEST_INVALID');
-  } else if (result.category === 'plugin') {
-    const card = input.dashboardCard;
-    if (!object(card)) fail('PLUGIN_MANIFEST_INVALID');
-    result.dashboardCard = { title: text(card.title, 100, true), body: text(card.body, 1200, true) };
-    if (card.url !== undefined) {
-      let url;
-      try { url = new URL(text(card.url, 1000, true)); } catch { fail('PLUGIN_MANIFEST_INVALID'); }
-      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) fail('PLUGIN_MANIFEST_INVALID');
-      result.dashboardCard.url = url.href;
-      result.dashboardCard.linkLabel = text(card.linkLabel, 80, true);
-    }
-  } else {
-    const locale = input.locale;
-    if (!object(locale) || typeof locale.code !== 'string' || !LOCALE.test(locale.code) ||
-        ['zh-tw', 'en-us'].includes(locale.code.toLowerCase()) ||
-        !['ltr', 'rtl'].includes(locale.direction) || !object(locale.messages)) fail('PLUGIN_MANIFEST_INVALID');
-    const entries = Object.entries(locale.messages);
-    if (!entries.length || entries.length > 2200 || entries.some(([key, value]) =>
-      !/^[\w.-]{1,120}$/.test(key) || typeof value !== 'string' || value.length > 3000)) fail('PLUGIN_MANIFEST_INVALID');
-    result.locale = {
-      code: locale.code, name: text(locale.name, 80, true), direction: locale.direction,
-      messages: Object.fromEntries(entries),
-    };
-  }
-  return result;
-}
-
-function compatible(item) {
-  return !item.minDashVersion || compareVersions(DASH_VERSION, item.minDashVersion) >= 0;
+/** 讀取主機上的套件版本，失敗時拋出含 field 的錯誤，供目錄列出無法使用的原因。 */
+function loadPackage(id, version) {
+  const directory = packageDir(id, version);
+  const base = fs.realpathSync(packages);
+  if (path.relative(base, fs.realpathSync(directory)) !== path.join(id, version)) fail('PLUGIN_PATH_INVALID');
+  const candidate = manifest.readManifestFile(directory);
+  if (candidate.id !== id) fail('PLUGIN_PATH_INVALID', 400, 'id');
+  if (candidate.version !== version) fail('PLUGIN_PATH_INVALID', 400, 'version');
+  return candidate;
 }
 
 function readPackage(id, version) {
   try {
-    const directory = packageDir(id, version);
-    const base = fs.realpathSync(packages);
-    const relative = path.relative(base, fs.realpathSync(directory));
-    if (relative !== path.join(id, version)) return null;
-    const manifest = path.join(directory, 'plugin.json');
-    const stat = fs.lstatSync(manifest);
-    if (!stat.isFile() || stat.size > MAX_MANIFEST_BYTES) return null;
-    const candidate = normalize(JSON.parse(fs.readFileSync(manifest, 'utf8')), directory);
-    return candidate.id === id && candidate.version === version ? candidate : null;
+    return loadPackage(id, version);
   } catch {
     return null;
   }
+}
+
+function packageIssue(id, version, error) {
+  const known = /^PLUGIN_[A-Z_]+$/.test(error.message);
+  const issue = { id, version, error: known ? error.message : 'PLUGIN_PACKAGE_UNAVAILABLE' };
+  if (error.field) issue.field = error.field;
+  if (error.detail || !known) issue.detail = error.detail || error.code || error.message;
+  return issue;
 }
 
 function readState() {
@@ -174,28 +85,53 @@ function writeJson(file, payload, replace = true) {
   }
 }
 
+function acquireLock() {
+  const owner = JSON.stringify({ pid: process.pid, createdAt: new Date().toISOString() });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const fd = fs.openSync(lockFile, 'wx', 0o600);
+      try { fs.writeSync(fd, owner); } catch (error) {
+        fs.closeSync(fd);
+        fs.unlinkSync(lockFile);
+        throw error;
+      }
+      return fd;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      let stale = false;
+      try { stale = Date.now() - fs.statSync(lockFile).mtimeMs > LOCK_STALE_MS; } catch (statError) {
+        if (statError.code !== 'ENOENT') throw statError;
+        continue;
+      }
+      if (!stale || attempt) fail('PLUGIN_BUSY', 409);
+      console.warn('Removing a stale plugin write lock:', lockFile);
+      try { fs.unlinkSync(lockFile); } catch (unlinkError) {
+        if (unlinkError.code !== 'ENOENT') throw unlinkError;
+      }
+    }
+  }
+  return fail('PLUGIN_BUSY', 409);
+}
+
 function locked(operation) {
   fs.mkdirSync(root, { recursive: true });
-  const lock = path.join(root, 'write.lock');
-  let fd;
-  try { fd = fs.openSync(lock, 'wx', 0o600); } catch (error) {
-    if (error.code === 'EEXIST') fail('PLUGIN_BUSY', 409);
-    throw error;
-  }
+  const fd = acquireLock();
   try { return operation(); } finally {
     fs.closeSync(fd);
-    fs.unlinkSync(lock);
+    try { fs.unlinkSync(lockFile); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
   }
 }
 
 function importPackage(input) {
-  const candidate = normalize(input);
-  if (Buffer.byteLength(JSON.stringify(candidate)) >= MAX_MANIFEST_BYTES) fail('PLUGIN_MANIFEST_INVALID');
+  const candidate = manifest.normalize(input);
+  if (Buffer.byteLength(JSON.stringify(candidate)) >= MAX_MANIFEST_BYTES) fail('PLUGIN_MANIFEST_INVALID', 400, 'plugin.json');
   return locked(() => {
     const directory = packageDir(candidate.id, candidate.version);
     fs.mkdirSync(directory, { recursive: true });
     if (path.relative(fs.realpathSync(packages), fs.realpathSync(directory)) !== path.join(candidate.id, candidate.version)) {
-      fail('PLUGIN_MANIFEST_INVALID');
+      fail('PLUGIN_PATH_INVALID');
     }
     try { writeJson(path.join(directory, 'plugin.json'), candidate, false); } catch (error) {
       if (error.code === 'EEXIST') fail('PLUGIN_VERSION_EXISTS', 409);
@@ -205,29 +141,8 @@ function importPackage(input) {
   });
 }
 
-async function readArchiveManifest(bytes) {
-  try {
-    const archive = await yauzl.fromBufferPromise(bytes, { lazyEntries: true });
-    if (archive.entryCount > 256) fail('PLUGIN_ARCHIVE_INVALID');
-    let manifest;
-    for await (const entry of archive.eachEntry()) {
-      if (!/^(?:[^/]+\/)?plugin\.json$/.test(entry.fileName)) continue;
-      if (manifest || entry.uncompressedSize > MAX_MANIFEST_BYTES) fail('PLUGIN_ARCHIVE_INVALID');
-      const stream = await archive.openReadStreamPromise(entry);
-      const chunks = [];
-      for await (const chunk of stream) chunks.push(chunk);
-      manifest = Buffer.concat(chunks);
-      if (crc32(manifest) !== entry.crc32) fail('PLUGIN_ARCHIVE_INVALID');
-    }
-    if (!manifest) fail('PLUGIN_ARCHIVE_INVALID');
-    return JSON.parse(manifest.toString('utf8').replace(/^\uFEFF/, ''));
-  } catch {
-    fail('PLUGIN_ARCHIVE_INVALID');
-  }
-}
-
 async function importArchive(bytes) {
-  return importPackage(await readArchiveManifest(bytes));
+  return importPackage(await manifest.readArchiveManifest(bytes));
 }
 
 const manifestCache = new Map();
@@ -239,10 +154,10 @@ function readSelectedPackage(id, version) {
   const key = id + '/' + version;
   const cached = manifestCache.get(key);
   if (cached?.stamp === stamp) return cached.manifest;
-  const manifest = readPackage(id, version);
-  if (manifest) manifestCache.set(key, { stamp, manifest });
+  const result = readPackage(id, version);
+  if (result) manifestCache.set(key, { stamp, manifest: result });
   else manifestCache.delete(key);
-  return manifest;
+  return result;
 }
 
 function selectedTheme(state, verifyAssets = true) {
@@ -262,29 +177,61 @@ function selectedTheme(state, verifyAssets = true) {
   } catch { return DEFAULT; }
 }
 
+/** 掃描套件目錄。可讀取的版本進入 items，無法讀取的版本列入 issues 並附上原因。 */
+function scanPackages(state) {
+  const found = new Map();
+  const issues = [];
+  for (const id of directories(packages)) {
+    if (!ID.test(id) || id === DEFAULT.id) {
+      issues.push({ id, version: null, error: 'PLUGIN_PATH_INVALID', field: 'id' });
+      continue;
+    }
+    const versions = [];
+    for (const version of directories(path.join(packages, id))) {
+      if (!VERSION.test(version)) {
+        issues.push({ id, version, error: 'PLUGIN_PATH_INVALID', field: 'version' });
+        continue;
+      }
+      try { versions.push(loadPackage(id, version)); } catch (error) { issues.push(packageIssue(id, version, error)); }
+    }
+    found.set(id, versions.sort((a, b) => compareVersions(b.version, a.version)));
+  }
+  for (const id of Object.keys(state.installed)) if (!found.has(id) && ID.test(id)) found.set(id, []);
+  issues.sort((a, b) => a.id.localeCompare(b.id) || String(a.version).localeCompare(String(b.version)));
+  return { found, issues };
+}
+
 function catalog() {
   const state = readState();
   const theme = selectedTheme(state);
   const items = [{ ...DEFAULT, installed: DEFAULT.version, enabled: true, active: theme.id === DEFAULT.id, versions: [] }];
-  const ids = new Set([...directories(packages), ...Object.keys(state.installed)]);
-  for (const id of [...ids].sort()) {
-    if (!ID.test(id) || id === DEFAULT.id) continue;
+  const { found, issues } = scanPackages(state);
+  for (const id of [...found.keys()].sort()) {
+    if (id === DEFAULT.id) continue;
     const installed = state.installed[id];
-    const candidates = directories(path.join(packages, id)).filter(version => VERSION.test(version))
-      .sort((a, b) => compareVersions(b, a)).map(version => readPackage(id, version)).filter(Boolean);
+    const candidates = found.get(id);
     const current = candidates.find(item => item.version === installed?.version && item.category === installed.category);
     const item = current || candidates.find(candidate => !installed || candidate.category === installed.category);
     if (!item && !installed) continue;
+    const category = installed?.category || item.category;
+    const versions = candidates.filter(candidate => candidate.category === category)
+      .map(candidate => ({ version: candidate.version, compatible: compatible(candidate),
+        ...(candidate.minDashVersion ? { minDashVersion: candidate.minDashVersion } : {}) }));
+    const latest = versions.find(option => option.compatible)?.version || null;
     items.push({
       id, name: item?.name || id, description: item?.description || '', author: item?.author || null,
-      category: installed?.category || item.category, installed: installed?.version || null, enabled: installed?.enabled === true,
+      category, installed: installed?.version || null, enabled: installed?.enabled === true,
       active: theme.id === id, inUse: packageInUse(state, id),
       unavailable: Boolean(installed && (!current || !compatible(current))),
-      versions: candidates.filter(candidate => candidate.category === (installed?.category || item.category))
-        .map(candidate => ({ version: candidate.version, compatible: compatible(candidate) })),
+      latest,
+      updateAvailable: Boolean(installed && latest && compareVersions(latest, installed.version) > 0),
+      versions,
     });
   }
-  return { items, activeTheme: theme.id, configuredTheme: state.activeTheme, forcedDefault: process.env.DASH_FORCE_DEFAULT_THEME === '1' };
+  return {
+    items, issues, dashVersion: manifest.DASH_VERSION,
+    activeTheme: theme.id, configuredTheme: state.activeTheme, forcedDefault: process.env.DASH_FORCE_DEFAULT_THEME === '1',
+  };
 }
 
 function activePackages(state, category) {
@@ -336,18 +283,20 @@ function removePackage(state, id) {
   }
 }
 
+/** 執行後台操作。回傳的 version 是操作涉及的版本，供管理日誌追查。 */
 function applyAction({ id, action, version } = {}) {
   if (typeof id !== 'string' || !ID.test(id)) fail('PLUGIN_MANIFEST_INVALID');
   return locked(() => {
     const state = readState();
     const installed = state.installed[id];
+    const previous = installed?.version ?? null;
     if (id !== DEFAULT.id && (action === 'remove' || action === 'uninstall') && packageInUse(state, id)) {
       fail('PLUGIN_IN_USE', 409);
     }
     if (action === 'remove' && id !== DEFAULT.id) {
       removePackage(state, id);
       manifestCache.clear();
-      return { id, action };
+      return { id, action, version: previous };
     }
     if (id === DEFAULT.id) {
       if (action !== 'activate') fail('PLUGIN_ACTION_INVALID');
@@ -375,7 +324,7 @@ function applyAction({ id, action, version } = {}) {
     }
     writeJson(stateFile, state);
     manifestCache.clear();
-    return { id, action };
+    return { id, action, version: id === DEFAULT.id ? DEFAULT.version : state.installed[id]?.version ?? previous };
   });
 }
 

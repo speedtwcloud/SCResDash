@@ -133,11 +133,18 @@ test('dashboard extensions enforce admin and CSRF, and follow the installed life
   assert.equal((await uploadPlugin(Buffer.from('not a zip'))).body.error, 'PLUGIN_ARCHIVE_INVALID');
   assert.equal((await uploadPlugin(Buffer.alloc(plugins.MAX_ARCHIVE_BYTES + 1))).status, 413);
   assert.equal((await uploadPlugin(zipManifest(manifest, 'README.md'))).body.error, 'PLUGIN_ARCHIVE_INVALID');
+  const invalidCard = await uploadPlugin(zipManifest({ ...manifest, dashboardCard: { title: 'No body' } }));
+  assert.deepEqual([invalidCard.status, invalidCard.body], [400, { error: 'PLUGIN_MANIFEST_INVALID', field: 'dashboardCard.body' }]);
   const uploaded = (await uploadPlugin(imported)).body;
   assert.equal(uploaded.importedCategory, 'plugin');
+  assert.deepEqual(uploaded.imported, { id: manifest.id, version: manifest.version, category: 'plugin' });
+  assert.deepEqual(uploaded.issues, []);
   assert.equal(uploaded.items.find(item => item.id === manifest.id).author, null);
   assert.equal((await uploadPlugin(imported)).body.error, 'PLUGIN_VERSION_EXISTS');
   assert.equal((await update({ action: 'install', version: '1.0.0' })).status, 200);
+  const audit = inspection.prepare("SELECT detailed FROM user_log WHERE operate_type = 'admin_plugin_update' ORDER BY id DESC LIMIT 1").get();
+  assert.equal(audit.detailed, `install: ${manifest.id}@1.0.0`);
+  assert.equal((await action([])).body.error, 'PLUGIN_ACTION_INVALID');
   assert.deepEqual(await cards(), []);
   assert.equal((await update({ action: 'enable' })).status, 200);
   assert.deepEqual(await cards(), [manifest.dashboardCard]);

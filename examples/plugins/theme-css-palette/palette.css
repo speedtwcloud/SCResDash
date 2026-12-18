@@ -1,0 +1,19 @@
+/* CSS-only themes load after the basic layout, so overriding its tokens is enough. */
+body[data-theme] {
+  --dash-canvas: #f2f6f9;
+  --dash-subtle: #e6eef4;
+  --dash-line: #d3dee7;
+  --dash-accent: #1f5f8b;
+  --dash-accent-hover: #184c70;
+  --dash-focus: #2f7fb5;
+}
+
+body[data-theme="dark"] {
+  --dash-canvas: #121a21;
+  --dash-surface: #1a242d;
+  --dash-subtle: #22303b;
+  --dash-line: #33434f;
+  --dash-accent: #8cc7ee;
+  --dash-accent-hover: #a9d6f3;
+  --dash-focus: #8cc7ee;
+}
