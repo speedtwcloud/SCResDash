@@ -1,9 +1,9 @@
 const { createSchema, assertTables } = require('./database');
+const { transaction: runTransaction } = require('./database/transaction');
 
 // API persistence shares the dashboard connection so mutations, audit entries,
 // and idempotency receipts can commit or roll back together.
 let database;
-let sequence = 0;
 
 function init(connection, initialize = true) {
   database = connection;
@@ -56,20 +56,7 @@ function init(connection, initialize = true) {
 }
 
 function transaction(action) {
-  const mysqlRoot = database.dialect === 'mysql' && !database.inTransaction;
-  const name = `api_operation_${++sequence}`;
-  database.exec(mysqlRoot ? 'BEGIN' : `SAVEPOINT ${name}`);
-  try {
-    const result = action();
-    database.exec(mysqlRoot ? 'COMMIT' : `RELEASE SAVEPOINT ${name}`);
-    return result;
-  } catch (error) {
-    if (mysqlRoot) database.exec('ROLLBACK');
-    else if (database.dialect !== 'mysql' || database.inTransaction) {
-      database.exec(`ROLLBACK TO SAVEPOINT ${name}; RELEASE SAVEPOINT ${name}`);
-    }
-    throw error;
-  }
+  return runTransaction(database, action);
 }
 
 function insertKey(key) {

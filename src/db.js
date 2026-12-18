@@ -1,5 +1,6 @@
 const env = require('./env');
 const { openDatabase, createSchema, ensureColumns, assertTables } = require('./database');
+const { transaction } = require('./database/transaction');
 
 let database;
 
@@ -270,8 +271,10 @@ function ensurePanelBinding(allowUpdate = true) {
       throw new Error('Existing panel IDs belong to Pterodactyl. Migrate and verify them before selecting Pelican.');
     }
     if (!allowUpdate) throw new Error('Initialize the Dash panel binding with npm run db:init or npm run environment:panel.');
-    if (provider === 'pelican') db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
-    db().prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?)').run(provider, panelUrl);
+    transaction(db(), () => {
+      if (provider === 'pelican') db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
+      db().prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?)').run(provider, panelUrl);
+    });
     return;
   }
   if (binding.provider === provider && (binding.panel_url === panelUrl || !binding.panel_url || !panelUrl)) {
@@ -282,8 +285,10 @@ function ensurePanelBinding(allowUpdate = true) {
     throw new Error('Panel provider or URL changed while linked panel IDs exist. Verify migration before reusing this database.');
   }
   if (!allowUpdate) throw new Error('Panel provider or URL changed. Run npm run environment:panel to verify the new settings.');
-  db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
-  db().prepare('UPDATE panel_binding SET provider = ?, panel_url = ? WHERE id = 1').run(provider, panelUrl);
+  transaction(db(), () => {
+    db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
+    db().prepare('UPDATE panel_binding SET provider = ?, panel_url = ? WHERE id = 1').run(provider, panelUrl);
+  });
 }
 
 function ensureColumn(table, column, definition) {
@@ -429,8 +434,7 @@ function seedDefaults() {
 function migrateBrandingDefaults() {
   const name = 'current-branding-settings';
   if (db().prepare('SELECT 1 FROM app_migration WHERE name = ?').get(name)) return;
-  db().exec('BEGIN');
-  try {
+  transaction(db(), () => {
     db().prepare(`UPDATE config SET
       ico = CASE WHEN ico IN (
         '', '/assets/favicon.svg', '/assets/brand/icon.png', '/assets/brand/speedcloud-logo.png'
@@ -453,11 +457,7 @@ function migrateBrandingDefaults() {
       user_dock_light_text_hex_color = CASE WHEN user_dock_light_text_hex_color = '#f4f8ff' THEN '#444363' ELSE user_dock_light_text_hex_color END,
       updated_at = ? WHERE id = 1`).run(nowIso());
     db().prepare('INSERT INTO app_migration (name, applied_at) VALUES (?, ?)').run(name, nowIso());
-    db().exec('COMMIT');
-  } catch (error) {
-    db().exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function getConfig() {
@@ -1128,36 +1128,38 @@ function listActivePteroServerIds() {
 }
 
 function createServerRecord(record) {
-  const result = db()
-    .prepare(
-      `INSERT INTO server_records (
-        discord_id, ptero_server_id, uuid, identifier, name, egg_id, node_id,
-        cpu, ram, disk, databases, backup, additional_port, status, suspended
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
-      record.discord_id,
-      record.ptero_server_id || null,
-      record.uuid || '',
-      record.identifier || '',
-      record.name,
-      record.egg_id,
-      record.node_id,
-      toInt(record.cpu),
-      toInt(record.ram),
-      toInt(record.disk),
-      toInt(record.databases),
-      toInt(record.backup),
-      toInt(record.additional_port),
-      record.status || 'running',
-      record.suspended ? 1 : 0
-    );
-  if (record.suspend_reason || record.suspend_expiry) {
-    db()
-      .prepare('UPDATE server_records SET suspend_reason = ?, suspend_expiry = ?, updated_at = ? WHERE id = ?')
-      .run(String(record.suspend_reason || '').trim(), String(record.suspend_expiry || '').trim(), nowIso(), result.lastInsertRowid);
-  }
-  return db().prepare('SELECT * FROM server_records WHERE id = ?').get(result.lastInsertRowid);
+  return transaction(db(), () => {
+    const result = db()
+      .prepare(
+        `INSERT INTO server_records (
+          discord_id, ptero_server_id, uuid, identifier, name, egg_id, node_id,
+          cpu, ram, disk, databases, backup, additional_port, status, suspended
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        record.discord_id,
+        record.ptero_server_id || null,
+        record.uuid || '',
+        record.identifier || '',
+        record.name,
+        record.egg_id,
+        record.node_id,
+        toInt(record.cpu),
+        toInt(record.ram),
+        toInt(record.disk),
+        toInt(record.databases),
+        toInt(record.backup),
+        toInt(record.additional_port),
+        record.status || 'running',
+        record.suspended ? 1 : 0
+      );
+    if (record.suspend_reason || record.suspend_expiry) {
+      db()
+        .prepare('UPDATE server_records SET suspend_reason = ?, suspend_expiry = ?, updated_at = ? WHERE id = ?')
+        .run(String(record.suspend_reason || '').trim(), String(record.suspend_expiry || '').trim(), nowIso(), result.lastInsertRowid);
+    }
+    return db().prepare('SELECT * FROM server_records WHERE id = ?').get(result.lastInsertRowid);
+  });
 }
 
 function updateServerStatus(serverId, status, suspended = 0, suspendReason = '', suspendExpiry = '') {
@@ -1510,8 +1512,7 @@ function updateRedeemCode(code, values) {
   const normalized = String(code || '').trim().toUpperCase();
   const type = values.type === 'reusable' ? 'reusable' : 'single';
   const maxUses = type === 'reusable' ? Math.max(toInt(values.max_uses, 1), 0) : 1;
-  db().exec('BEGIN IMMEDIATE');
-  try {
+  return transaction(db(), () => {
     const existing = db().prepare('SELECT used_count FROM redeem_code WHERE code = ?').get(normalized);
     if (existing && maxUses > 0 && maxUses < toInt(existing.used_count)) {
       const error = new Error('總兌換上限不能低於已兌換次數。');
@@ -1536,28 +1537,19 @@ function updateRedeemCode(code, values) {
           normalized
         );
     }
-    db().exec('COMMIT');
     return existing ? db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized) : null;
-  } catch (error) {
-    db().exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function deleteRedeemCode(code) {
   const normalized = String(code || '').trim().toUpperCase();
-  db().exec('BEGIN IMMEDIATE');
-  try {
+  return transaction(db(), () => {
     const result = db().prepare('DELETE FROM redeem_code WHERE code = ?').run(normalized);
     if (result.changes > 0) {
       db().prepare('DELETE FROM redeem_log WHERE redeem_code = ?').run(normalized);
     }
-    db().exec('COMMIT');
     return result.changes > 0;
-  } catch (error) {
-    db().exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function listAdminRedeemCodePage(options = {}, now = nowIso()) {
@@ -1615,8 +1607,7 @@ function redeemCodeForUser(discordId, rawCode) {
     throw error;
   }
 
-  db().exec('BEGIN IMMEDIATE');
-  try {
+  return transaction(db(), () => {
     const item = db().prepare('SELECT * FROM redeem_code WHERE code = ? AND is_active = 1').get(code);
     if (!item) {
       const error = new Error('找不到可用的兌換代碼。');
@@ -1685,7 +1676,6 @@ function redeemCodeForUser(discordId, rawCode) {
         discordId
       );
     logUserAction(discordId, 'redeem', `使用兌換碼 ${code}`);
-    db().exec('COMMIT');
     return {
       code,
       prizes: {
@@ -1699,10 +1689,7 @@ function redeemCodeForUser(discordId, rawCode) {
         max_server: toInt(item.prize_server),
       },
     };
-  } catch (error) {
-    db().exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 const RESOURCE_COLUMNS = new Set([
@@ -1721,8 +1708,7 @@ function upgradeResource(discordId, column, amount, price) {
     error.statusCode = 400;
     throw error;
   }
-  db().exec('BEGIN IMMEDIATE');
-  try {
+  return transaction(db(), () => {
     const user = getUser(discordId, true);
     if (!user || user.coin < price) {
       const error = new Error('NOT_ENOUGH_COINS');
@@ -1733,12 +1719,8 @@ function upgradeResource(discordId, column, amount, price) {
       .prepare(`UPDATE users SET coin = coin - ?, ${column} = ${column} + ?, updated_at = ? WHERE discord_id = ?`)
       .run(price, amount, nowIso(), discordId);
     logUserAction(discordId, 'resource_upgrade', `花費 ${price} 代幣擴充 ${column} +${amount}`);
-    db().exec('COMMIT');
     return getUser(discordId);
-  } catch (error) {
-    db().exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function upgradeResources(discordId, changes, price) {
@@ -1758,8 +1740,7 @@ function upgradeResources(discordId, changes, price) {
     }
   }
 
-  db().exec('BEGIN IMMEDIATE');
-  try {
+  return transaction(db(), () => {
     const user = getUser(discordId, true);
     if (!user || user.coin < price) {
       const error = new Error('代幣不足。');
@@ -1773,19 +1754,14 @@ function upgradeResources(discordId, changes, price) {
       .run(price, ...values, nowIso(), discordId);
     const detail = entries.map(([column, amount]) => `${column} +${amount}`).join('、');
     logUserAction(discordId, 'resource_upgrade', `花費 ${price} 代幣擴充 ${detail}`);
-    db().exec('COMMIT');
     return getUser(discordId);
-  } catch (error) {
-    db().exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function chargeUserCoins(discordId, price) {
   const amount = Math.max(toInt(price), 0);
   if (!amount) return getUser(discordId);
-  db().exec('BEGIN IMMEDIATE');
-  try {
+  return transaction(db(), () => {
     const user = getUser(discordId, true);
     if (!user || toInt(user.coin) < amount) {
       const error = new Error('代幣不足。');
@@ -1795,12 +1771,8 @@ function chargeUserCoins(discordId, price) {
     db()
       .prepare('UPDATE users SET coin = coin - ?, updated_at = ? WHERE discord_id = ?')
       .run(amount, nowIso(), discordId);
-    db().exec('COMMIT');
     return getUser(discordId);
-  } catch (error) {
-    db().exec('ROLLBACK');
-    throw error;
-  }
+  });
 }
 
 function refundUserCoins(discordId, price) {
@@ -1819,7 +1791,7 @@ function adjustUserCoins(discordId, amount, reason = 'Dash API') {
     error.statusCode = 400;
     throw error;
   }
-  return require('./apiStore').transaction(() => {
+  return transaction(db(), () => {
     const user = getUser(discordId, true);
     if (!user) {
       const error = new Error('USER_NOT_FOUND');
