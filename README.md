@@ -130,6 +130,7 @@ See [public/locales/README.md](public/locales/README.md) for locale layout and k
 Run `npm run check` for JavaScript, JSON and locale parity, then `npm test` for automated tests. Tests use isolated local databases and HTTP servers.
 
 - [版本安裝與更新 / Release installation and updates](https://github.com/speedtwcloud/SCResDash/blob/main/docs/RELEASE.md)：從 Release 封包或版本標籤安裝、正式環境設定、資料備份、升級與回復。此專案沒有編譯步驟，原始碼即為可執行版本。
+- [一鍵更新 / One-click updates](https://github.com/speedtwcloud/SCResDash/blob/main/docs/UPDATES.md)：在後台檢查並安裝新版本的條件、設定、安全設計與失敗還原。
 - [架構筆記 / Architecture](https://github.com/speedtwcloud/SCResDash/blob/main/docs/ARCHITECTURE.md)：服務分層、面板同步與資料儲存。
 - [安全規劃 / Security](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SECURITY.md)：已實作保護與上線前檢查。
 - [API 文件 / API documentation](https://github.com/speedtwcloud/SCResDash/blob/main/docs/api.md)：外部 API 欄位、單位、範例與限制。

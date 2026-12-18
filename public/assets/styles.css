@@ -4493,3 +4493,111 @@ body:has(.main.admin-console)::after {
   /* SweetAlert2 waits for an end event whenever either computed duration is positive. */
   .swal2-popup.admin-modal { animation: none !important; transition: none !important; }
 }
+
+/* System update (/admin/settings/update) and the console notice that links to it. */
+.admin-console .admin-update-notice {
+  --notice: var(--admin-warning);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-block-end: 16px;
+  padding: 10px 14px;
+  color: var(--text);
+  text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--notice) 35%, transparent);
+  border-radius: var(--admin-radius);
+  background: color-mix(in srgb, var(--notice) 8%, var(--admin-surface));
+}
+.admin-console .admin-update-notice[data-tone="danger"] { --notice: var(--admin-danger); }
+.admin-console .admin-update-notice > .icon { width: 18px; height: 18px; flex: 0 0 18px; color: var(--notice); }
+.admin-console .admin-update-notice > span { flex: 1 1 14rem; min-width: 0; }
+.admin-console .admin-update-notice strong { display: inline-flex; align-items: center; gap: 4px; color: var(--admin-primary); font-weight: 600; white-space: nowrap; }
+.admin-console .admin-update-notice strong .icon { width: 15px; height: 15px; }
+@media (max-width: 560px) {
+  .admin-console .admin-update-notice strong { flex-basis: 100%; padding-inline-start: 28px; }
+}
+.admin-console .admin-update-notice:hover { border-color: color-mix(in srgb, var(--notice) 60%, transparent); }
+.admin-console .admin-update-notice:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.admin-console .admin-update { display: grid; gap: 16px; }
+.admin-console .admin-update > .admin-section { margin: 0; }
+.admin-console .admin-update-overview-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.admin-console .admin-update-overview-text { display: grid; gap: 10px; min-width: 0; }
+.admin-console .admin-update-versions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; }
+.admin-console .admin-update-version { display: grid; gap: 2px; }
+.admin-console .admin-update-version span { color: var(--admin-muted); font-size: .8rem; }
+.admin-console .admin-update-version strong { font-size: 1.5rem; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.admin-console .admin-update-arrow { display: grid; place-items: center; block-size: 1.8rem; color: var(--admin-muted); }
+.admin-console .admin-update-arrow .icon { width: 18px; height: 18px; }
+.admin-console .admin-update-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; color: var(--admin-muted); font-size: .85rem; }
+.admin-console .admin-update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+.admin-console .admin-update-overview-row > .admin-update-actions { margin: 0; }
+.admin-console .admin-update-actions .icon { width: 16px; height: 16px; }
+.admin-console .admin-update-blocked {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 16px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--admin-warning) 30%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--admin-warning) 7%, transparent);
+}
+.admin-console .admin-update-blocked strong { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.admin-console .admin-update-blocked strong .icon { width: 16px; height: 16px; color: var(--admin-warning); }
+.admin-console :is(.admin-update-blocked, .admin-update-warnings) ul,
+.admin-console .admin-update-warnings { display: grid; gap: 4px; margin: 0; padding-inline-start: 1.2rem; color: var(--admin-muted); font-size: .85rem; line-height: 1.5; }
+.admin-console .admin-update-warnings { margin-block-start: 14px; }
+.admin-console :is(.admin-update-blocked a, .admin-update-link) { display: inline-flex; align-items: center; gap: 4px; width: max-content; max-width: 100%; color: var(--admin-primary); font-size: .875rem; }
+.admin-console :is(.admin-update-blocked a, .admin-update-link) .icon { width: 14px; height: 14px; }
+.admin-console .admin-update-link { margin-block-start: 10px; }
+.admin-console .admin-update-published { margin: -4px 0 10px; color: var(--admin-muted); font-size: .85rem; }
+.admin-console .admin-update-notes { max-block-size: 22rem; overflow: auto; line-height: 1.6; overflow-wrap: anywhere; }
+.admin-console .admin-update-notes h3 { margin: 14px 0 6px; font-size: .95rem; font-weight: 650; }
+.admin-console .admin-update-notes h3:first-child { margin-block-start: 0; }
+.admin-console .admin-update-notes :is(p, ul) { margin: 0 0 8px; }
+.admin-console .admin-update-notes ul { padding-inline-start: 1.2rem; }
+.admin-console .admin-update-progress-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.admin-console .admin-update-progress-head h2 { flex-wrap: wrap; margin: 0; }
+.admin-console .admin-update-progress-head > .admin-update-actions { margin: 0; }
+.admin-console .admin-update-overview .admin-update-reason { margin: 0; }
+.admin-console .admin-update-progress[data-state="succeeded"] .admin-section-title .icon { color: var(--admin-success); }
+.admin-console .admin-update-progress:is([data-state="failed"], [data-state="rollback_failed"], [data-state="interrupted"]) .admin-section-title .icon { color: var(--admin-danger); }
+.admin-console .admin-update-progress[data-state="rolled_back"] .admin-section-title .icon { color: var(--admin-warning); }
+.admin-console .admin-update-summary { margin: 10px 0 0; line-height: 1.55; }
+.admin-console .admin-update-reason { margin: 8px 0 0; color: var(--admin-danger); line-height: 1.5; }
+.admin-console .admin-update-reason[role="status"] { color: var(--admin-muted); }
+.admin-console .admin-update-bar {
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+  margin-block-start: 16px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  appearance: none;
+  background: color-mix(in srgb, var(--admin-muted) 18%, transparent);
+  color: var(--admin-primary);
+}
+.admin-console .admin-update-bar::-webkit-progress-bar { border-radius: 999px; background: color-mix(in srgb, var(--admin-muted) 18%, transparent); }
+.admin-console .admin-update-bar::-webkit-progress-value { border-radius: 999px; background: var(--admin-primary); transition: inline-size .3s ease; }
+.admin-console .admin-update-bar::-moz-progress-bar { border-radius: 999px; background: var(--admin-primary); }
+.admin-console .admin-update-step { margin: 8px 0 0; font-size: .875rem; font-weight: 600; }
+.admin-console .admin-update-meta { margin: 4px 0 0; color: var(--admin-muted); font-size: .8rem; line-height: 1.6; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .admin-console .admin-update-overview-row > .admin-update-actions { inline-size: 100%; }
+  .admin-console .admin-update-overview-row > .admin-update-actions > * { flex: 1 1 auto; justify-content: center; }
+}
+.admin-console .admin-update-log { margin-block-start: 6px; }
+.admin-console .admin-update-log summary { width: max-content; min-height: 36px; color: var(--admin-muted); font-size: .85rem; line-height: 36px; cursor: pointer; }
+.admin-console .admin-update-log pre {
+  max-block-size: 18rem;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--admin-muted) 8%, transparent);
+  font-size: .78rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

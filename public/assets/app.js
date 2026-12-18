@@ -66,6 +66,8 @@ const icons = {
   alert: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5m0 3.5h.01"/></svg>',
   offline: '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2.3-1.7M2 9.5a15 15 0 0 1 4.6-3M22 9.5A15 15 0 0 0 11 5.1M12 20h.01"/></svg>',
   lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3m-4 4v2"/></svg>',
+  download: '<svg viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.2 2.9 7.6 7 9 4.1-1.4 7-4.8 7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>',
   inbox: '<svg viewBox="0 0 24 24"><path d="M4 13l2.5-7.5A2 2 0 0 1 8.4 4h7.2a2 2 0 0 1 1.9 1.5L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm0 0h4.5l1.5 3h4l1.5-3H20"/></svg>',
 };
 
@@ -372,6 +374,7 @@ const logTypeKeys = {
   panel_password_reset: 'logs.type.passwordReset',
   admin_dashboard_settings_update: 'logs.type.adminDashboardSettings',
   admin_plugin_update: 'logs.type.adminPluginUpdate',
+  admin_system_update: 'logs.type.adminSystemUpdate',
   admin_nodes_sync: 'logs.type.adminNodesSync',
   admin_eggs_sync: 'logs.type.adminEggsSync',
   admin_user_resources_update: 'logs.type.adminUserResources',
@@ -496,6 +499,20 @@ function formatLogDetail(log) {
 
   match = detail.match(/^(?:Bot|API) 紀錄 ([a-z0-9_-]+): (.+)$/u);
   if (match) return t('logs.detail.apiEvent', { event: match[1], detail: match[2] });
+
+  const updateDetails = [
+    [/^開始更新 Dash v(.+) → v(.+)$/u, 'logs.detail.systemUpdateStart'],
+    [/^已更新 Dash v(.+) → v(.+)$/u, 'logs.detail.systemUpdateDone'],
+    [/^更新 Dash v(.+) → v(.+) 失敗，未變更任何檔案$/u, 'logs.detail.systemUpdateFailed'],
+    [/^更新 Dash v(.+) → v(.+) 失敗，已還原 v.+$/u, 'logs.detail.systemUpdateRolledBack'],
+    [/^更新 Dash v(.+) → v(.+) 失敗，無法自動還原$/u, 'logs.detail.systemUpdateRollbackFailed'],
+    [/^更新 Dash v(.+) → v(.+) 中斷$/u, 'logs.detail.systemUpdateInterrupted'],
+    [/^確認已處理 Dash v(.+) → v(.+) 的更新問題$/u, 'logs.detail.systemUpdateResolved'],
+  ];
+  for (const [pattern, key] of updateDetails) {
+    match = detail.match(pattern);
+    if (match) return t(key, { from: match[1], to: match[2] });
+  }
 
   match = detail.match(/^花費 (\d+) 代幣擴充 (.+)$/u);
   if (match) return t('logs.detail.resourceUpgrade', { coins: number(match[1]), detail: formatUpgradeLogDetail(match[2]) });
@@ -1036,7 +1053,7 @@ async function loadLocaleBundle(lang, seen = new Set()) {
 
     const fallbackPromise = manifest.fallback ? loadLocaleBundle(manifest.fallback, nextSeen) : Promise.resolve({ data: {} });
     // A cached pre-redesign manifest must not omit the new interface's translations.
-    const requiredFiles = ['zh-TW', 'en-US'].includes(lang) ? [...new Set([...manifest.files, 'community.json', 'admin/settings/api.json'])] : manifest.files;
+    const requiredFiles = ['zh-TW', 'en-US'].includes(lang) ? [...new Set([...manifest.files, 'community.json', 'admin/settings/api.json', 'admin/settings/update.json'])] : manifest.files;
     const filePromises = requiredFiles.map(async (file) => {
       const safePath = localeFilePath(file);
       const data = safePath ? await fetchJsonOrNull(`/locales/${encoded}/${safePath}`) : null;
@@ -2340,6 +2357,7 @@ async function adminPage() {
   const data = await api('/api/admin');
   return `
       ${adminHead(t('admin.title'), t('admin.subtitle'))}
+      ${adminUpdateNotice(data.update)}
       <section class="admin-metrics">
         ${data.cards
           .map(
@@ -2385,6 +2403,7 @@ const adminParents = {
   '/admin/settings/dashboard-management': ['/admin/settings', 'admin.settings.title'],
   '/admin/settings/dashboard': ['/admin/settings', 'admin.settings.title'],
   '/admin/settings/plugins': ['/admin/settings', 'admin.settings.title'],
+  '/admin/settings/update': ['/admin/settings', 'admin.settings.title'],
   '/admin/settings/discord': ['/admin/settings', 'admin.settings.title'],
   '/admin/settings/api': ['/admin/settings', 'admin.settings.title'],
 };
@@ -2635,7 +2654,217 @@ function adminSiteSettingsGroup() {
   return adminRouteGroup('admin.settings.site', `
     ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
     ${adminOption('/admin/settings/plugins', t('admin.plugins.title'), t('admin.plugins.subtitle'), 'gift')}
+    ${adminOption('/admin/settings/update', t('admin.update.title'), t('admin.update.optionDescription'), 'download')}
   `);
+}
+
+// System update: version check, verification facts, one-click install and live progress.
+const updateView = { timer: null, logOpen: false, sawRestart: false, offline: false };
+const UPDATE_ACTIVE = ['running', 'restarting'];
+const UPDATE_GUIDE = 'https://github.com/speedtwcloud/SCResDash/blob/main/docs/UPDATES.md';
+
+function adminUpdateNotice(update) {
+  if (!update) return '';
+  const problem = ['rollback_failed', 'interrupted'].includes(update.state);
+  if (!problem && !update.available) return '';
+  const text = problem ? t('admin.update.noticeProblem') : t('admin.update.notice', { version: update.latest });
+  return `<a class="admin-update-notice" data-tone="${problem ? 'danger' : 'warning'}" href="/admin/settings/update" data-nav="/admin/settings/update">
+    ${icon(problem ? 'alert' : 'download')}<span>${escapeHtml(text)}</span><strong>${escapeHtml(t('admin.update.noticeAction'))}${icon('arrowRight')}</strong>
+  </a>`;
+}
+
+function updateErrorText(item) {
+  const text = translated(`errors.api.${item.code}`, item.code);
+  return item.detail && item.code === 'UPDATE_NOT_WRITABLE' ? `${text} (${item.detail})` : text;
+}
+
+// Release notes are plain text from GitHub. They are never parsed as HTML.
+function releaseNotesHtml(notes) {
+  const lines = String(notes || '').replace(/\r/g, '').split('\n');
+  const blocks = [];
+  let list = [];
+  const flush = () => {
+    if (list.length) blocks.push(`<ul>${list.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`);
+    list = [];
+  };
+  for (const raw of lines) {
+    const line = raw.trim();
+    const bullet = /^[-*+]\s+(.+)$/.exec(line);
+    const heading = /^#{1,6}\s+(.+)$/.exec(line);
+    if (bullet) { list.push(bullet[1].replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1')); continue; }
+    flush();
+    if (heading) blocks.push(`<h3>${escapeHtml(heading[1])}</h3>`);
+    else if (line) blocks.push(`<p>${escapeHtml(line.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1'))}</p>`);
+  }
+  flush();
+  return blocks.join('') || `<p class="muted">${escapeHtml(t('admin.update.notes.empty'))}</p>`;
+}
+
+function adminUpdateStatus(data) {
+  if (data.mode === 'off') return adminStatus(t('admin.update.state.off'), 'neutral');
+  if (data.checkError) return adminStatus(t('admin.update.state.unknown'), 'danger');
+  if (!data.latest) return adminStatus(t('admin.update.state.unknown'), 'neutral');
+  return data.available ? adminStatus(t('admin.update.state.available'), 'warning') : adminStatus(t('admin.update.state.latest'), 'success');
+}
+
+// Versions, one primary action and only the reasons that change what the admin can do.
+function adminUpdateOverview(data) {
+  const active = UPDATE_ACTIVE.includes(data.status?.state);
+  const blocked = data.mode === 'install' && data.available ? data.preflight.errors : [];
+  const canInstall = data.mode === 'install' && data.available && !blocked.length && !active;
+  const version = (label, value) => `<div class="admin-update-version"><span>${escapeHtml(label)}</span><strong>v${escapeHtml(value)}</strong></div>`;
+  const versions = `${version(t('admin.update.version.current'), data.current)}${data.available
+    ? `<span class="admin-update-arrow" aria-hidden="true">${icon('arrowRight')}</span>${version(t('admin.update.version.latest'), data.latest.version)}`
+    : ''}`;
+  const meta = data.mode === 'off'
+    ? t('admin.update.offHint')
+    : data.checkedAt ? t('admin.update.checkedAt', { time: formatDate(data.checkedAt) }) : t('admin.update.version.never');
+  const actions = data.mode === 'off' ? '' : `<div class="admin-update-actions">
+    <button type="button" class="button ghost" data-update-check ${active ? 'disabled' : ''}>${icon('refresh')}${escapeHtml(t('admin.update.check'))}</button>
+    ${canInstall ? `<button type="button" class="primary" data-update-install="${escapeHtml(data.latest.version)}" data-update-from="${escapeHtml(data.current)}">${icon('download')}${escapeHtml(t('admin.update.installTo', { version: data.latest.version }))}</button>` : ''}
+  </div>`;
+  const checkError = data.mode !== 'off' && data.checkError
+    ? `<p class="admin-update-reason">${escapeHtml(translated(`errors.api.${data.checkError}`, data.checkError))}</p>`
+    : '';
+  const reasons = blocked.length ? `<div class="admin-update-blocked" role="note">
+    <strong>${icon('lock')}${escapeHtml(t('admin.update.blocked.title'))}</strong>
+    <ul>${blocked.map(item => `<li>${escapeHtml(updateErrorText(item))}</li>`).join('')}</ul>
+    <a href="${UPDATE_GUIDE}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('admin.update.blocked.guide'))}${icon('external')}</a>
+  </div>` : '';
+  const warnings = data.mode === 'install' && data.available && !blocked.length
+    ? data.preflight.warnings.map(item => `<li>${escapeHtml(updateErrorText(item))}</li>`).join('')
+    : '';
+  return `<section class="admin-section panel admin-update-overview">
+    <div class="admin-update-overview-row">
+      <div class="admin-update-overview-text">
+        <div class="admin-update-versions">${versions}</div>
+        <p class="admin-update-state">${adminUpdateStatus(data)}<span>${escapeHtml(meta)}</span></p>
+        ${checkError}
+      </div>
+      ${actions}
+    </div>
+    ${reasons}${warnings ? `<ul class="admin-update-warnings">${warnings}</ul>` : ''}
+  </section>`;
+}
+
+function adminUpdateProgress(data) {
+  const status = data.status;
+  const state = status.state;
+  const active = UPDATE_ACTIVE.includes(state);
+  const unresolved = ['rollback_failed', 'interrupted'].includes(state);
+  const failed = ['failed', 'rolled_back', 'rollback_failed', 'interrupted'].includes(state);
+  const index = Math.max(0, data.steps.indexOf(status.step));
+  const stepName = t(`admin.update.step.${data.steps[index]}`);
+  const done = state === 'succeeded';
+  const tone = { running: 'info', restarting: 'info', succeeded: 'success', failed: 'danger', rolled_back: 'warning', rollback_failed: 'danger', interrupted: 'danger' }[state] || 'neutral';
+  const chip = adminStatus(t(`admin.update.status.${state}`), tone);
+  const stepText = t('admin.update.progress.step', { step: index + 1, total: data.steps.length, name: stepName });
+  const progress = active ? `<progress class="admin-update-bar" max="${data.steps.length}" value="${index + 1}" aria-label="${escapeHtml(stepText)}"></progress>
+    <p class="admin-update-step">${escapeHtml(stepText)}</p>` : '';
+  const reason = failed && status.message ? `<p class="admin-update-reason">${escapeHtml(translated(`errors.api.${status.message}`, status.message))}</p>` : '';
+  const details = failed ? `<p class="admin-update-meta">${escapeHtml(t('admin.update.progress.failedAt', { name: stepName }))}${status.backup && unresolved ? `<br>${escapeHtml(t('admin.update.progress.backup'))}: <code>${escapeHtml(status.backup)}</code>` : ''}</p>` : '';
+  const log = done ? '' : (status.log || []).map(line => line.text).join('\n');
+  const actions = active ? '' : `<div class="admin-update-actions">
+    ${done && updateView.sawRestart ? `<button type="button" class="primary" data-update-reload>${icon('refresh')}${escapeHtml(t('admin.update.progress.reload'))}</button>` : ''}
+    <button type="button" class="button ghost" data-update-dismiss="${unresolved ? 'confirm' : 'plain'}">${escapeHtml(t(unresolved ? 'admin.update.progress.resolve' : 'admin.update.progress.dismiss'))}</button>
+  </div>`;
+  return `<section class="admin-section panel admin-update-progress" data-state="${escapeHtml(state)}" aria-live="polite">
+    <div class="admin-update-progress-head">
+      <h2 class="admin-section-title">${icon(failed ? 'alert' : done ? 'check' : 'download')}${escapeHtml(t('admin.update.progress.heading', { from: status.from, to: status.to }))}${done ? chip : ''}</h2>
+      ${done ? actions : chip}
+    </div>
+    ${done ? '' : `<p class="admin-update-summary">${escapeHtml(t(`admin.update.summary.${state}`, { from: status.from, to: status.to }))}</p>`}
+    ${progress}${reason}${details}
+    ${updateView.offline && active ? `<p class="admin-update-reason" role="status">${escapeHtml(t('admin.update.progress.offline'))}</p>` : ''}
+    ${log ? `<details class="admin-update-log" ${updateView.logOpen ? 'open' : ''}><summary>${escapeHtml(t('admin.update.progress.log'))}</summary><pre>${escapeHtml(log)}</pre></details>` : ''}
+    ${done ? '' : actions}
+  </section>`;
+}
+
+function adminUpdateBody(data) {
+  // While an update runs, or one still needs a manual restore, only that update matters.
+  if ([...UPDATE_ACTIVE, 'rollback_failed', 'interrupted'].includes(data.status?.state)) return adminUpdateProgress(data);
+  const notes = data.latest && data.available
+    ? adminPanel(t('admin.update.notes.title', { version: data.latest.version }), `${data.latest.publishedAt ? `<p class="admin-update-published">${escapeHtml(t('admin.update.publishedAt', { time: formatDate(data.latest.publishedAt) }))}</p>` : ''}
+      <div class="admin-update-notes">${releaseNotesHtml(data.latest.notes)}</div>
+      <a class="admin-update-link" href="${escapeHtml(data.latest.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('admin.update.notes.open'))}${icon('external')}</a>`, 'history')
+    : '';
+  return `${data.status ? adminUpdateProgress(data) : ''}${adminUpdateOverview(data)}${notes}`;
+}
+
+function scheduleUpdatePoll(data) {
+  clearTimeout(updateView.timer);
+  updateView.timer = null;
+  if (!UPDATE_ACTIVE.includes(data.status?.state) && !(updateView.offline && updateView.sawRestart)) return;
+  updateView.timer = setTimeout(pollUpdate, 1500);
+}
+
+async function pollUpdate() {
+  updateView.timer = null;
+  const live = root.querySelector('#admin-update-live');
+  if (location.pathname !== '/admin/settings/update' || !live) return;
+  let data;
+  try {
+    const response = await fetch('/api/admin/update', { cache: 'no-store' });
+    if (!response.ok) throw new Error(String(response.status));
+    data = await response.json();
+    updateView.offline = false;
+  } catch {
+    // The service restarts at the end of an update; keep asking until it answers again.
+    updateView.offline = true;
+    updateView.timer = setTimeout(pollUpdate, 2000);
+    const summary = live.querySelector('.admin-update-summary');
+    if (summary && !live.querySelector('[role="status"].admin-update-reason')) summary.insertAdjacentHTML('afterend', `<p class="admin-update-reason" role="status">${escapeHtml(t('admin.update.progress.offline'))}</p>`);
+    return;
+  }
+  if (data.status?.state === 'restarting') updateView.sawRestart = true;
+  live.innerHTML = adminUpdateBody(data);
+  if (data.status?.state === 'succeeded' && updateView.sawRestart) notify(t('admin.update.done', { version: data.current }));
+  scheduleUpdatePoll(data);
+}
+
+async function adminUpdatePage() {
+  const data = await api('/api/admin/update');
+  updateView.offline = false;
+  if (!UPDATE_ACTIVE.includes(data.status?.state) && data.status?.state !== 'succeeded') updateView.sawRestart = false;
+  scheduleUpdatePoll(data);
+  return `${adminHead(t('admin.update.title'), t('admin.update.subtitle'), adminBack('/admin/settings'))}
+    <div id="admin-update-live" class="admin-update">${adminUpdateBody(data)}</div>`;
+}
+
+async function refreshUpdatePage(request, button) {
+  if (button) button.disabled = true;
+  try {
+    const data = await request();
+    const live = root.querySelector('#admin-update-live');
+    if (live) live.innerHTML = adminUpdateBody(data);
+    scheduleUpdatePoll(data);
+    return data;
+  } catch (error) {
+    notify(error.message, 'error');
+    if (button?.isConnected) button.disabled = false;
+    return null;
+  }
+}
+
+async function startAdminUpdate(button) {
+  const version = button.dataset.updateInstall;
+  const current = button.dataset.updateFrom || '';
+  const result = await dialog({
+    icon: 'warning',
+    titleText: t('admin.update.confirm.title', { version }),
+    html: `<p>${escapeHtml(t('admin.update.confirm.body', { from: current, to: version }))}</p><p>${escapeHtml(t('admin.update.confirm.rollback', { from: current }))}</p>`,
+    showCancelButton: true,
+    confirmButtonText: t('admin.update.confirm.start'),
+    cancelButtonText: t('common.cancel'),
+  });
+  if (!result.isConfirmed) {
+    button.focus();
+    return;
+  }
+  updateView.sawRestart = false;
+  const data = await refreshUpdatePage(() => api('/api/admin/update', { method: 'POST', body: JSON.stringify({ version }) }), button);
+  if (data) notify(t('admin.update.started'));
 }
 
 function dashboardManagementPage() {
@@ -3845,6 +4074,7 @@ async function pageContent(path) {
   if (path === '/admin/settings') return adminSettingsPage();
   if (path === '/admin/settings/dashboard-management') return dashboardManagementPage();
   if (path === '/admin/settings/plugins') return pluginsPage();
+  if (path === '/admin/settings/update') return adminUpdatePage();
   if (path === '/admin/settings/panel' || path === '/admin/settings/pterodactyl') return adminPterodactylPage();
   if (path === '/admin/settings/api') return adminApiSettingsPage();
   if (path === '/admin/settings/discord') return adminDiscordSettingsPage();
@@ -3879,7 +4109,7 @@ async function render() {
   if (legacyPanelPaths[location.pathname]) {
     history.replaceState(null, '', legacyPanelPaths[location.pathname]);
   }
-  const knownPaths = ['/dashboard', '/servers/create', '/resources', '/redeem', '/logs', '/admin', '/admin/servers', '/admin/settings', '/admin/settings/panel', '/admin/settings/panel/nodes', '/admin/settings/panel/eggs', '/admin/settings/pterodactyl', '/admin/settings/pterodactyl/nodes', '/admin/settings/pterodactyl/nests', '/admin/settings/discord', '/admin/settings/api', '/admin/settings/dashboard', '/admin/settings/dashboard-management', '/admin/settings/plugins', '/admin/users', '/admin/codes', '/admin/logs'];
+  const knownPaths = ['/dashboard', '/servers/create', '/resources', '/redeem', '/logs', '/admin', '/admin/servers', '/admin/settings', '/admin/settings/panel', '/admin/settings/panel/nodes', '/admin/settings/panel/eggs', '/admin/settings/pterodactyl', '/admin/settings/pterodactyl/nodes', '/admin/settings/pterodactyl/nests', '/admin/settings/discord', '/admin/settings/api', '/admin/settings/dashboard', '/admin/settings/dashboard-management', '/admin/settings/plugins', '/admin/settings/update', '/admin/users', '/admin/codes', '/admin/logs'];
   if (!knownPaths.includes(location.pathname) && !location.pathname.startsWith('/dashboard/servers/') && !location.pathname.startsWith('/admin/users/')) {
     history.replaceState(null, '', '/dashboard');
   }
@@ -4194,6 +4424,27 @@ async function handleClick(event) {
       menu.open = false;
       menu.querySelector('summary')?.focus({ preventScroll: true });
     }
+  }
+  if (event.target.closest('[data-update-check]')) {
+    const button = event.target.closest('[data-update-check]');
+    await refreshUpdatePage(() => api('/api/admin/update/check', { method: 'POST' }), button);
+    return;
+  }
+  const updateInstall = event.target.closest('[data-update-install]');
+  if (updateInstall && !updateInstall.disabled) {
+    await startAdminUpdate(updateInstall);
+    return;
+  }
+  if (event.target.closest('[data-update-reload]')) {
+    location.reload();
+    return;
+  }
+  const updateDismiss = event.target.closest('[data-update-dismiss]');
+  if (updateDismiss) {
+    const confirm = updateDismiss.dataset.updateDismiss === 'confirm';
+    if (confirm && !(await confirmDialog(t('admin.update.progress.resolve'), t('admin.update.progress.resolveConfirm'), t('admin.update.progress.resolve'), true)).isConfirmed) return;
+    await refreshUpdatePage(() => api('/api/admin/update/dismiss', { method: 'POST', body: JSON.stringify({ confirm }) }), updateDismiss);
+    return;
   }
   if (event.target.closest('[data-plugin-upload]')) {
     document.getElementById('plugin-archive')?.click();
@@ -5053,6 +5304,9 @@ async function start() {
   await refreshBootstrap();
   await render();
   document.addEventListener('click', handleClick);
+  document.addEventListener('toggle', (event) => {
+    if (event.target.matches?.('.admin-update-log')) updateView.logOpen = event.target.open;
+  }, true);
   document.addEventListener('submit', handleSubmit);
   document.addEventListener('change', handleChange);
   document.addEventListener('input', handleInput);

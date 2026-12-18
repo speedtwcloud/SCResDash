@@ -11,6 +11,7 @@
 - `src/apiStore.js`：與 Dash 共用資料庫連線，保存 key、限流、稽核與 idempotency receipts。
 - `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。
 - `src/services/panelAccounts.js`：建立面板帳號、產生初始登入提示並加密暫存登入資料。
+- `src/services/update/`：一鍵更新。`github.js` 讀取 Release，`signature.js` 驗證 Ed25519 簽章，`tarball.js` 安全解壓，`index.js` 負責檢查、備份、切換、試啟動、重啟與還原。流程見 [一鍵更新](UPDATES.md)。
 - `public/assets/app.js`：前端狀態、頁面渲染、API 呼叫、主題與語言切換。
 
 ## 安全基線

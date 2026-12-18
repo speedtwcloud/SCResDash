@@ -10,7 +10,13 @@ const panelAccounts = require('./services/panelAccounts');
 const { rootAdminProfileSuggestions } = require('./services/panelIdentity');
 const { handleApi } = require('./api');
 const plugins = require('./services/plugins');
+const { updater, TRIAL_ENV } = require('./services/update');
 const { redirect, send, sendJson, serveStatic } = require('./lib/http');
+const { version: DASH_VERSION } = require('../package.json');
+
+// Set only when an update starts this release once on a loopback port to check it boots.
+const trialNonce = process.env[TRIAL_ENV] || '';
+delete process.env[TRIAL_ENV];
 
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
@@ -182,6 +188,12 @@ async function handleAuthCallback(req, res, url) {
 
 async function router(req, res) {
   const url = new URL(req.url, env.appUrl);
+  const maintenance = updater().maintenance;
+  if (maintenance.active && !maintenance.allows(req, url)) {
+    maintenance.respond(req, res, url);
+    return;
+  }
+  if (!maintenance.allows(req, url)) maintenance.track(res);
 
   try {
     if (url.pathname.startsWith('/api/')) {
@@ -255,7 +267,19 @@ function panelCheckFailure(error) {
 }
 
 const server = http.createServer(router);
-server.listen(env.port, () => {
+
+if (trialNonce) {
+  // An update is checking that this release starts. Answer the updating process and stay off the public port.
+  const stop = () => server.close(() => {
+    db.close();
+    process.exit(0);
+  });
+  process.once('SIGTERM', stop);
+  process.once('disconnect', stop);
+  server.listen(0, '127.0.0.1', () => {
+    process.send?.({ type: 'scresdash:trial-ready', nonce: trialNonce, version: DASH_VERSION, port: server.address().port });
+  });
+} else server.listen(env.port, () => {
   const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
   const name = String(db.getConfig()?.name || env.branding.name).replace(/[\x00-\x1f\x7f]/g, ' ').trim() || 'Dash';
   console.log(`[Dash] Service: ${name} (${provider} panel)`);
@@ -281,5 +305,12 @@ server.listen(env.port, () => {
     });
   } else {
     console.warn(`[Dash] WARNING: Panel mock mode (${provider} URL or API key is missing).`);
+  }
+  try {
+    const update = updater().finalizeBoot();
+    if (update?.state === 'succeeded') console.log(`[Dash] Update: now running v${DASH_VERSION} (from v${update.from})`);
+    else if (update?.state === 'interrupted') console.warn('[Dash] WARNING: The last update was interrupted. Check Admin Console -> Settings -> System update.');
+  } catch (error) {
+    console.warn('[Dash] WARNING: Could not read the update status:', error.message);
   }
 });

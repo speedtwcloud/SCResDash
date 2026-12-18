@@ -1,3 +1,7 @@
+const { REPOSITORY } = require('../src/services/update/github');
+const { publicKeyFromText } = require('../src/services/update/signature');
+const trust = require('../src/services/update/trust.json');
+
 function choice(...choices) {
   return (value) => {
     const answer = value.toLowerCase();
@@ -109,6 +113,27 @@ const categories = {
       field('DASH_API_CORS_ORIGINS', 'Allowed browser origins (comma-separated)', {
         validate: (value) => value.split(',').map((item) => origin(item.trim())).join(','), clear: true,
       }),
+    ],
+  },
+  update: {
+    title: 'One-click updates',
+    note: 'Releases come from the repository below and must match their SHA-256 and, when keys are trusted, a signature.',
+    fields: [
+      field('DASH_UPDATE_MODE', 'Updates (install/check/off)', { validate: choice('install', 'check', 'off') }),
+      field('DASH_UPDATE_GITHUB_TOKEN', 'GitHub token for a private repository (Contents: Read)', { secret: true, clear: true }),
+      field('DASH_UPDATE_REPOSITORY', 'Release repository (owner/name)', {
+        validate: (value) => { if (!REPOSITORY.test(value)) throw new Error('Enter owner/name.'); return value; },
+        clear: true, fallback: () => trust.repository,
+      }),
+      field('DASH_UPDATE_PUBLIC_KEYS', 'Extra trusted release public keys (comma-separated)', {
+        validate: (value) => value.split(',').map((item) => item.trim()).filter(Boolean).map((key) => {
+          try { publicKeyFromText(key); } catch { throw new Error('Enter Ed25519 public keys from npm run release:keygen.'); }
+          return key;
+        }).join(','),
+        clear: true,
+      }),
+      field('DASH_UPDATE_REQUIRE_SIGNATURE', 'Require signed releases? [y/n]', { validate: yesNo, clear: true }),
+      field('DASH_UPDATE_RESTART', 'Restart by exiting when no systemd/pm2 is detected (exit, - to clear)', { validate: choice('exit'), clear: true }),
     ],
   },
   database: {

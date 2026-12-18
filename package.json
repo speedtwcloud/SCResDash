@@ -15,6 +15,7 @@
     "environment:discord": "node scripts/setup-env.js discord",
     "environment:links": "node scripts/setup-env.js links",
     "environment:api": "node scripts/setup-env.js api",
+    "environment:update": "node scripts/setup-env.js update",
     "environment:database": "node scripts/setup-env.js database",
     "environment:defaults": "node scripts/setup-env.js defaults",
     "environment:panel": "node --disable-warning=ExperimentalWarning scripts/migrate-panel.js",
@@ -36,7 +37,13 @@
     "admin:promote": "node --disable-warning=ExperimentalWarning scripts/user-admin.js promote",
     "admin:demote": "node --disable-warning=ExperimentalWarning scripts/user-admin.js demote",
     "admin:list": "node --disable-warning=ExperimentalWarning scripts/user-admin.js list",
-    "admin:status": "node --disable-warning=ExperimentalWarning scripts/user-admin.js status"
+    "admin:status": "node --disable-warning=ExperimentalWarning scripts/user-admin.js status",
+    "release:keygen": "node scripts/release-key.js keygen",
+    "release:sign": "node scripts/release-key.js sign",
+    "release:verify": "node scripts/release-key.js verify"
+  },
+  "scresdash": {
+    "updateProtocol": 1
   },
   "keywords": [
     "pterodactyl",
