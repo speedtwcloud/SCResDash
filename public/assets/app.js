@@ -153,61 +153,64 @@ function resourceLabel(resource, withUnit = true) {
   return withUnit ? label : stripResourceUnit(label);
 }
 
+// Browser API error codes and the messages that show them.
 const apiErrorKeys = {
+  NOT_ENOUGH_COINS: 'errors.resources.notEnoughCoins',
+  RESOURCES_NOTHING_SELECTED: 'errors.resources.noSelection',
+  REDEEM_CODE_REQUIRED: 'errors.redeem.required',
+  REDEEM_CODE_NOT_FOUND: 'errors.redeem.notFound',
+  REDEEM_CODE_NOT_STARTED: 'errors.redeem.notStarted',
+  REDEEM_CODE_EXPIRED: 'errors.redeem.expired',
+  REDEEM_CODE_EXHAUSTED: 'errors.redeem.exhausted',
+  REDEEM_CODE_ALREADY_USED: 'errors.redeem.alreadyUsed',
+  REDEEM_CODE_INVALID_FORMAT: 'errors.redeem.invalidFormat',
+  DATE_INVALID: 'errors.validation.invalidDate',
+  DATE_RANGE_INVALID: 'errors.validation.endBeforeStart',
+  SERVER_NAME_LENGTH: 'errors.create.nameLength',
+  SERVER_LIMIT_REACHED: 'errors.create.serverLimit',
+  EGG_UNAVAILABLE: 'errors.create.noEgg',
+  NODE_UNAVAILABLE: 'errors.create.noNode',
+  SERVER_NOT_FOUND: 'errors.server.notFound',
+  SERVER_ACTION_UNSUPPORTED: 'errors.server.unsupportedAction',
+  SERVER_ALREADY_LINKED: 'errors.server.alreadyLinked',
+  SERVER_CLAIM_REQUIRED: 'errors.server.claimFirst',
+  SERVER_CLAIM_NOT_FOUND: 'errors.server.claimNotFound',
+  SERVER_SAME_TYPE: 'errors.server.sameType',
+  SERVER_RECREATE_CONFIRM_REQUIRED: 'errors.server.confirmRecreate',
+  SERVER_BELOW_EGG_MINIMUM: 'errors.server.belowMinimum',
+  SERVER_DELETE_PENDING: 'errors.server.deletePending',
+  SERVER_ALLOCATION_MISSING: 'errors.server.allocationMissing',
+  SERVER_NODE_MISSING: 'errors.server.nodeMissing',
+  USER_NOT_FOUND: 'errors.admin.userNotFound',
+  ADMIN_CANNOT_BAN_SELF: 'errors.admin.cannotBanSelf',
+  ADMIN_CANNOT_DELETE_SELF: 'errors.admin.cannotDeleteSelf',
+  SUSPEND_EXPIRY_PAST: 'errors.admin.expiryFuture',
+  ADMIN_CODE_NOT_FOUND: 'errors.admin.codeNotFound',
+  REDEEM_CODE_LIMIT_BELOW_USED: 'errors.admin.codeBelowUsed',
+  NODE_NOT_FOUND: 'errors.admin.nodeNotFound',
+  EGG_NOT_FOUND: 'errors.admin.eggNotFound',
+  CLAIM_USER_NOT_FOUND: 'errors.admin.claimUserNotFound',
+  LANGUAGE_NOT_FOUND: 'errors.language.notFound',
+  UPGRADE_PLAN_NOT_FOUND: 'errors.resources.planNotFound',
+  RESOURCE_UNSUPPORTED: 'errors.resources.unsupportedType',
+  EGG_IN_USE: 'errors.admin.eggInUse',
+  NODE_IN_USE: 'errors.admin.nodeInUse',
+  PANEL_NOT_CONFIGURED: 'errors.panel.notConfigured',
+  RESOURCE_NEGATIVE: 'errors.validation.nonNegative',
+  QUOTA_INSUFFICIENT: 'errors.quota.insufficient',
+  QUOTA_BELOW_USAGE: 'errors.quota.belowUsage',
+  SERVER_TYPE_CHANGE_FAILED: 'errors.server.typeChangeFailed',
+  SERVER_TYPE_RESTORE_FAILED: 'errors.server.typeRestoreFailed',
+  SERVER_TYPE_ROLLED_BACK: 'errors.server.typeRollback',
+  // Text that still arrives as words: request failures without a body, panel setup
+  // errors raised outside the API, the password reset notice and panel lookups.
   'Request failed.': 'errors.generic',
   'Internal server error.': 'errors.generic',
   'Existing panel IDs belong to Pterodactyl. Migrate and verify them before selecting Pelican.': 'errors.panel.migrationRequired',
   'Panel provider or URL changed while linked panel IDs exist. Verify migration before reusing this database.': 'errors.panel.providerChanged',
-  NOT_ENOUGH_COINS: 'errors.resources.notEnoughCoins',
-  '請至少輸入一項要擴充的資源。': 'errors.resources.noSelection',
-  '請至少選擇一項要擴充的資源。': 'errors.resources.noSelection',
-  '代幣不足。': 'errors.resources.notEnoughCoins',
-  '請輸入兌換代碼。': 'errors.redeem.required',
-  '找不到可用的兌換代碼。': 'errors.redeem.notFound',
-  '這個兌換代碼尚未開放。': 'errors.redeem.notStarted',
-  '這個兌換代碼已過期。': 'errors.redeem.expired',
-  '這個兌換代碼已達使用上限。': 'errors.redeem.exhausted',
-  '這個兌換代碼只能使用一次。': 'errors.redeem.singleUse',
-  '你已經使用過這個兌換代碼。': 'errors.redeem.alreadyUsed',
-  '這個兌換代碼已被使用。': 'errors.redeem.alreadyUsed',
-  '兌換代碼只能使用 4 到 64 個英數字、底線或連字號。': 'errors.redeem.invalidFormat',
-  '日期格式不正確。': 'errors.validation.invalidDate',
-  '結束時間不能早於開始時間。': 'errors.validation.endBeforeStart',
-  '伺服器名稱需要 3 到 48 個字元。': 'errors.create.nameLength',
-  '你已達到可建立伺服器上限。': 'errors.create.serverLimit',
-  '找不到可用 Egg。': 'errors.create.noEgg',
-  '找不到可用節點。': 'errors.create.noNode',
-  '找不到這台伺服器。': 'errors.server.notFound',
-  '不支援的伺服器操作。': 'errors.server.unsupportedAction',
-  '這台伺服器已經有 Dash 紀錄。': 'errors.server.alreadyLinked',
-  '請先繼承這台伺服器後再進行管理。': 'errors.server.claimFirst',
-  '找不到可繼承的伺服器。': 'errors.server.claimNotFound',
-  '此伺服器已經是這個類型，未進行任何變更。': 'errors.server.sameType',
-  '更改伺服器類型需要確認刪除並重新建立伺服器。': 'errors.server.confirmRecreate',
-  '目前資源低於此類型的最低需求，請先調整資源。': 'errors.server.belowMinimum',
-  '資源低於目前伺服器類型的最低需求。': 'errors.server.belowMinimum',
-  'Pterodactyl 尚未完成舊伺服器刪除，請稍後再試。': 'errors.server.deletePending',
-  '面板尚未完成舊伺服器刪除，請稍後再試。': 'errors.server.deletePending',
-  '找不到原本的主要端口 allocation，無法保留端口重新建立。': 'errors.server.allocationMissing',
-  '找不到原本的節點設定，無法重新建立伺服器。': 'errors.server.nodeMissing',
-  '找不到這個用戶。': 'errors.admin.userNotFound',
-  '不能停權自己的管理員帳號。': 'errors.admin.cannotBanSelf',
-  '不能刪除自己的管理員帳號。': 'errors.admin.cannotDeleteSelf',
-  '暫停到期時間必須晚於現在。': 'errors.admin.expiryFuture',
-  '找不到這個兌換碼。': 'errors.admin.codeNotFound',
-  '總兌換上限不能低於已兌換次數。': 'errors.admin.codeBelowUsed',
-  '找不到節點。': 'errors.admin.nodeNotFound',
-  '找不到 Egg。': 'errors.admin.eggNotFound',
-  '找不到可歸戶的 Dash 使用者。': 'errors.admin.claimUserNotFound',
-  '找不到這個語言包。': 'errors.language.notFound',
-  '找不到這個擴充方案。': 'errors.resources.planNotFound',
-  '不支援的資源類型。': 'errors.resources.unsupportedType',
-  '這個 Egg 仍有伺服器紀錄，請先停用而不是刪除。': 'errors.admin.eggInUse',
-  '這個節點仍有伺服器紀錄，請先停用而不是刪除。': 'errors.admin.nodeInUse',
   '密碼已重設，請立即到 panel 登入後更換。': 'dashboard.resetDoneTitle',
   '面板對照失敗': 'errors.panel.matchFailed',
   '面板 API 發生未知錯誤。': 'errors.panel.unknown',
-  '面板 API 尚未設定。': 'errors.panel.notConfigured',
 };
 
 const statusDetailKeys = {
@@ -245,34 +248,24 @@ function formatWait(seconds) {
 
 function apiErrorVars(data) {
   const seconds = Number(data?.retry_after);
-  return Number.isFinite(seconds) && seconds > 0 ? { wait: formatWait(seconds) } : {};
+  const vars = data?.params && typeof data.params === 'object' ? { ...data.params } : {};
+  return Number.isFinite(seconds) && seconds > 0 ? { ...vars, wait: formatWait(seconds) } : vars;
 }
+
+// Codes whose details are resource keys, shown with their translated names.
+const apiErrorResourceVars = {
+  RESOURCE_NEGATIVE: resource => ({ field: resourceLabel(resource) }),
+  QUOTA_INSUFFICIENT: resource => ({ resource: resourceLabel(resource, false) }),
+  QUOTA_BELOW_USAGE: resource => ({ resource: resourceLabel(resource, false) }),
+};
 
 function localizeApiMessage(message, vars = {}) {
   const text = String(message || '').trim();
   if (!text) return t('errors.generic');
   if (text === 'AUTH_REQUIRED') return text;
-  if (apiErrorKeys[text]) return t(apiErrorKeys[text]);
+  if (apiErrorResourceVars[text]) vars = { ...vars, ...apiErrorResourceVars[text](vars.resource) };
+  if (apiErrorKeys[text]) return t(apiErrorKeys[text], vars);
   if (hasLocaleKey(`errors.api.${text}`)) return t(`errors.api.${text}`, vars);
-
-  let match = text.match(/^(.+) 不能是負數。$/u);
-  if (match) return t('errors.validation.nonNegative', { field: resourceLabel(match[1]) });
-
-  match = text.match(/^(.+) 配額不足。$/u);
-  if (match) return t('errors.quota.insufficient', { resource: resourceLabel(match[1], false) });
-
-  match = text.match(/^(.+) 配額不能低於目前使用量。$/u);
-  if (match) return t('errors.quota.belowUsage', { resource: resourceLabel(match[1], false) });
-
-  match = text.match(/^更改類型失敗，已重建原本類型的乾淨伺服器。原因：(.+)$/u);
-  if (match) return t('errors.server.typeRollback', { reason: match[1] });
-
-  match = text.match(/^更改類型失敗，無法恢復原類型：(.+)$/u);
-  if (match) return t('errors.server.typeRestoreFailed', { reason: match[1] });
-
-  match = text.match(/^Pterodactyl API 錯誤 \((\d+)\)：(.+)$/u);
-  if (match) return t('errors.pterodactyl.apiStatus', { status: match[1], message: match[2] });
-
   return translated(statusDetailKeys[text], text);
 }
 
@@ -5086,7 +5079,7 @@ const clickActions = [
         if (location.pathname !== nextPath) history.replaceState(null, '', nextPath);
       }
       if (data.server?.recreate_warning) {
-        notify(localizeApiMessage(data.server.recreate_warning), 'error');
+        notify(localizeApiMessage(data.server.recreate_warning.code, data.server.recreate_warning.params), 'error');
       } else {
         notify(mode === 'name' ? t('manage.nameUpdated') : mode === 'egg' ? t('manage.typeUpdated') : t('manage.resourcesUpdated'));
       }

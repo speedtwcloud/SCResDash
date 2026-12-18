@@ -52,9 +52,14 @@
   "errors.server.nodeMissing": "The original node configuration could not be found, so this server cannot be rebuilt.",
   "errors.server.notFound": "This server could not be found.",
   "errors.server.sameType": "This server is already using that type.",
-  "errors.server.typeRestoreFailed": "Changing type failed and the original type could not be restored: {reason}",
+  "errors.server.typeRestoreFailed": "Changing type failed and the server could not be restored automatically. Reason: {reason}; restore failed: {restoreReason}",
   "errors.server.typeRollback": "Changing type failed, so a clean server was rebuilt with the original type. Reason: {reason}",
   "errors.validation.nonNegative": "{field} cannot be negative.",
   "errors.network": "Can't reach the server. Check your connection and try again.",
-  "errors.api.INTERNAL_ERROR": "The server could not finish this request. Try again later, and contact an administrator if it keeps happening."
+  "errors.api.INTERNAL_ERROR": "The server could not finish this request. Try again later, and contact an administrator if it keeps happening.",
+  "errors.server.typeChangeFailed": "Changing type failed and the server could not be restored automatically. Reason: {reason}",
+  "errors.api.INVALID_JSON": "The data sent was not in the expected format. Reload the page and try again.",
+  "errors.api.PAYLOAD_TOO_LARGE": "The data sent is too large.",
+  "errors.api.REQUEST_ABORTED": "The connection dropped while sending. Try again.",
+  "errors.api.ADMIN_REQUIRED": "This action needs administrator access."
 }

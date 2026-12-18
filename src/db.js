@@ -940,7 +940,7 @@ function deleteAdminEgg(eggId) {
     .prepare("SELECT COUNT(*) AS count FROM server_records WHERE egg_id = ? AND status != 'deleted'")
     .get(id);
   if (toInt(usage?.count) > 0) {
-    const error = new Error('這個 Egg 仍有伺服器紀錄，請先停用而不是刪除。');
+    const error = new Error('EGG_IN_USE');
     error.statusCode = 409;
     throw error;
   }
@@ -1035,7 +1035,7 @@ function deleteAdminNode(nodeId) {
     .prepare("SELECT COUNT(*) AS count FROM server_records WHERE node_id = ? AND status != 'deleted'")
     .get(id);
   if (toInt(usage?.count) > 0) {
-    const error = new Error('這個節點仍有伺服器紀錄，請先停用而不是刪除。');
+    const error = new Error('NODE_IN_USE');
     error.statusCode = 409;
     throw error;
   }
@@ -1441,7 +1441,7 @@ function listAdminUserPage(options = {}, now = nowIso()) {
 function createRedeemCode(values) {
   const code = String(values.code || '').trim().toUpperCase();
   if (!code) {
-    const error = new Error('請輸入兌換代碼。');
+    const error = new Error('REDEEM_CODE_REQUIRED');
     error.statusCode = 400;
     throw error;
   }
@@ -1515,7 +1515,7 @@ function updateRedeemCode(code, values) {
   return transaction(db(), () => {
     const existing = db().prepare('SELECT used_count FROM redeem_code WHERE code = ?').get(normalized);
     if (existing && maxUses > 0 && maxUses < toInt(existing.used_count)) {
-      const error = new Error('總兌換上限不能低於已兌換次數。');
+      const error = new Error('REDEEM_CODE_LIMIT_BELOW_USED');
       error.statusCode = 400;
       throw error;
     }
@@ -1602,7 +1602,7 @@ function listAdminLogs(options = {}) {
 function redeemCodeForUser(discordId, rawCode) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) {
-    const error = new Error('請輸入兌換代碼。');
+    const error = new Error('REDEEM_CODE_REQUIRED');
     error.statusCode = 400;
     throw error;
   }
@@ -1610,19 +1610,19 @@ function redeemCodeForUser(discordId, rawCode) {
   return transaction(db(), () => {
     const item = db().prepare('SELECT * FROM redeem_code WHERE code = ? AND is_active = 1').get(code);
     if (!item) {
-      const error = new Error('找不到可用的兌換代碼。');
+      const error = new Error('REDEEM_CODE_NOT_FOUND');
       error.statusCode = 404;
       throw error;
     }
 
     const now = Date.now();
     if (item.valid_from && new Date(item.valid_from).getTime() > now) {
-      const error = new Error('這個兌換代碼尚未開放。');
+      const error = new Error('REDEEM_CODE_NOT_STARTED');
       error.statusCode = 400;
       throw error;
     }
     if (item.valid_until && new Date(item.valid_until).getTime() < now) {
-      const error = new Error('這個兌換代碼已過期。');
+      const error = new Error('REDEEM_CODE_EXPIRED');
       error.statusCode = 400;
       throw error;
     }
@@ -1631,18 +1631,18 @@ function redeemCodeForUser(discordId, rawCode) {
       .prepare('SELECT id FROM redeem_log WHERE discord_id = ? AND redeem_code = ?')
       .get(discordId, code);
     if (alreadyUsed) {
-      const error = new Error('你已經使用過這個兌換代碼。');
+      const error = new Error('REDEEM_CODE_ALREADY_USED');
       error.statusCode = 409;
       throw error;
     }
 
     if (item.type === 'single' && item.used_count >= 1) {
-      const error = new Error('這個兌換代碼已被使用。');
+      const error = new Error('REDEEM_CODE_ALREADY_USED');
       error.statusCode = 409;
       throw error;
     }
     if (item.max_uses > 0 && item.used_count >= item.max_uses) {
-      const error = new Error('這個兌換代碼已達使用上限。');
+      const error = new Error('REDEEM_CODE_EXHAUSTED');
       error.statusCode = 409;
       throw error;
     }
@@ -1704,7 +1704,7 @@ const RESOURCE_COLUMNS = new Set([
 
 function upgradeResource(discordId, column, amount, price) {
   if (!RESOURCE_COLUMNS.has(column)) {
-    const error = new Error('不支援的資源類型。');
+    const error = new Error('RESOURCE_UNSUPPORTED');
     error.statusCode = 400;
     throw error;
   }
@@ -1728,13 +1728,13 @@ function upgradeResources(discordId, changes, price) {
     .map(([column, amount]) => [column, toInt(amount)])
     .filter(([, amount]) => amount > 0);
   if (!entries.length) {
-    const error = new Error('請至少選擇一項要擴充的資源。');
+    const error = new Error('RESOURCES_NOTHING_SELECTED');
     error.statusCode = 400;
     throw error;
   }
   for (const [column] of entries) {
     if (!RESOURCE_COLUMNS.has(column)) {
-      const error = new Error('不支援的資源類型。');
+      const error = new Error('RESOURCE_UNSUPPORTED');
       error.statusCode = 400;
       throw error;
     }
@@ -1743,7 +1743,7 @@ function upgradeResources(discordId, changes, price) {
   return transaction(db(), () => {
     const user = getUser(discordId, true);
     if (!user || user.coin < price) {
-      const error = new Error('代幣不足。');
+      const error = new Error('NOT_ENOUGH_COINS');
       error.statusCode = 409;
       throw error;
     }
@@ -1764,7 +1764,7 @@ function chargeUserCoins(discordId, price) {
   return transaction(db(), () => {
     const user = getUser(discordId, true);
     if (!user || toInt(user.coin) < amount) {
-      const error = new Error('代幣不足。');
+      const error = new Error('NOT_ENOUGH_COINS');
       error.statusCode = 409;
       throw error;
     }

@@ -7,7 +7,7 @@
 - `src/db.js`：共用 schema、migration、初始資料與資料存取函式。`src/database/` 提供 SQLite 與 MySQL 連線及 SQL 差異處理。
 - `src/services/auth.js`：Session、CSRF、登入狀態。
 - `src/services/discord.js`：Discord OAuth2 與 guild/role 檢查。
-- `src/api.js`：瀏覽器用的 `/api/*`。會員與管理員各有一張路由表，格式見 `src/lib/router.js`；新增 endpoint 時在表中加一列，`:id(\d+)` 這類片段可限制網址格式。
+- `src/api.js`：瀏覽器用的 `/api/*`。會員與管理員各有一張路由表，格式見 `src/lib/router.js`；新增 endpoint 時在表中加一列，`:id(\d+)` 這類片段可限制網址格式。錯誤一律回傳代碼（例如 `{ "error": "SERVER_NOT_FOUND" }`），需要的細節放在 `params`；前端在 `apiErrorKeys` 把代碼對應到語言包，新代碼要同時補上中英文訊息，`tests/error-codes.test.js` 會檢查。
 - `src/externalApi.js`：通用 `/api/v1/*` endpoint、JSON 驗證、CORS、重試與錯誤處理。
 - `src/services/apiKeys.js`：API key 產生、雜湊驗證、scopes、期限與管理員資格檢查。
 - `src/apiStore.js`：與 Dash 共用資料庫連線，保存 key、限流、稽核與 idempotency receipts。

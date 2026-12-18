@@ -82,6 +82,7 @@ function sendError(res, error) {
   sendJson(res, status, {
     error: error.message || 'INTERNAL_ERROR',
     ...(status < 500 && typeof error.field === 'string' ? { field: error.field } : {}),
+    ...(error.params && typeof error.params === 'object' ? { params: error.params } : {}),
   });
 }
 
@@ -140,14 +141,14 @@ function readBytes(req, limit = 1024 * 1024) {
       if (total > limit) {
         tooLarge = true;
         chunks.length = 0;
-        reject(Object.assign(new Error('Request body is too large.'), { statusCode: 413 }));
+        reject(Object.assign(new Error('PAYLOAD_TOO_LARGE'), { statusCode: 413 }));
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
-    req.on('aborted', () => reject(Object.assign(new Error('Request aborted.'), { statusCode: 400 })));
+    req.on('aborted', () => reject(Object.assign(new Error('REQUEST_ABORTED'), { statusCode: 400 })));
   });
 }
 
@@ -165,7 +166,7 @@ async function readJson(req) {
   try {
     return JSON.parse(raw);
   } catch {
-    const error = new Error('Invalid JSON payload.');
+    const error = new Error('INVALID_JSON');
     error.statusCode = 400;
     throw error;
   }
