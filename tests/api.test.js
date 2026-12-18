@@ -49,7 +49,7 @@ before(async () => {
   inspection = openDatabase(env.database);
   server = http.createServer((req, res) => {
     const url = new URL(req.url, env.appUrl);
-    if (url.pathname.startsWith('/_dash-theme/')) return plugins.serveAsset(res, url.pathname);
+    if (url.pathname.startsWith('/_dash-theme/')) return plugins.serveAsset(res, url.pathname, req);
     handleApi(req, res, url).catch(() => { res.writeHead(500); res.end(); });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));

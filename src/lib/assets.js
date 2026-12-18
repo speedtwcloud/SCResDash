@@ -1,0 +1,73 @@
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { fileHash } = require('./http');
+
+// Asset URLs in the page carry ?v=<content hash>, written when the page is served, so a
+// release never needs hand-edited version strings and browsers can keep files for a year.
+const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
+const IMMUTABLE = 'public, max-age=31536000, immutable';
+const REVALIDATE = 'public, max-age=3600';
+// app.js builds locale URLs from its own ?v=, so its version also covers the locale files.
+const COVERS = { '/assets/app.js': ['locales'] };
+const VERSIONED_URL = /((?:href|src)=")(\/(?:assets|vendor)\/[^"?#]+)(?:\?v=[^"#]*)?(")/g;
+
+let template = { key: '', html: '' };
+
+function publicFile(urlPath) {
+  const filePath = path.resolve(PUBLIC_ROOT, urlPath.replace(/^\/+/, ''));
+  return filePath.startsWith(PUBLIC_ROOT + path.sep) ? filePath : '';
+}
+
+async function treeFiles(directory) {
+  try {
+    const entries = await fs.promises.readdir(directory, { recursive: true, withFileTypes: true });
+    return entries.filter((entry) => entry.isFile())
+      .map((entry) => path.join(entry.parentPath, entry.name))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+async function assetVersion(urlPath) {
+  const filePath = publicFile(urlPath);
+  const own = filePath && await fileHash(filePath);
+  if (!own) return '';
+  const covered = COVERS[urlPath];
+  if (!covered) return own.slice(0, 12);
+  const hash = crypto.createHash('sha256').update(own);
+  for (const directory of covered) {
+    for (const file of await treeFiles(path.join(PUBLIC_ROOT, directory))) {
+      hash.update(`\0${path.relative(PUBLIC_ROOT, file)}\0${await fileHash(file)}`);
+    }
+  }
+  return hash.digest('base64url').slice(0, 12);
+}
+
+// A URL whose ?v= is the file's current version never changes; any other URL is revalidated.
+async function cacheControl(urlPath, version) {
+  if (version && version === await assetVersion(urlPath)) return IMMUTABLE;
+  return REVALIDATE;
+}
+
+async function withAssetVersions(html) {
+  const versions = new Map();
+  for (const [, , urlPath] of html.matchAll(VERSIONED_URL)) {
+    if (!versions.has(urlPath)) versions.set(urlPath, await assetVersion(urlPath));
+  }
+  return html.replace(VERSIONED_URL, (match, prefix, urlPath, suffix) => {
+    const version = versions.get(urlPath);
+    return version ? `${prefix}${urlPath}?v=${version}${suffix}` : match;
+  });
+}
+
+// The page template, read again only when the file changes.
+async function indexTemplate(filePath = path.join(PUBLIC_ROOT, 'index.html')) {
+  const stat = await fs.promises.stat(filePath);
+  const key = `${filePath}:${stat.size}:${stat.mtimeMs}`;
+  if (template.key !== key) template = { key, html: await fs.promises.readFile(filePath, 'utf8') };
+  return template.html;
+}
+
+module.exports = { assetVersion, cacheControl, indexTemplate, withAssetVersions };

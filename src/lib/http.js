@@ -1,6 +1,12 @@
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const querystring = require('node:querystring');
+const zlib = require('node:zlib');
+const { promisify } = require('node:util');
+
+const brotliCompress = promisify(zlib.brotliCompress);
+const gzip = promisify(zlib.gzip);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -11,6 +17,10 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
 };
@@ -133,16 +143,93 @@ async function readJson(req) {
   }
 }
 
-async function sendFile(res, filePath) {
-  const ext = path.extname(filePath).toLowerCase();
+// Static files are read once per version (size + mtime), hashed for ETag and URL versions,
+// and compressed once per encoding. Large files are served without being kept in memory.
+const COMPRESSIBLE = new Set(['.html', '.css', '.js', '.json', '.svg', '.txt']);
+const MIN_COMPRESS_BYTES = 1024;
+const MAX_CACHED_FILE_BYTES = 4 * 1024 * 1024;
+const MAX_CACHED_FILES = 256;
+const fileCache = new Map();
+
+async function loadFile(filePath, stat) {
+  const key = `${stat.size}:${stat.mtimeMs}`;
+  const cached = fileCache.get(filePath);
+  if (cached?.key === key) return cached;
   const body = await fs.promises.readFile(filePath);
-  send(res, 200, body, {
-    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-    'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=3600',
-  });
+  const hash = crypto.createHash('sha256').update(body).digest('base64url');
+  const entry = { key, body, hash, etag: `W/"${hash.slice(0, 27)}"`, encoded: new Map() };
+  if (body.length <= MAX_CACHED_FILE_BYTES) {
+    fileCache.delete(filePath);
+    fileCache.set(filePath, entry);
+    if (fileCache.size > MAX_CACHED_FILES) fileCache.delete(fileCache.keys().next().value);
+  }
+  return entry;
 }
 
-async function serveStatic(req, res, publicRoot, urlPath) {
+// The content hash of a file, or '' when it cannot be read.
+async function fileHash(filePath) {
+  try {
+    const stat = await fs.promises.stat(filePath);
+    if (!stat.isFile()) return '';
+    return (await loadFile(filePath, stat)).hash;
+  } catch {
+    return '';
+  }
+}
+
+function preferredEncoding(req) {
+  const accepted = new Map();
+  for (const part of String(req?.headers?.['accept-encoding'] || '').split(',')) {
+    const [name, ...params] = part.trim().toLowerCase().split(';');
+    if (!name) continue;
+    const quality = params.map((param) => param.trim()).find((param) => param.startsWith('q='));
+    accepted.set(name, quality ? Number(quality.slice(2)) : 1);
+  }
+  if (accepted.get('br') > 0) return 'br';
+  if (accepted.get('gzip') > 0) return 'gzip';
+  return '';
+}
+
+function encodedBody(entry, encoding) {
+  if (!entry.encoded.has(encoding)) {
+    const pending = encoding === 'br'
+      ? brotliCompress(entry.body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: entry.body.length } })
+      : gzip(entry.body, { level: 9 });
+    entry.encoded.set(encoding, pending);
+    pending.catch(() => entry.encoded.delete(encoding));
+  }
+  return entry.encoded.get(encoding);
+}
+
+function etagMatches(req, etag) {
+  const header = req?.headers?.['if-none-match'];
+  if (!header) return false;
+  const weak = (value) => value.trim().replace(/^W\//, '');
+  return header.split(',').some((value) => value.trim() === '*' || weak(value) === weak(etag));
+}
+
+async function sendFile(req, res, filePath, { cacheControl, contentType } = {}) {
+  const ext = path.extname(filePath).toLowerCase();
+  const stat = await fs.promises.stat(filePath);
+  const entry = await loadFile(filePath, stat);
+  const compressible = COMPRESSIBLE.has(ext) && entry.body.length >= MIN_COMPRESS_BYTES;
+  const headers = {
+    'Content-Type': contentType || MIME_TYPES[ext] || 'application/octet-stream',
+    'Cache-Control': cacheControl || (ext === '.html' ? 'no-store' : 'public, max-age=3600'),
+    ETag: entry.etag,
+    ...(compressible ? { Vary: 'Accept-Encoding' } : {}),
+  };
+  if (etagMatches(req, entry.etag)) {
+    res.writeHead(304, securityHeaders(headers));
+    res.end();
+    return;
+  }
+  const encoding = compressible ? preferredEncoding(req) : '';
+  const body = encoding ? await encodedBody(entry, encoding) : entry.body;
+  send(res, 200, body, encoding ? { ...headers, 'Content-Encoding': encoding } : headers);
+}
+
+async function serveStatic(req, res, publicRoot, urlPath, { cacheControl } = {}) {
   let decoded;
   try {
     decoded = decodeURIComponent(urlPath);
@@ -159,18 +246,20 @@ async function serveStatic(req, res, publicRoot, urlPath) {
     return true;
   }
 
+  let stat;
   try {
-    const stat = await fs.promises.stat(filePath);
-    if (!stat.isFile()) return false;
-    await sendFile(res, filePath);
-    return true;
+    stat = await fs.promises.stat(filePath);
   } catch {
     return false;
   }
+  if (!stat.isFile()) return false;
+  await sendFile(req, res, filePath, { cacheControl: await cacheControl?.(urlPath) });
+  return true;
 }
 
 module.exports = {
   appendSetCookie,
+  fileHash,
   parseCookies,
   readBody,
   readBytes,

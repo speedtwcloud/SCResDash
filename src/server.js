@@ -1,5 +1,4 @@
 const http = require('node:http');
-const fs = require('node:fs/promises');
 const path = require('node:path');
 const env = require('./env');
 const db = require('./db');
@@ -15,6 +14,8 @@ const { redirect, send, sendJson, serveStatic } = require('./lib/http');
 const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
 
+const assets = require('./lib/assets');
+
 async function sendIndex(res, recovery) {
   const theme = plugins.publicTheme(recovery);
   const styles = theme.styles.map(name => `<link rel="stylesheet" data-theme-asset href="${plugins.assetUrl(theme, name)}" />`);
@@ -27,13 +28,13 @@ async function sendIndex(res, recovery) {
   const loading = speedCloud
     ? '<img data-brand-source="" data-brand-role="stacked" data-brand-surface="page" src="/assets/brand/speedcloud-stacked-light.svg?v=20260922-brand-kit-2" width="240" height="180" alt="SpeedCloud" />'
     : '<p>SCResDash</p>';
-  const html = (await fs.readFile(INDEX_HTML, 'utf8'))
+  const html = (await assets.indexTemplate(INDEX_HTML))
     .replace('<!-- dash-theme-brand -->', brand)
     .replace('<!-- dash-theme-styles -->', styles.join('\n    '))
     .replace('<!-- dash-theme-script -->', script)
     .replace('<!-- dash-theme-loading -->', loading)
     .replace('data-site-theme="default"', `data-site-theme="${theme.id}"`);
-  send(res, 200, html, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  send(res, 200, await assets.withAssetVersions(html), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
 }
 
 function loginUrl(params = {}) {
@@ -210,11 +211,13 @@ async function router(req, res) {
       return;
     }
 
-    if (url.pathname.startsWith('/_dash-theme/')) return plugins.serveAsset(res, url.pathname);
+    if (url.pathname.startsWith('/_dash-theme/')) return await plugins.serveAsset(res, url.pathname, req);
     if (url.pathname.startsWith('/_dash-language/')) return plugins.serveLanguage(res, url.pathname);
     if (url.pathname === '/index.html') return await sendIndex(res, url.searchParams.get('theme') === 'default');
 
-    const servedStatic = await serveStatic(req, res, PUBLIC_ROOT, url.pathname);
+    const servedStatic = await serveStatic(req, res, PUBLIC_ROOT, url.pathname, {
+      cacheControl: (urlPath) => assets.cacheControl(urlPath, url.searchParams.get('v')),
+    });
     if (servedStatic) return;
 
     if (url.pathname === '/') {
