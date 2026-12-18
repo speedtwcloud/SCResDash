@@ -1286,6 +1286,14 @@ function requireAdminTarget(identity) {
   return target;
 }
 
+function adminListOptions(url) {
+  const value = (name) => url.searchParams.get(name) || '';
+  return {
+    q: value('q'), status: value('status'), type: value('type'), role: value('role'), guild: value('guild'),
+    terms: value('terms'), order: value('order'), page: value('page'), size: value('size'),
+  };
+}
+
 function logQueryOptions(url) {
   return {
     q: url.searchParams.get('q') || '',
@@ -1501,7 +1509,8 @@ async function handleAdminApi(req, res, url, user) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/users') {
-    sendJson(res, 200, { users: db.listAdminUsers().map(serializeAdminUser) });
+    const { items, ...page } = db.listAdminUserPage(adminListOptions(url));
+    sendJson(res, 200, { users: items.map(serializeAdminUser), ...page });
     return true;
   }
 
@@ -1564,14 +1573,15 @@ async function handleAdminApi(req, res, url, user) {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/admin/codes') {
-    sendJson(res, 200, { codes: db.listAdminRedeemCodes() });
+    const { items, ...page } = db.listAdminRedeemCodePage(adminListOptions(url));
+    sendJson(res, 200, { codes: items, ...page });
     return true;
   }
 
   if (req.method === 'POST' && url.pathname === '/api/admin/codes') {
     const code = db.createRedeemCode(normalizeRedeemCodeBody(await readJson(req)));
     db.logUserAction(user.discord_id, 'admin_code_create', `建立兌換碼 ${code.code}`);
-    sendJson(res, 201, { code, codes: db.listAdminRedeemCodes() });
+    sendJson(res, 201, { code });
     return true;
   }
 
@@ -1582,7 +1592,7 @@ async function handleAdminApi(req, res, url, user) {
     const code = db.setRedeemCodeActive(codeValue, Boolean(body.is_active));
     if (!code) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
     db.logUserAction(user.discord_id, body.is_active ? 'admin_code_enable' : 'admin_code_disable', `${body.is_active ? '啟用' : '停用'}兌換碼 ${code.code}`);
-    sendJson(res, 200, { code, codes: db.listAdminRedeemCodes() });
+    sendJson(res, 200, { code });
     return true;
   }
 
@@ -1592,7 +1602,7 @@ async function handleAdminApi(req, res, url, user) {
     const code = db.updateRedeemCode(decodePathPart(adminCodeUpdateMatch[1]), values);
     if (!code) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
     db.logUserAction(user.discord_id, 'admin_code_update', `更新兌換碼 ${code.code}`);
-    sendJson(res, 200, { code, codes: db.listAdminRedeemCodes() });
+    sendJson(res, 200, { code });
     return true;
   }
 
@@ -1601,7 +1611,7 @@ async function handleAdminApi(req, res, url, user) {
     const code = decodePathPart(adminCodeDeleteMatch[1]);
     if (!db.deleteRedeemCode(code)) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
     db.logUserAction(user.discord_id, 'admin_code_delete', `刪除兌換碼 ${code.toUpperCase()}`);
-    sendJson(res, 200, { deleted: true, codes: db.listAdminRedeemCodes() });
+    sendJson(res, 200, { deleted: true });
     return true;
   }
 

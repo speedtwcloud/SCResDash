@@ -2507,18 +2507,35 @@ const adminCollections = new Map();
 const adminListPreferences = new Map();
 let adminCollectionId = 0;
 
+function adminListView(key) {
+  if (!adminListPreferences.has(key)) adminListPreferences.set(key, { query: '', filters: {}, order: '', page: 1, size: 10 });
+  return adminListPreferences.get(key);
+}
+
+/** Query string for a list the server searches and pages (users, codes). */
+function adminListQuery(view) {
+  const params = new URLSearchParams();
+  if (view.query.trim()) params.set('q', view.query.trim());
+  for (const [name, value] of Object.entries(view.filters)) if (value) params.set(name, value);
+  if (view.order) params.set('order', view.order);
+  params.set('page', String(view.page));
+  params.set('size', String(view.size));
+  return params.toString();
+}
+
 function adminSelect(label, name, options, selected) {
   return `<label>${escapeHtml(label)} <select data-admin-filter="${name}">${options.map(([key, text]) => `<option value="${escapeHtml(key)}" ${key === selected ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></label>`;
 }
 
-function adminCollection(key, records, table, { searchable, filters = [], orders = [], toolbar = '', limited = false, empty, extraFilters = [] } = {}) {
-  const view = adminListPreferences.get(key) || { query: '', filters: {}, order: '', page: 1, size: 10 };
+// `remote` loads one page from the server for the current view; without it the
+// collection searches, filters and pages `records` in the browser.
+function adminCollection(key, records, table, { searchable, filters = [], orders = [], toolbar = '', limited = false, empty, extraFilters = [], remote = null, total = 0 } = {}) {
+  const view = adminListView(key);
   for (const [name, , values] of filters) {
     if (!values.some(([value]) => value === view.filters[name])) delete view.filters[name];
   }
-  adminListPreferences.set(key, view);
   const id = String(++adminCollectionId);
-  const config = { records, table, view, searchable, filters, orders, limited, empty, extraFilters };
+  const config = { records, table, view, searchable, filters, orders, limited, empty, extraFilters, remote, total, ticket: 0 };
   adminCollections.set(id, config);
   const controls = searchable || filters.length || orders.length;
   const filterControl = ([name, label, values]) => adminSelect(label, name, [['', t('admin.plugins.all')], ...values], view.filters[name] || '');
@@ -2540,21 +2557,32 @@ function adminExtraFilterCount({ extraFilters, view }) {
   return count ? ` (${number(count)})` : '';
 }
 
-function adminCollectionResults({ records, table, view, searchable, filters, orders, limited, empty }) {
-  const query = view.query.trim().toLocaleLowerCase();
-  const items = records.filter((item) => (!query || !searchable || searchable(item).some((value) =>
-    String(value ?? '').toLocaleLowerCase().includes(query))) && filters.every(([key, , , match]) =>
-    !view.filters[key] || match(item, view.filters[key])));
-  const compare = orders.find(([key]) => key === view.order)?.[2];
-  if (compare) items.sort(compare);
-  const pages = Math.max(1, Math.ceil(items.length / view.size));
-  view.page = Math.max(1, Math.min(view.page, pages));
+function adminCollectionResults({ records, table, view, searchable, filters, orders, limited, empty, remote, total: remoteTotal }) {
+  let visible;
+  let total;
+  let filtered;
+  if (remote) {
+    visible = records;
+    total = remoteTotal;
+    filtered = Boolean(view.query.trim() || Object.values(view.filters).some(Boolean));
+  } else {
+    const query = view.query.trim().toLocaleLowerCase();
+    const items = records.filter((item) => (!query || !searchable || searchable(item).some((value) =>
+      String(value ?? '').toLocaleLowerCase().includes(query))) && filters.every(([key, , , match]) =>
+      !view.filters[key] || match(item, view.filters[key])));
+    const compare = orders.find(([key]) => key === view.order)?.[2];
+    if (compare) items.sort(compare);
+    view.page = Math.max(1, Math.min(view.page, Math.max(1, Math.ceil(items.length / view.size))));
+    visible = items.slice((view.page - 1) * view.size, view.page * view.size);
+    total = items.length;
+    filtered = records.length > 0;
+  }
+  const pages = Math.max(1, Math.ceil(total / view.size));
   const start = (view.page - 1) * view.size;
-  const visible = items.slice(start, start + view.size);
-  return `${visible.length ? table(visible) : records.length ? adminFeedback('search', t('admin.ui.noResults')) : adminFeedback('empty', empty || t('common.none'))}
+  return `${visible.length ? table(visible) : filtered ? adminFeedback('search', t('admin.ui.noResults')) : adminFeedback('empty', empty || t('common.none'))}
     <footer class="plugin-pagination">
       <span role="status" tabindex="-1" data-admin-range>${escapeHtml(t(limited ? 'admin.ui.loadedRange' : 'admin.ui.range', {
-        first: number(visible.length ? start + 1 : 0), last: number(start + visible.length), total: number(items.length),
+        first: number(visible.length ? start + 1 : 0), last: number(start + visible.length), total: number(total),
       }))}</span>
       <div class="plugin-page-controls">
         ${adminSelect(t('admin.plugins.pageSize'), 'size', [10, 25, 50, 100].map(size => [String(size), number(size)]), String(view.size))}
@@ -2569,11 +2597,42 @@ function updateAdminCollection(control, update, focus = '') {
   const config = adminCollections.get(container?.dataset.adminCollection);
   if (!config) return;
   update(config.view);
+  if (config.remote) {
+    // Typing waits for a pause; selects and page buttons load at once.
+    loadAdminCollection(container, config, focus, 'adminQuery' in control.dataset ? 300 : 0);
+    return;
+  }
+  renderAdminCollection(container, config, focus);
+}
+
+function renderAdminCollection(container, config, focus) {
   const results = container.querySelector('[data-admin-results]');
   results.innerHTML = adminCollectionResults(config);
   const extraCount = container.querySelector('[data-admin-extra-count]');
   if (extraCount) extraCount.textContent = adminExtraFilterCount(config);
   if (focus) (results.querySelector(focus + ':not(:disabled)') || results.querySelector('[data-admin-range]'))?.focus({ preventScroll: true });
+}
+
+function loadAdminCollection(container, config, focus, delay) {
+  const ticket = ++config.ticket;
+  clearTimeout(config.timer);
+  config.timer = setTimeout(async () => {
+    const results = container.querySelector('[data-admin-results]');
+    results.setAttribute('aria-busy', 'true');
+    try {
+      const page = await config.remote(config.view);
+      // A newer search or page change has already replaced this request.
+      if (ticket !== config.ticket || !container.isConnected) return;
+      config.records = page.items;
+      config.total = page.total;
+      config.view.page = page.page;
+      renderAdminCollection(container, config, focus);
+    } catch (error) {
+      if (ticket === config.ticket && error.message !== 'AUTH_REQUIRED') notify(error.message, 'error');
+    } finally {
+      if (ticket === config.ticket) results.removeAttribute('aria-busy');
+    }
+  }, delay);
 }
 
 function adminTabs(id, entries) {
@@ -3490,12 +3549,18 @@ async function showAdminOrphanServers() {
 
 
 async function adminUsersPage() {
-  const { users } = await api('/api/admin/users');
+  const load = async (view) => {
+    const data = await api(`/api/admin/users?${adminListQuery(view)}`);
+    return { items: data.users, total: data.total, page: data.page };
+  };
+  const view = adminListView('users');
+  const first = await load(view);
+  view.page = first.page;
   const filters = [
-    ['status', t('admin.users.status'), [...new Set(users.map(user => user.status.key))].map(key => [key, localizedStatusInfo({ key }, key).label]), (user, value) => user.status.key === value],
-    ['role', t('admin.ui.role'), [['yes', t('admin.users.admin')], ['no', t('admin.ui.member')]], (user, value) => Boolean(user.admin) === (value === 'yes')],
-    ['guild', t('admin.users.guild'), [['yes', t('admin.users.joined')], ['no', t('admin.users.notJoined')]], (user, value) => Boolean(user.in_dc_server) === (value === 'yes')],
-    ['terms', t('admin.users.agreeTerms'), [['yes', t('admin.users.agreed')], ['no', t('admin.users.notAgreed')]], (user, value) => Boolean(user.agree_terms) === (value === 'yes')],
+    ['status', t('admin.users.status'), ['normal', 'incomplete', 'banned'].map(key => [key, localizedStatusInfo({ key }, key).label])],
+    ['role', t('admin.ui.role'), [['yes', t('admin.users.admin')], ['no', t('admin.ui.member')]]],
+    ['guild', t('admin.users.guild'), [['yes', t('admin.users.joined')], ['no', t('admin.users.notJoined')]]],
+    ['terms', t('admin.users.agreeTerms'), [['yes', t('admin.users.agreed')], ['no', t('admin.users.notAgreed')]]],
   ];
   const table = (rows) => adminTable(t('admin.users.title'),
     ['admin.users.name', 'admin.users.access', 'admin.users.status', 'admin.users.coin', 'admin.users.registeredAt', 'admin.users.actions'],
@@ -3503,14 +3568,10 @@ async function adminUsersPage() {
   return `
     ${adminHead(t('admin.users.title'), t('admin.users.subtitle'), adminBack())}
     <section class="admin-table-panel">
-      ${adminCollection('users', users, table, {
-        searchable: user => [user.discord_name, user.email, user.discord_id, user.panel_id],
-        filters, limited: true,
+      ${adminCollection('users', first.items, table, {
+        remote: load, total: first.total, searchable: true, filters,
         extraFilters: ['role', 'guild', 'terms'],
-        orders: [
-          ['name', t('admin.plugins.sort.name'), (a, b) => a.discord_name.localeCompare(b.discord_name, state.lang)],
-          ['coins', t('admin.ui.coinOrder'), (a, b) => b.coin - a.coin],
-        ],
+        orders: [['name', t('admin.plugins.sort.name')], ['coins', t('admin.ui.coinOrder')]],
       })}
     </section>`;
 }
@@ -3771,9 +3832,15 @@ function codeStatusBadge(code) {
 const adminCodeRecords = new Map();
 
 async function adminCodesPage() {
-  const { codes } = await api('/api/admin/codes');
-  adminCodeRecords.clear();
-  for (const code of codes) adminCodeRecords.set(code.code, code);
+  const load = async (view) => {
+    const data = await api(`/api/admin/codes?${adminListQuery(view)}`);
+    adminCodeRecords.clear();
+    for (const code of data.codes) adminCodeRecords.set(code.code, code);
+    return { items: data.codes, total: data.total, page: data.page };
+  };
+  const view = adminListView('codes');
+  const first = await load(view);
+  view.page = first.page;
   const create = `<button class="primary" type="button" data-admin-code-create>${icon('plus')} ${t('admin.codes.create')}</button>`;
   const table = rows => adminTable(t('admin.codes.title'),
     ['admin.codes.code', 'admin.codes.reward', 'admin.codes.use', 'admin.codes.period', 'admin.codes.type', 'admin.codes.status', 'admin.codes.createdAt', 'admin.codes.actions'],
@@ -3781,13 +3848,13 @@ async function adminCodesPage() {
   return `
     ${adminHead(t('admin.codes.title'), t('admin.codes.subtitle'), adminPageActions('/admin', create))}
     <section class="admin-table-panel">
-      ${adminCollection('codes', codes, table, {
-        searchable: code => [code.code],
+      ${adminCollection('codes', first.items, table, {
+        remote: load, total: first.total, searchable: true,
         filters: [
-          ['status', t('admin.codes.status'), [...new Map(codes.map(code => { const status = codeStatus(code); return [status.key, status.label]; })).entries()], (code, value) => codeStatus(code).key === value],
-          ['type', t('admin.codes.type'), [['single', t('admin.codes.typeSingle')], ['reusable', t('admin.codes.typeReusable')]], (code, value) => code.type === value],
+          ['status', t('admin.codes.status'), [['good', t('admin.codes.active')], ['pending', t('admin.codes.pending')],
+            ['expired', t('admin.codes.expired')], ['exhausted', t('admin.codes.exhausted')], ['inactive', t('common.disabled')]]],
+          ['type', t('admin.codes.type'), [['single', t('admin.codes.typeSingle')], ['reusable', t('admin.codes.typeReusable')]]],
         ],
-        limited: true,
       })}
     </section>`;
 }
