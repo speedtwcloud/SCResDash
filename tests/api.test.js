@@ -165,7 +165,7 @@ test('admins edit a redeem code without changing its code, usage or state', asyn
   for (const id of [adminId, userId]) assert.equal((await request('/api/redeem', { method: 'POST', headers: sessions[id], body: { code: 'EDIT-TWO' } })).status, 200);
   const rejected = await request('/api/admin/codes/EDIT-TWO/update', { method: 'POST', headers: sessions[adminId], body: { type: 'reusable', max_uses: 1 } });
   assert.equal(rejected.status, 400);
-  assert.equal(rejected.body.error, '總兌換上限不能低於已兌換次數。');
+  assert.equal(rejected.body.error, 'REDEEM_CODE_LIMIT_BELOW_USED');
   assert.equal((await request('/api/admin/codes/MISSING-CODE/update', { method: 'POST', headers: sessions[adminId], body: {} })).status, 404);
 });
 

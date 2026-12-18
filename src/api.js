@@ -69,9 +69,7 @@ function resourceUpgradeQuote(body, user = null) {
       const rawAmount = raw[item.resource];
       const amount = toInt(rawAmount);
       if (amount < 0) {
-        const error = new Error(`${item.label} 不能是負數。`);
-        error.statusCode = 400;
-        throw error;
+        throw Object.assign(new Error('RESOURCE_NEGATIVE'), { statusCode: 400, params: { resource: item.resource } });
       }
       if (amount === 0) return null;
       const itemPrice = Math.max(Math.ceil((item.price * amount) / item.unit_amount), 0);
@@ -86,7 +84,7 @@ function resourceUpgradeQuote(body, user = null) {
     .filter(Boolean);
   const totalPrice = items.reduce((sum, item) => sum + item.price, 0);
   if (!items.length) {
-    const error = new Error('請至少輸入一項要擴充的資源。');
+    const error = new Error('RESOURCES_NOTHING_SELECTED');
     error.statusCode = 400;
     throw error;
   }
@@ -452,7 +450,7 @@ async function userServersPayload(user) {
 
 async function userServerPayload(user, identity) {
   const server = db.getServerByIdentityForUser(user.discord_id, identity);
-  if (!server) throw Object.assign(new Error('找不到這台伺服器。'), { statusCode: 404 });
+  if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
   const [serialized] = await serializeUserServers([server]);
   return serialized;
 }
@@ -712,7 +710,7 @@ function publicBootstrap(session) {
 function validateServerRequest(body, egg) {
   const name = String(body.name || '').trim();
   if (name.length < 3 || name.length > 48) {
-    throw Object.assign(new Error('伺服器名稱需要 3 到 48 個字元。'), { statusCode: 400 });
+    throw Object.assign(new Error('SERVER_NAME_LENGTH'), { statusCode: 400 });
   }
   const minimumResource = (value) => Math.max(toInt(value), 1);
   const values = {
@@ -733,7 +731,7 @@ function validateServerRequest(body, egg) {
 function validateServerName(body) {
   const name = String(body.name || '').trim();
   if (name.length < 3 || name.length > 48) {
-    throw Object.assign(new Error('伺服器名稱需要 3 到 48 個字元。'), { statusCode: 400 });
+    throw Object.assign(new Error('SERVER_NAME_LENGTH'), { statusCode: 400 });
   }
   return name;
 }
@@ -751,47 +749,33 @@ function validateServerResourceBody(body) {
 
 function assertResourceCapacity(user, request) {
   const usage = db.getResourceUsage(user.discord_id);
-  const checks = [
-    ['cpu', 'CPU'],
-    ['ram', '記憶體'],
-    ['disk', '磁碟'],
-    ['databases', '資料庫'],
-    ['backup', '備份'],
-    ['additional_port', '額外 Port'],
-  ];
+  const checks = ['cpu', 'ram', 'disk', 'databases', 'backup', 'additional_port'];
   if (usage.used.server_count + 1 > usage.total.max_server) {
-    throw Object.assign(new Error('你已達到可建立伺服器上限。'), { statusCode: 409 });
+    throw Object.assign(new Error('SERVER_LIMIT_REACHED'), { statusCode: 409 });
   }
-  for (const [key, label] of checks) {
+  for (const key of checks) {
     if (usage.used[key] + request[key] > usage.total[key]) {
-      throw Object.assign(new Error(`${label} 配額不足。`), { statusCode: 409 });
+      throw Object.assign(new Error('QUOTA_INSUFFICIENT'), { statusCode: 409, params: { resource: key } });
     }
   }
 }
 
 function assertResourceUpdateCapacity(user, server, request) {
   const usage = db.getResourceUsage(user.discord_id);
-  const checks = [
-    ['cpu', 'CPU'],
-    ['ram', '記憶體'],
-    ['disk', '磁碟'],
-    ['databases', '資料庫'],
-    ['backup', '備份'],
-    ['additional_port', '額外 Port'],
-  ];
-  for (const [key, label] of checks) {
+  const checks = ['cpu', 'ram', 'disk', 'databases', 'backup', 'additional_port'];
+  for (const key of checks) {
     const nextUsed = usage.used[key] - toInt(server[key]) + request[key];
     if (nextUsed > usage.total[key]) {
-      throw Object.assign(new Error(`${label} 配額不足。`), { statusCode: 409 });
+      throw Object.assign(new Error('QUOTA_INSUFFICIENT'), { statusCode: 409, params: { resource: key } });
     }
   }
 }
 
 async function createServer(user, body) {
   const egg = db.getEgg(body.egg_id);
-  if (!egg) throw Object.assign(new Error('找不到可用 Egg。'), { statusCode: 400 });
+  if (!egg) throw Object.assign(new Error('EGG_UNAVAILABLE'), { statusCode: 400 });
   const node = db.getNode(body.node_id);
-  if (!node) throw Object.assign(new Error('找不到可用節點。'), { statusCode: 400 });
+  if (!node) throw Object.assign(new Error('NODE_UNAVAILABLE'), { statusCode: 400 });
   const request = validateServerRequest(body, egg);
   assertResourceCapacity(user, request);
   const quote = serverCreateQuote(request, user);
@@ -896,14 +880,14 @@ async function waitForPteroServerDeleted(serverId, attempts = 18) {
     }
     await new Promise((resolve) => setTimeout(resolve, Math.min(1000 + attempt * 250, 3500)));
   }
-  throw Object.assign(new Error('面板尚未完成舊伺服器刪除，請稍後再試。'), { statusCode: 409 });
+  throw Object.assign(new Error('SERVER_DELETE_PENDING'), { statusCode: 409 });
 }
 
 function requireEditableServer(user, identity) {
   const server = db.getServerByIdentityForUser(user.discord_id, identity);
-  if (!server) throw Object.assign(new Error('找不到這台伺服器。'), { statusCode: 404 });
+  if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
   if (server.status === 'pending_claim') {
-    throw Object.assign(new Error('請先繼承這台伺服器後再進行管理。'), { statusCode: 409 });
+    throw Object.assign(new Error('SERVER_CLAIM_REQUIRED'), { statusCode: 409 });
   }
   return server;
 }
@@ -923,15 +907,15 @@ async function updateUserServerEgg(user, identity, body) {
   const server = requireEditableServer(user, identity);
   const egg = db.getEgg(body.egg_id);
   const previousEgg = db.getEgg(server.egg_id);
-  if (!egg) throw Object.assign(new Error('找不到可用 Egg。'), { statusCode: 400 });
+  if (!egg) throw Object.assign(new Error('EGG_UNAVAILABLE'), { statusCode: 400 });
   if (toInt(egg.egg_id) === toInt(server.egg_id)) {
-    throw Object.assign(new Error('此伺服器已經是這個類型，未進行任何變更。'), { statusCode: 409 });
+    throw Object.assign(new Error('SERVER_SAME_TYPE'), { statusCode: 409 });
   }
   if (body.confirm_recreate !== true) {
-    throw Object.assign(new Error('更改伺服器類型需要確認刪除並重新建立伺服器。'), { statusCode: 409 });
+    throw Object.assign(new Error('SERVER_RECREATE_CONFIRM_REQUIRED'), { statusCode: 409 });
   }
   if (server.cpu < toInt(egg.min_cpu) || server.ram < toInt(egg.min_ram) || server.disk < toInt(egg.min_disk)) {
-    throw Object.assign(new Error('目前資源低於此類型的最低需求，請先調整資源。'), { statusCode: 409 });
+    throw Object.assign(new Error('SERVER_BELOW_EGG_MINIMUM'), { statusCode: 409 });
   }
   let updated = server;
   let recreateWarning = '';
@@ -941,10 +925,10 @@ async function updateUserServerEgg(user, identity, body) {
     const panelServer = await pterodactyl.getServer(server.ptero_server_id);
     const allocationId = toInt(panelServer.allocation_id);
     if (!allocationId) {
-      throw Object.assign(new Error('找不到原本的主要端口 allocation，無法保留端口重新建立。'), { statusCode: 409 });
+      throw Object.assign(new Error('SERVER_ALLOCATION_MISSING'), { statusCode: 409 });
     }
     const node = db.getNode(panelServer.node_id || server.node_id);
-    if (!node) throw Object.assign(new Error('找不到原本的節點設定，無法重新建立伺服器。'), { statusCode: 409 });
+    if (!node) throw Object.assign(new Error('SERVER_NODE_MISSING'), { statusCode: 409 });
 
     let freshUser = user;
     if (!freshUser.panel_id) {
@@ -1016,19 +1000,19 @@ async function updateUserServerEgg(user, identity, body) {
             suspended: 0,
           });
           db.logUserAction(user.discord_id, 'server_egg_update_rollback', `更改 ${server.name} 類型失敗，已重建原類型。原因：${reason}`);
-          recreateWarning = `更改類型失敗，已重建原本類型的乾淨伺服器。原因：${reason}`;
+          recreateWarning = { code: 'SERVER_TYPE_ROLLED_BACK', params: { reason } };
         } catch (restoreError) {
           const restoreReason = pterodactylErrorText(restoreError);
           db.updateServerStatus(server.id, 'recreate_failed', 0, `新類型失敗：${reason}；恢復失敗：${restoreReason}`);
           db.logUserAction(user.discord_id, 'server_egg_update_failed', `更改 ${server.name} 類型失敗，恢復原類型也失敗。原因：${reason} / ${restoreReason}`);
-          throw Object.assign(new Error(`更改類型失敗，且無法自動恢復伺服器。原因：${reason}；恢復失敗：${restoreReason}`), { statusCode: 502 });
+          throw Object.assign(new Error('SERVER_TYPE_RESTORE_FAILED'), { statusCode: 502, params: { reason, restoreReason } });
         }
       }
 
       if (!recreateWarning) {
         db.updateServerStatus(server.id, 'recreate_failed', 0, reason);
         db.logUserAction(user.discord_id, 'server_egg_update_failed', `更改 ${server.name} 類型失敗。原因：${reason}`);
-        throw Object.assign(new Error(`更改類型失敗，且無法自動恢復伺服器。原因：${reason}`), { statusCode: 502 });
+        throw Object.assign(new Error('SERVER_TYPE_CHANGE_FAILED'), { statusCode: 502, params: { reason } });
       }
     }
   }
@@ -1045,7 +1029,7 @@ async function updateUserServerResources(user, identity, body) {
   const values = validateServerResourceBody(body);
   const egg = db.getEgg(server.egg_id);
   if (egg && (values.cpu < toInt(egg.min_cpu) || values.ram < toInt(egg.min_ram) || values.disk < toInt(egg.min_disk))) {
-    throw Object.assign(new Error('資源低於目前伺服器類型的最低需求。'), { statusCode: 409 });
+    throw Object.assign(new Error('SERVER_BELOW_EGG_MINIMUM'), { statusCode: 409 });
   }
   assertResourceUpdateCapacity(user, server, values);
   const quote = serverResourceUpdateQuote(server, values, user);
@@ -1081,10 +1065,10 @@ async function updateUserServerResources(user, identity, body) {
 
 async function handleServerAction(user, serverId, action) {
   const server = db.getServerForUser(user.discord_id, serverId);
-  if (!server) throw Object.assign(new Error('找不到這台伺服器。'), { statusCode: 404 });
+  if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
   const allowed = new Set(['suspend', 'unsuspend', 'reinstall', 'delete']);
   if (!allowed.has(action)) {
-    throw Object.assign(new Error('不支援的伺服器操作。'), { statusCode: 400 });
+    throw Object.assign(new Error('SERVER_ACTION_UNSUPPORTED'), { statusCode: 400 });
   }
 
   let panelMissing = false;
@@ -1117,7 +1101,7 @@ async function handleServerAction(user, serverId, action) {
 async function handleServerInherit(user, serverId) {
   const server = db.getServerForUser(user.discord_id, serverId);
   if (!server || server.status !== 'pending_claim') {
-    throw Object.assign(new Error('找不到可繼承的伺服器。'), { statusCode: 404 });
+    throw Object.assign(new Error('SERVER_CLAIM_NOT_FOUND'), { statusCode: 404 });
   }
 
   assertResourceCapacity(user, {
@@ -1235,7 +1219,7 @@ function normalizeOptionalDate(value) {
   if (!raw) return null;
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) {
-    const error = new Error('日期格式不正確。');
+    const error = new Error('DATE_INVALID');
     error.statusCode = 400;
     throw error;
   }
@@ -1250,7 +1234,7 @@ function normalizeRedeemCodeBody(body) {
   let code = String(body.code || '').trim().toUpperCase();
   if (!code) code = randomRedeemCode();
   if (!/^[A-Z0-9_-]{4,64}$/.test(code)) {
-    const error = new Error('兌換代碼只能使用 4 到 64 個英數字、底線或連字號。');
+    const error = new Error('REDEEM_CODE_INVALID_FORMAT');
     error.statusCode = 400;
     throw error;
   }
@@ -1262,7 +1246,7 @@ function normalizeRedeemCodeValues(body) {
   const valid_from = normalizeOptionalDate(body.valid_from);
   const valid_until = normalizeOptionalDate(body.valid_until);
   if (valid_from && valid_until && new Date(valid_until).getTime() < new Date(valid_from).getTime()) {
-    const error = new Error('結束時間不能早於開始時間。');
+    const error = new Error('DATE_RANGE_INVALID');
     error.statusCode = 400;
     throw error;
   }
@@ -1286,7 +1270,7 @@ function normalizeServerSuspendBody(body) {
   const reason = String(body.suspend_reason || body.reason || '').trim() || '未提供';
   const expiry = normalizeOptionalDate(body.suspend_expiry || body.expiry || '');
   if (expiry && new Date(expiry).getTime() <= Date.now()) {
-    const error = new Error('暫停到期時間必須晚於現在。');
+    const error = new Error('SUSPEND_EXPIRY_PAST');
     error.statusCode = 400;
     throw error;
   }
@@ -1296,7 +1280,7 @@ function normalizeServerSuspendBody(body) {
 function requireAdminTarget(identity) {
   const target = db.getAdminUserByIdentity(decodePathPart(identity));
   if (!target) {
-    const error = new Error('找不到這個用戶。');
+    const error = new Error('USER_NOT_FOUND');
     error.statusCode = 404;
     throw error;
   }
@@ -1324,9 +1308,9 @@ function logQueryOptions(url) {
 
 async function handleAdminServerAction(adminUser, serverId, action, body = {}) {
   const server = db.getAdminServer(serverId);
-  if (!server) throw Object.assign(new Error('找不到這台伺服器。'), { statusCode: 404 });
+  if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
   const allowed = new Set(['suspend', 'unsuspend', 'delete']);
-  if (!allowed.has(action)) throw Object.assign(new Error('不支援的伺服器操作。'), { statusCode: 400 });
+  if (!allowed.has(action)) throw Object.assign(new Error('SERVER_ACTION_UNSUPPORTED'), { statusCode: 400 });
   const suspendMeta = action === 'suspend' ? normalizeServerSuspendBody(body) : null;
 
   if (pterodactyl.isConfigured() && server.ptero_server_id) {
@@ -1356,14 +1340,14 @@ async function handleAdminServerAction(adminUser, serverId, action, body = {}) {
 }
 
 async function claimOrphanServer(adminUser, pteroServerId) {
-  if (!pterodactyl.isConfigured()) throw Object.assign(new Error('面板 API 尚未設定。'), { statusCode: 409 });
+  if (!pterodactyl.isConfigured()) throw Object.assign(new Error('PANEL_NOT_CONFIGURED'), { statusCode: 409 });
   if (db.getActiveServerByPteroId(pteroServerId)) {
-    throw Object.assign(new Error('這台伺服器已經有 Dash 紀錄。'), { statusCode: 409 });
+    throw Object.assign(new Error('SERVER_ALREADY_LINKED'), { statusCode: 409 });
   }
   const panelServer = await pterodactyl.getServer(pteroServerId);
   const targetUser = matchPanelOwner(panelServer);
   if (!targetUser) {
-    throw Object.assign(new Error('找不到可歸戶的 Dash 使用者。'), { statusCode: 404 });
+    throw Object.assign(new Error('CLAIM_USER_NOT_FOUND'), { statusCode: 404 });
   }
   const record = db.createServerRecord(serverRecordFromPanel(panelServer, targetUser.discord_id));
   db.logUserAction(adminUser.discord_id, 'admin_server_claim', `將伺服器 ${panelServer.name} 歸戶給 ${targetUser.discord_name}`);
@@ -1477,7 +1461,7 @@ const adminRoutes = createRouter([
   ['POST', '/api/admin/settings/pterodactyl/nodes/:id(\\d+)', async ({ req, res, params }) => {
     const body = await readJson(req);
     const node = db.updateAdminNode(params.id, body);
-    if (!node) throw Object.assign(new Error('找不到節點。'), { statusCode: 404 });
+    if (!node) throw Object.assign(new Error('NODE_NOT_FOUND'), { statusCode: 404 });
     sendJson(res, 200, { node });
   }],
   ['POST', '/api/admin/settings/pterodactyl/nodes/:id(\\d+)/delete', async ({ res, params }) => {
@@ -1496,7 +1480,7 @@ const adminRoutes = createRouter([
   ['POST', '/api/admin/settings/pterodactyl/eggs/:id(\\d+)', async ({ req, res, params }) => {
     const body = await readJson(req);
     const egg = db.updateAdminEgg(params.id, body);
-    if (!egg) throw Object.assign(new Error('找不到 Egg。'), { statusCode: 404 });
+    if (!egg) throw Object.assign(new Error('EGG_NOT_FOUND'), { statusCode: 404 });
     sendJson(res, 200, { egg });
   }],
   ['POST', '/api/admin/settings/pterodactyl/eggs/:id(\\d+)/delete', async ({ res, params }) => {
@@ -1526,7 +1510,7 @@ const adminRoutes = createRouter([
     };
     for (const [key, minimum] of Object.entries(minimums)) {
       if (toInt(body[key], minimum) < minimum) {
-        throw Object.assign(new Error(`${key} 配額不能低於目前使用量。`), { statusCode: 409 });
+        throw Object.assign(new Error('QUOTA_BELOW_USAGE'), { statusCode: 409, params: { resource: key } });
       }
     }
     const updated = db.updateUserResources(target.discord_id, body);
@@ -1535,7 +1519,7 @@ const adminRoutes = createRouter([
   }],
   ['POST', '/api/admin/users/:identity/ban', async ({ req, res, user, params }) => {
     const target = requireAdminTarget(params.identity);
-    if (target.discord_id === user.discord_id) throw Object.assign(new Error('不能停權自己的管理員帳號。'), { statusCode: 409 });
+    if (target.discord_id === user.discord_id) throw Object.assign(new Error('ADMIN_CANNOT_BAN_SELF'), { statusCode: 409 });
     const body = await readJson(req);
     const expiry = body.ban ? normalizeOptionalDate(body.ban_expiry) : '';
     const updated = db.setUserBan(target.discord_id, {
@@ -1548,7 +1532,7 @@ const adminRoutes = createRouter([
   }],
   ['POST', '/api/admin/users/:identity/delete', async ({ res, user, params }) => {
     const target = requireAdminTarget(params.identity);
-    if (target.discord_id === user.discord_id) throw Object.assign(new Error('不能刪除自己的管理員帳號。'), { statusCode: 409 });
+    if (target.discord_id === user.discord_id) throw Object.assign(new Error('ADMIN_CANNOT_DELETE_SELF'), { statusCode: 409 });
     db.deleteUserAccount(target.discord_id);
     db.logUserAction(user.discord_id, 'admin_user_delete', `刪除 Dash 帳號 ${target.discord_name} (${target.discord_id})`);
     sendJson(res, 200, { deleted: true });
@@ -1566,20 +1550,20 @@ const adminRoutes = createRouter([
     const body = await readJson(req);
     const codeValue = decodePathPart(params.code);
     const code = db.setRedeemCodeActive(codeValue, Boolean(body.is_active));
-    if (!code) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
+    if (!code) throw Object.assign(new Error('ADMIN_CODE_NOT_FOUND'), { statusCode: 404 });
     db.logUserAction(user.discord_id, body.is_active ? 'admin_code_enable' : 'admin_code_disable', `${body.is_active ? '啟用' : '停用'}兌換碼 ${code.code}`);
     sendJson(res, 200, { code });
   }],
   ['POST', '/api/admin/codes/:code/update', async ({ req, res, user, params }) => {
     const values = normalizeRedeemCodeValues(await readJson(req));
     const code = db.updateRedeemCode(decodePathPart(params.code), values);
-    if (!code) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
+    if (!code) throw Object.assign(new Error('ADMIN_CODE_NOT_FOUND'), { statusCode: 404 });
     db.logUserAction(user.discord_id, 'admin_code_update', `更新兌換碼 ${code.code}`);
     sendJson(res, 200, { code });
   }],
   ['POST', '/api/admin/codes/:code/delete', async ({ res, user, params }) => {
     const code = decodePathPart(params.code);
-    if (!db.deleteRedeemCode(code)) throw Object.assign(new Error('找不到這個兌換碼。'), { statusCode: 404 });
+    if (!db.deleteRedeemCode(code)) throw Object.assign(new Error('ADMIN_CODE_NOT_FOUND'), { statusCode: 404 });
     db.logUserAction(user.discord_id, 'admin_code_delete', `刪除兌換碼 ${code.toUpperCase()}`);
     sendJson(res, 200, { deleted: true });
   }],
@@ -1667,7 +1651,7 @@ const memberRoutes = createRouter([
     const values = validateServerResourceBody(await readJson(req));
     const egg = db.getEgg(server.egg_id);
     if (egg && (values.cpu < toInt(egg.min_cpu) || values.ram < toInt(egg.min_ram) || values.disk < toInt(egg.min_disk))) {
-      throw Object.assign(new Error('資源低於目前伺服器類型的最低需求。'), { statusCode: 409 });
+      throw Object.assign(new Error('SERVER_BELOW_EGG_MINIMUM'), { statusCode: 409 });
     }
     assertResourceUpdateCapacity(user, server, values);
     sendJson(res, 200, {
@@ -1716,7 +1700,7 @@ const memberRoutes = createRouter([
     let quote = null;
     if (body.plan_id) {
       const plan = pricedPlans().find((item) => item.id === body.plan_id);
-      if (!plan) throw Object.assign(new Error('找不到這個擴充方案。'), { statusCode: 400 });
+      if (!plan) throw Object.assign(new Error('UPGRADE_PLAN_NOT_FOUND'), { statusCode: 400 });
       updated = db.upgradeResource(user.discord_id, plan.resource, plan.amount, plan.price);
     } else {
       quote = resourceUpgradeQuote(body, user);
@@ -1732,7 +1716,7 @@ const memberRoutes = createRouter([
     const body = await readJson(req);
     if (body.language) {
       const exists = listLanguages().some((item) => item.code === body.language);
-      if (!exists) throw Object.assign(new Error('找不到這個語言包。'), { statusCode: 400 });
+      if (!exists) throw Object.assign(new Error('LANGUAGE_NOT_FOUND'), { statusCode: 400 });
       db.updateUserLanguage(user.discord_id, body.language);
     }
     sendJson(res, 200, { user: serializeUser(db.getUser(user.discord_id)) });
