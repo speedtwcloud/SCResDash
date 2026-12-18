@@ -8,7 +8,11 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 
 
 從第一個內建一鍵更新的版本開始，管理員可在後台 **系統設定 → 系統更新** 安裝新版本，條件與還原方式見 [一鍵更新](UPDATES.md)。更早的版本請依下方 [後續版本更新](#後續版本更新) 手動更新一次。
 
-## 目前版本 `v0.5.0`
+## 目前版本 `v0.6.0`
+
+本版改版外掛頁並統一後台資料列的操作按鈕，兌換碼可以編輯，套件作者可用 `npm run plugin:check` 檢查套件。本版沒有新增依賴，也無需資料庫遷移。詳情見 [v0.6.0 說明](releases/v0.6.0.md) 與 [v0.6.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.6.0)。
+
+## 歷史版本 `v0.5.0`
 
 本版加入外掛與主題管理，SpeedCloud 成為內建預設主題，並改版管理員控制台與載入、空白及失敗畫面。本版新增執行依賴，套用封包後請執行 `npm ci --omit=dev`，無需資料庫遷移。詳情見 [v0.5.0 說明](releases/v0.5.0.md) 與 [v0.5.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.5.0)。
 

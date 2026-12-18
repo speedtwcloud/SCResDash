@@ -3698,11 +3698,6 @@ body[data-theme="light"] .create-cost-summary {
   }
 }
 
-/* Extension management follows the active theme's shared surface and text tokens. */
-body:has(#main-content .plugins-page)::after {
-  opacity: calc(var(--dashboard-background-opacity, 0) * .45);
-}
-
 .admin-console {
   container-type: inline-size;
   min-width: 0;
