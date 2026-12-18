@@ -2421,25 +2421,11 @@ function adminLockedPage() {
   `;
 }
 
-const adminParents = {
-  '/admin/settings': ['/admin', 'community.adminSpace'],
-  '/admin/settings/panel': ['/admin/settings', 'admin.settings.title'],
-  '/admin/settings/panel/nodes': ['/admin/settings/panel', 'admin.pterodactyl.title'],
-  '/admin/settings/panel/eggs': ['/admin/settings/panel', 'admin.pterodactyl.title'],
-  '/admin/settings/dashboard-management': ['/admin/settings', 'admin.settings.title'],
-  '/admin/settings/dashboard': ['/admin/settings', 'admin.settings.title'],
-  '/admin/settings/plugins': ['/admin/settings', 'admin.settings.title'],
-  '/admin/settings/update': ['/admin/settings', 'admin.settings.title'],
-  '/admin/settings/discord': ['/admin/settings', 'admin.settings.title'],
-  '/admin/settings/api': ['/admin/settings', 'admin.settings.title'],
-};
-
 function adminBreadcrumb(path = location.pathname) {
   if (path === '/admin') return escapeHtml(t('community.adminSpace'));
   const parts = [];
   for (let current = path; current !== '/admin';) {
-    const [url, label] = adminParents[current] || (current.startsWith('/admin/users/')
-      ? ['/admin/users', 'admin.users.title'] : ['/admin', 'community.adminSpace']);
+    const [url, label] = findPageRoute(current)?.parent || ['/admin', 'community.adminSpace'];
     parts.unshift(`<a href="${url}" data-nav="${url}">${escapeHtml(t(label))}</a>`);
     current = url;
   }
@@ -4216,31 +4202,52 @@ async function adminLogsPage() {
     </section>`;
 }
 
-async function pageContent(path) {
+// Every page of the dashboard, in one place. A route matches its exact `path`, or
+// any path that starts with its `prefix`. `page` builds the content, `resources`
+// keeps the resource strip beside it, `parent` is the admin breadcrumb step above
+// it, `loading` replaces the default loading placeholder and `after` runs once the
+// page is on screen.
+const settingsParent = ['/admin/settings', 'admin.settings.title'];
+const panelParent = ['/admin/settings/panel', 'admin.pterodactyl.title'];
+const pageRoutes = [
+  { path: '/dashboard', page: dashboardPage, after: renderId => hydrateDashboardServers(renderId) },
+  { prefix: '/dashboard/servers/', page: serverDetailPage, resources: true },
+  { path: '/servers/create', page: createPage, resources: true },
+  { path: '/resources', page: resourcesPage, resources: true },
+  { path: '/redeem', page: redeemPage },
+  { path: '/logs', page: logsPage },
+  { path: '/admin', page: adminPage },
+  { path: '/admin/servers', page: adminServersPage },
+  { path: '/admin/users', page: adminUsersPage },
+  { prefix: '/admin/users/', page: adminUserEditPage, parent: ['/admin/users', 'admin.users.title'] },
+  { path: '/admin/codes', page: adminCodesPage },
+  { path: '/admin/logs', page: adminLogsPage },
+  { path: '/admin/settings', page: adminSettingsPage, parent: ['/admin', 'community.adminSpace'] },
+  { path: '/admin/settings/panel', page: adminPterodactylPage, parent: settingsParent },
+  { path: '/admin/settings/panel/nodes', page: adminNodesPage, parent: panelParent },
+  { path: '/admin/settings/panel/eggs', page: adminNestsPage, parent: panelParent },
+  { path: '/admin/settings/api', page: adminApiSettingsPage, parent: settingsParent },
+  { path: '/admin/settings/discord', page: adminDiscordSettingsPage, parent: settingsParent },
+  { path: '/admin/settings/dashboard', page: adminDashboardSettingsPage, parent: settingsParent },
+  { path: '/admin/settings/dashboard-management', page: dashboardManagementPage, parent: settingsParent },
+  { path: '/admin/settings/plugins', page: pluginsPage, parent: settingsParent, loading: () => pluginPageLayout(loadingState('admin')) },
+  { path: '/admin/settings/update', page: adminUpdatePage, parent: settingsParent },
+];
+
+// Old addresses that still work: they are rewritten before the page loads.
+const legacyPagePaths = {
+  '/admin/settings/pterodactyl': '/admin/settings/panel',
+  '/admin/settings/pterodactyl/nodes': '/admin/settings/panel/nodes',
+  '/admin/settings/pterodactyl/nests': '/admin/settings/panel/eggs',
+};
+
+function findPageRoute(path) {
+  return pageRoutes.find(route => route.path ? route.path === path : path.startsWith(route.prefix));
+}
+
+async function pageContent(path, route = findPageRoute(path)) {
   if (/^\/admin(?:\/|$)/.test(path) && !state.bootstrap.user.admin) return adminLockedPage();
-  if (path === '/dashboard') return dashboardPage();
-  if (path.startsWith('/dashboard/servers/')) return serverDetailPage(path);
-  if (path === '/servers/create') return createPage();
-  if (path === '/resources') return resourcesPage();
-  if (path === '/redeem') return redeemPage();
-  if (path === '/logs') return logsPage();
-  if (path === '/admin') return adminPage();
-  if (path === '/admin/servers') return adminServersPage();
-  if (path === '/admin/settings') return adminSettingsPage();
-  if (path === '/admin/settings/dashboard-management') return dashboardManagementPage();
-  if (path === '/admin/settings/plugins') return pluginsPage();
-  if (path === '/admin/settings/update') return adminUpdatePage();
-  if (path === '/admin/settings/panel' || path === '/admin/settings/pterodactyl') return adminPterodactylPage();
-  if (path === '/admin/settings/api') return adminApiSettingsPage();
-  if (path === '/admin/settings/discord') return adminDiscordSettingsPage();
-  if (path === '/admin/settings/dashboard') return adminDashboardSettingsPage();
-  if (path === '/admin/settings/panel/nodes' || path === '/admin/settings/pterodactyl/nodes') return adminNodesPage();
-  if (path === '/admin/settings/panel/eggs' || path === '/admin/settings/pterodactyl/nests') return adminNestsPage();
-  if (path === '/admin/users') return adminUsersPage();
-  if (path.startsWith('/admin/users/')) return adminUserEditPage(path);
-  if (path === '/admin/codes') return adminCodesPage();
-  if (path === '/admin/logs') return adminLogsPage();
-  return dashboardPage();
+  return (route || pageRoutes[0]).page(path);
 }
 
 async function render() {
@@ -4256,22 +4263,17 @@ async function render() {
     renderLogin();
     return;
   }
-  const legacyPanelPaths = {
-    '/admin/settings/pterodactyl': '/admin/settings/panel',
-    '/admin/settings/pterodactyl/nodes': '/admin/settings/panel/nodes',
-    '/admin/settings/pterodactyl/nests': '/admin/settings/panel/eggs',
-  };
-  if (legacyPanelPaths[location.pathname]) {
-    history.replaceState(null, '', legacyPanelPaths[location.pathname]);
+  if (legacyPagePaths[location.pathname]) {
+    history.replaceState(null, '', legacyPagePaths[location.pathname]);
   }
-  const knownPaths = ['/dashboard', '/servers/create', '/resources', '/redeem', '/logs', '/admin', '/admin/servers', '/admin/settings', '/admin/settings/panel', '/admin/settings/panel/nodes', '/admin/settings/panel/eggs', '/admin/settings/pterodactyl', '/admin/settings/pterodactyl/nodes', '/admin/settings/pterodactyl/nests', '/admin/settings/discord', '/admin/settings/api', '/admin/settings/dashboard', '/admin/settings/dashboard-management', '/admin/settings/plugins', '/admin/settings/update', '/admin/users', '/admin/codes', '/admin/logs'];
-  if (!knownPaths.includes(location.pathname) && !location.pathname.startsWith('/dashboard/servers/') && !location.pathname.startsWith('/admin/users/')) {
+  if (!findPageRoute(location.pathname)) {
     history.replaceState(null, '', '/dashboard');
   }
-  const showResources = ['/servers/create', '/resources'].includes(location.pathname) || location.pathname.startsWith('/dashboard/servers/');
   const path = location.pathname;
-  if (path === '/admin/settings/plugins') {
-    setShellContent(pluginPageLayout(loadingState('admin')), false);
+  const route = findPageRoute(path);
+  const showResources = Boolean(route.resources);
+  if (route.loading) {
+    setShellContent(route.loading(), showResources);
   } else if (/^\/admin(?:\/|$)/.test(path) && root.querySelector('.main')?.dataset.adminPath !== path) {
     setShellContent(`<div class="admin-table-panel" aria-busy="true">${loadingState('admin')}</div>`, false);
   } else if (!root.querySelector('.app-shell')) {
@@ -4280,12 +4282,12 @@ async function render() {
     syncShellState();
   }
   try {
-    const content = await pageContent(path);
+    const content = await pageContent(path, route);
     if (renderId !== state.renderId || location.pathname !== path) return;
     const replacesLoader = Boolean(root.querySelector('.main .loading-state'));
-    setShellContent(content, ['/servers/create', '/resources'].includes(location.pathname) || location.pathname.startsWith('/dashboard/servers/'));
+    setShellContent(content, showResources);
     if (replacesLoader) revealLoadedContent();
-    if (path === '/dashboard') hydrateDashboardServers(renderId);
+    route.after?.(renderId);
   } catch (error) {
     if (renderId !== state.renderId) return;
     if (error.message !== 'AUTH_REQUIRED') {
