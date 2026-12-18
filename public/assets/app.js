@@ -4537,88 +4537,76 @@ async function showAdminCodeDialog(code = null) {
   await render();
 }
 
-async function handleClick(event) {
-  const adminTab = event.target.closest('[data-admin-tab]');
-  if (adminTab) { selectAdminTab(adminTab); return; }
-  const adminPageButton = event.target.closest('[data-admin-page]');
-  if (adminPageButton) {
+// What a click does. Entries are tried in order: the first selector that matches the
+// clicked element or one of its ancestors runs its handler with that element, and the
+// click stops there. A plain function entry runs for every click that reaches it, to
+// close menus the click landed outside of, and lets the click go on.
+const clickActions = [
+  ['[data-admin-tab]', (adminTab) => {
+    selectAdminTab(adminTab);
+  }],
+  ['[data-admin-page]', (adminPageButton) => {
     const step = adminPageButton.dataset.adminPage;
     updateAdminCollection(adminPageButton, view => { view.page += Number(step); }, `[data-admin-page="${step}"]`);
-    return;
-  }
-  const adminText = event.target.closest('[data-admin-text]');
-  if (adminText) {
+  }],
+  ['[data-admin-text]', async (adminText) => {
     await dialog({ titleText: adminText.dataset.adminTextTitle, text: adminText.dataset.adminText, confirmButtonText: t('common.done') });
-    return;
-  }
-  const copy = event.target.closest('[data-admin-copy]');
-  if (copy) {
+  }],
+  ['[data-admin-copy]', async (copy) => {
     try {
       await navigator.clipboard.writeText(copy.dataset.adminCopy);
       notify(t('admin.api.copied'));
     } catch {
       await dialog({ titleText: t('admin.ui.copy'), html: `<textarea class="admin-copy-field" aria-label="${escapeHtml(t('admin.ui.copy'))}" readonly>${escapeHtml(copy.dataset.adminCopy)}</textarea>`, confirmButtonText: t('common.done') });
     }
-    return;
-  }
-  const pageRetry = event.target.closest('[data-page-retry]');
-  if (pageRetry) {
+  }],
+  ['[data-page-retry]', async (pageRetry) => {
     // Show the loader where the failure stood, so a slow retry still answers the click.
     const host = pageRetry.closest('.feedback-page, .admin-table-panel');
     if (host) host.innerHTML = loadingState(host.matches('.admin-table-panel') ? 'admin' : 'member');
     await render();
-    return;
-  }
-  if (state.userDockOpen && !event.target.closest('.sidebar-user-area')) {
-    state.userDockOpen = false;
-    state.languageMenuOpen = false;
-    syncShellState();
-  }
-  for (const menu of root.querySelectorAll('.admin-more[open]')) {
-    if (!menu.contains(event.target)) {
-      menu.open = false;
-    } else if (event.target.closest('.admin-more-actions button:not(:disabled)')) {
-      menu.open = false;
-      menu.querySelector('summary')?.focus({ preventScroll: true });
+  }],
+  // Clicks outside the user dock or an open "more" menu close it, then go on.
+  (event) => {
+    if (state.userDockOpen && !event.target.closest('.sidebar-user-area')) {
+      state.userDockOpen = false;
+      state.languageMenuOpen = false;
+      syncShellState();
     }
-  }
-  if (event.target.closest('[data-update-check]')) {
-    const button = event.target.closest('[data-update-check]');
+    for (const menu of root.querySelectorAll('.admin-more[open]')) {
+      if (!menu.contains(event.target)) {
+        menu.open = false;
+      } else if (event.target.closest('.admin-more-actions button:not(:disabled)')) {
+        menu.open = false;
+        menu.querySelector('summary')?.focus({ preventScroll: true });
+      }
+    }
+  },
+  ['[data-update-check]', async (button) => {
     await refreshUpdatePage(() => api('/api/admin/update/check', { method: 'POST' }), button);
-    return;
-  }
-  const updateInstall = event.target.closest('[data-update-install]');
-  if (updateInstall && !updateInstall.disabled) {
+  }],
+  ['[data-update-install]:not(:disabled)', async (updateInstall) => {
     await startAdminUpdate(updateInstall);
-    return;
-  }
-  if (event.target.closest('[data-update-reload]')) {
+  }],
+  ['[data-update-reload]', () => {
     location.reload();
-    return;
-  }
-  const updateDismiss = event.target.closest('[data-update-dismiss]');
-  if (updateDismiss) {
+  }],
+  ['[data-update-dismiss]', async (updateDismiss) => {
     const confirm = updateDismiss.dataset.updateDismiss === 'confirm';
     if (confirm && !(await confirmDialog(t('admin.update.progress.resolve'), t('admin.update.progress.resolveConfirm'), t('admin.update.progress.resolve'), true)).isConfirmed) return;
     await refreshUpdatePage(() => api('/api/admin/update/dismiss', { method: 'POST', body: JSON.stringify({ confirm }) }), updateDismiss);
-    return;
-  }
-  if (event.target.closest('[data-plugin-upload]')) {
+  }],
+  ['[data-plugin-upload]', () => {
     document.getElementById('plugin-archive')?.click();
-    return;
-  }
-  const detailsButton = event.target.closest('[data-plugin-details]');
-  if (detailsButton) {
+  }],
+  ['[data-plugin-details]', async (detailsButton) => {
     const item = pluginView.catalog?.items.find(item => item.id === detailsButton.dataset.pluginDetails);
     if (item) await showPluginDetails(item);
-    return;
-  }
-  if (event.target.closest('[data-plugin-retry]')) {
+  }],
+  ['[data-plugin-retry]', async () => {
     await render();
-    return;
-  }
-  const pluginButton = event.target.closest('[data-plugin-action]');
-  if (pluginButton) {
+  }],
+  ['[data-plugin-action]', async (pluginButton) => {
     if (pluginView.pending || pluginButton.disabled) return;
     const { pluginAction: action, pluginId: id, pluginVersion: version } = pluginButton.dataset;
     if (action === 'remove' || action === 'uninstall') {
@@ -4635,10 +4623,8 @@ async function handleClick(event) {
       }
     }
     await updatePlugin({ body: JSON.stringify({ action, id, version }) }, pluginButton, pluginButton.hasAttribute('data-plugin-reload'));
-    return;
-  }
-  const copyKey = event.target.closest('[data-copy-api-key]');
-  if (copyKey) {
+  }],
+  ['[data-copy-api-key]', async () => {
     const field = document.getElementById('created-api-key');
     try {
       await navigator.clipboard.writeText(field.value);
@@ -4647,14 +4633,11 @@ async function handleClick(event) {
       field.focus(); field.select();
       document.getElementById('api-key-copy-status').textContent = t('admin.api.copyManually');
     }
-    return;
-  }
-  const keyAction = event.target.closest('[data-api-key-revoke], [data-api-key-rotate]');
-  if (event.target.closest('[data-admin-api-key-create]')) {
+  }],
+  ['[data-admin-api-key-create]', async () => {
     await showAdminApiKeyCreate();
-    return;
-  }
-  if (keyAction) {
+  }],
+  ['[data-api-key-revoke], [data-api-key-rotate]', async (keyAction) => {
     const rotate = Boolean(keyAction.dataset.apiKeyRotate);
     const id = keyAction.dataset.apiKeyRotate || keyAction.dataset.apiKeyRevoke;
     keyAction.disabled = true;
@@ -4666,41 +4649,33 @@ async function handleClick(event) {
       else { notify(t('admin.api.revoked')); await render(); }
     } catch (error) { notify(error.message, 'error'); }
     finally { keyAction.disabled = false; }
-    return;
-  }
-
-  if (state.sidebarOpen && !event.target.closest('.sidebar, [data-sidebar-toggle]')) {
-    state.sidebarOpen = false;
-    syncShellState();
-  }
-  if (event.target.closest('[data-dashboard-retry]')) {
+  }],
+  // Clicks outside the open sidebar close it, then go on.
+  (event) => {
+    if (state.sidebarOpen && !event.target.closest('.sidebar, [data-sidebar-toggle]')) {
+      state.sidebarOpen = false;
+      syncShellState();
+    }
+  },
+  ['[data-dashboard-retry]', async () => {
     await hydrateDashboardServers(state.renderId);
-    return;
-  }
-  if (event.target.closest('[data-log-filter-clear]')) {
+  }],
+  ['[data-log-filter-clear]', async () => {
     if (location.pathname === '/admin/logs') { await navigate(location.pathname); return; }
     history.pushState(null, '', location.pathname);
     render();
-    return;
-  }
-
-  if (event.target.closest('[data-admin-server-filter-clear]')) {
+  }],
+  ['[data-admin-server-filter-clear]', async () => {
     await navigate(location.pathname);
-    return;
-  }
-
-  const eggPickerToggle = event.target.closest('[data-egg-picker-toggle]');
-  if (eggPickerToggle) {
+  }],
+  ['[data-egg-picker-toggle]', (eggPickerToggle) => {
     const picker = eggPickerToggle.closest('[data-egg-picker]');
     const willOpen = !picker.classList.contains('open');
     closeEggPickers(picker);
     picker.classList.toggle('open', willOpen);
     eggPickerToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    return;
-  }
-
-  const eggOption = event.target.closest('[data-egg-option]');
-  if (eggOption) {
+  }],
+  ['[data-egg-option]', (eggOption) => {
     const picker = eggOption.closest('[data-egg-picker]');
     const input = picker.querySelector('[data-egg-input]');
     const label = picker.querySelector('[data-egg-picker-label]');
@@ -4711,21 +4686,15 @@ async function handleClick(event) {
     closeEggPickers();
     applyEggMinimums(eggId);
     updateCreateServerCost();
-    return;
-  }
-
-  const nodePickerToggle = event.target.closest('[data-node-picker-toggle]');
-  if (nodePickerToggle) {
+  }],
+  ['[data-node-picker-toggle]', (nodePickerToggle) => {
     const picker = nodePickerToggle.closest('[data-node-picker]');
     const willOpen = !picker.classList.contains('open');
     closeEggPickers(picker);
     picker.classList.toggle('open', willOpen);
     nodePickerToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-    return;
-  }
-
-  const nodeOption = event.target.closest('[data-node-option]');
-  if (nodeOption) {
+  }],
+  ['[data-node-option]', (nodeOption) => {
     const picker = nodeOption.closest('[data-node-picker]');
     const input = picker.querySelector('[data-node-input]');
     const label = picker.querySelector('[data-node-picker-label]');
@@ -4733,21 +4702,17 @@ async function handleClick(event) {
     if (label) label.textContent = nodeOption.textContent.trim();
     picker.querySelectorAll('[data-node-option]').forEach((option) => option.classList.toggle('active', option === nodeOption));
     closeEggPickers();
-    return;
-  }
-
-  if (!event.target.closest('[data-egg-picker], [data-node-picker]')) closeEggPickers();
-
-  const randomCode = event.target.closest('[data-random-code]');
-  if (randomCode) {
+  }],
+  // Clicks outside the server type and node pickers close them, then go on.
+  (event) => {
+    if (!event.target.closest('[data-egg-picker], [data-node-picker]')) closeEggPickers();
+  },
+  ['[data-random-code]', (_, event) => {
     event.preventDefault();
     const input = document.querySelector('#admin-code-form input[name="code"]');
     if (input) input.value = clientRandomCode();
-    return;
-  }
-
-  const nav = event.target.closest('[data-nav]');
-  if (nav) {
+  }],
+  ['[data-nav]', async (nav, event) => {
     if (nav.matches('a[href]') && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
     event.preventDefault();
     if (!theme.navigateFromMenu?.(nav)) {
@@ -4757,31 +4722,24 @@ async function handleClick(event) {
         root.querySelector('.plugin-categories a[aria-current="page"]')?.focus({ preventScroll: true });
       } else navigate(nav.dataset.nav);
     }
-    return;
-  }
-
-  if (event.target.closest('[data-sidebar-toggle]')) {
+  }],
+  ['[data-sidebar-toggle]', () => {
     if (state.sidebarOpen) { state.sidebarOpen = false; syncShellState(); }
     else if (theme.openNavigation) theme.openNavigation();
     else { state.sidebarOpen = true; syncShellState(); }
-    return;
-  }
-
-  const orbitStep = event.target.closest('[data-orbit-step]');
-  if (orbitStep) { theme.stepNavigation?.(Number(orbitStep.dataset.orbitStep)); return; }
-
-  if (event.target.closest('[data-sidebar-close]')) {
+  }],
+  ['[data-orbit-step]', (orbitStep) => {
+    theme.stepNavigation?.(Number(orbitStep.dataset.orbitStep));
+  }],
+  ['[data-sidebar-close]', () => {
     state.sidebarOpen = false;
     syncShellState();
-    return;
-  }
-
-  if (event.target.closest('[data-user-toggle]')) {
+  }],
+  ['[data-user-toggle]', (toggle, event) => {
     state.userDockOpen = !state.userDockOpen;
     state.languageMenuOpen = false;
     const dock = event.target.closest('.user-dock');
     const area = event.target.closest('.sidebar-user-area');
-    const toggle = event.target.closest('[data-user-toggle]');
     if (dock) dock.classList.toggle('expanded', state.userDockOpen);
     if (area) area.classList.toggle('expanded', state.userDockOpen);
     if (toggle) toggle.setAttribute('aria-expanded', state.userDockOpen ? 'true' : 'false');
@@ -4793,22 +4751,16 @@ async function handleClick(event) {
     const languageToggle = area?.querySelector('[data-language-menu]');
     if (languageControl) languageControl.classList.remove('open');
     if (languageToggle) languageToggle.setAttribute('aria-expanded', 'false');
-    return;
-  }
-
-  const languageMenu = event.target.closest('[data-language-menu]');
-  if (languageMenu) {
+  }],
+  ['[data-language-menu]', (languageMenu) => {
     state.languageMenuOpen = !state.languageMenuOpen;
     const control = languageMenu.closest('.language-control');
     if (control) control.classList.toggle('open', state.languageMenuOpen);
     languageMenu.setAttribute('aria-expanded', state.languageMenuOpen ? 'true' : 'false');
     const popover = control?.querySelector('.language-popover');
     if (popover) popover.inert = !state.languageMenuOpen;
-    return;
-  }
-
-  const languageOption = event.target.closest('[data-language-option]');
-  if (languageOption) {
+  }],
+  ['[data-language-option]', async (languageOption) => {
     try {
       await api('/api/preferences', { method: 'POST', body: JSON.stringify({ language: languageOption.dataset.languageOption }) });
       state.languageMenuOpen = false;
@@ -4818,20 +4770,20 @@ async function handleClick(event) {
     } catch (error) {
       notify(error.message, 'error');
     }
-    return;
-  }
-
-  if (!event.target.closest('.language-control') && state.languageMenuOpen) {
-    state.languageMenuOpen = false;
-    const control = document.querySelector('.language-control.open');
-    const trigger = document.querySelector('[data-language-menu]');
-    if (control) control.classList.remove('open');
-    if (trigger) trigger.setAttribute('aria-expanded', 'false');
-    const popover = control?.querySelector('.language-popover');
-    if (popover) popover.inert = true;
-  }
-
-  if (event.target.closest('[data-theme-toggle]')) {
+  }],
+  // Clicks outside the open language menu close it, then go on.
+  (event) => {
+    if (!event.target.closest('.language-control') && state.languageMenuOpen) {
+      state.languageMenuOpen = false;
+      const control = document.querySelector('.language-control.open');
+      const trigger = document.querySelector('[data-language-menu]');
+      if (control) control.classList.remove('open');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      const popover = control?.querySelector('.language-popover');
+      if (popover) popover.inert = true;
+    }
+  },
+  ['[data-theme-toggle]', () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('dash.theme', state.theme);
     applyTheme();
@@ -4841,17 +4793,11 @@ async function handleClick(event) {
         ? `${themeIcon}<span>${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</span>`
         : themeIcon;
     });
-    return;
-  }
-
-  const adminUserServers = event.target.closest('[data-admin-user-servers]');
-  if (adminUserServers) {
+  }],
+  ['[data-admin-user-servers]', async (adminUserServers) => {
     await showAdminUserServers(adminUserServers.dataset.adminUserServers);
-    return;
-  }
-
-  const adminUserBan = event.target.closest('[data-admin-user-ban]');
-  if (adminUserBan) {
+  }],
+  ['[data-admin-user-ban]', async (adminUserBan) => {
     adminUserBan.disabled = true;
     try {
       await showAdminBanDialog(adminUserBan.dataset.adminUserBan, adminUserBan.dataset.banned === '1');
@@ -4860,11 +4806,8 @@ async function handleClick(event) {
     } finally {
       adminUserBan.disabled = false;
     }
-    return;
-  }
-
-  const adminUserDelete = event.target.closest('[data-admin-user-delete]');
-  if (adminUserDelete) {
+  }],
+  ['[data-admin-user-delete]', async (adminUserDelete) => {
     if (!await confirmAdminEdits()) return;
     const confirmed = await confirmDialog(t('admin.users.deleteConfirmTitle'), t('admin.users.deleteConfirmBody', {
       name: adminUserDelete.dataset.userName, id: adminUserDelete.dataset.userDiscordId,
@@ -4878,36 +4821,24 @@ async function handleClick(event) {
       await navigate('/admin/users');
     } catch (error) { notify(error.message, 'error'); }
     finally { adminUserDelete.disabled = false; }
-    return;
-  }
-
-  if (event.target.closest('[data-admin-code-create]')) {
+  }],
+  ['[data-admin-code-create]', async () => {
     await showAdminCodeDialog();
-    return;
-  }
-
-  const adminCodeEdit = event.target.closest('[data-admin-code-edit]');
-  if (adminCodeEdit) {
+  }],
+  ['[data-admin-code-edit]', async (adminCodeEdit) => {
     const code = adminCodeRecords.get(adminCodeEdit.dataset.code);
     if (code) await showAdminCodeDialog(code);
     else await render();
-    return;
-  }
-
-  if (event.target.closest('[data-admin-orphan-servers]')) {
+  }],
+  ['[data-admin-orphan-servers]', async () => {
     await showAdminOrphanServers();
-    return;
-  }
-
-  if (event.target.closest('[data-admin-orphan-settings]')) {
+  }],
+  ['[data-admin-orphan-settings]', async (_, event) => {
     event.preventDefault();
     getSwal()?.close();
     await navigate('/admin/settings/panel');
-    return;
-  }
-
-  const adminClaimServer = event.target.closest('[data-admin-claim-server]');
-  if (adminClaimServer) {
+  }],
+  ['[data-admin-claim-server]', async (adminClaimServer) => {
     adminClaimServer.disabled = true;
     try {
       await api(`/api/admin/servers/orphans/${adminClaimServer.dataset.adminClaimServer}/claim`, { method: 'POST', body: '{}' });
@@ -4921,11 +4852,8 @@ async function handleClick(event) {
     } finally {
       adminClaimServer.disabled = false;
     }
-    return;
-  }
-
-  const adminServerAction = event.target.closest('[data-admin-server-action]');
-  if (adminServerAction) {
+  }],
+  ['[data-admin-server-action]', async (adminServerAction) => {
     const actionName = adminServerAction.dataset.adminServerAction;
     if (actionName === 'suspend') {
       await showAdminServerSuspendDialog(adminServerAction.dataset.adminServerId, adminServerAction.dataset.adminServerName || '');
@@ -4945,26 +4873,17 @@ async function handleClick(event) {
     } finally {
       adminServerAction.disabled = false;
     }
-    return;
-  }
-
-  const adminCodeToggle = event.target.closest('[data-admin-code-toggle]');
-  if (adminCodeToggle) {
+  }],
+  ['[data-admin-code-toggle]', async (adminCodeToggle) => {
     const nextActive = adminCodeToggle.dataset.active !== '1';
     await postAndRefresh(`/api/admin/codes/${encodeURIComponent(adminCodeToggle.dataset.code)}/active`, { is_active: nextActive }, t(nextActive ? 'admin.codes.enabled' : 'admin.codes.disabled'), adminCodeToggle);
-    return;
-  }
-
-  const adminCodeDelete = event.target.closest('[data-admin-code-delete]');
-  if (adminCodeDelete) {
+  }],
+  ['[data-admin-code-delete]', async (adminCodeDelete) => {
     const confirmed = await confirmDialog(t('admin.codes.deleteConfirmTitle'), t('admin.codes.deleteConfirmBody', { code: adminCodeDelete.dataset.code }), t('admin.codes.delete'), true);
     if (!confirmed.isConfirmed) return;
     await postAndRefresh(`/api/admin/codes/${encodeURIComponent(adminCodeDelete.dataset.code)}/delete`, {}, t('admin.codes.deleted'), adminCodeDelete);
-    return;
-  }
-
-  const pteroTest = event.target.closest('[data-ptero-test]');
-  if (pteroTest) {
+  }],
+  ['[data-ptero-test]', async (pteroTest) => {
     const feedback = root.querySelector('[data-panel-test-result]');
     pteroTest.disabled = true;
     feedback.textContent = t('admin.pterodactyl.connectionTesting');
@@ -4980,11 +4899,8 @@ async function handleClick(event) {
     } finally {
       pteroTest.disabled = false;
     }
-    return;
-  }
-
-  const syncNodes = event.target.closest('[data-sync-nodes]');
-  if (syncNodes) {
+  }],
+  ['[data-sync-nodes]', async (syncNodes) => {
     syncNodes.disabled = true;
     try {
       const data = await api('/api/admin/settings/pterodactyl/nodes/sync', { method: 'POST', body: '{}' });
@@ -4995,11 +4911,8 @@ async function handleClick(event) {
     } finally {
       syncNodes.disabled = false;
     }
-    return;
-  }
-
-  const nodeSave = event.target.closest('[data-admin-node-save]');
-  if (nodeSave) {
+  }],
+  ['[data-admin-node-save]', async (nodeSave) => {
     const row = nodeSave.closest('[data-node-id]');
     const payload = rowPayload(row);
     payload.is_active = payload.is_active === '1';
@@ -5009,29 +4922,20 @@ async function handleClick(event) {
     } finally {
       setNodeInputsPending(row, false);
     }
-    return;
-  }
-
-  const nodeToggle = event.target.closest('[data-admin-node-toggle]');
-  if (nodeToggle) {
+  }],
+  ['[data-admin-node-toggle]', async (nodeToggle) => {
     const row = nodeToggle.closest('[data-node-id]');
     const payload = Object.fromEntries([...row.querySelectorAll('input[data-original]')].map(field => [field.name, field.dataset.original]));
     payload.is_active = nodeToggle.dataset.active !== '1';
     await postAndRefresh(`/api/admin/settings/pterodactyl/nodes/${row.dataset.nodeId}`, payload, payload.is_active ? t('admin.nodes.enabled') : t('admin.nodes.disabled'), nodeToggle);
-    return;
-  }
-
-  const nodeDelete = event.target.closest('[data-admin-node-delete]');
-  if (nodeDelete) {
+  }],
+  ['[data-admin-node-delete]', async (nodeDelete) => {
     const row = nodeDelete.closest('[data-node-id]');
     const confirmed = await confirmDialog(t('admin.nodes.deleteConfirmTitle'), t('admin.nodes.deleteConfirmBody'), t('admin.nodes.delete'), true);
     if (!confirmed.isConfirmed) return;
     await postAndRefresh(`/api/admin/settings/pterodactyl/nodes/${row.dataset.nodeId}/delete`, {}, t('admin.nodes.deleted'), nodeDelete, () => adminNodeDrafts.delete(row.dataset.nodeId));
-    return;
-  }
-
-  const syncEggs = event.target.closest('[data-sync-eggs]');
-  if (syncEggs) {
+  }],
+  ['[data-sync-eggs]', async (syncEggs) => {
     syncEggs.disabled = true;
     try {
       const data = await api('/api/admin/settings/pterodactyl/nests/sync', { method: 'POST', body: '{}' });
@@ -5042,29 +4946,20 @@ async function handleClick(event) {
     } finally {
       syncEggs.disabled = false;
     }
-    return;
-  }
-
-  const eggToggle = event.target.closest('[data-admin-egg-toggle]');
-  if (eggToggle) {
+  }],
+  ['[data-admin-egg-toggle]', async (eggToggle) => {
     const row = eggToggle.closest('[data-egg-id]');
     const payload = rowPayload(row);
     payload.is_active = eggToggle.dataset.active !== '1';
     await postAndRefresh(`/api/admin/settings/pterodactyl/eggs/${row.dataset.eggId}`, payload, payload.is_active ? t('admin.nests.enabled') : t('admin.nests.disabled'), eggToggle);
-    return;
-  }
-
-  const eggDelete = event.target.closest('[data-admin-egg-delete]');
-  if (eggDelete) {
+  }],
+  ['[data-admin-egg-delete]', async (eggDelete) => {
     const row = eggDelete.closest('[data-egg-id]');
     const confirmed = await confirmDialog(t('admin.nests.deleteConfirmTitle'), t('admin.nests.deleteConfirmBody'), t('admin.nests.delete'), true);
     if (!confirmed.isConfirmed) return;
     await postAndRefresh(`/api/admin/settings/pterodactyl/eggs/${row.dataset.eggId}/delete`, {}, t('admin.nests.deleted'), eggDelete);
-    return;
-  }
-
-  const resetButton = event.target.closest('[data-reset-password]');
-  if (resetButton) {
+  }],
+  ['[data-reset-password]', async (resetButton) => {
     const confirmed = await confirmDialog(t('dashboard.resetConfirmTitle'), t('dashboard.resetConfirmBody'), t('dashboard.resetPassword'));
     if (!confirmed.isConfirmed) return;
     try {
@@ -5081,11 +4976,8 @@ async function handleClick(event) {
     } finally {
       resetButton.disabled = false;
     }
-    return;
-  }
-
-  const upgrade = event.target.closest('[data-upgrade]');
-  if (upgrade) {
+  }],
+  ['[data-upgrade]', async (upgrade) => {
     try {
       const data = await api('/api/resources/upgrade', {
         method: 'POST',
@@ -5098,11 +4990,8 @@ async function handleClick(event) {
     } catch (error) {
       notify(error.message, 'error');
     }
-    return;
-  }
-
-  const resourceBuy = event.target.closest('[data-resource-buy]');
-  if (resourceBuy) {
+  }],
+  ['[data-resource-buy]', async (resourceBuy) => {
     resourceBuy.disabled = true;
     try {
       await buyResources();
@@ -5111,11 +5000,8 @@ async function handleClick(event) {
     } finally {
       resourceBuy.disabled = false;
     }
-    return;
-  }
-
-  const serverDetailSave = event.target.closest('[data-server-detail-save]');
-  if (serverDetailSave) {
+  }],
+  ['[data-server-detail-save]', async (serverDetailSave) => {
     const panel = serverDetailSave.closest('[data-server-detail]');
     const uid = panel?.dataset.serverUid;
     if (!panel || !uid) return;
@@ -5210,11 +5096,8 @@ async function handleClick(event) {
     } finally {
       serverDetailSave.disabled = false;
     }
-    return;
-  }
-
-  const action = event.target.closest('[data-server-action]');
-  if (action) {
+  }],
+  ['[data-server-action]', async (action) => {
     const verb = action.dataset.serverAction;
     if (verb === 'delete') {
       const confirmed = await confirmDialog(t('manage.deleteConfirmTitle'), t('manage.deleteConfirmBody'), t('manage.delete'));
@@ -5232,6 +5115,20 @@ async function handleClick(event) {
       render();
     } catch (error) {
       notify(error.message, 'error');
+    }
+  }],
+];
+
+async function handleClick(event) {
+  for (const entry of clickActions) {
+    if (typeof entry === 'function') {
+      entry(event);
+      continue;
+    }
+    const control = event.target.closest(entry[0]);
+    if (control) {
+      await entry[1](control, event);
+      return;
     }
   }
 }
