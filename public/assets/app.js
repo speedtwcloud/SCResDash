@@ -189,6 +189,7 @@ const apiErrorKeys = {
   '不能刪除自己的管理員帳號。': 'errors.admin.cannotDeleteSelf',
   '暫停到期時間必須晚於現在。': 'errors.admin.expiryFuture',
   '找不到這個兌換碼。': 'errors.admin.codeNotFound',
+  '總兌換上限不能低於已兌換次數。': 'errors.admin.codeBelowUsed',
   '找不到節點。': 'errors.admin.nodeNotFound',
   '找不到 Egg。': 'errors.admin.eggNotFound',
   '找不到可歸戶的 Dash 使用者。': 'errors.admin.claimUserNotFound',
@@ -376,6 +377,7 @@ const logTypeKeys = {
   admin_code_create: 'logs.type.adminCodeCreate',
   admin_code_enable: 'logs.type.adminCodeEnable',
   admin_code_disable: 'logs.type.adminCodeDisable',
+  admin_code_update: 'logs.type.adminCodeUpdate',
   admin_code_delete: 'logs.type.adminCodeDelete',
   admin_server_suspend: 'logs.type.adminServerSuspend',
   admin_server_unsuspend: 'logs.type.adminServerUnsuspend',
@@ -514,6 +516,9 @@ function formatLogDetail(log) {
 
   match = detail.match(/^(啟用|停用)兌換碼 (.+)$/u);
   if (match) return match[1] === '啟用' ? t('logs.detail.adminCodeEnable', { code: match[2] }) : t('logs.detail.adminCodeDisable', { code: match[2] });
+
+  match = detail.match(/^更新兌換碼 (.+)$/u);
+  if (match) return t('logs.detail.adminCodeUpdate', { code: match[1] });
 
   match = detail.match(/^刪除兌換碼 (.+)$/u);
   if (match) return t('logs.detail.adminCodeDelete', { code: match[1] });
@@ -2340,10 +2345,20 @@ function adminTableDetails(values) {
   return `<dl class="admin-cell-details">${values.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
 }
 
-/** 資料列的主要操作只顯示圖示；提示文字與無障礙名稱寫出動作及對象。 */
-function adminIconAction(iconName, label, name, attributes = '') {
+/**
+ * 資料列操作的圖示鍵；提示文字與無障礙名稱寫出動作及對象。
+ * danger 用於刪除、撤銷等破壞性操作；hint 取代提示文字，用來說明按鈕為何不可用。
+ */
+function adminIconAction(iconName, label, name, attributes = '', { danger = false, hint = '' } = {}) {
   const accessible = escapeHtml(name ? t('admin.ui.actionFor', { action: label, name }) : label);
-  return `<button type="button" class="table-icon-button" title="${escapeHtml(label)}" aria-label="${accessible}" ${attributes}>${icon(iconName)}</button>`;
+  return `<button type="button" class="table-icon-button${danger ? ' danger' : ''}" title="${escapeHtml(hint || label)}" aria-label="${accessible}" ${attributes}>${icon(iconName)}</button>`;
+}
+
+/** 刪除仍被伺服器使用的節點或 Egg 時停用按鈕，並在提示寫出原因。 */
+function adminDeleteAction(label, name, attributes, linkedCount) {
+  const linked = linkedCount > 0;
+  return adminIconAction('trash', label, name, `${attributes}${linked ? ' disabled' : ''}`,
+    { danger: true, hint: linked ? t('admin.ui.resourceLinked') : '' });
 }
 
 /** 連到外部頁面的列操作，外觀與 adminIconAction 相同。 */
@@ -2574,30 +2589,29 @@ function pluginActionAttributes(item, action, version = '', locked = '') {
   ].filter(Boolean).join(' ');
 }
 
-/** 選單中的文字按鈕。 */
+/** 選單中的操作：圖示加文字。 */
 function pluginAction(item, action, { label = action, version = '', className = '', iconName = '', locked = '' } = {}) {
   return `<button type="button" ${className ? `class="${className}" ` : ''}${pluginActionAttributes(item, action, version, locked)}>${iconName ? icon(iconName) : ''}${escapeHtml(pluginText(label, { version }))}</button>`;
 }
 
-const pluginActionIcons = { install: 'download', activate: 'check', enable: 'play', disable: 'pause', update: 'arrowUp' };
+const pluginActionIcons = { install: 'download', activate: 'check', enable: 'play', disable: 'pause' };
 
-/** 列上的圖示按鈕：主要操作與「更新至」版本。 */
-function pluginIconAction(item, action, version = '') {
-  const label = pluginText(action === 'update' ? 'updateTo' : action, { version });
-  return adminIconAction(pluginActionIcons[action], label, item.name, pluginActionAttributes(item, action, version));
-}
-
-function pluginPrimaryAction(item, catalog) {
-  if (!item.installed) return item.latest ? pluginIconAction(item, 'install', item.latest) : '';
+/** 依狀態排在選單最上面的主要操作：安裝、套用主題、啟用或停用，以及更新到最新版。 */
+function pluginPrimaryActions(item, catalog) {
+  const primary = action => pluginAction(item, action, { iconName: pluginActionIcons[action] });
+  if (!item.installed) return item.latest ? [pluginAction(item, 'install', { version: item.latest, iconName: 'download' })] : [];
+  const update = item.updateAvailable ? pluginAction(item, 'update', { label: 'updateTo', version: item.latest, iconName: 'arrowUp' }) : '';
+  let toggle = '';
   if (item.category === 'theme') {
     const canApply = item.builtin ? catalog.configuredTheme !== item.id : !item.active && !item.unavailable && !catalog.forcedDefault;
-    return canApply ? pluginIconAction(item, 'activate') : '';
-  }
-  if (item.enabled) return pluginIconAction(item, 'disable');
-  return item.unavailable ? '' : pluginIconAction(item, 'enable');
+    if (canApply) toggle = primary('activate');
+  } else if (item.enabled) toggle = primary('disable');
+  else if (!item.unavailable) toggle = primary('enable');
+  return [update, toggle].filter(Boolean);
 }
 
-function pluginMenu(item) {
+/** 外掛列的操作會隨狀態與版本增減，所以全部收在「⋯」選單，依主要、資訊、版本、移除分組。 */
+function pluginMenu(item, catalog) {
   const versions = item.versions.filter(option => option.compatible && option.version !== item.installed &&
     !(option.version === item.latest && (!item.installed || item.updateAvailable))).map(option => {
     if (!item.installed) return pluginAction(item, 'install', { label: 'installVersion', version: option.version, iconName: 'download' });
@@ -2610,8 +2624,8 @@ function pluginMenu(item) {
     pluginAction(item, 'remove', { className: 'danger', iconName: 'trash', locked }),
   ].filter(Boolean);
   const details = `<button type="button" data-plugin-details="${escapeHtml(item.id)}">${icon('info')}${escapeHtml(pluginText('details'))}</button>`;
-  return adminMore([[details], versions, destructive].filter(group => group.length).map(group => group.join(''))
-    .join('<span class="admin-more-divider" role="separator"></span>'), item.name);
+  return adminMore([pluginPrimaryActions(item, catalog), [details], versions, destructive].filter(group => group.length)
+    .map(group => group.join('')).join('<span class="admin-more-divider" role="separator"></span>'), item.name);
 }
 
 function pluginCells(item, catalog) {
@@ -2626,12 +2640,12 @@ function pluginCells(item, catalog) {
         ${item.description ? `<small class="table-note plugin-description">${escapeHtml(item.description)}</small>` : ''}
       </div>
     </div>`,
-    `<span class="plugin-version-line"><span class="plugin-version">${version ? escapeHtml(version) : '—'}</span>
-      ${item.updateAvailable ? pluginIconAction(item, 'update', item.latest) : ''}</span>
+    `<span class="plugin-version">${version ? escapeHtml(version) : '—'}</span>
+      ${item.updateAvailable ? `<small class="table-note plugin-update-note">${icon('arrowUp')}${escapeHtml(pluginText('updateAvailable', { version: item.latest }))}</small>` : ''}
       ${pluginRequirement(item) ? `<small class="table-note">${escapeHtml(pluginRequirement(item))}</small>` : ''}`,
     adminStatus(pluginText(status), pluginTones[status], status === 'unavailable' ? pluginText('unavailableDetail') : ''),
     item.author ? escapeHtml(item.author) : '—',
-    `<div class="table-actions">${pluginPrimaryAction(item, catalog)}${pluginMenu(item)}</div>`,
+    `<div class="table-actions">${pluginMenu(item, catalog)}</div>`,
   ];
 }
 
@@ -2922,7 +2936,7 @@ function adminApiKeyCells(key) {
     `${key.last_used_at ? formatDate(key.last_used_at) : t('admin.api.unused')}<small class="table-note">${escapeHtml(key.last_used_ip || '')}</small>`,
     `<div class="table-actions">
       ${key.status === 'active' ? adminIconAction('refresh', t('admin.api.rotate'), key.name, `data-api-key-rotate="${escapeHtml(key.id)}"`) : ''}
-      ${key.revoked_at ? '' : adminMore(`<button type="button" class="danger" data-api-key-revoke="${escapeHtml(key.id)}">${icon('ban')} ${t('admin.api.revoke')}</button>`, key.name)}
+      ${key.revoked_at ? '' : adminIconAction('ban', t('admin.api.revoke'), key.name, `data-api-key-revoke="${escapeHtml(key.id)}"`, { danger: true })}
     </div>`,
   ];
 }
@@ -3148,9 +3162,8 @@ function nodeCells(node) {
         ${input('is_active', node.is_active, 'hidden')}
         <small class="admin-node-dirty" data-node-dirty ${draft ? '' : 'hidden'}>${t('admin.users.unsaved')}</small>
         ${adminIconAction('save', t('admin.nodes.save'), name, `data-admin-node-save ${draft ? '' : 'disabled'}`)}
-        ${adminMore(`
-          <button type="button" data-admin-node-toggle data-active="${node.is_active === 1 ? '1' : '0'}">${icon(node.is_active === 1 ? 'pause' : 'play')} ${node.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
-          <button class="danger" type="button" data-admin-node-delete ${adminDeleteRestriction(node.server_count)}>${icon('trash')} ${t('admin.nodes.delete')}</button>`, name)}
+        ${adminActiveToggle(node.is_active === 1, name, 'data-admin-node-toggle')}
+        ${adminDeleteAction(t('admin.nodes.delete'), name, 'data-admin-node-delete', node.server_count)}
       </div>`,
   ];
 }
@@ -3199,15 +3212,15 @@ function eggCells(egg) {
     badge(egg.is_active === 1),
     `<div class="table-actions">
         ${url ? adminIconLink('external', t('admin.nests.openPanel'), egg.egg_name, url) : ''}
-        ${adminMore(`
-          <button type="button" data-admin-egg-toggle data-active="${egg.is_active === 1 ? '1' : '0'}">${icon(egg.is_active === 1 ? 'pause' : 'play')} ${egg.is_active === 1 ? t('common.disable') : t('common.enable')}</button>
-          <button class="danger" type="button" data-admin-egg-delete ${adminDeleteRestriction(egg.server_count)}>${icon('trash')} ${t('admin.nests.delete')}</button>`, egg.egg_name)}
+        ${adminActiveToggle(egg.is_active === 1, egg.egg_name, 'data-admin-egg-toggle')}
+        ${adminDeleteAction(t('admin.nests.delete'), egg.egg_name, 'data-admin-egg-delete', egg.server_count)}
       </div>`,
   ];
 }
 
-function adminDeleteRestriction(count) {
-  return count > 0 ? `disabled title="${escapeHtml(t('admin.ui.resourceLinked'))}"` : '';
+/** 節點與 Egg 的啟用／停用鍵：目前啟用時顯示暫停，停用時顯示播放。 */
+function adminActiveToggle(active, name, attribute) {
+  return adminIconAction(active ? 'pause' : 'play', t(active ? 'common.disable' : 'common.enable'), name, `${attribute} data-active="${active ? '1' : '0'}"`);
 }
 
 function adminFilterInput(key, name, type = 'text') {
@@ -3268,9 +3281,9 @@ function adminServerActions(server) {
           ? adminIconLink('external', t('admin.servers.actions.openPanel'), server.name, server.admin_url)
           : adminIconAction('external', t('admin.servers.actions.noPanelId'), '', 'disabled')
       }
-      ${adminMore(`
-        <button type="button" data-admin-server-action="${suspended ? 'unsuspend' : 'suspend'}" data-admin-server-id="${server.id}" data-admin-server-name="${escapeHtml(server.name)}" ${disabled ? 'disabled' : ''}>${icon(suspended ? 'play' : 'pause')} ${changeStatus}</button>
-        <button class="danger" type="button" data-admin-server-action="delete" data-admin-server-id="${server.id}">${icon('trash')} ${t('admin.servers.actions.delete')}</button>`, server.name)}
+      ${adminIconAction(suspended ? 'play' : 'pause', changeStatus, server.name,
+        `data-admin-server-action="${suspended ? 'unsuspend' : 'suspend'}" data-admin-server-id="${server.id}" data-admin-server-name="${escapeHtml(server.name)}" ${disabled ? 'disabled' : ''}`)}
+      ${adminIconAction('trash', t('admin.servers.actions.delete'), server.name, `data-admin-server-action="delete" data-admin-server-id="${server.id}"`, { danger: true })}
     </div>
   `;
 }
@@ -3627,8 +3640,13 @@ function codeStatusBadge(code) {
   return adminStatus(status.label, { good: 'success', pending: 'warning', expired: 'warning', exhausted: 'neutral' }[status.key], status.detail);
 }
 
+/** 目前清單的兌換碼資料，編輯對話框從這裡帶入原本的設定。 */
+const adminCodeRecords = new Map();
+
 async function adminCodesPage() {
   const { codes } = await api('/api/admin/codes');
+  adminCodeRecords.clear();
+  for (const code of codes) adminCodeRecords.set(code.code, code);
   const create = `<button class="primary" type="button" data-admin-code-create>${icon('plus')} ${t('admin.codes.create')}</button>`;
   const table = rows => adminTable(t('admin.codes.title'),
     ['admin.codes.code', 'admin.codes.reward', 'admin.codes.use', 'admin.codes.period', 'admin.codes.type', 'admin.codes.status', 'admin.codes.createdAt', 'admin.codes.actions'],
@@ -3660,7 +3678,8 @@ function adminCodeCells(code) {
     formatDate(code.created_at),
     `<div class="table-actions">
       ${adminIconAction(active ? 'pause' : 'play', t(active ? 'admin.codes.disable' : 'admin.codes.enable'), code.code, `data-admin-code-toggle data-code="${codeValue}" data-active="${active ? '1' : '0'}"`)}
-      ${adminMore(`<button class="danger" type="button" data-admin-code-delete data-code="${codeValue}">${icon('trash')} ${t('admin.codes.delete')}</button>`, code.code)}
+      ${adminIconAction('pencil', t('admin.codes.edit'), code.code, `data-admin-code-edit data-code="${codeValue}"`)}
+      ${adminIconAction('trash', t('admin.codes.delete'), code.code, `data-admin-code-delete data-code="${codeValue}"`, { danger: true })}
     </div>`,
   ];
 }
@@ -3910,50 +3929,69 @@ async function showAdminServerSuspendDialog(serverId, serverName) {
 }
 
 
-async function showAdminCodeCreateDialog() {
+/** 把儲存的 ISO 時間轉成 datetime-local 欄位使用的本地時間。 */
+function localDateTimeValue(value) {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return '';
+  const pad = part => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+const codeResourceRewards = [
+  ['prize_cpu', () => `${t('resources.cpu')} (%)`], ['prize_ram', () => `${t('resources.ram')} (MB)`],
+  ['prize_disk', () => `${t('resources.disk')} (MB)`], ['prize_databases', () => t('resources.databases')],
+  ['prize_backup', () => t('resources.backup')], ['prize_port', () => t('resources.port')], ['prize_server', () => t('resources.server')],
+];
+
+/** 建立或編輯兌換碼。編輯時帶入原本設定，兌換碼本身不能改。 */
+async function showAdminCodeDialog(code = null) {
+  const editing = Boolean(code);
+  const reusable = code?.type === 'reusable';
+  const resources = codeResourceRewards.filter(([name]) => Number(code?.[name]) > 0).length;
+  const codeField = editing
+    ? `<label class="full">${t('admin.codes.code')}
+        <input name="code" value="${escapeHtml(code.code)}" disabled />
+        <small>${t('admin.codes.codeFixed')}</small>
+      </label>`
+    : `<label class="full">${t('admin.codes.code')}
+        <span class="inline-input">
+          <input name="code" placeholder="${escapeHtml(t('admin.codes.codePlaceholder'))}" />
+          <button type="button" data-random-code>${t('admin.codes.random')}</button>
+        </span>
+      </label>`;
   const result = await adminFormDialog({
-    title: t('admin.codes.createTitle'), action: t('admin.codes.create'), formId: 'admin-code-form', size: 'wide-form',
+    title: t(editing ? 'admin.codes.editTitle' : 'admin.codes.createTitle'),
+    action: t(editing ? 'common.save' : 'admin.codes.create'), formId: 'admin-code-form', size: 'wide-form',
     html: `<form id="admin-code-form" class="admin-dialog-form">
       <fieldset class="admin-dialog-section"><legend>${t('admin.users.basic')}</legend>
         <div class="form-grid">
-          <label class="full">${t('admin.codes.code')}
-            <span class="inline-input">
-              <input name="code" placeholder="${escapeHtml(t('admin.codes.codePlaceholder'))}" />
-              <button type="button" data-random-code>${t('admin.codes.random')}</button>
-            </span>
-          </label>
+          ${codeField}
           <label>${t('admin.codes.type')}
             <select name="type">
-              <option value="single">${t('admin.codes.typeSingle')}</option>
-              <option value="reusable">${t('admin.codes.typeReusable')}</option>
+              <option value="single" ${reusable ? '' : 'selected'}>${t('admin.codes.typeSingle')}</option>
+              <option value="reusable" ${reusable ? 'selected' : ''}>${t('admin.codes.typeReusable')}</option>
             </select>
           </label>
-          <label data-code-usage hidden>${t('admin.codes.maxUses')}
-            <input name="max_uses" type="number" min="0" step="1" value="1" disabled required />
-            <small>${t('admin.codes.maxUsesHelp')}</small>
+          <label data-code-usage ${reusable ? '' : 'hidden'}>${t('admin.codes.maxUses')}
+            <input name="max_uses" type="number" min="0" step="1" value="${escapeHtml(reusable ? code.max_uses : 1)}" ${reusable ? '' : 'disabled'} required />
+            <small>${t('admin.codes.maxUsesHelp')}${editing ? ` ${escapeHtml(t('admin.codes.usedSoFar', { count: number(code.used_count) }))}` : ''}</small>
           </label>
         </div>
       </fieldset>
       <fieldset class="admin-dialog-section"><legend>${t('admin.codes.reward')}</legend>
         <div class="form-grid">
-          ${swalInput(t('common.coin'), 'prize_coin', 0)}
-          <details class="admin-code-rewards full"><summary>${t('admin.codes.addResources')}<span data-code-resource-count></span></summary>
+          ${swalInput(t('common.coin'), 'prize_coin', code?.prize_coin ?? 0)}
+          <details class="admin-code-rewards full" ${resources ? 'open' : ''}><summary>${t('admin.codes.addResources')}<span data-code-resource-count>${resources ? ` (${number(resources)})` : ''}</span></summary>
             <div class="form-grid">
-          ${swalInput(`${t('resources.cpu')} (%)`, 'prize_cpu', 0)}
-          ${swalInput(`${t('resources.ram')} (MB)`, 'prize_ram', 0)}
-          ${swalInput(`${t('resources.disk')} (MB)`, 'prize_disk', 0)}
-          ${swalInput(t('resources.databases'), 'prize_databases', 0)}
-          ${swalInput(t('resources.backup'), 'prize_backup', 0)}
-          ${swalInput(t('resources.port'), 'prize_port', 0)}
-          ${swalInput(t('resources.server'), 'prize_server', 0)}
+              ${codeResourceRewards.map(([name, label]) => swalInput(label(), name, code?.[name] ?? 0)).join('')}
             </div>
           </details>
         </div>
       </fieldset>
       <fieldset class="admin-dialog-section"><legend>${t('admin.codes.period')}</legend>
         <div class="form-grid">
-          ${swalInput(t('admin.codes.startTime'), 'valid_from', '', 'datetime-local')}
-          ${swalInput(t('admin.codes.endTime'), 'valid_until', '', 'datetime-local')}
+          ${swalInput(t('admin.codes.startTime'), 'valid_from', localDateTimeValue(code?.valid_from), 'datetime-local')}
+          ${swalInput(t('admin.codes.endTime'), 'valid_until', localDateTimeValue(code?.valid_until), 'datetime-local')}
         </div>
         <small>${t('admin.codes.periodHelp')}</small>
       </fieldset>
@@ -3973,10 +4011,11 @@ async function showAdminCodeCreateDialog() {
         count.textContent = filled ? ` (${number(filled)})` : '';
       });
     },
-    submit: form => api('/api/admin/codes', { method: 'POST', body: JSON.stringify(Object.fromEntries(form)) }),
+    submit: form => api(editing ? `/api/admin/codes/${encodeURIComponent(code.code)}/update` : '/api/admin/codes',
+      { method: 'POST', body: JSON.stringify(Object.fromEntries(form)) }),
   });
   if (!result.isConfirmed) return;
-  notify(t('admin.codes.created'));
+  notify(t(editing ? 'admin.codes.updated' : 'admin.codes.created'));
   await render();
 }
 
@@ -4297,7 +4336,15 @@ async function handleClick(event) {
   }
 
   if (event.target.closest('[data-admin-code-create]')) {
-    await showAdminCodeCreateDialog();
+    await showAdminCodeDialog();
+    return;
+  }
+
+  const adminCodeEdit = event.target.closest('[data-admin-code-edit]');
+  if (adminCodeEdit) {
+    const code = adminCodeRecords.get(adminCodeEdit.dataset.code);
+    if (code) await showAdminCodeDialog(code);
+    else await render();
     return;
   }
 

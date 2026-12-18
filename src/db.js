@@ -1459,6 +1459,45 @@ function setRedeemCodeActive(code, active) {
   return db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized);
 }
 
+/** 更新兌換碼的類型、上限、期間與獎勵；代碼、已兌換次數與啟用狀態不變。找不到時回傳 null。 */
+function updateRedeemCode(code, values) {
+  const normalized = String(code || '').trim().toUpperCase();
+  const type = values.type === 'reusable' ? 'reusable' : 'single';
+  const maxUses = type === 'reusable' ? Math.max(toInt(values.max_uses, 1), 0) : 1;
+  db().exec('BEGIN IMMEDIATE');
+  try {
+    const existing = db().prepare('SELECT used_count FROM redeem_code WHERE code = ?').get(normalized);
+    if (existing && maxUses > 0 && maxUses < toInt(existing.used_count)) {
+      const error = new Error('總兌換上限不能低於已兌換次數。');
+      error.statusCode = 400;
+      throw error;
+    }
+    if (existing) {
+      db()
+        .prepare(
+          `UPDATE redeem_code SET
+            max_uses = ?, type = ?, valid_from = ?, valid_until = ?,
+            prize_coin = ?, prize_cpu = ?, prize_ram = ?, prize_disk = ?,
+            prize_databases = ?, prize_backup = ?, prize_port = ?, prize_server = ?
+           WHERE code = ?`
+        )
+        .run(
+          maxUses,
+          type,
+          values.valid_from || null,
+          values.valid_until || null,
+          ...['coin', 'cpu', 'ram', 'disk', 'databases', 'backup', 'port', 'server'].map((name) => Math.max(toInt(values[`prize_${name}`]), 0)),
+          normalized
+        );
+    }
+    db().exec('COMMIT');
+    return existing ? db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized) : null;
+  } catch (error) {
+    db().exec('ROLLBACK');
+    throw error;
+  }
+}
+
 function deleteRedeemCode(code) {
   const normalized = String(code || '').trim().toUpperCase();
   db().exec('BEGIN IMMEDIATE');
@@ -1825,6 +1864,7 @@ module.exports = {
   updateAdminEgg,
   updateAdminNode,
   updateConfig,
+  updateRedeemCode,
   updateResourcePrices,
   updateUserAdmin,
   updateUserLanguage,

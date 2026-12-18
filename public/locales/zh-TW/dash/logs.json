@@ -43,6 +43,8 @@
   "logs.title": "操作日誌",
   "logs.type.adminCodeCreate": "建立兌換碼",
   "logs.type.adminCodeDelete": "刪除兌換碼",
+  "logs.type.adminCodeUpdate": "編輯兌換碼",
+  "logs.detail.adminCodeUpdate": "更新兌換碼 {code}",
   "logs.type.adminCodeDisable": "停用兌換碼",
   "logs.type.adminCodeEnable": "啟用兌換碼",
   "logs.type.adminDashboardSettings": "資源面板設定",

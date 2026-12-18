@@ -120,6 +120,32 @@ test('key administration requires an active admin session and CSRF', async () =>
   assert.equal(denied.status, 403);
 });
 
+test('admins edit a redeem code without changing its code, usage or state', async () => {
+  const created = await request('/api/admin/codes', { method: 'POST', headers: sessions[adminId],
+    body: { code: 'EDIT-ME', type: 'reusable', max_uses: 5, prize_coin: 3 } });
+  assert.equal(created.status, 201);
+  assert.equal((await request('/api/redeem', { method: 'POST', headers: sessions[userId], body: { code: 'EDIT-ME' } })).status, 200);
+  const endpoint = '/api/admin/codes/edit-me/update';
+  assert.equal((await request(endpoint, { method: 'POST', headers: sessions[userId], body: {} })).status, 403);
+
+  const single = await request(endpoint, { method: 'POST', headers: sessions[adminId], body: { type: 'single' } });
+  assert.equal(single.status, 200, 'single use with one redemption fits its limit');
+  const reusable = { type: 'reusable', max_uses: 0, prize_coin: 9, prize_ram: 512, valid_until: '2099-01-01T00:00:00.000Z' };
+  const updated = await request(endpoint, { method: 'POST', headers: sessions[adminId], body: reusable });
+  assert.equal(updated.status, 200);
+  assert.deepEqual(
+    (({ code, type, max_uses, used_count, prize_coin, prize_ram, valid_until, is_active }) => ({ code, type, max_uses, used_count, prize_coin, prize_ram, valid_until, is_active }))(updated.body.code),
+    { code: 'EDIT-ME', type: 'reusable', max_uses: 0, used_count: 1, prize_coin: 9, prize_ram: 512, valid_until: '2099-01-01T00:00:00.000Z', is_active: 1 }
+  );
+
+  db.createRedeemCode({ code: 'EDIT-TWO', type: 'reusable', max_uses: 5 });
+  for (const id of [adminId, userId]) assert.equal((await request('/api/redeem', { method: 'POST', headers: sessions[id], body: { code: 'EDIT-TWO' } })).status, 200);
+  const rejected = await request('/api/admin/codes/EDIT-TWO/update', { method: 'POST', headers: sessions[adminId], body: { type: 'reusable', max_uses: 1 } });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.body.error, '總兌換上限不能低於已兌換次數。');
+  assert.equal((await request('/api/admin/codes/MISSING-CODE/update', { method: 'POST', headers: sessions[adminId], body: {} })).status, 404);
+});
+
 test('dashboard extensions enforce admin and CSRF, and follow the installed lifecycle', async () => {
   const manifest = require('../examples/plugins/dashboard-notice/plugin.json');
   const endpoint = '/api/admin/plugins';

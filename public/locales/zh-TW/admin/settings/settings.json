@@ -80,6 +80,7 @@
   "admin.plugins.kind.theme": "佈景主題",
   "admin.plugins.kind.language": "語言包",
   "admin.plugins.updateTo": "更新至 {version}",
+  "admin.plugins.updateAvailable": "可更新至 {version}",
   "admin.plugins.switchTo": "改用 {version}",
   "admin.plugins.installVersion": "安裝 {version}",
   "admin.plugins.fieldError": "{message}（欄位：{field}）",
