@@ -169,6 +169,21 @@ test('admins edit a redeem code without changing its code, usage or state', asyn
   assert.equal((await request('/api/admin/codes/MISSING-CODE/update', { method: 'POST', headers: sessions[adminId], body: {} })).status, 404);
 });
 
+test('admin user and code lists return one searched page with the total', async () => {
+  const pages = [];
+  for (const page of [1, 2]) {
+    const codes = await request(`/api/admin/codes?q=edit-&size=1&page=${page}`, { headers: sessions[adminId] });
+    assert.equal(codes.status, 200);
+    assert.deepEqual([codes.body.total, codes.body.page, codes.body.size, codes.body.codes.length], [2, page, 1, 1]);
+    pages.push(codes.body.codes[0].code);
+  }
+  assert.deepEqual(pages.sort(), ['EDIT-ME', 'EDIT-TWO']);
+  const users = await request(`/api/admin/users?q=${userId}`, { headers: sessions[adminId] });
+  assert.deepEqual([users.body.total, users.body.users.map((user) => user.discord_id)], [1, [userId]]);
+  assert.equal((await request('/api/admin/users', { headers: sessions[userId] })).status, 403);
+  assert.equal((await request('/api/admin/codes', { headers: sessions[userId] })).status, 403);
+});
+
 test('dashboard extensions enforce admin and CSRF, and follow the installed lifecycle', async () => {
   const manifest = require('../examples/plugins/dashboard-notice/plugin.json');
   const endpoint = '/api/admin/plugins';

@@ -1393,16 +1393,47 @@ function listUserLogs(discordId, options = {}) {
     .all(discordId, ...filters.params, filters.limit);
 }
 
-function listAdminUsers(limit = 120) {
-  return db()
-    .prepare(
-      `SELECT discord_id, discord_name, email, avatar_url, panel_id, admin, in_dc_server, agree_terms,
+// Admin lists are searched, filtered and paged in SQL so every record is
+// reachable, not only the newest ones the page happened to load.
+function likeContains(text) {
+  return `%${String(text).toLowerCase().replace(/[!%_]/g, (match) => `!${match}`)}%`;
+}
+
+function adminPage(options, countSql, rowsSql, params) {
+  const size = Math.min(Math.max(toInt(options.size, 10), 1), 100);
+  const total = Number(db().prepare(countSql).get(...params).total || 0);
+  const page = Math.min(Math.max(toInt(options.page, 1), 1), Math.max(1, Math.ceil(total / size)));
+  // Both numbers are clamped integers. Inlining them avoids MySQL rejecting
+  // LIMIT placeholders that mysql2 sends as DOUBLE.
+  const items = db().prepare(`${rowsSql} LIMIT ${size} OFFSET ${(page - 1) * size}`).all(...params);
+  return { items, total, page, size };
+}
+
+function listAdminUserPage(options = {}, now = nowIso()) {
+  const where = [];
+  const params = [];
+  const query = String(options.q || '').trim();
+  if (query) {
+    const like = likeContains(query);
+    where.push("(LOWER(discord_name) LIKE ? ESCAPE '!' OR LOWER(email) LIKE ? ESCAPE '!' OR discord_id LIKE ? ESCAPE '!' OR CAST(panel_id AS CHAR) LIKE ? ESCAPE '!')");
+    params.push(like, like, like, like);
+  }
+  // Mirrors isBanActive: a ban without an expiry, or one that ends later, is active.
+  const banned = "(ban = 1 AND (ban_expiry IN ('', 'never') OR ban_expiry > ?))";
+  if (options.status === 'banned') { where.push(banned); params.push(now); }
+  if (options.status === 'incomplete') { where.push(`NOT ${banned} AND (in_dc_server <> 1 OR agree_terms <> 1)`); params.push(now); }
+  if (options.status === 'normal') { where.push(`NOT ${banned} AND in_dc_server = 1 AND agree_terms = 1`); params.push(now); }
+  for (const [name, column] of [['role', 'admin'], ['guild', 'in_dc_server'], ['terms', 'agree_terms']]) {
+    if (options[name] === 'yes') where.push(`${column} = 1`);
+    if (options[name] === 'no') where.push(`${column} <> 1`);
+  }
+  const filter = where.length ? ` WHERE ${where.join(' AND ')}` : '';
+  const order = { name: 'LOWER(discord_name) ASC, ', coins: 'coin DESC, ' }[options.order] || '';
+  return adminPage(options, `SELECT COUNT(*) AS total FROM users${filter}`,
+    `SELECT discord_id, discord_name, email, avatar_url, panel_id, admin, in_dc_server, agree_terms,
         ban, ban_reason, ban_expiry, coin, created_at, updated_at
-       FROM users
-       ORDER BY created_at DESC
-       LIMIT ?`
-    )
-    .all(toInt(limit, 120));
+       FROM users${filter}
+       ORDER BY ${order}created_at DESC, discord_id ASC`, params);
 }
 
 function createRedeemCode(values) {
@@ -1529,15 +1560,37 @@ function deleteRedeemCode(code) {
   }
 }
 
-function listAdminRedeemCodes(limit = 120) {
-  return db()
-    .prepare(
-      `SELECT *
-       FROM redeem_code
-       ORDER BY created_at DESC
-       LIMIT ?`
-    )
-    .all(toInt(limit, 120));
+function listAdminRedeemCodePage(options = {}, now = nowIso()) {
+  const where = [];
+  const params = [];
+  const query = String(options.q || '').trim();
+  if (query) {
+    where.push("LOWER(code) LIKE ? ESCAPE '!'");
+    params.push(likeContains(query));
+  }
+  if (['single', 'reusable'].includes(options.type)) {
+    where.push('type = ?');
+    params.push(options.type);
+  }
+  // The same order of checks as the status badge: disabled, not started,
+  // ended, used up, otherwise active.
+  const pending = "(valid_from IS NOT NULL AND valid_from <> '' AND valid_from > ?)";
+  const expired = "(valid_until IS NOT NULL AND valid_until <> '' AND valid_until < ?)";
+  const exhausted = '(max_uses > 0 AND used_count >= max_uses)';
+  const statuses = {
+    inactive: ['is_active <> 1', []],
+    pending: [`is_active = 1 AND ${pending}`, [now]],
+    expired: [`is_active = 1 AND NOT ${pending} AND ${expired}`, [now, now]],
+    exhausted: [`is_active = 1 AND NOT ${pending} AND NOT ${expired} AND ${exhausted}`, [now, now]],
+    good: [`is_active = 1 AND NOT ${pending} AND NOT ${expired} AND NOT ${exhausted}`, [now, now]],
+  };
+  if (statuses[options.status]) {
+    where.push(statuses[options.status][0]);
+    params.push(...statuses[options.status][1]);
+  }
+  const filter = where.length ? ` WHERE ${where.join(' AND ')}` : '';
+  return adminPage(options, `SELECT COUNT(*) AS total FROM redeem_code${filter}`,
+    `SELECT * FROM redeem_code${filter} ORDER BY created_at DESC, code ASC`, params);
 }
 
 function listAdminLogs(options = {}) {
@@ -1851,9 +1904,9 @@ module.exports = {
   listAdministrators,
   listAdminLogs,
   listAdminNodes,
-  listAdminRedeemCodes,
+  listAdminRedeemCodePage,
   listAdminServers,
-  listAdminUsers,
+  listAdminUserPage,
   listActivePteroServerIds,
   listEggs,
   listNodes,
