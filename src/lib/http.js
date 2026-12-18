@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const querystring = require('node:querystring');
@@ -52,6 +53,29 @@ function sendJson(res, status, payload, headers = {}) {
   });
 }
 
+// An error with an HTTP statusCode was written for the client and keeps its message.
+// Anything else is unexpected (a bug, a database or network failure): the client gets
+// a generic code and a reference, and only the server log gets the details.
+function sendError(res, error) {
+  if (res.headersSent) {
+    console.error(error);
+    res.end();
+    return;
+  }
+  const status = Number(error?.statusCode);
+  if (!Number.isInteger(status) || status < 400 || status > 599) {
+    const reference = crypto.randomBytes(6).toString('hex');
+    console.error(`[Dash] Unexpected error (reference ${reference}):`, error);
+    sendJson(res, 500, { error: 'INTERNAL_ERROR', reference });
+    return;
+  }
+  if (status >= 500) console.error(error);
+  sendJson(res, status, {
+    error: error.message || 'INTERNAL_ERROR',
+    ...(status < 500 && typeof error.field === 'string' ? { field: error.field } : {}),
+  });
+}
+
 function redirect(res, location, status = 302, headers = {}) {
   res.writeHead(status, securityHeaders({ Location: location, ...headers }));
   res.end();
@@ -59,11 +83,16 @@ function redirect(res, location, status = 302, headers = {}) {
 
 function parseCookies(req) {
   const header = req.headers.cookie || '';
-  const cookies = {};
+  const cookies = Object.create(null);
   for (const part of header.split(';')) {
     const [key, ...rest] = part.trim().split('=');
     if (!key) continue;
-    cookies[key] = decodeURIComponent(rest.join('=') || '');
+    // A malformed value from another site or an old client must not fail every request.
+    try {
+      cookies[key] = decodeURIComponent(rest.join('=') || '');
+    } catch {
+      continue;
+    }
   }
   return cookies;
 }
@@ -178,6 +207,7 @@ module.exports = {
   redirect,
   securityHeaders,
   send,
+  sendError,
   sendFile,
   sendJson,
   serializeCookie,

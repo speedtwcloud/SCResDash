@@ -17,7 +17,7 @@
 ## 安全基線
 
 - 所有 SQL 寫入使用 `node:sqlite` prepared statements。
-- Session cookie 設定 `HttpOnly`、`SameSite=Lax`。
+- Session cookie 設定 `HttpOnly`、`SameSite=Lax`，登入成功時換發 token 與 CSRF。
 - 瀏覽器 API 的寫入動作需要 session 與 `x-csrf-token`。外部 `/api/v1/*` 只接受 API key，不使用登入 cookie。
 - API key 管理位於 `/api/admin/api-keys`，需要有效管理員 session 與寫入 CSRF；外部 key 無法管理其他 key。
 - v1 寫入需要 `Idempotency-Key`，業務變更、活動日誌與重試紀錄在同一資料庫交易提交，重試保留 24 小時。

@@ -125,12 +125,19 @@ async function request(endpoint, session = {}, options = {}) {
 
 async function login() {
   const start = await nativeFetch(`${base}/auth/discord`, { redirect: 'manual' });
-  const cookie = start.headers.get('set-cookie').split(';')[0];
+  const startCookie = start.headers.get('set-cookie').split(';')[0];
   const state = new URL(start.headers.get('location')).searchParams.get('state');
   const callback = await nativeFetch(`${base}/auth/discord/callback?state=${state}&code=test-code`, {
-    headers: { Cookie: cookie }, redirect: 'manual',
+    headers: { Cookie: startCookie }, redirect: 'manual',
   });
   assert.equal(callback.status, 302);
+  // A successful login issues a new session cookie; a failed one keeps the anonymous session.
+  const loginCookie = callback.headers.getSetCookie().find((value) => value.startsWith('dash_session='));
+  const cookie = loginCookie ? loginCookie.split(';')[0] : startCookie;
+  if (loginCookie) {
+    assert.notEqual(cookie, startCookie);
+    assert.equal((await request('/api/bootstrap', { cookie: startCookie })).body.user, null);
+  }
   const bootstrap = await request('/api/bootstrap', { cookie });
   return { cookie, csrf: bootstrap.body.csrfToken, location: callback.headers.get('location'), bootstrap: bootstrap.body };
 }

@@ -6,6 +6,9 @@
 - CSRF token：保護登入後的 POST/DELETE 類操作。
 - OAuth state：避免 OAuth callback 被偽造。
 - HttpOnly session cookie：降低前端腳本讀取 session token 的風險。
+- 登入成功時換發 session token 與 CSRF token，登入前的 token 立即失效，避免 session fixation。
+- Session 有效期 14 天，使用中每小時至多延長一次並更新 cookie；過期 session 每小時清除一次。
+- 未預期的伺服器錯誤只回傳 `INTERNAL_ERROR` 與參考編號，完整內容只寫入伺服器日誌。
 - 權限檢查：伺服器操作會檢查資料是否屬於目前登入使用者。
 - 外部 API key：256-bit 隨機 secret、SHA-256 雜湊儲存、固定時間驗證、逐項 scopes、到期／撤銷／輪替管理。
 - Key 管理需要有效管理員 session 與 CSRF；建立者被停權、刪除或失去管理員權限時，key 停止授權。

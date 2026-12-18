@@ -54,5 +54,6 @@
   "errors.server.typeRestoreFailed": "更改類型失敗，且無法恢復原類型：{reason}",
   "errors.server.typeRollback": "更改類型失敗，已使用原類型重新建立乾淨伺服器。原因：{reason}",
   "errors.validation.nonNegative": "{field} 不能是負數。",
-  "errors.network": "連不上伺服器，請檢查網路連線後再試一次。"
+  "errors.network": "連不上伺服器，請檢查網路連線後再試一次。",
+  "errors.api.INTERNAL_ERROR": "伺服器暫時無法完成這個操作，請稍後再試。若一直發生，請聯絡管理員。"
 }

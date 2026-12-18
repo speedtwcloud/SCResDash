@@ -59,6 +59,7 @@ function init({ config = env.database, initialize = config.autoInit } = {}) {
     pruneOrphanRedeemLogs();
     pruneLogs();
     prunePanelCredentials();
+    pruneExpiredSessions();
   } catch (error) {
     close();
     throw error;
@@ -613,6 +614,17 @@ function touchSession(id, expiresAt) {
   db()
     .prepare('UPDATE sessions SET expires_at = ?, updated_at = ? WHERE id = ?')
     .run(expiresAt, nowIso(), id);
+}
+
+// Login replaces the token and CSRF secret so a token known before sign-in stops working.
+function rotateSession(id, values) {
+  db()
+    .prepare("UPDATE sessions SET token_hash = ?, csrf_token = ?, discord_id = ?, oauth_state = '', expires_at = ?, updated_at = ? WHERE id = ?")
+    .run(values.tokenHash, values.csrfToken, values.discordId, values.expiresAt, nowIso(), id);
+}
+
+function pruneExpiredSessions(now = nowIso()) {
+  return db().prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now).changes;
 }
 
 function setSessionOAuthState(id, state) {
@@ -1847,6 +1859,7 @@ module.exports = {
   logUserAction,
   markServerDeleted,
   pruneDeletedServerRecords,
+  pruneExpiredSessions,
   pruneLogs,
   pruneOrphanRedeemLogs,
   redeemCodeForUser,
@@ -1857,6 +1870,7 @@ module.exports = {
   savePanelCredentials,
   touchSession,
   replaceServerPanelIdentity,
+  rotateSession,
   updateServerStatus,
   updateServerName,
   updateServerEgg,
