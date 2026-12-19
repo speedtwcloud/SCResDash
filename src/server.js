@@ -63,6 +63,7 @@ function devProfile() {
   return {
     discord_id: '000000000000000001',
     discord_name: 'Demo User',
+    discord_username: 'demo.user',
     email: 'demo@example.com',
     avatar_url: '',
   };

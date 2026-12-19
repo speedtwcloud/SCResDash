@@ -496,9 +496,11 @@ function matchPanelOwner(panelServer) {
     // Discord display names are mutable and can be shared by multiple users.
     return ownerExternalId ? db.getUser(ownerExternalId) : db.getUserByPanelId(panelServer.owner_panel_id);
   }
+  // Dash stores the Discord ID in last_name; older accounts used the Discord ID username or display name.
   return (
     db.getUserByPanelId(panelServer.owner_panel_id) ||
     db.getUser(ownerExternalId) ||
+    db.getUser(ownerLastName) ||
     db.getUser(ownerUsername) ||
     db.getUserByDiscordName(ownerLastName)
   );
@@ -511,7 +513,7 @@ function serializeOrphanServer(panelServer) {
     name: panelServer.name,
     identifier: panelServer.identifier,
     uuid: panelServer.uuid,
-    owner_last_name: panelServer.owner_last_name || panelServer.owner_username || matchedUser?.discord_name || '未設定',
+    owner_last_name: panelServer.owner_username || panelServer.owner_last_name || matchedUser?.discord_name || '未設定',
     owner_panel_id: panelServer.owner_panel_id,
     match_label: matchedUser ? '找到' : '未找到',
     matched_user: matchedUser

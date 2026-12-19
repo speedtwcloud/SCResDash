@@ -53,6 +53,8 @@ async function fetchCurrentUser(accessToken) {
   return {
     discord_id: user.id,
     discord_name: displayName,
+    // The unique Discord username names panel accounts; the display name stays for the UI.
+    discord_username: String(user.username || '').trim().toLowerCase(),
     email: user.email || `${user.id}@discord.local`,
     avatar_url: avatarUrl,
   };

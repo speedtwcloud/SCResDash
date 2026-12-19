@@ -4,7 +4,7 @@ const path = require('node:path');
 const { openDatabase, tableNames, columnNames, ensureColumns } = require('../database');
 const { writeMysqlBackup } = require('../database/mysqlBackup');
 const { panelRequest } = require('./panelRequest');
-const { canonical, samePanelIdentity, isRootAdmin, userPayload, needsUserUpdate } = require('./panelIdentity');
+const { canonical, samePanelIdentity, isRootAdmin, usernameOptions, userPayload, needsUserUpdate } = require('./panelIdentity');
 
 const attrs = (item) => item?.attributes || item;
 
@@ -98,12 +98,17 @@ function buildPlan(source, panelUsers, panelServers, config, brandingName) {
     if (claimedIds.has(Number(legacy.id))) throw new Error('Multiple Dash users would share one panel account.');
     claimedIds.add(Number(legacy.id));
     const rootAdmin = isRootAdmin(legacy);
-    const desired = rootAdmin ? null : userPayload(user, config.provider, brandingName, legacy);
-    if (desired) {
+    let desired = null;
+    if (!rootAdmin) {
+      // Same rule as login: keep an acceptable current name, else the Discord username, then its fallback.
+      const heldByOther = (name) => panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.username) === canonical(name));
+      const options = usernameOptions(user, config.provider, legacy);
+      const username = options.find((name) => !desiredNames.has(canonical(name)) && !heldByOther(name)) || options[0];
+      desired = userPayload(user, config.provider, brandingName, legacy, username);
       const desiredName = canonical(desired.username);
-      if (desiredNames.has(desiredName)) throw new Error(`Duplicate target username for Discord ID ${user.discord_id}. Resolve Discord display names first.`);
+      if (desiredNames.has(desiredName)) throw new Error(`Duplicate target username for Discord ID ${user.discord_id}. Resolve the duplicate panel usernames first.`);
       desiredNames.add(desiredName);
-      const collision = panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.username) === desiredName);
+      const collision = heldByOther(desiredName);
       if (collision) throw new Error(`Target username is already used by panel user ${collision.id}.`);
       const emailCollision = panelUsers.find((item) => Number(item.id) !== Number(legacy.id) && canonical(item.email) === canonical(desired.email));
       if (emailCollision) throw new Error(`Target email is already used by panel user ${emailCollision.id}.`);
