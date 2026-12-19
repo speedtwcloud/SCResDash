@@ -10,14 +10,14 @@ const signature = require('../src/services/update/signature');
 const trust = require('../src/services/update/trust.json');
 
 const ROOT = path.resolve(__dirname, '..');
-const ARCHIVE = /^dash-v((0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5}))\.tar\.gz$/;
+const { extractRelease } = require('../src/services/update/tarball');
 const usage = `Usage:
   npm run release:keygen -- [--out <folder>]
       Create an Ed25519 signing key outside this repository (default: ~/.scresdash)
       and print the public key to add to src/services/update/trust.json.
-  npm run release:sign -- <dist/dash-vX.Y.Z.tar.gz> --key <private-key.pem>
+  npm run release:sign -- <dist/vX.Y.Z/dash.tar.gz> [--version X.Y.Z] --key <private-key.pem>
       Write <archive>.sig next to the archive. Upload both files to the release.
-  npm run release:verify -- <dist/dash-vX.Y.Z.tar.gz> [--sig <file>]
+  npm run release:verify -- <dist/vX.Y.Z/dash.tar.gz> [--version X.Y.Z] [--sig <file>]
       Check a signature against the keys trusted by this checkout.
 
 A passphrase can be given with SCRESDASH_RELEASE_KEY_PASSPHRASE instead of the prompt.`;
@@ -47,12 +47,24 @@ function askHidden(question) {
   });
 }
 
-function describeArchive(file) {
+function describeArchive(file, args) {
   const name = path.basename(file);
-  const match = ARCHIVE.exec(name);
-  if (!match) throw new Error('The archive must be named dash-vX.Y.Z.tar.gz.');
-  const sha256 = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-  return { file: name, version: match[1], sha256 };
+  if (name !== 'dash.tar.gz') throw new Error('The archive must be named dash.tar.gz.');
+  const archive = fs.readFileSync(file);
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'scresdash-release-'));
+  try {
+    extractRelease(archive, directory);
+    const { name: packageName, version } = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
+    if (packageName !== require('../package.json').name || typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
+      throw new Error('Invalid release package.json.');
+    }
+    if (args.includes('--version') && option(args, '--version') !== version) {
+      throw new Error('The requested version does not match package.json.');
+    }
+    return { file: name, version, sha256: crypto.createHash('sha256').update(archive).digest('hex') };
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 async function keygen(args) {
@@ -76,30 +88,28 @@ async function keygen(args) {
 
 // 發版前應依 docs/RELEASE.md 讓 OpenWiki 涵蓋這個版本之前的提交。簽署時只提醒、不阻擋：
 // 這時標籤與 Release 可能已經建立，而 wiki 本來就不在發布封包內。
-async function warnIfWikiBehind(archive) {
-  const match = ARCHIVE.exec(path.basename(archive));
-  if (!match) return;
+async function warnIfWikiBehind(version) {
   try {
     const wikiStatus = require('./wiki-status');
-    const report = await wikiStatus.analyze({ root: ROOT, ref: `v${match[1]}^`, openwiki: await wikiStatus.loadOpenWiki(ROOT) });
+    const report = await wikiStatus.analyze({ root: ROOT, ref: `v${version}^`, openwiki: await wikiStatus.loadOpenWiki(ROOT) });
     if (report.state === 'synced') return;
     const detail = report.reasons[0] || `${report.files.length} changed files since ${report.baseline.commit.slice(0, 7)}`;
-    console.warn(`WARNING: OpenWiki did not cover the commits before v${match[1]} (${detail}). Update it as docs/RELEASE.md describes; signing continues.`);
+    console.warn(`WARNING: OpenWiki did not cover the commits before v${version} (${detail}). Update it as docs/RELEASE.md describes; signing continues.`);
   } catch (error) {
-    console.warn(`WARNING: could not check OpenWiki before v${match[1]}: ${error.message}`);
+    console.warn(`WARNING: could not check OpenWiki before v${version}: ${error.message}`);
   }
 }
 
 async function sign(args) {
-  const archive = args.find(arg => !arg.startsWith('--') && arg !== option(args, '--key'));
+  const archive = args.find(arg => !arg.startsWith('--') && arg !== option(args, '--version') && arg !== option(args, '--key'));
   const keyFile = option(args, '--key');
   if (!archive || !keyFile) throw new Error(usage);
   if (inside(ROOT, path.resolve(keyFile))) throw new Error('The private key is inside this repository. Move it out before signing.');
-  await warnIfWikiBehind(archive);
+  const details = describeArchive(archive, args);
+  await warnIfWikiBehind(details.version);
   const pem = fs.readFileSync(keyFile, 'utf8');
   const encrypted = pem.includes('ENCRYPTED PRIVATE KEY');
   const privateKey = crypto.createPrivateKey(encrypted ? { key: pem, passphrase: await askHidden('Passphrase: ') } : pem);
-  const details = describeArchive(archive);
   const signed = signature.signRelease({ ...details, privateKey });
   const output = `${archive}.sig`;
   fs.writeFileSync(output, `${JSON.stringify(signed, null, 2)}\n`);
@@ -110,9 +120,9 @@ async function sign(args) {
 }
 
 function verify(args) {
-  const archive = args.find(arg => !arg.startsWith('--') && arg !== option(args, '--sig'));
+  const archive = args.find(arg => !arg.startsWith('--') && arg !== option(args, '--version') && arg !== option(args, '--sig'));
   if (!archive) throw new Error(usage);
-  const details = describeArchive(archive);
+  const details = describeArchive(archive, args);
   const keys = signature.trustedKeys([...trust.publicKeys, ...String(process.env.DASH_UPDATE_PUBLIC_KEYS || '').split(',').map(key => key.trim()).filter(Boolean)]);
   const keyId = signature.verifyRelease({ ...details, signatureFile: fs.readFileSync(option(args, '--sig') || `${archive}.sig`), keys });
   console.log(`OK: ${details.file} v${details.version} is signed by trusted key ${keyId}`);

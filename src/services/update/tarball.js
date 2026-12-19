@@ -1,5 +1,5 @@
 // Extracts a release .tar.gz without the system tar. Only regular files and
-// directories under the expected top-level folder are written; links, devices,
+// directories inside the destination are written; links, devices,
 // absolute paths, `..` and duplicate entries reject the whole archive.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -52,12 +52,11 @@ function paxRecords(data) {
   return records;
 }
 
-function safeRelative(name, prefix) {
+function safeRelative(name) {
   if (name.includes('\0') || name.includes('\\')) fail('UPDATE_ARCHIVE_UNSAFE_PATH', name);
   const trimmed = name.replace(/\/+$/, '');
-  if (trimmed === prefix) return '';
-  if (!trimmed.startsWith(`${prefix}/`)) fail('UPDATE_ARCHIVE_UNSAFE_PATH', name);
-  const parts = trimmed.slice(prefix.length + 1).split('/');
+  if (trimmed === '.') return '';
+  const parts = trimmed.replace(/^\.\//, '').split('/');
   if (parts.length > LIMITS.depth || parts.some(part => !part || part === '.' || part === '..' || Buffer.byteLength(part) > 255)) {
     fail('UPDATE_ARCHIVE_UNSAFE_PATH', name);
   }
@@ -65,8 +64,7 @@ function safeRelative(name, prefix) {
 }
 
 // Returns the sorted top-level names that were written into `destination`.
-function extractRelease(archive, destination, { prefix, forbiddenTopLevel = () => false, limits = LIMITS } = {}) {
-  if (!/^[\w.-]+$/.test(String(prefix))) fail('UPDATE_ARCHIVE_INVALID', 'prefix');
+function extractRelease(archive, destination, { forbiddenTopLevel = () => false, limits = LIMITS } = {}) {
   let tar;
   try {
     tar = zlib.gunzipSync(archive, { maxOutputLength: limits.unpackedBytes + BLOCK * 4 });
@@ -119,7 +117,7 @@ function extractRelease(archive, destination, { prefix, forbiddenTopLevel = () =
     entries += 1;
     if (entries > limits.entries) fail('UPDATE_ARCHIVE_TOO_LARGE', 'entries');
 
-    const relative = safeRelative(name, prefix);
+    const relative = safeRelative(name);
     if (!relative) {
       if (type !== '5') fail('UPDATE_ARCHIVE_UNSAFE_ENTRY', name);
       continue;

@@ -6,7 +6,7 @@ const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const signature = require('../src/services/update/signature');
 const { extractRelease } = require('../src/services/update/tarball');
 const { createSource } = require('../src/services/update/github');
@@ -91,7 +91,7 @@ function writeApp(directory, version, { server = trialServer } = {}) {
   }
 }
 
-function fixture({ newServer, signWith, tamper, extraEntry } = {}) {
+function fixture({ newServer, signWith, tamper, wrapped, extraEntry } = {}) {
   const root = tempDir('site');
   writeApp(root, '1.0.0');
   fs.mkdirSync(path.join(root, 'node_modules', 'old-dependency'), { recursive: true });
@@ -99,15 +99,15 @@ function fixture({ newServer, signWith, tamper, extraEntry } = {}) {
   const releaseSource = tempDir('release');
   writeApp(releaseSource, '1.1.0', newServer ? { server: newServer } : {});
   if (extraEntry) fs.writeFileSync(path.join(releaseSource, extraEntry), 'x');
-  let archive = tarGzDirectory(releaseSource, 'dash-v1.1.0');
+  let archive = tarGzDirectory(releaseSource, wrapped ? 'dash-v1.1.0' : '.');
   const sha256 = crypto.createHash('sha256').update(archive).digest('hex');
   if (tamper) archive = Buffer.concat([archive, Buffer.from('x')]);
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const signer = signWith || privateKey;
-  const sig = Buffer.from(JSON.stringify(signature.signRelease({ version: '1.1.0', file: 'dash-v1.1.0.tar.gz', sha256, privateKey: signer.export({ format: 'pem', type: 'pkcs8' }) })));
+  const sig = Buffer.from(JSON.stringify(signature.signRelease({ version: '1.1.0', file: 'dash.tar.gz', sha256, privateKey: signer.export({ format: 'pem', type: 'pkcs8' }) })));
   const release = {
     version: '1.1.0', tag: 'v1.1.0', name: 'dash v1.1.0', notes: 'Notes', url: 'https://github.com/o/r/releases/tag/v1.1.0', publishedAt: null,
-    archive: { id: 1, name: 'dash-v1.1.0.tar.gz', size: archive.length, sha256 }, signature: { id: 2, name: 'dash-v1.1.0.tar.gz.sig', size: sig.length },
+    archive: { id: 1, name: 'dash.tar.gz', size: archive.length, sha256 }, signature: { id: 2, name: 'dash.tar.gz.sig', size: sig.length },
   };
   const calls = { exit: [], restored: 0, backups: 0, actions: [] };
   const source = {
@@ -148,13 +148,14 @@ test('release signatures bind the version, file name and SHA-256 to a trusted ke
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
   const keys = signature.trustedKeys([signature.rawPublicKey(publicKey)]);
   const sha256 = 'a'.repeat(64);
-  const signed = Buffer.from(JSON.stringify(signature.signRelease({ version: '1.2.3', file: 'dash-v1.2.3.tar.gz', sha256, privateKey })));
-  assert.equal(signature.verifyRelease({ version: '1.2.3', file: 'dash-v1.2.3.tar.gz', sha256, signatureFile: signed, keys }), signature.keyId(publicKey));
-  assert.throws(() => signature.verifyRelease({ version: '1.2.4', file: 'dash-v1.2.3.tar.gz', sha256, signatureFile: signed, keys }), { code: 'UPDATE_SIGNATURE_MISMATCH' });
-  assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'dash-v1.2.3.tar.gz', sha256: 'b'.repeat(64), signatureFile: signed, keys }), { code: 'UPDATE_SIGNATURE_MISMATCH' });
+  const signed = Buffer.from(JSON.stringify(signature.signRelease({ version: '1.2.3', file: 'dash.tar.gz', sha256, privateKey })));
+  assert.equal(signature.verifyRelease({ version: '1.2.3', file: 'dash.tar.gz', sha256, signatureFile: signed, keys }), signature.keyId(publicKey));
+  assert.throws(() => signature.verifyRelease({ version: '1.2.4', file: 'dash.tar.gz', sha256, signatureFile: signed, keys }), { code: 'UPDATE_SIGNATURE_MISMATCH' });
+  assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'dash.tar.gz', sha256: 'b'.repeat(64), signatureFile: signed, keys }), { code: 'UPDATE_SIGNATURE_MISMATCH' });
+  assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'other.tar.gz', sha256, signatureFile: signed, keys }), { code: 'UPDATE_SIGNATURE_MISMATCH' });
   const other = signature.trustedKeys([signature.rawPublicKey(crypto.generateKeyPairSync('ed25519').publicKey)]);
-  assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'dash-v1.2.3.tar.gz', sha256, signatureFile: signed, keys: other }), { code: 'UPDATE_SIGNATURE_UNTRUSTED_KEY' });
-  assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'dash-v1.2.3.tar.gz', sha256, signatureFile: Buffer.from('{}'), keys }), { code: 'UPDATE_SIGNATURE_INVALID' });
+  assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'dash.tar.gz', sha256, signatureFile: signed, keys: other }), { code: 'UPDATE_SIGNATURE_UNTRUSTED_KEY' });
+  assert.throws(() => signature.verifyRelease({ version: '1.2.3', file: 'dash.tar.gz', sha256, signatureFile: Buffer.from('{}'), keys }), { code: 'UPDATE_SIGNATURE_INVALID' });
   const named = signature.trustedKeys([{ publisher: 'owner', key: signature.rawPublicKey(publicKey) }]);
   assert.ok(named.has(signature.keyId(publicKey)));
   assert.throws(() => signature.trustedKeys(['not-a-key']), { code: 'UPDATE_PUBLIC_KEY_INVALID' });
@@ -163,33 +164,50 @@ test('release signatures bind the version, file name and SHA-256 to a trusted ke
   assert.throws(() => signature.trustedKeys([rsa]), { code: 'UPDATE_PUBLIC_KEY_INVALID' });
 });
 
-test('release archives extract only regular files and folders under the release folder', () => {
+test('release CLI verifies the root package version and rejects renamed archives', () => {
+  const archive = path.join(tempDir('cli'), 'dash.tar.gz');
+  const body = tarGz([{ name: 'package.json', data: JSON.stringify({ name: require('../package.json').name, version: '1.2.3' }) }]);
+  fs.writeFileSync(archive, body);
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const sha256 = crypto.createHash('sha256').update(body).digest('hex');
+  const signed = signature.signRelease({ file: 'dash.tar.gz', version: '1.2.3', sha256, privateKey });
+  fs.writeFileSync(archive + '.sig', JSON.stringify(signed));
+  const verify = (...args) => spawnSync(process.execPath, [require.resolve('../scripts/release-key'), 'verify', ...args], {
+    encoding: 'utf8', env: { ...process.env, DASH_UPDATE_PUBLIC_KEYS: signature.rawPublicKey(publicKey) },
+  });
+  const result = verify(archive);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(verify(archive, '--version', '1.2.4').stderr, /does not match/);
+  assert.match(verify('dash-v1.2.3.tar.gz').stderr, /must be named/);
+});
+
+test('release archives extract only regular files and folders at the archive root', () => {
   const good = tarGz([
-    { name: 'dash-v1.0.0/', type: '5' }, { name: 'dash-v1.0.0/src/', type: '5' },
-    { name: 'dash-v1.0.0/src/server.js', data: 'ok' }, { name: 'dash-v1.0.0/run.sh', data: '#!/bin/sh', mode: 0o755 },
+    { name: './', type: '5' }, { name: 'src/', type: '5' },
+    { name: 'src/server.js', data: 'ok' }, { name: 'run.sh', data: '#!/bin/sh', mode: 0o755 },
   ]);
   const destination = tempDir('extract');
-  assert.deepEqual(extractRelease(good, path.join(destination, 'out'), { prefix: 'dash-v1.0.0' }), ['run.sh', 'src']);
+  assert.deepEqual(extractRelease(good, path.join(destination, 'out')), ['run.sh', 'src']);
   assert.equal(read(path.join(destination, 'out', 'src', 'server.js')), 'ok');
   if (process.platform !== 'win32') assert.equal(fs.statSync(path.join(destination, 'out', 'run.sh')).mode & 0o100, 0o100);
 
   const rejects = [
-    [[{ name: 'dash-v1.0.0/../escape.js', data: 'x' }], 'UPDATE_ARCHIVE_UNSAFE_PATH'],
+    [[{ name: '../escape.js', data: 'x' }], 'UPDATE_ARCHIVE_UNSAFE_PATH'],
     [[{ name: '/etc/passwd', data: 'x' }], 'UPDATE_ARCHIVE_UNSAFE_PATH'],
-    [[{ name: 'other/server.js', data: 'x' }], 'UPDATE_ARCHIVE_UNSAFE_PATH'],
-    [[{ name: 'dash-v1.0.0/link', type: '2', linkname: '/etc/passwd' }], 'UPDATE_ARCHIVE_UNSAFE_ENTRY'],
-    [[{ name: 'dash-v1.0.0/hard', type: '1', linkname: 'dash-v1.0.0/a' }], 'UPDATE_ARCHIVE_UNSAFE_ENTRY'],
-    [[{ name: 'dash-v1.0.0/a.js', data: '1' }, { name: 'dash-v1.0.0/a.js', data: '2' }], 'UPDATE_ARCHIVE_UNSAFE_ENTRY'],
-    [[{ name: 'dash-v1.0.0/.env', data: 'SECRET=1' }], 'UPDATE_ARCHIVE_PROTECTED_PATH'],
-    [[{ name: 'dash-v1.0.0/data/dash.sqlite', data: 'x' }], 'UPDATE_ARCHIVE_PROTECTED_PATH'],
+    [[{ name: './../server.js', data: 'x' }], 'UPDATE_ARCHIVE_UNSAFE_PATH'],
+    [[{ name: 'link', type: '2', linkname: '/etc/passwd' }], 'UPDATE_ARCHIVE_UNSAFE_ENTRY'],
+    [[{ name: 'hard', type: '1', linkname: 'a' }], 'UPDATE_ARCHIVE_UNSAFE_ENTRY'],
+    [[{ name: 'a.js', data: '1' }, { name: './a.js', data: '2' }], 'UPDATE_ARCHIVE_UNSAFE_ENTRY'],
+    [[{ name: './.env', data: 'SECRET=1' }], 'UPDATE_ARCHIVE_PROTECTED_PATH'],
+    [[{ name: 'data/dash.sqlite', data: 'x' }], 'UPDATE_ARCHIVE_PROTECTED_PATH'],
   ];
   for (const [entries, code] of rejects) {
     const forbiddenTopLevel = name => ['.env', 'data'].includes(name);
-    assert.throws(() => extractRelease(tarGz(entries), path.join(tempDir('extract'), 'out'), { prefix: 'dash-v1.0.0', forbiddenTopLevel }), { code }, JSON.stringify(entries));
+    assert.throws(() => extractRelease(tarGz(entries), path.join(tempDir('extract'), 'out'), { forbiddenTopLevel }), { code }, JSON.stringify(entries));
   }
   const truncated = zlib.gzipSync(zlib.gunzipSync(good).subarray(0, 1024));
-  assert.throws(() => extractRelease(truncated, path.join(tempDir('extract'), 'out'), { prefix: 'dash-v1.0.0' }), { code: 'UPDATE_ARCHIVE_INVALID' });
-  assert.throws(() => extractRelease(Buffer.from('not gzip'), path.join(tempDir('extract'), 'out'), { prefix: 'dash-v1.0.0' }), { code: 'UPDATE_ARCHIVE_INVALID' });
+  assert.throws(() => extractRelease(truncated, path.join(tempDir('extract'), 'out')), { code: 'UPDATE_ARCHIVE_INVALID' });
+  assert.throws(() => extractRelease(Buffer.from('not gzip'), path.join(tempDir('extract'), 'out')), { code: 'UPDATE_ARCHIVE_INVALID' });
 });
 
 test('the GitHub source pins hosts, keeps the token on the API host and checks asset sizes', async (t) => {
@@ -207,10 +225,14 @@ test('the GitHub source pins hosts, keeps the token on the API host and checks a
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({
         tag_name: 'v1.2.3', name: 'dash v1.2.3', body: 'Notes', html_url: 'https://evil.example/', assets: [
-          { id: 5, name: 'dash-v1.2.3.tar.gz', size: payload.length, digest: `sha256:${'c'.repeat(64)}` },
-          { id: 6, name: 'dash-v1.2.3.tar.gz.sig', size: 100 },
+          { id: 5, name: 'dash.tar.gz', size: payload.length, digest: `sha256:${'c'.repeat(64)}` },
+          { id: 6, name: 'dash.tar.gz.sig', size: 100 },
         ],
       }));
+    } else if (req.url === '/repos/o/r/releases/tags/v1.0.0') {
+      res.end(JSON.stringify({ tag_name: 'v1.0.0', assets: [
+        { id: 7, name: 'dash-v1.0.0.tar.gz', size: 1, digest: `sha256:${'c'.repeat(64)}` },
+      ] }));
     } else if (req.url === '/repos/o/r/releases/tags/v9.9.9') {
       res.end(JSON.stringify({ tag_name: 'v9.9.9', prerelease: true, assets: [] }));
     } else if (req.url === '/repos/o/r/releases/assets/5') {
@@ -227,8 +249,9 @@ test('the GitHub source pins hosts, keeps the token on the API host and checks a
   const release = await source.latestRelease();
   assert.equal(release.version, '1.2.3');
   assert.equal(release.url, 'https://github.com/o/r/releases/tag/v1.2.3');
-  assert.deepEqual(release.archive, { id: 5, name: 'dash-v1.2.3.tar.gz', size: payload.length, sha256: 'c'.repeat(64) });
+  assert.deepEqual(release.archive, { id: 5, name: 'dash.tar.gz', size: payload.length, sha256: 'c'.repeat(64) });
   assert.equal(release.signature.id, 6);
+  assert.equal((await source.release('1.0.0')).archive, null);
   assert.equal(await source.release('9.9.9'), null);
 
   const download = await source.download(release.archive, 1024);
@@ -295,6 +318,7 @@ test('a bad signature or checksum stops the update before anything live changes'
   for (const [name, setup, code] of [
     ['signature', { signWith: crypto.generateKeyPairSync('ed25519').privateKey }, 'UPDATE_SIGNATURE_UNTRUSTED_KEY'],
     ['checksum', { tamper: true }, 'UPDATE_CHECKSUM_MISMATCH'],
+    ['wrapped archive', { wrapped: true }, 'UPDATE_RELEASE_INVALID'],
     ['protected path', { extraEntry: '.env' }, 'UPDATE_ARCHIVE_PROTECTED_PATH'],
   ]) {
     const { root, calls, updater } = fixture(setup);

@@ -90,7 +90,7 @@ function createSource({ repository, token = '', fetchImpl = globalThis.fetch, ap
     const match = TAG.exec(String(data?.tag_name || ''));
     if (!match || data.draft || data.prerelease) return null;
     const version = match[1];
-    const archiveName = `dash-v${version}.tar.gz`;
+    const archiveName = 'dash.tar.gz';
     const assets = Array.isArray(data.assets) ? data.assets : [];
     const archive = assets.find(asset => asset?.name === archiveName);
     const signature = assets.find(asset => asset?.name === `${archiveName}.sig`);
