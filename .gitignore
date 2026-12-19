@@ -8,7 +8,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Local attachments, temporary work, and generated OpenWiki installations.
+# Local attachments, handoff notes, temporary work, and generated OpenWiki installations.
+/HANDOFF.md
 /.codex-remote-attachments/
 /tmp/
 /.agents/skills/openwiki/

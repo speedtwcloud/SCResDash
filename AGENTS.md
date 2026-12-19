@@ -34,6 +34,10 @@ This standing instruction applies to Dash work in every chat, including when an 
 - 主代理依影響範圍分級。L1、L2 自行處理；L3 出現實質設計取捨時請 `ui_designer` 分析，複雜 UI 完工請 `ui_reviewer` 獨立看成果；L4 分階段委派與驗收。跨模組的資料或權限變動可請 `code_reviewer`。只由主代理分工、寫入與整合；若確需平行實作，先劃分互不重疊的檔案。控制在一層、同時至多兩位協作者。客戶端沒有角色工具時依相同檢核自審並揭露限制。
 - 審查以使用者任務、實際畫面、操作與程式證據為準。將範圍內可重現的阻擋問題修正後重驗。長期偏好依 DESIGN.md 的「設計記憶」維護；一次性的頁面需求留在該次交付。日常指令與環境診斷見 [操作指南](docs/ai/guide.md)。
 
+## 交接檔
+
+根目錄的 `HANDOFF.md` 是本機交接檔，已列入 `.gitignore`，不提交，也不是 wiki 來源。所有 agent 在日常任務中忽略它：不讀取、不引用、不依內容行事，也不自行建立或更新。只有擁有者明確要求讀取 `HANDOFF.md` 進行交接時才讀取並接續；要求撰寫交接時才建立或覆寫。交接內容與 Git、原始碼或擁有者當次指示不符時，以後者為準。
+
 ## OpenWiki 維護
 
 這是擁有者自訂的維護規則，放在 OpenWiki 受管區塊外，優先於區塊內的維護說明，所有 coding agent 適用。操作步驟、衝突處理與狀態說明見 [OpenWiki 指南](docs/OPENWIKI.md#keeping-the-wiki-current)。
