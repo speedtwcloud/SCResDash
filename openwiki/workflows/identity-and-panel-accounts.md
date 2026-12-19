@@ -5,10 +5,8 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-12T10:49:01.936Z
+    at: 2026-12-19T06:45:11.877Z
 sources:
-  - id: openwiki-source-5b54a58d1b51cd490b0e7162
-    resource: repo://package.json
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
@@ -17,6 +15,10 @@ sources:
     resource: repo://src/api.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
+  - id: openwiki-source-783b24d76244dc2fb177bf2e
+    resource: repo://src/lib/http.js
+  - id: openwiki-source-26925fcdf4b230d37e95056b
+    resource: repo://src/lib/rateLimit.js
   - id: openwiki-source-a4f5cf3b968431b367b0ab3f
     resource: repo://src/server.js
   - id: openwiki-source-9cfa8805bc3e9cdef8d5d035
@@ -33,7 +35,11 @@ sources:
     resource: repo://src/services/pterodactyl.js
   - id: openwiki-source-1225e75baf43a14232997634
     resource: repo://tests/panel-login.test.js
-generated: { by: "codex", at: "2026-12-12T10:49:01.936Z" }
+  - id: openwiki-source-aab2ac119f73d1a651428f79
+    resource: repo://tests/panel-migration.test.js
+  - id: openwiki-source-45a42aa521d4c64f1a33fec5
+    resource: repo://tests/session.test.js
+generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -56,9 +62,11 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 ## Session 與 CSRF
 
-瀏覽器拿到 `dash_session` 隨機 cookie，資料庫保存以 `SESSION_SECRET` 做 HMAC 的 token hash、獨立 CSRF token、使用者及 OAuth state。Session TTL 為 14 天；取得有效 session 時會更新資料庫到期時間。Cookie 預設 HttpOnly、SameSite=Lax，production 額外 Secure。
+瀏覽器拿到 `dash_session` 隨機 cookie，資料庫保存以 `SESSION_SECRET` 做 HMAC 的 token hash、獨立 CSRF token、使用者及 OAuth state。Session TTL 為 14 天；持續使用時至多每小時延長一次，同步更新資料庫到期時間及 cookie。Cookie 預設 HttpOnly、SameSite=Lax，production 額外 Secure。
 
-瀏覽器 API 的非 GET／HEAD／OPTIONS 請求必須帶與 session 相符的 `x-csrf-token`，否則回 419。Logout 刪除 session 並清除 cookie。`SESSION_SECRET` 改變會改變 token hash，既有 session 因而無法匹配；這個秘密也用來衍生待確認面板憑證的加密金鑰。
+成功登入時 `loginSession` 同時換發 session token 與 CSRF token，登入前的值隨即失效。同一次回應只保留最後一個 session cookie。讀取 session 時按需清理過期資料，每個程序至多每小時嘗試一次。cookie 值解碼失敗時略過該項。相關測試在 `tests/session.test.js`。
+
+瀏覽器 API 的非 GET／HEAD／OPTIONS 請求必須帶與 session 相符的 `x-csrf-token`，否則回 419 `CSRF_TOKEN_INVALID`。Logout 刪除 session 並清除 cookie。`SESSION_SECRET` 改變會改變 token hash，既有 session 因而無法匹配；這個秘密也用來衍生待確認面板憑證的加密金鑰。
 
 對外 [Dash API v1](../integrations/dash-api.md) 不使用這組 cookie／CSRF，而使用獨立 API key。
 
@@ -84,13 +92,15 @@ Root 管理員成功登入後，若面板缺少 Discord external ID 或 username
 
 本人透過 `GET /api/panel/initial-credentials` 讀取提示；該 endpoint 還要求目前帳號未有效停權且保有社群／條款 flags。提示不出現在一般 bootstrap。重新整理或再次登入可繼續取得尚未確認且未過期的內容。
 
+個人資料提醒與初始憑證的讀取、確認都會執行 `rejectPanelAccess`，有有效停權、缺少社群或條款旗標時回 403 `AUTH_REQUIRED`。確認請求缺少有效的字串 ID 時回 400 `CREDENTIAL_ID_REQUIRED`。
+
 使用者確認保存時，以 DELETE 與 matching credential ID 刪除，並通過 CSRF。過期、panel_id 不符、解密失敗或換 secret 時，內容不會被交付；損壞密文可被刪除而不阻擋登入。以 UUID 比對刪除也避免舊對話框的延遲確認刪掉新的提示。
 
 ## 重設密碼
 
 Root 管理員的密碼須在託管面板重設。Dash 確認面板帳號為 root 管理員後回 403。
 
-`POST /api/panel/reset-password` 產生新密碼；設定面板時，必要時先確保面板帳號存在，再呼叫面板 PATCH。上游成功後才刪除原提示並寫入重設日誌，回傳新密碼交由前端呈現。上游失敗保留既有提示；不會提前宣告舊提示已確認。
+`POST /api/panel/reset-password` 受會員寫入與每 15 分鐘 3 次的專用限流約束，超過限制時回 429 `RATE_LIMITED`。通過後產生新密碼；設定面板時，必要時先確保面板帳號存在，再呼叫面板 PATCH。上游成功後才刪除原提示並寫入重設日誌，回傳新密碼交由前端呈現。上游失敗保留既有提示；不會提前宣告舊提示已確認。
 
 失去原始提示時，不應從 log 或 bootstrap 尋找明文，而應走重設流程。上游請求錯誤可能回顯提交內容，wrapper 因此會遮蔽提交的 password；新增 logging 時也要維持這個邊界。
 

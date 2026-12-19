@@ -1,0 +1,66 @@
+---
+type: guide
+title: 一鍵更新與發版簽章
+description: 從後台檢查版本、驗證封包、切換與試啟動，到故障復原及發布者簽署流程。
+tags: [operations, update, release, signing]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-19T06:45:11.877Z
+sources:
+  - id: openwiki-source-774b24653dd5fb423bd74c02
+    resource: repo://docs/RELEASE.md
+  - id: openwiki-source-261e33991f4372711fb98924
+    resource: repo://public/assets/app/admin-update.js
+  - id: openwiki-source-5740061cf97e60d3dd51d970
+    resource: repo://scripts/release-key.js
+  - id: openwiki-source-4e25d74872d687b0c38b833a
+    resource: repo://src/services/update/github.js
+  - id: openwiki-source-80dd8555eb88c281b08eb728
+    resource: repo://src/services/update/index.js
+  - id: openwiki-source-73d2c9c72e5fde74ab45a4f9
+    resource: repo://src/services/update/signature.js
+  - id: openwiki-source-c80c67171f8d646818195d97
+    resource: repo://src/services/update/tarball.js
+  - id: openwiki-source-54ea4135312fccf1aee537a4
+    resource: repo://src/services/update/trust.json
+  - id: openwiki-source-cb55ca5cbc7e1b4a02fb495f
+    resource: repo://tests/update.test.js
+generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
+---
+
+# 一鍵更新與發版簽章
+
+管理員在「系統設定 → 系統更新」查看版本、發布說明與預檢結果。確認後瀏覽器把目標版本送到 `POST /api/admin/update`。主機上的更新器會再核對可用版本和安裝條件，避免舊畫面啟動錯誤的更新。操作與故障處理見[站點更新指南](../../docs/UPDATES.md)。
+
+## 先確認部署環境
+
+`DASH_UPDATE_MODE` 可設為 install、check 或 off，分別允許安裝、只檢查版本或停用連線。安裝使用發布封包的目錄布局，需有 npm、寫入權限、足夠空間及能在程序退出後拉起服務的管理程式。Windows、容器、Git checkout 會被擋下。已有任務或尚待處理的失敗狀態時，先檢查進度與復原結果。
+
+主機設定決定發布儲存庫、讀取私人資產的 token 和額外信任的公鑰。預設從 GitHub 取得最新正式版，逐次核對 HTTPS 下載主機，只有 API 主機會收到 token。更新器依版本選取封包，比對下載長度及 SHA-256，預設還要求同名的 `.sig`。解壓前會檢查簽章，解壓時限制目錄前綴、檔案型別、大小和路徑，保護站點資料。
+
+## 從預檢到重啟
+
+| 階段 | 更新器的動作 |
+| --- | --- |
+| preflight、download、extract | 檢查部署與版本，在暫存區驗證、解開封包，核對套件版本與 Node 需求。 |
+| dependencies | 在新版本目錄安裝正式相依套件，略過安裝腳本。此時舊版本仍可服務。 |
+| maintenance、backup | 進入維護模式，等待進行中的請求，備份設定與資料。一般請求收到 503，更新狀態仍可查詢。 |
+| swap、migrate | 將舊程式移到備份目錄，放入新程式，保留站點設定與資料，執行資料庫初始化腳本。 |
+| verify、restart | 在 loopback 試啟動新版本，通過才寫入 restarting 並退出，交給服務管理程式拉起。 |
+
+`data/update/status.json` 讓新程序接續舊程序的進度。啟動時 `finalizeBoot` 比對實際版本與目標版本，相符才記錄成功並清理舊備份。若讀到 running，會依是否已進入可能更動程式檔的階段標為 interrupted 或 failed。
+
+## 失敗時如何處理
+
+下載或驗證失敗時先查進度中的錯誤，這時尚未切換程式。切換後試啟動失敗會嘗試放回舊檔案並復原 SQLite。**MySQL 需另備可還原的資料庫備份**，程式回退無法保證資料表也已回復。自動復原失敗時依 `data/update/backups/<更新編號>/RESTORE.txt` 操作，確認站點和資料可用後再關閉提示。服務意外中斷也應先核對實際版本與備份。
+
+## 發布者如何簽署
+
+1. 依[發布者流程](../../docs/RELEASE.md#發布者流程)在調整版號前執行 `npm run wiki:status -- --strict`。簽署工具針對標籤前一提交的 Wiki 檢查只會警告。
+2. 首次使用 `npm run release:keygen` 在儲存庫外建立 Ed25519 金鑰。發布前先讓安裝端信任公鑰，內建清單在 `src/services/update/trust.json`。輪替時由現有受信任的發布者先簽署含新公鑰的版本。
+3. 從版本標籤產出 `dash-vX.Y.Z.tar.gz`，執行 `npm run release:sign -- dist/dash-vX.Y.Z.tar.gz`，再以 `npm run release:verify -- dist/dash-vX.Y.Z.tar.gz` 驗證。將封包及同名附加 `.sig` 的檔案一起上傳。
+4. 驗證端用 keyId 選受信任公鑰，依格式識別、預期版本、檔名和實際 SHA-256 重建 UTF-8 訊息，驗證 JSON 中的 Base64 簽章。更名或重新打包後需重新簽署。
+
+`tests/update.test.js` 使用暫存站點、測試金鑰及替代下載來源驗證封包、切換、試啟動與回退，另測試真實伺服器的 loopback 協定。正式 GitHub 資產下載、站點資料和服務管理程式的實際重啟仍需部署環境驗證。
+
+另見 [HTTP 請求](../architecture/http-requests.md)、[執行架構](../architecture/runtime-and-data.md) 與 [操作與維護](setup-testing-and-wiki.md)。

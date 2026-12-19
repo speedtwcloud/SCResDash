@@ -5,14 +5,12 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T08:27:48.528Z
+    at: 2026-12-19T06:45:11.877Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
-  - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
-    resource: repo://.github/workflows/openwiki-update.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
@@ -23,26 +21,24 @@ sources:
     resource: repo://DESIGN.md
   - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
     resource: repo://docs/ai/workflow.md
-  - id: openwiki-source-ac38ee680d2b758f4382f019
-    resource: repo://docs/setup/configuration.md
+  - id: openwiki-source-05c9d825c02ad1af1b1eaa96
+    resource: repo://docs/OPENWIKI.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
+  - id: openwiki-source-4f36985a3b2374df173c3ae4
+    resource: repo://public/assets/app.js
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-4fac386f1e8aa8d085bcb4a0
     resource: repo://scripts/setup-env.js
-  - id: openwiki-source-322b3f4c2edca81845ca524b
-    resource: repo://scripts/setup-openwiki.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-534427e8935d18e07931c3de
     resource: repo://src/database/config.js
-  - id: openwiki-source-94f012d51aa0a45617b98bc3
-    resource: repo://src/db.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
     resource: repo://src/env.js
   - id: openwiki-source-a4f5cf3b968431b367b0ab3f
@@ -53,13 +49,13 @@ sources:
     resource: repo://src/services/panelIdentity.js
   - id: openwiki-source-2760d247b2a62964d14f9fe7
     resource: repo://src/services/panelMigration.js
-  - id: openwiki-source-01cbf810876b011cbb42abd8
-    resource: repo://src/services/pterodactyl.js
+  - id: openwiki-source-80dd8555eb88c281b08eb728
+    resource: repo://src/services/update/index.js
   - id: openwiki-source-f988e1802ff7ea79fe115cef
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-17T08:27:48.528Z" }
+generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -73,6 +69,8 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 | 要處理的問題 | 優先閱讀 |
 | --- | --- |
 | 找 HTTP 入口、設定與資料庫的責任 | [執行架構與資料所有權](architecture/runtime-and-data.md) |
+| 路由表、會員限流、錯誤代碼、壓縮與快取 | [HTTP 請求管線](architecture/http-requests.md) |
+| 後台系統更新、封包簽章、試啟動與還原 | [一鍵更新與發版簽章](operations/one-click-update.md) |
 | OAuth、社群／條款、session、首次面板密碼 | [登入與面板帳號](workflows/identity-and-panel-accounts.md) |
 | 建立伺服器、配額、代幣、換 Egg、歸戶繼承 | [伺服器與資源流程](workflows/servers-and-resources.md) |
 | Pterodactyl／Pelican payload、Egg、node、allocation | [託管面板整合](integrations/hosting-panels.md) |
@@ -101,7 +99,7 @@ npm ci
 npm --silent run environment:setup
 ```
 
-從選單設定網站、Discord、連結、Dash API、資料庫或初始預設值，也可直接執行各分類指令。`npm run environment:database` 會詢問資料庫類型與是否初始化。全新資料庫確認初始化，已有資料則略過。接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
+從選單設定網站、Discord、連結、Dash API、系統更新、資料庫或初始預設值，也可直接執行各分類指令。`npm run environment:database` 會詢問資料庫類型與是否初始化。全新資料庫確認初始化，已有資料則略過。接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
 
 常用驗證是 `npm run check`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前三項。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
 
@@ -118,13 +116,15 @@ npm --silent run environment:setup
 | 位置 | 修改前要追蹤的關係 |
 | --- | --- |
 | `src/server.js`、`src/env.js` | 啟動、認證路由、HTTP 分派、目前工作目錄與執行設定 |
-| `src/api.js`、`src/db.js` | 瀏覽器業務、管理員控制台、配額與本地持久化 |
+| `src/api.js`、`src/lib/router.js`、`src/lib/rateLimit.js` | 瀏覽器 API 的路由表、會員與管理員權限、限流與穩定錯誤代碼 |
+| `src/db.js`、`src/database/transaction.js` | 配額、兌換碼、後台清單的伺服器端分頁與巢狀交易 |
+| `src/services/update/`、`scripts/release-key.js` | 版本來源、信任公鑰、封包驗證、備份與重啟 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
 | `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；Pelican 使用 discord_name 和外部管理，Pterodactyl 保持 UID username |
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
-| `public/assets/app.js`、`styles.css`、`brand.js`、`public/locales/` | 路由、後台工作區、品牌、語言與錯誤映射 |
-| `src/themes/speedcloud/`、`src/services/plugins.js` | 內建主題、外掛狀態與資產載入 |
+| `public/assets/app.js`、`public/assets/app/`、`public/locales/` | 原生 ES 模組入口載入主題並啟動應用，頁面、操作和多語言各有獨立模組 |
+| `src/themes/speedcloud/`、`src/services/plugins.js`、`src/services/pluginManifest.js` | 內建主題、外掛狀態與資產載入 |
 | `tests/preview.js`、`tests/visual-review.js` | `npm run ui:preview` 啟動隔離預覽，`npm run ui:audit` 擷取畫面、無障礙快照與錯誤報告 |
 
 新增功能時，依任務頁面追蹤 caller、資料更新、失敗分支、序列化與前端呈現，避免只改一層。
@@ -135,4 +135,6 @@ npm --silent run environment:setup
 
 `npm run wiki:setup` 同時安裝 Codex 與 Claude Code 的專案 Skill／MCP，產生的設定留在本機且被 Git 忽略。可要求 Codex 或 Claude Code 根據目前程式更新 OpenWiki，保持 `zh-TW`；兩者維護同一份頁面與 Claims，可互相接續。檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
 
-`npm run wiki:visualize` 開啟本機互動圖譜，`npm run wiki:export` 匯出至 `dist/openwiki/`。生成索引、Claims、來源版本與執行狀態交由 OpenWiki 維護。功能 PR 只更新人工文件；合併到 `main` 後，OpenWiki Update 工作流以最新 `main` 增量更新，一次只跑一個，通過完成狀態與文件檢查後集中到單一 `openwiki/update` PR 供維護者審查。它需要另設 `OPENAI_API_KEY` 並允許 Actions 建立 PR，缺少金鑰時會略過生成。詳見 [OpenWiki 使用說明](../docs/OPENWIKI.md#openwiki-updates-after-a-merge)與[維護流程](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)。
+開始任務執行 `npm run wiki:status`，查看累積變更、可能受影響的頁面與進行中的更新。功能 PR 維護人工文件。合併後若目前說明會誤導開發，由負責的本機 agent 在乾淨、與 origin/main 同步的 checkout 執行繁體中文增量更新。小改動留到下次一起核對。一次只由一個工作階段寫入，中斷時回原目錄接續。無法執行時回報待更新頁面。
+
+發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../docs/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。

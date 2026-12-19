@@ -5,18 +5,12 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-17T08:27:48.528Z
+    at: 2026-12-19T06:45:11.877Z
 sources:
-  - id: openwiki-source-3c099d9af7cba6b30d6eaf07
-    resource: repo://.gitattributes
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
-  - id: openwiki-source-1e075575622e1a77a3dc46e6
-    resource: repo://.github/pull_request_template.md
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
-  - id: openwiki-source-6d4b4e707b8d60b6ccfa3425
-    resource: repo://.github/workflows/openwiki-update.yml
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
@@ -55,6 +49,8 @@ sources:
     resource: repo://scripts/setup-openwiki.js
   - id: openwiki-source-6f42bca38faf36f549dd6d56
     resource: repo://scripts/user-admin.js
+  - id: openwiki-source-ab1052d5b60bdecf8f39a7f7
+    resource: repo://scripts/wiki-status.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
@@ -75,7 +71,9 @@ sources:
     resource: repo://tests/setup-env.test.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-17T08:27:48.528Z" }
+  - id: openwiki-source-3d3d5808278d87491f210c1a
+    resource: repo://tests/wiki-status.test.js
+generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -91,7 +89,7 @@ npm ci
 npm --silent run environment:setup
 ```
 
-也可直接執行 `environment:app`、`environment:discord`、`environment:links`、`environment:api`、`environment:database` 或 `environment:defaults`。留空保留目前值，`-` 可清除可選欄位，在 Session 金鑰提示則會產生新金鑰。機密欄位隱藏輸入。設定需在最後確認後才儲存，每次只更新所選類別。
+也可直接執行 `environment:app`、`environment:discord`、`environment:links`、`environment:api`、`environment:update`、`environment:database` 或 `environment:defaults`。留空保留目前值，`-` 可清除可選欄位，在 Session 金鑰提示則會產生新金鑰。機密欄位隱藏輸入。設定需在最後確認後才儲存，每次只更新所選類別。
 
 `npm run environment:init` 在 `.env` 不存在時套用範例值並產生固定的隨機 Session 金鑰。明確傳入 `--force` 會整份重設。程序環境值優先於 `.env`，真實密鑰與資料庫不應加入 Git 或 Wiki。
 
@@ -107,7 +105,7 @@ npm --silent run environment:setup
 
 啟動訊息會列出站點與 provider、port、模式、APP_URL、資料庫種類、OAuth 設定與背景面板連線測試。核對模式與網址後，仍需以瀏覽器驗證登入、管理員連線測試、節點與 Egg 同步及主要功能。npm 顯示的套件名稱／版本來自 `package.json`；動態站點名稱在 `[Dash] Service:` 行。
 
-完整部署與防濫用待辦見[安全規劃](../../docs/SECURITY.md)。瀏覽器 API 的使用者限流、敏感操作冷卻與反向代理來源限流仍屬該文件的上線工作，不能因為 v1 有每 key 限流就視為全部完成。
+會員操作依 Discord ID 限流，詳見 [HTTP 請求與限流](../architecture/http-requests.md)。部署時另依[安全規劃](../../docs/SECURITY.md)檢查反向代理及來源流量。
 
 ## 管理員命令
 
@@ -126,7 +124,7 @@ git diff --check
 
 ### 貢獻流程與 CI
 
-[貢獻指南](../../CONTRIBUTING.md)要求從 `main` 開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面四項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由集中流程更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
+[貢獻指南](../../CONTRIBUTING.md)要求從 `main` 開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面四項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
 
 `.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 執行 `npm ci`、`npm run check`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。基本 CI 使用測試內建的隔離 SQLite；MySQL、真實 Discord／託管面板與視覺驗收不在其中，需依影響另行記錄。
 
@@ -140,6 +138,8 @@ git diff --check
 | `panel-env.test.js`、`panel-prompts.test.js` | 共用設定重啟載入、舊設定相容、金鑰不回顯及取消 |
 | `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
+| `update.test.js` | 封包、簽章、試啟動、維護及回退 |
+| `wiki-status.test.js` | 變更基準、忽略規則、跨 worktree 中斷偵測與發版檢查 |
 
 相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離 MySQL 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
 
@@ -179,7 +179,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
-`package.json` 目前為 `0.4.5`。[v0.4.5 說明](../../docs/releases/v0.4.5.md)記錄最新版下載與 SHA-256 驗證。發布時依[版本安裝與更新](../../docs/RELEASE.md)從固定 Git 標籤打包 tar.gz，依 `.gitattributes` 排除 `docs/`、OpenWiki、`.github/`、貢獻指南、設計規範與開發代理設定，並檢查封包不含 `.env`、資料庫或 node_modules。
+目前版本為 0.7.0。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../docs/RELEASE.md#發布者流程)從標籤打包。部署封包排除開發工具設定、docs 與 Wiki。發布時附上封包及其簽章，管理員可從系統設定檢查更新。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
 
 更新前停止服務，備份 `.env`、使用中的資料庫與[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 
@@ -212,12 +212,19 @@ Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki �
 
 `npm run wiki:visualize` 啟動本機互動圖譜和閱讀器；以它輸出的 URL 開啟。`npm run wiki:export` 輸出靜態版本到 Git 忽略的 `dist/openwiki/`，不會自動發布。
 
-`.github/workflows/openwiki-update.yml` 在 `main` 推送或手動觸發時執行，沒有定時排程。只改 `openwiki/` 的推送不觸發，所以合併 Wiki PR 不會再啟動一輪更新。所有執行共用 `openwiki-main` 並行群組，一次只跑一個，新的執行會排隊而不取消進行中的更新。工作流層級權限為空，只有生成 job 取得 contents 與 pull-requests write。
+每次任務先讀快速導覽和相關頁面，再執行 `npm run wiki:status`。指令只讀本機紀錄，不呼叫模型。依[專案規則](../../AGENTS.md#openwiki-維護)，合併後若舊說明會誤導下一位開發者，當次負責的 agent 應主動更新。小改動會從上一個完成基準累積，最早未涵蓋的提交滿七天才提醒。
 
-第一個 job 只檢查 repository secret `OPENAI_API_KEY`。缺少時發出警告並略過生成 job，因此整體執行仍可能顯示成功，但沒有產生 Wiki；判讀時要確認「從 main 生成 OpenWiki」確實有跑。有金鑰時，生成 job 取出 `main` 的完整歷史，以 Node.js 24 執行 `npm ci`，再用 OpenAI provider 的 standalone runner 以 zh-TW 增量更新。模型預設 `gpt-5.4-mini`，可用 Actions 變數 `OPENWIKI_MODEL_ID` 改成金鑰可用的其他模型。這條路徑使用自己的模型金鑰，不繼承 Codex 或其他 coding agent 的登入。
+| 狀態 | 如何處理 |
+| --- | --- |
+| 已同步 | 核對完成語言和基準，純 Wiki 提交不會再次觸發內容更新。 |
+| 有累積變更 | 核對受影響頁面與新檔。引用的檔案有變動只代表需要檢查，新增功能也可能還沒有 Claim。 |
+| 更新中斷 | 若有其他工作階段仍在寫入，先等待。停止後回原 worktree 接續，保留已提交給 OpenWiki 的頁面。 |
+| 無法判斷 | 檢查 metadata、Git 歷史及相依套件。 |
 
-生成後若 `openwiki/` 除 `.last-update.json` 外沒有變更，就不建立 PR。有變更時先確認 `.last-update.json` 的狀態為 `complete`、語言為 `zh-TW`，且 `gitHead` 等於本次 checkout 的 HEAD，再執行 `git diff --check -- openwiki/` 與 `npm run check:docs`。全部通過後，才以 `openwiki/update` 分支建立或更新指向 `main` 的單一 PR，只加入 `openwiki/` 的檔案；任何一步失敗都不改動既有 PR。合併與審查由維護者負責。
+一般模式提供資訊。發版用的 `--strict` 要求已同步、工作樹乾淨且已安裝 OpenWiki。缺少套件時 Git 只能提供近似統計。
 
-要讓 PR 建立成功，儲存庫需另外設定金鑰，並在 Actions 的 Workflow permissions 允許 GitHub Actions 建立 PR；這些是 GitHub 上的設定，原始碼無法證明已完成。設定後或要從失敗中恢復時，在 `main` 手動執行 **OpenWiki Update**。完整操作見 [OpenWiki 指南](../../docs/OPENWIKI.md#openwiki-updates-after-a-merge)。
+開始新一輪前先 `git fetch origin`，在乾淨且與 origin/main 同步的主目錄或專用 worktree 執行。一次只由一個 agent 更新。缺少整合或無法安全執行時，交付時回報「Wiki：待更新」及受影響頁面。完成後檢查狀態、文件連結與 Git 差異，只提交 openwiki/，註明來源提交。
+
+推送時若上游只改程式，將 Wiki 提交移到最新 main 後重新檢查累積變更。兩邊都改 Wiki 時先備份，依基準的祖先關係保留完整的一套生成資料，再增量補齊。操作見 [OpenWiki 指南](../../docs/OPENWIKI.md#keeping-the-wiki-current)。
 
 相關主題：[快速導覽](../quickstart.md)、[面板](../integrations/hosting-panels.md)、[Dash API](../integrations/dash-api.md)、[前端多語言](../development/frontend-and-locales.md)。

@@ -5,17 +5,29 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-13T10:39:11.502Z
+    at: 2026-12-19T06:45:11.877Z
 sources:
-  - id: openwiki-source-4f36985a3b2374df173c3ae4
-    resource: repo://public/assets/app.js
+  - id: openwiki-source-62e74ab0fe461f562af2532d
+    resource: repo://public/assets/app/admin-servers.js
+  - id: openwiki-source-817c373a5536b940481fb9c7
+    resource: repo://public/assets/app/admin-users.js
+  - id: openwiki-source-fcb81264929a41b7cf6f6aa5
+    resource: repo://public/assets/app/member.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-97a7b1196a1edadedfdd6ac0
     resource: repo://src/database/mysql.js
+  - id: openwiki-source-630f8e24a95d034aa6413e98
+    resource: repo://src/database/transaction.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
-generated: { by: "codex", at: "2026-12-13T10:39:11.502Z" }
+  - id: openwiki-source-26925fcdf4b230d37e95056b
+    resource: repo://src/lib/rateLimit.js
+  - id: openwiki-source-03646104c7b44c70f17e5417
+    resource: repo://tests/admin-lists.test.js
+  - id: openwiki-source-07e2d793f64509b37854c58f
+    resource: repo://tests/api.test.js
+generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -27,6 +39,12 @@ Dash 用資料庫中的使用者配額與 `server_records` 控制資源使用，
 `db.getResourceUsage()` 從使用者取得 total，再加總非 `deleted` 且非 `pending_claim` 的伺服器，算出 used 與 remaining。CPU、RAM、disk、資料庫、備份、額外 allocation 與伺服器數量各自有上限；代幣是支付餘額，不是另一筆已使用 CPU。
 
 建立與調整的價格由後端使用資源價格計算，前端 quote 只供顯示，不能作為授權或扣款依據。建立時依新伺服器資源報價；調整資源時只對增加的部分計價，縮減不產生負價格。帳戶「擴充配額」和「修改某台伺服器配置」是兩條不同流程。
+
+RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配額時回 409 `QUOTA_INSUFFICIENT`，管理員將總額調低於用量時回 409 `QUOTA_BELOW_USAGE`，以 `params.resource` 指出資源種類。
+
+## 會員操作限流
+
+瀏覽器會員寫入共用每分鐘 60 次上限，讀取與報價除外。兌換嘗試每 10 分鐘 10 次，建立伺服器每 10 分鐘 5 次，換 Egg 與重灌共用另一組每 10 分鐘 5 次。超限收到 429 `RATE_LIMITED` 及等待秒數。依 Discord ID 在各程序記憶體分別計算，對外 API key 另有限制。
 
 ## 會員擴充與管理員調整配額
 
@@ -74,6 +92,10 @@ Suspend／unsuspend／reinstall／delete 先驗證紀錄歸屬再執行上游動
 `POST /api/resources/upgrade` 可以選擇內建方案，或使用後端 quote 的多項資源變更。資料庫流程驗證允許的資源與代幣，在本地交易扣款、增加帳戶配額並寫日誌；它不會直接替現有遠端伺服器擴大 build。
 
 兌換碼先 trim 並轉大寫，以 `BEGIN IMMEDIATE` 檢查啟用、有效期間、同一使用者是否已兌換、single／最大使用次數。成功後在同一交易加入 redeem log、增加 used_count、發放代幣／配額並記錄活動，失敗 rollback。管理員可管理代碼與使用者配額、價格及日誌。
+
+共用的 `src/database/transaction.js` 要求同步操作。最外層在 SQLite 先取得寫入鎖，MySQL 透過具名鎖序列化交易。巢狀呼叫使用 savepoint，可單獨回退內層修改。
+
+後台使用者與兌換碼清單在伺服器端搜尋、篩選及分頁，回傳頁面與符合條件的總筆數。`POST /api/admin/codes/:code/update` 可調整獎勵、有效期間、類型及上限，保留原代碼、啟用狀態和使用紀錄。單次碼上限為 1，重複碼上限 0 表示不限次數。有限上限低於既有使用次數會回 400 `REDEEM_CODE_LIMIT_BELOW_USED`。
 
 對外服務調整代幣則走 [Dash API v1](../integrations/dash-api.md)，另有 scopes、安全整數、單次幅度限制及 idempotency receipt；瀏覽器建立伺服器不能直接套用那條路徑的冪等保證。
 

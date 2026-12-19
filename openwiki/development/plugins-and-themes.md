@@ -1,26 +1,36 @@
 ---
 type: development
 title: 外掛套件、主題與救援
-description: 從管理員控制台管理功能外掛、主題和語言包。說明 ZIP 上傳與主機安裝的差異、套件狀態如何生效，以及主題失效時如何回到可操作的介面。
+description: 從管理員控制台管理功能外掛、主題和語言包。說明 pluginManifest.js 的集中驗證、plugin:check、ZIP 上傳與主機安裝的差異、無法讀取的套件、寫入鎖、套件狀態如何生效，以及主題失效時如何回到可操作的介面。
 tags: [plugins, themes, locales, recovery, admin]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-14T12:58:16.871Z
+    at: 2026-12-19T06:45:11.877Z
 sources:
+  - id: openwiki-source-cc5abd187cb86d9bc064190b
+    resource: repo://docs/PLUGINS.md
+  - id: openwiki-source-2de5970ab1841f0fb3a5a4a6
+    resource: repo://public/assets/app/admin-plugins.js
+  - id: openwiki-source-ac0df4681c932e9fc2083ae6
+    resource: repo://scripts/plugin-check.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-a4f5cf3b968431b367b0ab3f
     resource: repo://src/server.js
+  - id: openwiki-source-b47ab9cabe606107c0c5cfff
+    resource: repo://src/services/pluginManifest.js
   - id: openwiki-source-2f2b5a5f16a4c394d5a04abd
     resource: repo://src/services/plugins.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
-generated: { by: "codex", at: "2026-12-14T12:58:16.871Z" }
+  - id: openwiki-source-d7c1a75850f60c19e44908ba
+    resource: repo://tests/plugins.test.js
+generated: { by: "claude-code", at: "2026-12-19T06:45:11.877Z" }
 ---
 
 # 外掛套件、主題與救援
 
-從「管理員控制台 → 系統設定 → 外掛」開啟 `/admin/settings/plugins`。外掛目錄呈現各套件的可用版本、安裝狀態和啟用狀態。Dash 的套件包括儀表板公告或連結、站點主題與語言包。
+從「管理員控制台 → 系統設定 → 外掛」開啟 `/admin/settings/plugins`。外掛目錄呈現各套件的可用版本、安裝狀態和啟用狀態。Dash 的套件包括儀表板公告或連結、站點主題與語言包。對外的套件格式與主題介面以 [docs/PLUGINS.md](../../docs/PLUGINS.md) 為準，本頁說明實作的分工與檢查點。
 
 ## 來源與權限
 
@@ -30,27 +40,66 @@ generated: { by: "codex", at: "2026-12-14T12:58:16.871Z" }
 | 主題 | 隨 Dash 提供的 SpeedCloud，或由維運者在主機安裝套件與資產 | 在後台「套用主題」，設定全站主題 |
 | 語言包 | 後台上傳 ZIP，或由維運者放入套件目錄 | 安裝後啟用，讓使用者可選該語言 |
 
-`/api/admin/plugins` 使用有效的管理員 session，寫入驗證 CSRF。ZIP 上限為 4 MB。伺服器從 ZIP 根目錄或第一層資料夾讀取一份 `plugin.json`，保存驗證過的功能外掛或語言定義。上傳完成後，仍需在目錄安裝及啟用。主題可能包含在站點同一來源執行的 JavaScript，由維運者在主機部署及審核。
+`/api/admin/plugins` 使用有效的管理員 session，寫入驗證 CSRF。上傳以 `Content-Type: application/zip` 送出，ZIP 上限為 4 MB、最多 256 個項目。伺服器只從 ZIP 根目錄或第一層資料夾讀取唯一一份 `plugin.json` 並核對 CRC，其他檔案不會保存；驗證通過後寫入套件目錄。上傳完成後，仍需在目錄安裝及啟用。每次匯入與管理操作都寫入管理日誌 `admin_plugin_update`，內容含動作、套件 ID 與版本。
+
+主題可能包含在站點同一來源執行的 JavaScript，只能由維運者在主機部署及審核；以 ZIP 上傳主題會得到 `PLUGIN_THEME_HOST_INSTALL`。
+
+## 套件格式的集中驗證
+
+`src/services/pluginManifest.js` 是套件格式 v1 唯一的驗證來源。後台上傳、主機套件目錄掃描、選定主題的讀取與 `npm run plugin:check` 都呼叫同一組函式，因此錯誤代碼與欄位一致。
+
+- **共通欄位**：`id` 為小寫英文字母開頭、最多 63 字元，`default` 保留給內建主題；`version` 為「主版.次版.修補版」；`apiVersion` 必須是 `1`；`minDashVersion` 選填，高於目前 Dash 版本時可上傳但無法安裝或啟用。
+- **功能外掛**：`dashboardCard` 需有 `title` 與 `body`；提供 `url` 時必須是 http 或 https、不含帳號密碼，且要有 `linkLabel`。
+- **語言包**：`locale.code` 不可使用內建的 `zh-TW`、`en-US`，方向為 `ltr` 或 `rtl`，翻譯 1 到 2200 筆。
+- **主題**：只接受主機目錄中的套件。`styles` 最多 12 個 `.css`，沒有 `script` 時至少一個；`script` 是 `.js` 入口，會先以 `vm.Script` 做語法檢查。資產必須位於套件目錄內、副檔名在允許清單中且不超過 16 MB。`baseStyles` 選填布林值，決定是否先載入基本版面的 CSS。
+
+驗證失敗時拋出 `PLUGIN_*` 代碼，並以 `field` 指向出問題的欄位，例如 `dashboardCard.body` 或 `styles[0]`，解析器訊息放在 `detail`。
+
+### plugin:check 與範例
+
+`npm run plugin:check -- <套件目錄或 .zip> [...]` 用同一套規則檢查套件，列出錯誤代碼、欄位與修正提示。套件已放在 `packages/<id>/<version>/` 結構內時，另外核對資料夾名稱與 `plugin.json` 是否一致。加上 `--json` 會輸出機器可讀結果；任一項失敗時結束代碼為 1，可直接用在 CI。
+
+`examples/plugins/` 提供四個範例：只有 `plugin.json` 的 `dashboard-notice`、部分翻譯的 `language-ja`、純 CSS 的 `theme-css-palette`，以及用 `baseStyles` 保留基本版面的腳本主題 `theme-script-starter`。`tests/plugins.test.js` 要求每個範例都通過驗證，修改格式規則時也要讓範例保持有效。
 
 ## 套件版本與狀態
 
-`DASH_PLUGINS_DIR` 預設為 `data/plugins`。套件與資產位於 `packages/<id>/<version>/`，`state.json` 記錄已安裝的版本、啟用狀態及站點選定的主題。套件上傳遇到同 ID、同版本時回傳衝突；發布改動應另開版本。安裝與切換版本會核對套件類別及最低支援的 Dash 版本；更新已安裝套件時沿用啟用狀態。
+`DASH_PLUGINS_DIR` 預設為 `data/plugins`。套件與資產位於 `packages/<id>/<version>/`，`state.json` 記錄已安裝的版本、啟用狀態及站點選定的主題。套件上傳遇到同 ID、同版本時回傳 `PLUGIN_VERSION_EXISTS`；發布改動應另開版本。安裝與切換版本會核對套件類別及最低支援的 Dash 版本；更新已安裝套件時沿用啟用狀態。
 
-解除安裝移除選用的版本與狀態，套件檔案可供重新安裝。移除則刪除該套件的所有版本。啟用中的功能外掛或語言包、站點選定的主題均需先停用或切換，才能解除安裝或移除。Dash 透過目錄中的寫入鎖序列化套件變更，並以暫存檔替換狀態。備份時同時保留資料庫及整個外掛目錄，便於重建版本與啟用狀態。
+解除安裝移除選用的版本與狀態，套件檔案可供重新安裝。移除則刪除該套件的所有版本：先把目錄改名為暫存名稱，狀態寫入成功後才刪除，寫入失敗時搬回原處。啟用中的功能外掛或語言包、站點選定的主題均需先停用或切換，才能解除安裝或移除，否則回傳 `PLUGIN_IN_USE`。內建 SpeedCloud 只能套用，不能解除安裝。
+
+所有寫入都在目錄寫入鎖 `write.lock` 內進行，鎖檔記錄程序 ID 與建立時間；`state.json` 以暫存檔寫入後再替換。鎖已存在時回應 `PLUGIN_BUSY`（409）。異常終止留下的鎖超過 10 分鐘視為過期，下一次操作會移除並在伺服器紀錄留下警告。多個 Dash 程序共用同一站點時，外掛目錄必須放在支援同一套檔案鎖與原子替換的共享位置。備份時同時保留資料庫及整個外掛目錄，便於重建版本與啟用狀態。
+
+## 目錄與無法讀取的套件
+
+`catalog()` 掃描套件目錄後回傳三類資訊：
+
+- **items**：內建 SpeedCloud 與每個可讀取或已安裝的套件，包含已安裝版本、是否啟用、是否使用中、各版本是否相容、最新相容版本與 `updateAvailable`。已安裝版本缺檔或不相容時標為 `unavailable`。
+- **issues**：無法讀取的版本，例如資料夾名稱不符規則、與 `plugin.json` 的 `id`、`version` 不一致、JSON 損毀或主題資產缺漏。每筆附錯誤代碼、欄位與細節。後台在列表上方顯示「N 個套件版本無法讀取」，展開可看到 `packages/<id>/<version>` 路徑與原因。修正檔案後重新整理即可。
+- **主題狀態**：`configuredTheme` 是站點設定的主題，`activeTheme` 是實際使用的主題，`forcedDefault` 表示主機強制救援。
+
+讀取選定套件時以 `plugin.json` 的修改時間與大小做快取，每次寫入後清除。
 
 ## 頁面如何取得套件
 
-- `/api/bootstrap` 提供已啟用且相容的儀表板卡片與語言選項。已啟用的語言包由 `/_dash-language/<id>/<version>/<code>.json` 提供給前端，缺少的鍵沿用英文。啟用前會檢查語言代碼衝突。
-- `sendIndex` 依站點主題產生 SPA 的 HTML，插入品牌、樣式及主題入口。主題資產使用 `/_dash-theme/<id>/<version>/…`。主題可提供樣式與頁面渲染工廠，頁面操作仍沿用核心路由、表單與 API。使用者的明暗選擇是個人偏好。
+- `/api/bootstrap` 的 `pluginCards` 與 `languages` 來自 `publicExtensions()`，只包含已啟用且相容的套件。已啟用的語言包由 `/_dash-language/<id>/<version>/<code>.json` 提供給前端，缺少的鍵沿用英文。啟用語言包前會檢查是否與其他已啟用的語言包同碼，衝突時回傳 `PLUGIN_LANGUAGE_CONFLICT`。
+- `sendIndex` 依站點主題產生 SPA 的 HTML，插入品牌、樣式及主題入口。主題資產使用 `/_dash-theme/<id>/<version>/…`，只提供 manifest 列出的 `styles`、`script`，以及 `assets/` 下非 JS、CSS 的檔案，回應帶一小時快取並以 ETag 重新驗證。主題設定 `baseStyles`，或是沒有 `script` 的純 CSS 主題時，頁面會先載入 `/assets/default-theme.css`。
+- 腳本主題以 `window.SCResDashTheme = function (ui) { … }` 登錄工廠。Dash 在所有前端模組載入後，把凍結的 `ui` 物件傳入，主題回傳的繪製函式與 hooks 合併到基本版面。Dash 的函式不在 `window` 上，主題只能使用 `ui` 提供的部分；`ui` 的內容與復原方式見 [前端與多語言](frontend-and-locales.md#站點品牌與主題)。頁面操作仍沿用核心路由、表單與 API。使用者的明暗選擇是個人偏好。
 
 ## 判斷現在在哪一種版面
 
 管理目錄分別回報已設定與實際使用的主題。已選的外部主題缺檔或版本不相容時，站點回到內建 SpeedCloud，管理員仍可查到原本的主題選擇。
 
-若主題在瀏覽器內妨礙操作，可開啟 `/admin/settings/plugins?theme=default`。此參數讓該分頁使用基本版面與核心頁面，站點設定仍可在目錄裡選擇。若需要整站先以基本版面復原，維運者可設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。將內建 SpeedCloud 設回站點主題可在目錄中選擇「套用主題」；解除強制救援後，伺服器會按站點設定載入。
+若主題在瀏覽器內妨礙操作，可開啟 `/admin/settings/plugins?theme=default`。此參數讓該分頁使用基本版面與核心頁面，站內換頁時會保留，站點設定仍可在目錄裡選擇。若需要整站先以基本版面復原，維運者可設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟；此時套用其他主題會回傳 `PLUGIN_DEFAULT_FORCED`。將內建 SpeedCloud 設回站點主題可在目錄中選擇「套用主題」；解除強制救援後，伺服器會按站點設定載入。
 
 ## 修改與驗證
 
-套件格式、主題工廠的函式與殼層契約見[套件格式 v1](../../docs/PLUGINS.md#套件格式-v1)。維護套件管理時可用 `tests/api.test.js` 檢查權限與 CSRF、ZIP 匯入、安裝與啟用、版本切換、使用中套件的保護、主題復原與語言衝突。改到主題頁面時，以隔離環境檢查套用前後的實際畫面與基礎操作。
+套件格式、主題工廠的函式與殼層契約見[套件格式 v1](../../docs/PLUGINS.md#套件格式-v1)。修改驗證規則時同步更新 `docs/PLUGINS.md`、`plugin:check` 的欄位提示與範例。
 
-相關主題：[前端與多語言](frontend-and-locales.md)、[執行架構與資料所有權](../architecture/runtime-and-data.md)、[安裝與維護](../operations/setup-testing-and-wiki.md)。
+| 測試 | 涵蓋內容 |
+| --- | --- |
+| `tests/plugins.test.js` | 範例通過驗證、錯誤指向欄位、目錄回報無法讀取的套件與可用更新、過期寫入鎖、`plugin:check` 的目錄與 ZIP 檢查 |
+| `tests/api.test.js` | 權限與 CSRF、ZIP 匯入與大小限制、安裝、啟用、更新與移除、使用中套件的保護、主題復原與語言衝突 |
+
+改到主題頁面時，以隔離環境檢查套用前後的實際畫面與基礎操作。
+
+相關主題：[前端與多語言](frontend-and-locales.md)、[HTTP 請求](../architecture/http-requests.md)、[執行架構與資料所有權](../architecture/runtime-and-data.md)、[安裝與維護](../operations/setup-testing-and-wiki.md)。

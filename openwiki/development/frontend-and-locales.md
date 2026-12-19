@@ -1,11 +1,11 @@
 ---
 type: development
 title: 前端、分區設計與多語言開發
-description: 依路由區分會員與管理員的視覺和操作，追查主題、語言、品牌及隔離預覽的驗收入口。
+description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動作表、主題介面與錯誤訊息映射，以及會員與管理員分區設計、後台列表分頁、系統更新頁、語言、品牌和驗收入口。
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-16T13:36:18.076Z
+    at: 2026-12-19T06:45:11.877Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -19,6 +19,36 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-4f36985a3b2374df173c3ae4
     resource: repo://public/assets/app.js
+  - id: openwiki-source-dee4962315892b84c3da99b0
+    resource: repo://public/assets/app/admin-codes.js
+  - id: openwiki-source-b70f33ce1ae5185b6173874f
+    resource: repo://public/assets/app/admin-common.js
+  - id: openwiki-source-2de5970ab1841f0fb3a5a4a6
+    resource: repo://public/assets/app/admin-plugins.js
+  - id: openwiki-source-b3b8b9744cc88c7459d913c3
+    resource: repo://public/assets/app/admin-settings.js
+  - id: openwiki-source-261e33991f4372711fb98924
+    resource: repo://public/assets/app/admin-update.js
+  - id: openwiki-source-817c373a5536b940481fb9c7
+    resource: repo://public/assets/app/admin-users.js
+  - id: openwiki-source-21baae8c8525552d570d9c90
+    resource: repo://public/assets/app/api.js
+  - id: openwiki-source-44d1da6768925a08d72ec023
+    resource: repo://public/assets/app/dialogs.js
+  - id: openwiki-source-28438147ed6cbfc26ce25ba9
+    resource: repo://public/assets/app/events.js
+  - id: openwiki-source-a870c58e1801b9cd617308de
+    resource: repo://public/assets/app/i18n.js
+  - id: openwiki-source-295bf0caa3ebc85735b0f842
+    resource: repo://public/assets/app/messages.js
+  - id: openwiki-source-7e0be5961e44f6aa6fe03e03
+    resource: repo://public/assets/app/router.js
+  - id: openwiki-source-80e4161cc7256cf3b77c988b
+    resource: repo://public/assets/app/shell.js
+  - id: openwiki-source-09668f81f7c9f6b9883f0f84
+    resource: repo://public/assets/app/startup.js
+  - id: openwiki-source-fc7c8e1a33355a124f21712f
+    resource: repo://public/assets/app/theme.js
   - id: openwiki-source-2aa8e1d4ccb563b3e93c5736
     resource: repo://public/assets/styles.css
   - id: openwiki-source-d85db9feecf57beff619c54b
@@ -41,58 +71,118 @@ sources:
     resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "claude-code", at: "2026-12-17T08:27:48.528Z" }
+generated: { by: "claude-code", at: "2026-12-19T06:45:11.877Z" }
 ---
 
 # 前端、分區設計與多語言開發
 
-Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，插入站點主題的品牌、樣式及腳本。共用層載入 SweetAlert2、`brand.js`、基本主題與 `app.js`。變更資產時要檢查實際載入網址及版本。
+Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，插入站點主題的品牌、樣式、腳本與載入畫面，並放入前端模組的 import map 與 `modulepreload`。共用層載入 SweetAlert2、`brand.js`、`default-theme.js`，最後以 `<script type="module">` 載入 `/assets/app.js`。資產網址的 `?v=` 由伺服器依內容雜湊自動產生，不要手動修改版本 query，詳見 [HTTP 請求](../architecture/http-requests.md#靜態資產與首頁)。
+
+## 模組分工
+
+瀏覽器程式位於 `public/assets/app/`，每個檔案是一個原生 ES 模組。入口 `public/assets/app.js` 只做兩件事：所有模組載入後呼叫 `loadTheme()`，再執行 `start()`，啟動失敗時交給 `showStartupError()`。
+
+| 模組 | 負責內容 |
+| --- | --- |
+| `core.js` | 共用 `state`、`#app` 根節點、圖示、`escapeHtml()` 與會員導覽項目。 |
+| `api.js` | `refreshBootstrap()`、共用 `api()` helper 與 `navigate()`。 |
+| `router.js` | 頁面路由表 `pageRoutes`、舊網址改寫與 `render()`。 |
+| `startup.js` | `start()` 註冊文件層級事件、`popstate`、離頁確認，以及登入後提示。 |
+| `events.js` | 點擊動作表 `clickActions`，以及 submit、change、input 的分派。 |
+| `shell.js` | `setShellContent()`、頁首、資源列、載入與錯誤回饋元件。 |
+| `theme.js` | 載入站點主題、交給主題的 `ui` 介面、主題失敗時的復原。 |
+| `i18n.js`、`messages.js` | 語言包載入與 `t()`；後端錯誤代碼與狀態文字的翻譯。 |
+| `dialogs.js` | SweetAlert2 包裝、通知，以及登入後的面板帳號提示。 |
+| `member.js` | 會員頁：儀表板、建立伺服器、資源、兌換、伺服器詳情與日誌。 |
+| `admin-common.js` | 後台共用元件：頁首與麵包屑、分組入口列、表格、列操作、可搜尋列表與頁籤。 |
+| `admin-*.js` | 各後台頁：用戶、伺服器、代碼與日誌、面板目錄、設定、外掛、系統更新、後台對話框。 |
+
+模組之間直接互相 import。新增頁面時，在對應的頁面模組寫頁面函式，在 `router.js` 加一筆路由，需要點擊行為時在 `events.js` 的動作表加一列，新增文字則同步兩種語言。
+
+## 路由與渲染
+
+`pageRoutes` 集中列出所有頁面。每筆以 `path` 比對完整路徑，或以 `prefix` 比對開頭；`page` 產生內容，`resources` 在旁邊保留資源列，`parent` 是後台麵包屑的上一層，`loading` 取代預設載入畫面，`after` 在頁面上屏後執行（例如儀表板載入伺服器狀態）。`legacyPagePaths` 把舊的 `/admin/settings/pterodactyl*` 網址改寫為 `/admin/settings/panel`、`/panel/nodes` 與 `/panel/eggs`。
+
+`render()` 以遞增的 `renderId` 丟棄過時的渲染。流程依序是：需要時取得 bootstrap，未登入時改到 `/auth/login`，改寫舊網址，找不到路由時改到 `/dashboard`。等待內容時，後台頁顯示後台載入狀態，會員頁沿用目前殼層或顯示會員載入狀態。非管理員開啟 `/admin` 路徑時，`pageContent()` 直接回傳鎖定頁。頁面拋錯時依區域顯示後台或會員的錯誤回饋與重試按鈕；`AUTH_REQUIRED` 不另外顯示錯誤，因為 `api()` 已切回登入頁。
+
+這些前端檢查只決定畫面，不是授權邊界。後端仍要檢查 session、使用者歸屬與管理員資格，見 [HTTP 請求](../architecture/http-requests.md#瀏覽器-api-的處理順序)。
+
+## 事件處理
+
+`start()` 在第一次渲染後，對 `document` 一次性註冊 click、submit、change、input、keydown、focusin、invalid 與 reset 監聽，頁面重新渲染時不需重新綁定。
+
+`clickActions` 是有順序的動作表。陣列項目 `[selector, handler]` 依序比對被點擊元素或其祖先，第一個符合的處理器執行後就結束這次點擊。純函式項目會對每次點擊執行，用來關閉點在外面的選單，之後繼續比對下一項。新增按鈕時，加上專屬的 `data-*` 屬性並在表中插入對應位置；較具體的選擇器要排在較寬的之前。表單提交則由 `handleSubmit()` 依表單 `id` 或 class 分派。
+
+後台編輯表單有未儲存的變更時，`beforeunload` 會請瀏覽器確認離開，瀏覽器返回會先詢問並在取消時回到原頁，`navigate()` 換頁前也會呼叫 `confirmAdminEdits()`。
 
 ## 使用者區域與管理員控制台
 
-[分區設計規範](../../DESIGN.md#分區設計規範)依路由與任務區分兩套設計。同一位管理員回到 `/dashboard` 時，仍看到會員介面。同區用途相同的元件共用外觀、操作方式及狀態回饋。更換共用設計時一起更新並驗收同區的同類頁。
+[分區設計規範](../../DESIGN.md#分區設計規範)依路由與任務區分兩套設計。同一位管理員回到 `/dashboard` 時，仍看到會員介面。同區用途相同的元件共用外觀、操作方式及狀態回饋。更換共用設計時一起更新並驗收同區的同類頁；改到兩區共用的元件時，兩區各選代表頁在桌機和手機驗收。
 
 | 區域 | 觀察重點 | 程式入口 |
 | --- | --- | --- |
-| 使用者區域 | 會員能看懂自己的伺服器、餘額和下一步。內建 SpeedCloud 用 Sky Club 的淡彩、紙張、雲朵及分步引導。 | `src/themes/speedcloud/theme.js` 的 `renderDashboard`、`renderRedeem`，以及 `app.js` 的 `createPage`、`logsPage` |
-| 管理員控制台 | 簡潔頁首、可比對的資料列與明確狀態，方便查找對象後操作。 | `app.js` 的 `adminHead`、`adminCollection`、`adminTable` 與 `public/assets/styles.css` 的後台規則 |
+| 使用者區域 | 會員能看懂自己的伺服器、餘額和下一步。內建 SpeedCloud 用 Sky Club 的淡彩、紙張、雲朵及分步引導。 | `src/themes/speedcloud/theme.js` 的 `renderDashboard`、`renderRedeem`，以及 `member.js` 的 `createPage`、`logsPage` |
+| 管理員控制台 | 簡潔頁首、可比對的資料列與明確狀態，方便查找對象後操作。 | `admin-common.js` 的 `adminHead`、`adminCollection`、`adminTable` 與 `public/assets/styles.css` 的後台規則 |
 
-在 `pageContent` 追蹤路由，再看 `setShellContent` 如何更新主題殼層。`/admin` 與子頁通常在 `.main` 加上 `.admin-console`。外掛目錄 `/admin/settings/plugins` 使用 `.plugins-page`，後台對話框另掛 `.admin-modal`。修改單區樣式時限制在對應容器，避免全域改動 `.page-head` 或 `.panel`。
+從 `router.js` 的 `pageContent` 追蹤路由，再看 `shell.js` 的 `setShellContent` 如何更新主題殼層。路徑為 `/admin` 或其子頁時，`setShellContent` 在 `.main` 加上 `.admin-console` 並記下 `data-admin-path`。外掛目錄同樣位於 `.admin-console` 內，以 `.admin-table-panel.plugin-catalog` 呈現。在後台路徑開啟的 SweetAlert2 對話框，由 `dialog()` 加上 `.admin-modal` 與 `.admin-modal-overlay`，並提供關閉鈕。修改單區樣式時限制在對應容器，例如 `:is(.admin-console, .admin-modal)`，避免全域改動 `.page-head` 或 `.panel`。
 
-SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶入口搬到手機頁首。切換會員頁或放大視窗時，殼層同步會搬回原位。後台對話框沿用 SweetAlert2，系統開啟減少動態時將對話框本身的動畫與轉場設為零，讓關閉和回焦直接完成。
+SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶入口搬到手機頁首。切換會員頁或放大視窗時，殼層同步會搬回原位。後台對話框沿用 SweetAlert2，系統開啟減少動態時，`.swal2-popup.admin-modal` 的動畫與轉場直接停用，因為 SweetAlert2 只要任一時間長度為正就會等待結束事件；如此關閉和回焦可立即完成。
 
-控制台首頁、系統設定、儀表板管理和面板設定使用 `adminRouteGroup` 與 `adminOption` 顯示分組列。分組共用外框，目的地以細線分隔，整列連結使用相同的圖示位置、文案層級、箭頭及焦點樣式。有兩組時在寬版並排，在窄版依閱讀順序堆疊。
+控制台首頁（營運與系統兩組）、系統設定（外部整合與站點設定兩組）、`/admin/settings/dashboard-management` 與面板設定都用 `adminRouteGroup` 與 `adminOption` 顯示分組入口列。每組是一個帶標題的 `<nav>`，共用外框，目的地以細線分隔，整列連結使用相同的圖示位置、文案層級、箭頭及 `:focus-visible` 樣式。兩組並排顯示，控制台容器寬度在 560px 以下時改成單欄，依閱讀順序堆疊。
 
-系統設定分成外部整合與站點設定。站點外觀與資源設定、外掛可由設定首頁直達。站點表單跨頁籤保留輸入，標示修改過的頁籤，提交時一起儲存。修改後才顯示捨棄與儲存，離頁前會確認。窄版使用鍵盤走到被黏底動作列遮擋的欄位時，會把欄位移到可視範圍。
+系統設定的外部整合組連到面板、API 與 Discord，站點設定組連到站點外觀與資源設定、外掛與系統更新。`/admin/settings/dashboard` 的表單分成外觀、資源預設、價格與日誌四個頁籤，切換頁籤時保留輸入，並以 `data-dirty` 與無障礙標籤標示修改過的頁籤。修改後才顯示捨棄與儲存，儲存時把所有頁籤的 `config.*` 與 `prices.*` 欄位一次送到 `/api/admin/settings/dashboard`。若無效欄位位於隱藏的頁籤，送出時會先切到那個頁籤。窄版使用鍵盤走到被黏底動作列遮擋的欄位時，會把欄位移到可視範圍。
 
 例如會員在 `/logs` 回顧本人的操作列表，管理員在 `/admin/logs` 用執行者篩選和分頁表格查核紀錄。共用功能變動時，分別以會員和管理員在桌機、手機重走任務，與同區同類頁對照。[操作指南](../../docs/ai/guide.md)提供這兩條路徑的擷取命令。[工作流程與驗收表](../../docs/ai/workflow.md)說明如何比對截圖、檢查互動及判斷是否需要獨立審查。經確認的長期偏好記在 [DESIGN.md](../../DESIGN.md#設計記憶) 的對應規範。
 
+## 後台列表的搜尋、篩選與分頁
+
+`adminCollection()` 產生後台列表的搜尋框、篩選、排序、頁面大小（10、25、50、100）與上下頁。每個列表以 key 在記憶體的 `adminListPreferences` 保存搜尋字、篩選、排序、頁碼與頁面大小，同一次瀏覽中返回列表時沿用。
+
+列表有兩種模式：
+
+- **瀏覽器端**：傳入全部資料，由瀏覽器搜尋、篩選、排序並切頁。外掛目錄等資料量小的列表使用這種方式。
+- **伺服器端**：傳入 `remote` 函式，用戶與兌換代碼列表使用。`adminListQuery()` 把目前狀態轉成 `q`、篩選欄位、`order`、`page`、`size` 查詢字串，向 `/api/admin/users` 或 `/api/admin/codes` 只取一頁和總數。輸入搜尋字時等停頓 300ms 再查，切換篩選或頁碼立即查詢。每次請求帶遞增的票號，較舊的回應抵達時會被丟棄；載入期間結果區標示 `aria-busy`。
+
+新增後台列表時，資料量會隨用戶成長的，請在後端提供分頁查詢並使用 `remote` 模式。
+
+## 系統更新頁
+
+`/admin/settings/update` 由 `admin-update.js` 繪製。頁面以 `GET /api/admin/update` 取得目前版本、可用版本、驗證資訊與執行狀態。狀態為 `running` 或 `restarting` 時每 1.5 秒輪詢。服務在更新尾聲重啟，期間連線失敗時頁面顯示離線提示並每 2 秒重試，直到服務回應；看過重啟且結果成功時提示新版本。開始更新前會開確認對話框，說明更新的起訖版本與失敗時會退回原版本，確認後才 `POST`。GitHub 的發布說明只當純文字處理，不解析為 HTML。
+
+有新版本，或上次更新停在 `rollback_failed`、`interrupted` 時，控制台首頁頂端會顯示連到此頁的提示。更新流程、狀態與後端保護見 [一鍵更新](../operations/one-click-update.md)。
+
 ## Bootstrap 與頁面請求
 
-`refreshBootstrap()` 以 `no-store` 取得 `/api/bootstrap`，內容包含可公開的站點設定、目前使用者、資源、語言清單、價格與 session 的 CSRF token。初始面板密碼不在這份資料中，必須由另外的本人專用 endpoint 取得。
+`refreshBootstrap()` 以 `no-store` 取得 `/api/bootstrap`，內容包含可公開的站點設定、目前使用者、資源、語言清單、價格與 session 的 CSRF token。初始面板密碼不在這份資料中，必須由另外的本人專用 endpoint 取得。載入目前語言後，會在背景預先載入其他可用語言。
 
-`app.js` 保存頁面狀態並以 History API 切換路徑；`navigate()` 更新網址後呼叫 `render()`，瀏覽器返回／前進也有 `popstate` 處理。頁面渲染或導覽特效不是授權邊界：後端依然要檢查 session、使用者歸屬與管理員資格。
+共用 `api()` helper 在需要時設定 JSON content type，對 GET、HEAD、OPTIONS 以外的方法加入 bootstrap 中的 `x-csrf-token`，GET 使用 `no-store`。收到 401 時清空前端使用者狀態、切回登入頁並拋出 `AUTH_REQUIRED`。其他失敗經 `localizeApiMessage()` 轉譯後拋出，錯誤物件另附後端的 `code` 與 `field`，交由頁面或對話框處理。連線中斷時統一拋出翻譯過的網路錯誤，不顯示各瀏覽器不同的原始訊息。
 
-Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，前端移除該參數並讀取本人面板帳號的建議值。有差異才顯示可關閉的雙語對話框，提供面板連結和可選取的建議值。重新整理儀表板時不會再次彈出。
+`navigate()` 以 History API 更新網址後呼叫 `render()`，瀏覽器返回／前進則由 `popstate` 處理。目前網址帶 `theme=default` 時，換頁會保留這個參數。開啟另一個後台頁時，畫面捲回頂端，焦點移到 `.main.admin-console`。
 
-共用 `api()` helper 在需要時設定 JSON content type，對寫入加入 bootstrap 中的 `x-csrf-token`，GET 使用 `no-store`。收到 401 時清空前端使用者狀態並切回登入頁；其他失敗經 `localizeApiMessage()` 轉譯後拋出，交由頁面或對話框處理。
+Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，前端移除該參數並讀取本人面板帳號的建議值。回應抵達後會再確認帳號和路徑都沒有改變；有差異才顯示可關閉的雙語對話框，提供面板連結和可複製的建議值。重新整理儀表板時不會再次彈出。
+
+## 後端錯誤訊息的翻譯
+
+後端回傳的 `error` 通常是穩定的大寫代碼。`localizeApiMessage()` 依序處理：`AUTH_REQUIRED` 原樣保留；`RESOURCE_NEGATIVE`、`QUOTA_INSUFFICIENT` 等代碼先把資源鍵換成翻譯後的名稱；`apiErrorKeys` 中有對應的代碼或舊式訊息使用指定的語言鍵；其餘代碼查 `errors.api.<CODE>`；都沒有時才嘗試狀態文字對照或顯示原文。`apiErrorVars()` 把回應中的 `params` 帶入翻譯，並把 `retry_after` 秒數轉成 `{wait}`，速率限制訊息因此能顯示等待時間。
+
+新增後端錯誤代碼時，在兩種語言的 errors 語言檔加入 `errors.api.<CODE>`，或在 `apiErrorKeys` 對應到既有的鍵。`tests/error-codes.test.js` 會檢查後端代碼是否都有翻譯。
 
 ## 語言選擇與載入
 
-初次 bootstrap 的語言優先序是：使用者資料庫偏好、`localStorage` 的 `dash.language`、站點 `default_language`，最後 `zh-TW`。`loadLocale()` 將選擇記入 localStorage、套用翻譯與 HTML 語言／方向；使用者從介面切換時，登入狀態下會另外呼叫 `/api/preferences` 保存帳號偏好。
+初次 bootstrap 的語言優先序是：使用者資料庫偏好、`localStorage` 的 `dash.language`、站點 `default_language`，最後 `zh-TW`；選定的代碼不在可用清單時，改用站點預設或 `zh-TW`。`loadLocale()` 依序嘗試選定語言（最多兩次）、`zh-TW`、`en-US`，成功後套用翻譯、HTML 的 `lang` 與 `dir`，並記入 localStorage。全部失敗時拋出 `LOCALE_UNAVAILABLE`，已載入的語言仍可使用。使用者從介面切換時，登入狀態下會另外呼叫 `/api/preferences` 保存帳號偏好。
 
-標準語言包位於 `public/locales/<code>/`，包含一個 `manifest.json` 與按功能拆分的 JSON。`loadLocaleBundle()` 先載入 manifest，可遞迴合併 fallback，再載入 manifest 列出的檔案；循環 fallback 會被截斷。載入失敗時另有舊式單檔 JSON 相容路徑。載入結果有快取與完整性檢查，未完整的 bundle 不會一直卡在失敗快取內。
+標準語言包位於 `public/locales/<code>/`，包含一個 `manifest.json` 與按功能拆分的 JSON。`loadLocaleBundle()` 先載入 manifest，遞迴合併 `fallback`（循環 fallback 會被截斷），再載入 manifest 列出的檔案。`zh-TW` 與 `en-US` 另外強制載入 `community.json`、`admin/settings/api.json` 與 `admin/settings/update.json`，避免快取到舊 manifest 時缺字。每個檔案必須是字串對照表，且合併結果要有 `login.discord`、`nav.dashboard`、`dashboard.title` 才算完整；不完整的結果會從快取移除，下次重新載入。沒有 manifest 時改走舊式單檔 JSON。
 
-後端 `listLanguages()` 掃描語言目錄與舊式 JSON，將 code、名稱與方向加入 bootstrap。啟用的語言外掛也會加入清單，與內建語言同碼時內建優先。外掛翻譯從 `/_dash-language/` 讀取，缺漏的鍵沿用 `en-US`。
+後端 `listLanguages()` 掃描語言目錄與舊式 JSON，將 code、名稱與方向加入 bootstrap。啟用的語言外掛也會加入清單，與內建語言同碼時內建優先。外掛翻譯從 `/_dash-language/` 讀取，值會先跳脫 HTML，缺漏的鍵沿用 `en-US`。
 
 ## 新增或調整 UI 文字
 
 1. 在適當的 `zh-TW` JSON 加入語意明確的 key，並在 `en-US` 的對應檔案加入相同 key。
 2. 新增檔案時，同步調整兩份 manifest 的 `files`；維持相同插值名稱，例如 `{name}`。
-3. 在頁面用 `t('feature.key')`，後端錯誤則檢查 `localizeApiMessage()` 與 errors 語言檔的映射；不要只翻譯畫面標題。
+3. 在頁面用 `t('feature.key')`；後端錯誤依上一節加入 `errors.api.<CODE>`。不要只翻譯畫面標題。
 4. 執行 `npm run check`，再實際切換語言檢查對話框、登入錯誤、載入畫面與窄螢幕排版。
 
-`scripts/check.js` 遞迴檢查應用 JS 語法與 JSON，並比對兩個內建語言的 manifest 檔案清單、合併後的 key、插值變數及 `app.js` 中直接以字串呼叫的 `t()` key。動態組合的 key、文字是否仍硬編碼與翻譯語意正確性，仍需人工確認。
+`scripts/check.js` 遞迴檢查 JS 語法與 JSON。`public/assets/app.js` 與 `public/assets/app/` 以 ES 模組模式檢查，因為 Node 不會回報被它判定為模組的 `.js` 檔語法錯誤。接著比對兩個內建語言的 manifest 檔案清單、合併後的 key 與插值變數，並確認入口與所有模組中直接以字串呼叫的 `t()` key 都存在於 `zh-TW`。動態組合的 key（例如 ``t(`admin.metrics.${card.id}.label`)``）、文字是否仍硬編碼與翻譯語意正確性，仍需人工確認。
 
 完整結構與命名方式見 [Locale Packs](../../public/locales/README.md)。
 
@@ -102,14 +192,16 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；另一項測試檢查品牌 resolver 尊重已儲存的 icon/header。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
 
+`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList` 等共用函式，先交給 `window.SCResDashDefaultTheme`，再交給站點主題的 `window.SCResDashTheme`。主題回傳的繪製函式覆蓋基本主題的同名函式。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、改用基本樣式並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
+
 站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 使用基本版面的救援介面，再確認或切換全站主題。套件安裝、資產載入與復原流程見[外掛套件、主題與救援](plugins-and-themes.md)。
 
 ## 面板設定提示
 
-管理員面板設定頁顯示實際 provider、URL 與已遮罩金鑰狀態。節點及 Egg 管理入口標明本機目錄數量。完成面板設定後可從連線區發起測試，結果顯示是否能讀取面板使用者清單。繁中與英文的設定指引均使用 `npm run environment:panel`，由主機配置金鑰。修改指引時同步更新兩個語言包與 HTML 的 app.js 版本 query。
+管理員面板設定頁 `/admin/settings/panel` 顯示實際 provider、可複製的 URL 與已遮罩金鑰狀態。設定完成時可從連線區按下測試，前端呼叫 `POST /api/admin/settings/pterodactyl/test`，成功時顯示讀到的面板使用者數，失敗時顯示錯誤原因。尚未設定時，金鑰指引預設展開。繁中與英文的指引都說明先停止 Dash，再執行 `npm run environment:panel` 由主機配置網址與金鑰。頁面下方的管理分組列連到節點與 Egg 目錄，並標明本機已同步的數量；Pterodactyl 顯示為 Nests / Eggs，Pelican 只顯示 Eggs。
 
 ## 延伸與驗證邊界
 
-新增完整功能通常需一起調整 `src/api.js` 的資料合約、`app.js` 的頁面與事件、兩種語言以及必要的後端權限檢查。`npm run check` 能驗證語法與部分語言合約，不會開啟瀏覽器，也不會證明手機版、鍵盤操作或 live Discord 登入可用。
+新增完整功能通常需一起調整 `src/api.js` 的資料合約與權限檢查、`router.js` 的路由、頁面模組、`events.js` 的動作，以及兩種語言。`npm run check` 驗證語法與部分語言合約；`npm test` 中的 `tests/static-assets.test.js` 檢查每個模組都有內容雜湊網址、被預載且符合 CSP。這些檢查不會開啟瀏覽器，也不會證明手機版、鍵盤操作或 live Discord 登入可用。
 
-相關主題：[專案導覽](../quickstart.md)、[登入流程](../workflows/identity-and-panel-accounts.md)、[維護與測試](../operations/setup-testing-and-wiki.md)。
+相關主題：[專案導覽](../quickstart.md)、[HTTP 請求](../architecture/http-requests.md)、[登入流程](../workflows/identity-and-panel-accounts.md)、[維護與測試](../operations/setup-testing-and-wiki.md)。
