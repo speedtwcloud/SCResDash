@@ -8,7 +8,11 @@ Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 
 
 從第一個內建一鍵更新的版本開始，管理員可在後台 **系統設定 → 系統更新** 安裝新版本，條件與還原方式見 [一鍵更新](UPDATES.md)。更早的版本請依下方 [後續版本更新](#後續版本更新) 手動更新一次。
 
-## 目前版本 `v0.7.0`
+## 目前版本 `v0.8.0`
+
+本版把 Pelican 與 Pterodactyl 的面板帳號名稱改為 Discord 使用者名稱，撞名時加上 Discord ID 末 4 碼，Pterodactyl 的 last_name 改存 Discord ID。已連結的使用者下次登入時面板帳號會改名，密碼不變，建議更新前先通知使用者。本版新增 `users.discord_username` 欄位：一鍵更新會自動更新資料庫結構，使用 MySQL 且手動更新的站點須在啟動前執行 `npm run db:init`，否則 Dash 會拒絕啟動。本版沒有新增依賴。詳情見 [v0.8.0 說明](releases/v0.8.0.md) 與 [v0.8.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.8.0)。
+
+## 歷史版本 `v0.7.0`
 
 本版是第一個內建一鍵更新的版本，之後的版本可在後台 **系統設定 → 系統更新** 安裝。本版也加入會員操作速率限制、後台用戶與兌換碼的伺服器端搜尋與分頁、靜態檔壓縮與長效快取，並把前端拆成原生 ES 模組。瀏覽器 API 的錯誤改回傳代碼，腳本主題須透過 `ui` 取用 Dash 函式。本版更新了執行依賴，套用封包後請執行 `npm ci --omit=dev`，無需資料庫遷移。詳情見 [v0.7.0 說明](releases/v0.7.0.md) 與 [v0.7.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.7.0)。
 
