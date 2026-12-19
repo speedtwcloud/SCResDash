@@ -41,7 +41,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
-generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
+generated: { by: "codex", at: "2026-12-19T12:16:52.126Z" }
 ---
 
 # Discord 登入與面板帳號生命週期

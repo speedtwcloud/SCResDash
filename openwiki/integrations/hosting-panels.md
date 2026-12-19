@@ -41,7 +41,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
+generated: { by: "codex", at: "2026-12-19T12:16:52.126Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
