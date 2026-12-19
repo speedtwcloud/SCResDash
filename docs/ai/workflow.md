@@ -24,7 +24,7 @@
 | 7 Review 審查 | 按下表檢查差異。將目標、路由、前後圖和重現條件交給獨立 reviewer，新上下文只給查證所需資料；由 reviewer 自行開圖，先作判斷，再與實作者對照。 |
 | 8 Refine 修正 | 資料錯置、主要任務／鍵盤受阻、明顯重疊或同類頁退化應先修復。重跑原失敗案例及一個相關案例。若連續修改沒有改善，回到原因與證據，交代無法排除的具體限制。 |
 | 9 Final Validation 驗收 | 記錄通過及未測的角色、路由、尺寸、互動、錯誤與截圖位置。按受影響範圍跑 `npm run check`、`npm test` 等既有檢查。專案直接提供靜態資產；現有 scripts 沒有獨立前端 build 或 TypeScript typecheck。 |
-| 10 Knowledge Update 記憶 | 有新的長期設計決定時更新 [設計規範](../../DESIGN.md) 的對應條目。一次性驗收與未確認建議留在交付報告。 |
+| 10 Knowledge Update 記憶 | 有新的長期設計決定時更新 [設計規範](../../DESIGN.md) 的對應條目。一次性驗收與未確認建議留在交付報告。依 [AGENTS.md](../../AGENTS.md#openwiki-維護) 判斷 OpenWiki，交付報告寫一行 Wiki 狀態。 |
 
 ### 實際檢查表
 

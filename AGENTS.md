@@ -34,6 +34,17 @@ This standing instruction applies to Dash work in every chat, including when an 
 - 主代理依影響範圍分級。L1、L2 自行處理；L3 出現實質設計取捨時請 `ui_designer` 分析，複雜 UI 完工請 `ui_reviewer` 獨立看成果；L4 分階段委派與驗收。跨模組的資料或權限變動可請 `code_reviewer`。只由主代理分工、寫入與整合；若確需平行實作，先劃分互不重疊的檔案。控制在一層、同時至多兩位協作者。客戶端沒有角色工具時依相同檢核自審並揭露限制。
 - 審查以使用者任務、實際畫面、操作與程式證據為準。將範圍內可重現的阻擋問題修正後重驗。長期偏好依 DESIGN.md 的「設計記憶」維護；一次性的頁面需求留在該次交付。日常指令與環境診斷見 [操作指南](docs/ai/guide.md)。
 
+## OpenWiki 維護
+
+這是擁有者自訂的維護規則，放在 OpenWiki 受管區塊外，優先於區塊內的維護說明，所有 coding agent 適用。操作步驟、衝突處理與狀態說明見 [OpenWiki 指南](docs/OPENWIKI.md#keeping-the-wiki-current)。
+
+- 開始任務時讀 quickstart，並執行 `npm run wiki:status`。被列為可能受影響的頁面，以原始碼和測試為準。
+- 變更合併到 `main` 後，判斷下一位 agent 讀 wiki 會不會因此做錯判斷。新增模組，或 API、路由、資料結構、權限與安全、外部整合、外掛與主題契約、安裝部署與更新、開發與 AI 工作流程改變，以及發現會誤導開發的 wiki 錯誤，都屬於要更新的情況。其餘不必處理，下次更新會從 Git 基準一併涵蓋。功能分支上不更新 wiki。
+- 只在乾淨、與 `origin/main` 同步、能使用 OpenWiki Skill／MCP 的 checkout 更新（主資料夾或專用 worktree），以 zh-TW 增量更新。一次只有一個更新者，中斷時回原目錄續跑。完成後確認 `wiki:status` 為已同步，只提交 `openwiki/`，訊息寫明來源提交，再推送 `main`。不要手改 `openwiki/` 的生成檔。
+- 無法更新時（工具沒有 OpenWiki 整合、雲端工作階段、沒有乾淨的 checkout、已有更新在進行），不要手改 wiki，在回報寫「待更新」並列出受影響的頁面。
+- 發版前依 [發布者流程](docs/RELEASE.md#發布者流程) 執行 `npm run wiki:status -- --strict`。
+- 交付回報加一行：「Wiki：已更新／不影響／累積至下次／受阻（原因）」。
+
 <!-- OPENWIKI:START -->
 
 ## OpenWiki

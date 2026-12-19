@@ -74,11 +74,28 @@ async function keygen(args) {
   console.log(`  { "publisher": "<your GitHub name>", "key": "${signature.rawPublicKey(publicKey)}" }`);
 }
 
+// 發版前應依 docs/RELEASE.md 讓 OpenWiki 涵蓋這個版本之前的提交。簽署時只提醒、不阻擋：
+// 這時標籤與 Release 可能已經建立，而 wiki 本來就不在發布封包內。
+async function warnIfWikiBehind(archive) {
+  const match = ARCHIVE.exec(path.basename(archive));
+  if (!match) return;
+  try {
+    const wikiStatus = require('./wiki-status');
+    const report = await wikiStatus.analyze({ root: ROOT, ref: `v${match[1]}^`, openwiki: await wikiStatus.loadOpenWiki(ROOT) });
+    if (report.state === 'synced') return;
+    const detail = report.reasons[0] || `${report.files.length} changed files since ${report.baseline.commit.slice(0, 7)}`;
+    console.warn(`WARNING: OpenWiki did not cover the commits before v${match[1]} (${detail}). Update it as docs/RELEASE.md describes; signing continues.`);
+  } catch (error) {
+    console.warn(`WARNING: could not check OpenWiki before v${match[1]}: ${error.message}`);
+  }
+}
+
 async function sign(args) {
   const archive = args.find(arg => !arg.startsWith('--') && arg !== option(args, '--key'));
   const keyFile = option(args, '--key');
   if (!archive || !keyFile) throw new Error(usage);
   if (inside(ROOT, path.resolve(keyFile))) throw new Error('The private key is inside this repository. Move it out before signing.');
+  await warnIfWikiBehind(archive);
   const pem = fs.readFileSync(keyFile, 'utf8');
   const encrypted = pem.includes('ENCRYPTED PRIVATE KEY');
   const privateKey = crypto.createPrivateKey(encrypted ? { key: pem, passphrase: await askHidden('Passphrase: ') } : pem);

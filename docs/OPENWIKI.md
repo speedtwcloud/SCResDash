@@ -43,7 +43,7 @@ Update this repository's OpenWiki from the current source and tests.
 Keep the wiki in Traditional Chinese (zh-TW).
 ```
 
-For a repository without a wiki, replace `Update` with `Initialize`. Both hosts drive the same OpenWiki lifecycle over the same `openwiki/` pages, Claims and page manifest, so either can continue the wiki the other last updated. Completion metadata records which host finished the run. The integration uses the coding agent's existing session; it does not need a separate model API key. OpenWiki controls its resumable page queue, Claims, source provenance, indexes and completion metadata. Let the integration maintain those files instead of editing them manually.
+For a repository without a wiki, replace `Update` with `Initialize`. Both hosts drive the same OpenWiki lifecycle over the same `openwiki/` pages, Claims and page manifest, so either can continue the wiki the other last updated. Completion metadata records which host finished the run. The integration uses the coding agent's existing session; it does not need a separate model API key. OpenWiki controls its resumable page queue, Claims, source provenance, indexes and completion metadata. Let the integration maintain those files instead of editing them manually. [Keeping the wiki current](#keeping-the-wiki-current) covers when and where to run an update.
 
 To retrieve context, ask a concrete question, for example:
 
@@ -72,12 +72,46 @@ The output is written to `dist/openwiki/`, which Git ignores. Static export does
 
 `npm run wiki -- --help` exposes the standalone CLI. Standalone AI generation has its own model-provider setup; the Codex and Claude Code workflow above uses the host session instead.
 
-## OpenWiki updates after a merge
+## Keeping the wiki current
 
-Feature PRs update the hand-written docs that describe the change. After a merge or other push to `main`, OpenWiki uses the latest `main` and its full Git history to update the Traditional Chinese wiki. It runs one update at a time. A push that changes only `openwiki/` skips generation, so merging a wiki PR does not start another update. [OpenWiki workflow](../.github/workflows/openwiki-update.yml)
+[AGENTS.md](../AGENTS.md#openwiki-維護) decides when the wiki is updated. This section is the procedure. Updates run in a local Codex or Claude Code session through the OpenWiki integration and use that tool's signed-in session. There is no CI generation and no model API key. A completed run records its baseline commit in `openwiki/.last-update.json`; the next run covers every change since that commit, so small changes need no separate backlog.
 
-The workflow creates or updates a single `openwiki/update` PR when a completed run changes the wiki. The PR contains only files under `openwiki/`. Review the pages, Claims, and source commit before merging. A failed generation or validation leaves any existing PR unchanged.
+### Check the status
 
-To enable generation, add an OpenAI API key as the repository Actions secret `OPENAI_API_KEY`. In GitHub **Settings → Actions → General → Workflow permissions**, allow GitHub Actions to create and approve pull requests. The workflow uses that setting to create PRs and leaves approval and merging to maintainers. Repository policy may require a maintainer to approve the CI run on the generated PR. [GitHub Actions settings](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository) · [Workflow-created PRs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
+`npm run wiki:status` compares that baseline with Git history. It calls no model and writes no files.
 
-The standalone runner uses the OpenAI API with `gpt-5.4-mini` by default. Set the Actions variable `OPENWIKI_MODEL_ID` to choose another model available to the configured key. OpenWiki sends source context needed for generation to the configured model provider. If the key is missing, the run shows a warning and skips generation before installing dependencies. After setting up the key, or to recover from a failed run, select **Actions → OpenWiki Update → Run workflow** on `main`.
+| State | Meaning | `--strict` |
+| --- | --- | --- |
+| 已同步 (synced) | The last run completed in zh-TW and nothing outside `openwiki/` and `.openwikiignore` changed since its baseline | passes |
+| 有累積變更 (behind) | Source files changed since the baseline. The report lists the commits, the files, new files that no Claim cites yet, and pages whose Claims cite changed files. It recommends an update once the oldest uncovered commit is 7 days old | fails |
+| 更新中斷 (interrupted) | The last run is marked interrupted, or a worktree of this repository holds `openwiki/.run.json` | fails |
+| 無法判斷 (unknown) | The metadata is missing or invalid, or the baseline commit is not in local history | fails |
+
+Without `--strict` the command always exits 0. With `--strict` it also fails on uncommitted changes outside `openwiki/` and when the OpenWiki package is not installed. The report ends with whether this checkout can run an update: it must be clean, at the local `origin/main`, and free of runs in other worktrees.
+
+With `npm ci` done, the command uses the pinned OpenWiki package's `.openwikiignore` matcher and cross-checks a synced result against OpenWiki's own no-op preflight. Without it, the command falls back to Git and labels its counts approximate. `tests/wiki-status.test.js` fails if an OpenWiki upgrade removes the helpers it uses; update `scripts/wiki-status.js` together with the upgrade.
+
+### Run an update
+
+1. Choose a checkout. Use the main folder when it is clean and on the latest `main`. Otherwise create a dedicated worktree, for example `git worktree add --detach tmp/wiki-update origin/main`, then run `npm ci` and `npm run wiki:setup` there. Start Codex or Claude Code in that checkout so its OpenWiki integration loads.
+2. Run `git fetch origin` and `npm run wiki:status`. Continue only when it says this checkout can run an update. Only one session updates at a time; the command sees runs in this repository's worktrees on the same computer.
+3. Ask the tool:
+
+   ```text
+   Update this repository's OpenWiki for changes since its last successful run.
+   Keep the wiki in Traditional Chinese (zh-TW).
+   ```
+
+4. If the run stops, for example at a usage limit, resume it later from the same checkout with the same request. Codex and Claude Code can continue each other's run there, and completed pages are kept.
+5. Run `npm run wiki:status -- --strict`, `npm run check:docs` and `git diff --check`. Commit only `openwiki/`, name the source commit in the message, for example `更新 OpenWiki 知識庫（來源 abc1234）`, and push to `main`. A dedicated worktree pushes with `git push origin HEAD:main` and can then be removed.
+
+### Resolve a push conflict
+
+Keep finished work and never combine generated files from two runs.
+
+- `main` moved with code only: rebase the wiki commit onto it and push. The new code becomes the next accumulated change.
+- `main` also received a wiki update: push your commit to a backup branch first. Compare the two `.last-update.json` baselines with `git merge-base --is-ancestor`, keep the whole `openwiki/` directory from the newer one, then run `npm run wiki:status` and update incrementally if it is still behind.
+
+### Sessions that cannot update
+
+Cloud sessions, tools without the OpenWiki integration and checkouts that are not clean leave `openwiki/` unchanged. When Node is available they run `npm run wiki:status`, then report "Wiki：待更新" with the affected pages. The next session that can update covers those commits from the baseline.
