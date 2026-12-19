@@ -16,6 +16,7 @@ const originalFetch = globalThis.fetch;
 const requests = [];
 let noFreeAllocation = false;
 let pelicanUser = null;
+let otherUsers = [];
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -27,7 +28,12 @@ globalThis.fetch = async (input, options = {}) => {
   assert.equal(options.headers.Authorization, 'Bearer pelican-test-key');
   assert.equal(options.headers.Accept, 'application/json');
   requests.push({ method: options.method, path: url.pathname, query: url.searchParams, body: options.body && JSON.parse(options.body) });
-  if (url.pathname === '/api/application/users' && options.method === 'GET') return json({ data: [], meta: { pagination: { total: 0 } } });
+  if (url.pathname === '/api/application/users' && options.method === 'GET') {
+    // Like the panels, the username filter matches substrings without regard to case.
+    const filter = url.searchParams.get('filter[username]');
+    const data = filter === null ? [] : otherUsers.filter((user) => user.username.toLowerCase().includes(filter.toLowerCase())).map((attributes) => ({ attributes }));
+    return json({ data, meta: { pagination: { total: data.length } } });
+  }
   if (url.pathname === '/api/application/users' && options.method === 'POST') {
     pelicanUser = { id: 2, ...JSON.parse(options.body) };
     return json({ attributes: pelicanUser }, 201);
@@ -67,12 +73,12 @@ test('Pelican uses its own credentials and lists Eggs without Nests', async () =
 test('Pelican provisions and resets accounts without Pterodactyl-only name fields', async () => {
   requests.length = 0;
   pelicanUser = null;
-  const user = { discord_id: '123', discord_name: 'Member', email: 'member@example.test' };
+  const user = { discord_id: '123', discord_name: 'Member', discord_username: 'member.name', email: 'member@example.test' };
   const created = await panel.ensurePanelUser(user);
   assert.equal(created.id, 2);
   assert.ok(created.initialPassword);
   const post = requests.find((entry) => entry.method === 'POST' && entry.path.endsWith('/users'));
-  assert.equal(post.body.username, 'Member');
+  assert.equal(post.body.username, 'member.name');
   assert.equal(post.body.external_id, '123');
   assert.equal(post.body.is_managed_externally, true);
   for (const field of ['first_name', 'last_name', 'root_admin']) assert.equal(post.body[field], undefined);
@@ -89,21 +95,44 @@ test('Pelican provisions and resets accounts without Pterodactyl-only name field
   assert.equal(patch.body.is_managed_externally, true);
 });
 
-test('Pelican upgrades legacy accounts and follows Discord display name changes without changing passwords', async () => {
+test('Pelican renames legacy accounts to the Discord username and ignores display name changes', async () => {
   requests.length = 0;
-  pelicanUser = { id: 2, email: 'member@example.test', username: '123', external_id: '123', is_managed_externally: false };
-  await panel.ensurePanelUser({ discord_id: '123', discord_name: '新名稱 Member', email: 'member@example.test' });
+  pelicanUser = { id: 2, email: 'member@example.test', username: '新名稱 member', external_id: '123', is_managed_externally: false };
+  await panel.ensurePanelUser({ discord_id: '123', discord_name: '新名稱 Member', discord_username: 'Member.Name', email: 'member@example.test' });
   const patch = requests.find((entry) => entry.method === 'PATCH');
-  assert.equal(patch.body.username, '新名稱 Member');
+  assert.equal(patch.body.username, 'member.name');
   assert.equal(patch.body.external_id, '123');
   assert.equal(patch.body.is_managed_externally, true);
   assert.equal(patch.body.password, undefined);
   assert.equal(requests.some((entry) => entry.method === 'POST'), false);
-  // Pelican normalizes usernames and emails to lowercase.
-  pelicanUser.username = '新名稱 member';
+  // Pelican normalizes emails to lowercase; a new display name is not part of the Pelican account.
   requests.length = 0;
-  await panel.ensurePanelUser({ discord_id: '123', discord_name: '新名稱 Member', email: 'MEMBER@example.test' });
+  await panel.ensurePanelUser({ discord_id: '123', discord_name: 'Another Name', discord_username: 'member.name', email: 'MEMBER@example.test' });
   assert.equal(requests.some((entry) => entry.method === 'PATCH'), false);
+});
+
+test('Pelican falls back to a Discord ID suffix only when another account holds the exact username', async () => {
+  const user = { discord_id: '123', discord_name: 'Member', discord_username: 'member', email: 'member@example.test' };
+  try {
+    otherUsers = [{ id: 8, username: 'member2' }];
+    requests.length = 0;
+    pelicanUser = { id: 2, email: 'member@example.test', username: 'old', external_id: '123', is_managed_externally: true };
+    await panel.ensurePanelUser(user);
+    assert.equal(requests.find((entry) => entry.method === 'PATCH').body.username, 'member');
+
+    otherUsers = [{ id: 8, username: 'member2' }, { id: 9, username: 'Member' }];
+    pelicanUser.username = 'old';
+    requests.length = 0;
+    await panel.ensurePanelUser(user);
+    assert.equal(requests.find((entry) => entry.method === 'PATCH').body.username, 'member-123');
+    requests.length = 0;
+    await panel.ensurePanelUser(user);
+    assert.equal(requests.some((entry) => entry.method === 'PATCH'), false);
+
+    otherUsers.push({ id: 10, username: 'member-123' });
+    pelicanUser.username = 'old';
+    await assert.rejects(() => panel.ensurePanelUser(user), { statusCode: 409 });
+  } finally { otherUsers = []; }
 });
 
 test('Pelican creates on the selected node using a free allocation', async () => {

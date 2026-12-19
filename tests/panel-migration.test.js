@@ -31,8 +31,8 @@ function fixture(t, provider = 'pelican') {
   env.panelProvider = 'pterodactyl';
   env.activePanel = { panelUrl: 'https://old.example.test', apiKey: 'old-key' };
   db.init();
-  for (const [id, name] of [['123', 'Member'], ['456', 'Other Member']]) {
-    db.upsertUserFromDiscord({ discord_id: id, discord_name: name, email: `${id}@example.test` });
+  for (const [id, name, username] of [['123', 'Member', 'member'], ['456', 'Other Member', 'other.member']]) {
+    db.upsertUserFromDiscord({ discord_id: id, discord_name: name, discord_username: username, email: `${id}@example.test` });
     db.updateUserPanelId(id, id === '123' ? 1 : 2);
   }
   db.createServerRecord({ discord_id: '123', ptero_server_id: 7, uuid: 'persistent-uuid', identifier: 'old-id', name: 'Keep me',
@@ -125,13 +125,13 @@ test('Pelican preflight is read-only and apply remaps verified IDs, preserves re
   assert.equal((await prepare(f)).users.some((item) => item.update), false);
 });
 
-test('Pterodactyl detection preserves its ID usernames and name fields', async (t) => {
+test('Pterodactyl detection renames to Discord usernames and keeps its name fields', async (t) => {
   const f = fixture(t, 'pterodactyl');
   const plan = await prepare(f);
   assert.equal(plan.config.provider, 'pterodactyl');
   await migration.applyMigration(f.databasePath, plan, backupDir(f));
   const patch = f.state.requests.find((item) => item.method === 'PATCH');
-  assert.equal(patch.body.username, '123');
+  assert.equal(patch.body.username, 'member');
   assert.equal(patch.body.first_name, 'Brand');
   assert.equal(patch.body.last_name, 'Member');
   assert.equal(Object.hasOwn(patch.body, 'is_managed_externally'), false);
@@ -142,7 +142,8 @@ test('Pelican migration rebinds verified root admins and their servers without e
   const admin = f.state.users[0];
   Object.assign(admin, { root_admin: true, external_id: null, username: 'panel-admin' });
   const database = new DatabaseSync(f.databasePath);
-  database.exec("UPDATE users SET discord_name = 'Other Member' WHERE discord_id = '123'");
+  // Root admins keep their name, so another user may still take the same Discord username.
+  database.exec("UPDATE users SET discord_username = 'other.member' WHERE discord_id = '123'");
   database.close();
   const before = { ...admin };
   const plan = await prepare(f);
@@ -155,6 +156,7 @@ test('Pelican migration rebinds verified root admins and their servers without e
   assert.equal(migrated.users[0].panel_username, admin.username);
   assert.equal(migrated.users[0].panel_managed_externally, 0);
   assert.equal(migrated.users[1].panel_managed_externally, 1);
+  assert.equal(migrated.users[1].panel_username, 'other.member');
   assert.equal(migrated.servers[0].ptero_server_id, 70);
   assert.equal((await prepare(f)).users.some((item) => item.update), false);
 });
@@ -168,16 +170,45 @@ test('promotion after preflight requires a fresh plan before editing the account
   assert.equal(migration.readSnapshot(f.databasePath).binding[0].provider, 'pterodactyl');
 });
 
-test('migrates legacy SQLite without the new account columns', async (t) => {
+test('migrates legacy SQLite without the new account columns and keeps names of users without a Discord username', async (t) => {
   const f = fixture(t);
   const database = new DatabaseSync(f.databasePath);
-  database.exec('ALTER TABLE users DROP COLUMN panel_username; ALTER TABLE users DROP COLUMN panel_managed_externally');
+  database.exec('ALTER TABLE users DROP COLUMN panel_username; ALTER TABLE users DROP COLUMN panel_managed_externally; ALTER TABLE users DROP COLUMN discord_username');
   database.close();
   await migration.applyMigration(f.databasePath, await prepare(f), backupDir(f));
-  assert.equal(migration.readSnapshot(f.databasePath).users[0].panel_managed_externally, 1);
+  const migrated = migration.readSnapshot(f.databasePath);
+  assert.equal(migrated.users[0].panel_managed_externally, 1);
+  assert.deepEqual(migrated.users.map((user) => user.panel_username), ['123', '456']);
+  assert.ok(f.state.requests.filter((item) => item.method === 'PATCH').every((item) => ['123', '456'].includes(item.body.username)));
 });
 
-test('UUID/owner mismatch and duplicate display names fail before any writes', async (t) => {
+test('db:init adds the Discord username column and logins without one keep the stored value', async (t) => {
+  const f = fixture(t);
+  const database = new DatabaseSync(f.databasePath);
+  database.exec('ALTER TABLE users DROP COLUMN discord_username');
+  database.close();
+  assert.throws(() => db.init({ initialize: false }), /schema is outdated/);
+  db.init({ initialize: true });
+  try {
+    assert.equal(db.getUser('123').discord_username, '');
+    db.upsertUserFromDiscord({ discord_id: '123', discord_name: 'Member', discord_username: ' New.Name ', email: '123@example.test' });
+    assert.equal(db.getUser('123').discord_username, 'new.name');
+    db.upsertUserFromDiscord({ discord_id: '123', discord_name: 'Renamed', email: '123@example.test' });
+    assert.equal(db.getUser('123').discord_username, 'new.name');
+  } finally { db.close(); }
+});
+
+test('a username held by another panel account falls back to the Discord ID suffix', async (t) => {
+  const f = fixture(t);
+  f.state.users.push({ id: 13, external_id: 'outsider', username: 'other.member', email: 'outsider@example.test' });
+  const plan = await prepare(f);
+  assert.equal(plan.users.find((user) => user.discordId === '456').desired.username, 'other.member-456');
+  await migration.applyMigration(f.databasePath, plan, backupDir(f));
+  assert.equal(migration.readSnapshot(f.databasePath).users[1].panel_username, 'other.member-456');
+  assert.equal((await prepare(f)).users.some((item) => item.update), false);
+});
+
+test('UUID/owner mismatch and usernames taken with their fallback fail before any writes', async (t) => {
   const f = fixture(t);
   f.state.servers[0].uuid = 'another-server-with-same-numeric-id';
   await assert.rejects(() => prepare(f), /not found by UUID/);
@@ -185,10 +216,17 @@ test('UUID/owner mismatch and duplicate display names fail before any writes', a
   f.state.servers[0].owner_id = 12;
   await assert.rejects(() => prepare(f), /Owner mismatch/);
   f.state.servers[0].owner_id = 11;
+  f.state.users.push({ id: 13, external_id: 'outsider', username: 'other.member', email: 'outsider@example.test' },
+    { id: 14, external_id: 'another', username: 'other.member-456', email: 'another@example.test' });
+  await assert.rejects(() => prepare(f), /already used by panel user 13/);
+  f.state.users.splice(2);
+  // Two Dash users wanting the same name: the second gets the fallback unless a kept name already holds it.
   const database = new DatabaseSync(f.databasePath);
-  database.exec("UPDATE users SET discord_name = 'Member' WHERE discord_id = '456'");
+  database.exec("UPDATE users SET discord_username = 'member' WHERE discord_id = '456'");
   database.close();
-  await assert.rejects(() => prepare(f), /Duplicate target username/);
+  assert.deepEqual((await prepare(f)).users.map((user) => user.desired.username), ['member', 'member-456']);
+  f.state.users.push({ id: 14, external_id: 'another', username: 'member-456', email: 'another@example.test' });
+  await assert.rejects(() => prepare(f), /Duplicate target username for Discord ID 456/);
   assert.equal(f.state.requests.some((item) => item.method !== 'GET'), false);
 });
 

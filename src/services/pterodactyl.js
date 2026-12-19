@@ -21,11 +21,6 @@ function attrs(resource) {
   };
 }
 
-function firstListAttrs(payload) {
-  const item = Array.isArray(payload?.data) ? payload.data[0] : null;
-  return item ? attrs(item) : null;
-}
-
 function listAttrs(payload) {
   return Array.isArray(payload?.data) ? payload.data.map(attrs).filter(Boolean) : [];
 }
@@ -232,20 +227,32 @@ async function findUserByExternalId(discordId) {
   }
 }
 
+// The panels filter users by substring, so only an exact (case-insensitive) match counts.
 async function findUserByFilter(field, value) {
   if (!value) return null;
-  const payload = await request('GET', '/users', null, { [`filter[${field}]`]: value });
-  return firstListAttrs(payload);
+  const matches = await listAll('/users', { [`filter[${field}]`]: value });
+  return matches.find((item) => identity.canonical(item[field]) === identity.canonical(value)) || null;
 }
 
 function generatePassword() {
   return `${crypto.randomBytes(24).toString('base64url')}Aa1!`;
 }
 
+async function chooseUsername(user, current = null) {
+  const options = identity.usernameOptions(user, env.panelProvider, current);
+  if (current && identity.canonical(options[0]) === identity.canonical(current.username)) return options[0];
+  for (const username of options) {
+    const holder = await findUserByFilter('username', username);
+    if (!holder || (current && Number(holder.id) === Number(current.id))) return username;
+  }
+  throw new PterodactylError(`Panel username ${options.join(' / ')} is already used by another panel account.`, 409);
+}
+
 async function createUser(user) {
   const password = generatePassword();
+  const username = await chooseUsername(user);
   const payload = await request('POST', '/users', {
-    ...identity.userPayload(user, env.panelProvider, env.branding.name),
+    ...identity.userPayload(user, env.panelProvider, env.branding.name, {}, username),
     ...(env.panelProvider === 'pterodactyl' ? { root_admin: false } : {}),
     password,
   });
@@ -256,7 +263,8 @@ async function updateUser(panelId, user) {
   const current = await getUser(panelId);
   if (!identity.samePanelIdentity(current, user)) throw new PterodactylError('Panel account identity changed during synchronization.', 409);
   if (!needsUserUpdate(current, user)) return current;
-  const payload = await request('PATCH', `/users/${panelId}`, identity.userPayload(user, env.panelProvider, env.branding.name, current));
+  const username = await chooseUsername(user, current);
+  const payload = await request('PATCH', `/users/${panelId}`, identity.userPayload(user, env.panelProvider, env.branding.name, current, username));
   return attrs(payload);
 }
 

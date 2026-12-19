@@ -75,7 +75,8 @@ before(async () => {
     }
     const [filter, value] = [...url.searchParams.entries()].find(([key]) => key.startsWith('filter[')) || [];
     const field = filter?.slice(7, -1);
-    const found = [...panelUsers.values()].filter((user) => user[field] === value);
+    // The panels filter by substring without regard to case; Dash must check exact matches itself.
+    const found = [...panelUsers.values()].filter((user) => String(user[field] ?? '').toLowerCase().includes(String(value).toLowerCase()));
     return response({ data: found.map((attributes) => ({ attributes })) });
   };
 
@@ -94,7 +95,7 @@ before(async () => {
 });
 
 beforeEach((t) => {
-  profile = { discord_id: String(200000000000000000n + BigInt(nextDiscordId++)), discord_name: 'New member', email: `member-${nextDiscordId}@example.test`, avatar_url: '' };
+  profile = { discord_id: String(200000000000000000n + BigInt(nextDiscordId++)), discord_name: 'New member', discord_username: `member.${nextDiscordId}`, email: `member-${nextDiscordId}@example.test`, avatar_url: '' };
   panelRequests.length = 0;
   rejectPasswordWrite = false;
   t.mock.method(discord, 'exchangeCode', async () => ({ access_token: 'test-access-token' }));
@@ -153,7 +154,7 @@ test('first OAuth login creates a usable random panel password and privately del
   const session = await login();
   assert.equal(session.location, '/dashboard');
   const initial = await credentials(session);
-  assert.equal(initial.username, profile.discord_id);
+  assert.equal(initial.username, profile.discord_username);
   assert.equal(initial.email, profile.email);
   assert.match(initial.password, /^[A-Za-z0-9_-]{32}Aa1!$/);
   const created = panelRequests.find((item) => item.method === 'POST');
@@ -197,7 +198,7 @@ test('credentials require the owner session and acknowledgement requires CSRF an
     method: 'DELETE', body: JSON.stringify({ id: initial.id }),
   })).status, 419);
   assert.equal((await request('/api/panel/initial-credentials', owner, { method: 'DELETE', body: '{}' })).status, 400);
-  profile = { ...profile, discord_id: '299999999999999999', email: 'other-member@example.test' };
+  profile = { ...profile, discord_id: '299999999999999999', discord_username: 'other.member', email: 'other-member@example.test' };
   const other = await login();
   const otherCredentials = await credentials(other);
   assert.notEqual(otherCredentials.password, initial.password);
@@ -208,7 +209,10 @@ test('credentials require the owner session and acknowledgement requires CSRF an
 
 test('matching existing accounts by external ID, panel ID, email or username never resets passwords', async () => {
   for (const match of ['external', 'panel', 'email', 'username']) {
-    profile = { ...profile, discord_id: String(300000000000000000n + BigInt(nextDiscordId++)), email: `${match}@example.test` };
+    profile = { ...profile, discord_id: String(300000000000000000n + BigInt(nextDiscordId++)), discord_username: `${match}.member`, email: `${match}@example.test` };
+    // Listed first by the substring filter, but not an exact match.
+    const decoy = nextPanelId++;
+    panelUsers.set(decoy, { id: decoy, username: `${profile.discord_id}0`, email: `old-${profile.email}`, external_id: null });
     const id = nextPanelId++;
     panelUsers.set(id, {
       id, external_id: match === 'external' ? profile.discord_id : null,
@@ -228,10 +232,13 @@ test('matching existing accounts by external ID, panel ID, email or username nev
     assert.equal(await credentials(session), null, match);
     assert.ok(panelRequests.every((item) => item.method !== 'POST' && !item.body?.password), match);
     assert.equal(panelPasswords.get(id), 'Existing-password-kept');
+    assert.equal(panelUsers.get(id).username, profile.discord_username, match);
+    assert.equal(panelUsers.get(id).external_id, profile.discord_id, match);
   }
 });
 
 test('OAuth links root admins read-only and recommends provider-specific corrections after login', async () => {
+  profile.discord_username = '_root.admin_';
   const id = nextPanelId++;
   const original = { id, username: 'panel-admin', email: profile.email, root_admin: true, is_managed_externally: false };
   const panelUser = { ...original };
@@ -253,7 +260,8 @@ test('OAuth links root admins read-only and recommends provider-specific correct
       const result = await request(reviewPath, session);
       assert.equal(result.status, 200);
       assert.equal(result.headers.get('cache-control'), 'no-store');
-      const username = provider === 'pelican' ? profile.discord_name.toLowerCase() : profile.discord_id;
+      // Pterodactyl usernames must start and end with a letter or digit.
+      const username = provider === 'pelican' ? '_root.admin_' : 'root.admin';
       assert.deepEqual(result.body.review, { externalId: profile.discord_id, username, panelUrl: env.activePanel.panelUrl });
       const reset = await request('/api/panel/reset-password', session, { method: 'POST', body: '{}' });
       assert.equal(reset.status, 403);
@@ -350,23 +358,109 @@ test('Pelican OAuth login stores external management and refreshes pending crede
   const originalProvider = env.panelProvider;
   env.panelProvider = 'pelican';
   try {
-    profile.discord_name = 'Pelican Member';
+    Object.assign(profile, { discord_name: 'Pelican Member', discord_username: 'pelican.member' });
     const first = await login();
     assert.equal(first.location, '/dashboard');
     const initial = await credentials(first);
     const stored = db.getUser(profile.discord_id);
-    assert.equal(stored.panel_username, 'Pelican Member');
+    assert.equal(stored.discord_username, 'pelican.member');
+    assert.equal(stored.panel_username, 'pelican.member');
     assert.equal(stored.panel_managed_externally, 1);
     assert.equal(panelUsers.get(stored.panel_id).external_id, profile.discord_id);
+
+    // A new display name is not part of the Pelican account.
     profile.discord_name = 'Renamed Member';
+    panelRequests.length = 0;
+    assert.equal((await login()).location, '/dashboard');
+    assert.ok(panelRequests.every((item) => item.method === 'GET'));
+    assert.equal(db.getUser(profile.discord_id).discord_name, 'Renamed Member');
+
+    profile.discord_username = 'renamed.member';
     panelRequests.length = 0;
     const second = await login();
     assert.equal(second.location, '/dashboard');
     const updated = await credentials(second);
     assert.equal(updated.id, initial.id);
-    assert.equal(updated.username, 'Renamed Member');
+    assert.equal(updated.username, 'renamed.member');
     assert.equal(updated.password, initial.password);
     assert.equal(panelPasswords.get(stored.panel_id), initial.password);
     assert.equal(panelRequests.some((item) => item.method === 'POST' || item.body?.password), false);
   } finally { env.panelProvider = originalProvider; }
+});
+
+test('Pterodactyl accounts use the Discord username and keep it when the display name changes', async () => {
+  const session = await login();
+  const panelId = session.bootstrap.user.panel_id;
+  const created = panelRequests.find((item) => item.method === 'POST');
+  assert.equal(created.body.username, profile.discord_username);
+  assert.equal(created.body.last_name, profile.discord_name);
+  profile.discord_name = 'Another display name';
+  panelRequests.length = 0;
+  assert.equal((await login()).location, '/dashboard');
+  const patch = panelRequests.find((item) => item.method === 'PATCH');
+  assert.equal(patch.body.username, profile.discord_username);
+  assert.equal(patch.body.last_name, 'Another display name');
+  assert.equal(panelUsers.get(panelId).username, profile.discord_username);
+});
+
+test('a username held by another panel account gets the Discord ID suffix and stays put on later logins', async () => {
+  for (const existing of [false, true]) {
+    const holder = nextPanelId++;
+    const wanted = `taken.${holder}`;
+    panelUsers.set(holder, { id: holder, external_id: 'someone-else', username: wanted, email: `holder-${holder}@example.test` });
+    // A longer name containing the wanted one is not a collision.
+    const similar = nextPanelId++;
+    panelUsers.set(similar, { id: similar, external_id: 'another-one', username: `${wanted}.longer`, email: `similar-${similar}@example.test` });
+    profile.discord_username = wanted;
+    let id;
+    if (existing) {
+      id = nextPanelId++;
+      panelUsers.set(id, { id, username: profile.discord_id, email: profile.email, first_name: env.branding.name, last_name: profile.discord_name, language: 'en' });
+    }
+    const session = await login();
+    assert.equal(session.location, '/dashboard');
+    id ??= session.bootstrap.user.panel_id;
+    const fallback = `${wanted}-${profile.discord_id.slice(-4)}`;
+    assert.equal(panelUsers.get(id).username, fallback, existing ? 'renamed' : 'created');
+    assert.equal(panelUsers.get(holder).username, wanted);
+    assert.equal(db.getUser(profile.discord_id).panel_username, fallback);
+    panelRequests.length = 0;
+    assert.equal((await login()).location, '/dashboard');
+    assert.ok(panelRequests.every((item) => item.method === 'GET'));
+    profile = { ...profile, discord_id: String(400000000000000000n + BigInt(nextDiscordId++)), email: `next-${nextDiscordId}@example.test` };
+  }
+});
+
+test('users without a known Discord username keep their panel username; new accounts fall back to the Discord ID', async () => {
+  const originalProvider = env.panelProvider;
+  try {
+    for (const provider of ['pterodactyl', 'pelican']) {
+      env.panelProvider = provider;
+      const id = nextPanelId++;
+      panelUsers.set(id, { id, external_id: profile.discord_id, username: 'kept-name', email: profile.email, first_name: env.branding.name, last_name: 'Old name', is_managed_externally: true, language: 'en' });
+      profile.discord_username = '';
+      const session = await login();
+      assert.equal(session.bootstrap.user.panel_id, id);
+      assert.equal(panelUsers.get(id).username, 'kept-name', provider);
+      assert.ok(panelRequests.every((item) => item.method !== 'PATCH' || item.body.username === 'kept-name'));
+
+      profile = { ...profile, discord_id: String(500000000000000000n + BigInt(nextDiscordId++)), email: `unknown-${nextDiscordId}@example.test` };
+      panelRequests.length = 0;
+      await login();
+      assert.equal(panelRequests.find((item) => item.method === 'POST').body.username, profile.discord_id, provider);
+      profile = { ...profile, discord_id: String(500000000000000000n + BigInt(nextDiscordId++)), email: `unknown-${nextDiscordId}@example.test` };
+    }
+  } finally { env.panelProvider = originalProvider; }
+});
+
+test('Pterodactyl turns short or edge-punctuated Discord usernames into valid panel usernames', async () => {
+  for (const discordUsername of ['_ab_', 'ab']) {
+    profile = { ...profile, discord_id: String(600000000000000000n + BigInt(nextDiscordId++)), discord_username: discordUsername, email: `short-${nextDiscordId}@example.test` };
+    const session = await login();
+    assert.equal(session.location, '/dashboard');
+    assert.equal(panelUsers.get(session.bootstrap.user.panel_id).username, `ab-${profile.discord_id.slice(-4)}`);
+    panelRequests.length = 0;
+    await login();
+    assert.ok(panelRequests.every((item) => item.method === 'GET'), discordUsername);
+  }
 });

@@ -1,5 +1,5 @@
 const env = require('./env');
-const { openDatabase, createSchema, ensureColumns, assertTables } = require('./database');
+const { openDatabase, createSchema, columnNames, ensureColumns, assertTables } = require('./database');
 const { transaction } = require('./database/transaction');
 
 let database;
@@ -45,6 +45,8 @@ function init({ config = env.database, initialize = config.autoInit } = {}) {
     if (!initialize) {
       const names = [...schema.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((table) => table[1]);
       assertTables(database, names);
+      // Logins write this column, so an unmigrated database must fail at startup, not at sign-in.
+      if (!columnNames(database, 'users').has('discord_username')) throw new Error('The Dash database schema is outdated. Run npm run db:init.');
       apiStore.init(database, false);
       if (!db().prepare('SELECT id FROM config WHERE id = 1').get()) throw new Error('The Dash database has no site settings. Run npm run db:init.');
       ensurePanelBinding(false);
@@ -118,6 +120,7 @@ function schemaSql() {
     CREATE TABLE IF NOT EXISTS users (
       discord_id TEXT PRIMARY KEY,
       discord_name TEXT NOT NULL,
+      discord_username TEXT NOT NULL DEFAULT '',
       email TEXT NOT NULL,
       avatar_url TEXT NOT NULL DEFAULT '',
       panel_id INTEGER,
@@ -296,6 +299,7 @@ function ensureColumn(table, column, definition) {
 }
 
 function migrateSchema() {
+  ensureColumn('users', 'discord_username', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('users', 'panel_username', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('users', 'panel_managed_externally', 'INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))');
   ensureColumn('nodes', 'display_name', "TEXT NOT NULL DEFAULT ''");
@@ -658,17 +662,22 @@ function getUser(discordId, forUpdate = false) {
 function upsertUserFromDiscord(profile, flags = {}) {
   const config = getConfig();
   const existing = getUser(profile.discord_id);
+  // Profiles without a username (older callers) keep the stored one rather than erasing it.
+  const discordUsername = profile.discord_username === undefined
+    ? existing?.discord_username || ''
+    : String(profile.discord_username || '').trim().toLowerCase();
   if (!existing) {
     db()
       .prepare(
         `INSERT INTO users (
-          discord_id, discord_name, email, avatar_url, in_dc_server, agree_terms,
+          discord_id, discord_name, discord_username, email, avatar_url, in_dc_server, agree_terms,
           coin, cpu, ram, disk, databases, backup, additional_port, max_server, language
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         profile.discord_id,
         profile.discord_name,
+        discordUsername,
         profile.email,
         profile.avatar_url || '',
         flags.inDiscord ? 1 : 0,
@@ -687,12 +696,13 @@ function upsertUserFromDiscord(profile, flags = {}) {
     db()
       .prepare(
         `UPDATE users
-         SET discord_name = ?, email = ?, avatar_url = ?, in_dc_server = ?,
+         SET discord_name = ?, discord_username = ?, email = ?, avatar_url = ?, in_dc_server = ?,
              agree_terms = ?, updated_at = ?
          WHERE discord_id = ?`
       )
       .run(
         profile.discord_name,
+        discordUsername,
         profile.email,
         profile.avatar_url || '',
         flags.inDiscord ? 1 : 0,

@@ -22,7 +22,8 @@ test('MySQL connects without initialization and restores the pre-migration backu
     env.activePanel = { panelUrl: 'https://old.example.test' };
     assert.throws(() => db.init({ initialize: false }), /ER_BAD_DB_ERROR/);
     db.init({ initialize: true });
-    db.upsertUserFromDiscord({ discord_id: userId, discord_name: '玩家 😀', email: 'dash@example.test' });
+    db.upsertUserFromDiscord({ discord_id: userId, discord_name: '玩家 😀', discord_username: 'player.one', email: 'dash@example.test' });
+    assert.equal(db.getUser(userId).discord_username, 'player.one');
     db.updateUserPanelId(userId, 7);
     db.adjustUserCoins(userId, 23);
     const balance = db.getUser(userId).coin;
@@ -32,6 +33,14 @@ test('MySQL connects without initialization and restores the pre-migration backu
     db.init({ initialize: false });
     assert.equal(db.getUser(userId).coin, balance);
     assert.equal(db.dashboardStats().activeRedeemCodes, 0);
+    db.close();
+
+    // An older schema refuses to start until db:init adds the Discord username column.
+    const legacy = openDatabase(config);
+    try { legacy.exec('ALTER TABLE users DROP COLUMN discord_username'); } finally { legacy.close(); }
+    assert.throws(() => db.init({ initialize: false }), /schema is outdated/);
+    db.init({ initialize: true });
+    assert.equal(db.getUser(userId).discord_username, '');
     db.close();
 
     const panelUser = { id: 41, external_id: userId, username: 'legacy', email: 'dash@example.test', is_managed_externally: false };
@@ -48,6 +57,7 @@ test('MySQL connects without initialization and restores the pre-migration backu
     assert.equal(after.binding[0].provider, 'pelican');
     assert.equal(after.users[0].panel_id, 41);
     assert.equal(after.users[0].panel_managed_externally, 1);
+    assert.equal(after.users[0].panel_username, 'legacy', 'Users without a known Discord username keep their panel name');
     assert.equal(after.users[0].coin, balance);
 
     restore = databaseFixture('unused.sqlite');
