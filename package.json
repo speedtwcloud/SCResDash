@@ -30,6 +30,7 @@
     "plugin:check": "node scripts/plugin-check.js",
     "wiki": "openwiki",
     "wiki:setup": "node scripts/setup-openwiki.js",
+    "wiki:status": "node scripts/wiki-status.js",
     "wiki:visualize": "openwiki visualize",
     "wiki:export": "openwiki visualize openwiki --export dist/openwiki",
     "api:keys": "node --no-warnings scripts/api-keys.js",

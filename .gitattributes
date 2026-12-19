@@ -13,3 +13,5 @@
 /docs export-ignore
 /openwiki export-ignore
 /scripts/setup-openwiki.js export-ignore
+/scripts/wiki-status.js export-ignore
+/tests/wiki-status.test.js export-ignore
