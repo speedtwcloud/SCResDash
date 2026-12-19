@@ -87,7 +87,7 @@ The output is written to `dist/openwiki/`, which Git ignores. Static export does
 | 更新中斷 (interrupted) | The last run is marked interrupted, or a worktree of this repository holds `openwiki/.run.json` | fails |
 | 無法判斷 (unknown) | The metadata is missing or invalid, or the baseline commit is not in local history | fails |
 
-Without `--strict` the command always exits 0. With `--strict` it also fails on uncommitted changes outside `openwiki/` and when the OpenWiki package is not installed. The report ends with whether this checkout can run an update: it must be clean, at the local `origin/main`, and free of runs in other worktrees.
+Without `--strict` the command always exits 0. With `--strict` it also fails on any uncommitted change, including generated `openwiki/` files that still need their commit, and when the OpenWiki package is not installed. The report ends with whether this checkout can run an update: it must be clean, at the local `origin/main`, and free of runs in other worktrees.
 
 With `npm ci` done, the command uses the pinned OpenWiki package's `.openwikiignore` matcher and cross-checks a synced result against OpenWiki's own no-op preflight. Without it, the command falls back to Git and labels its counts approximate. `tests/wiki-status.test.js` fails if an OpenWiki upgrade removes the helpers it uses; update `scripts/wiki-status.js` together with the upgrade.
 
@@ -103,7 +103,8 @@ With `npm ci` done, the command uses the pinned OpenWiki package's `.openwikiign
    ```
 
 4. If the run stops, for example at a usage limit, resume it later from the same checkout with the same request. Codex and Claude Code can continue each other's run there, and completed pages are kept.
-5. Run `npm run wiki:status -- --strict`, `npm run check:docs` and `git diff --check`. Commit only `openwiki/`, name the source commit in the message, for example `更新 OpenWiki 知識庫（來源 abc1234）`, and push to `main`. A dedicated worktree pushes with `git push origin HEAD:main` and can then be removed.
+5. Run `npm run check:docs` and `git diff --check`. Commit only `openwiki/` and name the source commit in the message, for example `更新 OpenWiki 知識庫（來源 abc1234）`. Before that commit, `wiki:status` reports the `openwiki/` files waiting to be committed.
+6. Run `npm run wiki:status -- --strict` on the commit and push to `main` only when it passes. A dedicated worktree pushes with `git push origin HEAD:main` and can then be removed. Do not rerun the update just to confirm a no-op: even a no-op run rewrites the timestamps in `.last-update.json` and `.page-manifest.json`, so `wiki:status` is the check.
 
 ### Resolve a push conflict
 
