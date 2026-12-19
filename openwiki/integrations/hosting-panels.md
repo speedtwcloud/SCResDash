@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-19T10:39:08.633Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -33,9 +33,15 @@ sources:
     resource: repo://tests/mysql.test.js
   - id: openwiki-source-600b99f915cea97c313f57c4
     resource: repo://tests/panel-binding.test.js
+  - id: openwiki-source-d1eebe3dab1883dac31296c9
+    resource: repo://tests/panel-identity.test.js
+  - id: openwiki-source-1225e75baf43a14232997634
+    resource: repo://tests/panel-login.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
+  - id: openwiki-source-6eb6f80f431718dd8b3d0c08
+    resource: repo://tests/panel-provider.test.js
+generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -53,9 +59,9 @@ generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
 | API 前綴 | `/api/application` | `/api/application` |
 | Accept | `Application/vnd.pterodactyl.v1+json` | `application/json` |
 | Egg 清單 | `/nests` 再逐 Nest 查 `/nests/{id}/eggs` | `/eggs`，要求 variables |
-| username | Discord ID | `discord_name`（比對時忽略大小寫） |
+| username | Discord 使用者名稱（`discord_username`）；去掉頭尾符號後需符合上游規則 | Discord 使用者名稱（`discord_username`） |
 | 外部管理 | 不傳 Pelican 欄位 | is_managed_externally = true |
-| 帳號姓名 | 傳送 first_name／last_name | 不傳這些 Pterodactyl 專用欄位 |
+| 帳號姓名 | first_name 為站點名稱，last_name 為 Discord ID | 不傳這些 Pterodactyl 專用欄位 |
 | 未指定 allocation 的建立流程 | 傳送 location deploy 設定 | 查選定 node 的 allocations，挑未分配項目 |
 | build 更新的資源限制 | 展開 limits 欄位 | 包在巢狀 `limits` object |
 
@@ -77,7 +83,9 @@ generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
 
 ## 帳號與伺服器配置
 
-帳號查找依 external Discord ID、既有 panel ID、email、舊版 UID username 進行；panel ID／email／username 命中仍需符合身分比對條件。非空且不同的 external ID 不能因 email 相同而被接管；可變且不唯一的 Discord 顯示名稱不作為歸屬證明。Pelican 同步 discord_name 與外部管理旗標，未確認外部管理時拒絕完成同步；Pterodactyl 保持 UID username。只有找不到可用帳號才建立隨機密碼，更新既有帳號不包含 password。初始密碼的保存與提示交由 `panelAccounts.js`，見[帳號生命週期](../workflows/identity-and-panel-accounts.md)。
+帳號查找依 external Discord ID、既有 panel ID、email、舊版 UID username 進行；panel ID／email／username 命中仍需符合身分比對條件。兩種面板的 `filter[email]`、`filter[username]` 都是部分比對，wrapper 會逐頁讀取並只接受完全相符（忽略大小寫）的帳號。非空且不同的 external ID 不能因 email 相同而被接管；Discord 使用者名稱與顯示名稱都不作為歸屬證明。
+
+兩種面板都以 `users.discord_username` 為 username。Pelican 只要名稱不是空的就使用；Pterodactyl 要求至少 3 個字元且頭尾為英數字（`/^[a-z0-9]([\w\.-]+)[a-z0-9]$/`），先去掉頭尾符號，仍不符合就用備用名稱，去掉符號後沒有字元時沿用 Discord ID。名稱已被另一個面板帳號佔用時，改用 `<名稱>-<Discord ID 末 4 碼>`；兩者都被佔用則以 409 停止同步。之後同步時，原名稱與備用名稱都視為正確，不會重複 PATCH。還不知道 Discord 使用者名稱的舊使用者保留面板現有 username，建立新帳號時則用 Discord ID。Pelican 另同步外部管理旗標，未確認外部管理時拒絕完成同步；Pterodactyl 的 last_name 存 Discord ID，改 Discord 顯示名稱不會觸發更新。只有找不到可用帳號才建立隨機密碼，更新既有帳號不包含 password。初始密碼的保存與提示交由 `panelAccounts.js`，見[帳號生命週期](../workflows/identity-and-panel-accounts.md)。
 
 Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結。登入與遷移保存面板回傳的 username 和外部管理狀態，帳號資料與密碼由託管面板管理。
 
@@ -99,6 +107,6 @@ Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結�
 
 遷移預檢會顯示只需重新綁定的 root 管理員數量。套用時重新確認每個帳號的身分及 root 狀態，狀態若已變動便停止並要求重新預檢。由 root 管理員持有的伺服器同樣需要核對完整 UUID 與 owner。
 
-`tests/panel-provider.test.js` 用 mock fetch 驗證 Pelican headers、Egg、帳號欄位、選定 node 的 allocation、沒有 allocation 的拒絕與 build payload。`tests/panel-binding.test.js` 驗證既有 Pterodactyl 帳號不能靜默接到 Pelican。`tests/panel-migration.test.js` 另驗證唯讀預檢、舊 schema 升級、備份、UUID／owner／撞名拒絕、失敗回復及重試；`panel-login.test.js` 包含 Pelican 名稱更新且保留初始密碼的 OAuth 流程。`panel-env.test.js` 檢查共用欄位、舊設定相容及程序環境優先；`panel-prompts.test.js` 檢查隱藏金鑰及 Ctrl+C。這些測試沒有連 live panel；新增 provider 或上游版本差異需要另外驗證真實部署。
+`tests/panel-provider.test.js` 用 mock fetch 驗證 Pelican headers、Egg、帳號欄位、Discord 使用者名稱與部分比對下的撞名備用名稱、選定 node 的 allocation、沒有 allocation 的拒絕與 build payload。`tests/panel-identity.test.js` 直接驗證兩種面板的名稱候選、保留既有名稱、更新判斷與 root 管理員建議。`tests/panel-binding.test.js` 驗證既有 Pterodactyl 帳號不能靜默接到 Pelican。`tests/panel-migration.test.js` 另驗證唯讀預檢、舊 schema 升級、備份、UUID／owner、撞名改用備用名稱與無法解決時的拒絕、失敗回復及重試；`panel-login.test.js` 以 OAuth 流程驗證兩種面板的名稱規則、撞名後綴、未知使用者名稱保留原名，以及改名時保留初始密碼。`panel-env.test.js` 檢查共用欄位、舊設定相容及程序環境優先；`panel-prompts.test.js` 檢查隱藏金鑰及 Ctrl+C。這些測試沒有連 live panel；新增 provider 或上游版本差異需要另外驗證真實部署。
 
 相關主題：[安裝與測試](../operations/setup-testing-and-wiki.md)、[帳號生命週期](../workflows/identity-and-panel-accounts.md)、[伺服器與配額](../workflows/servers-and-resources.md)。

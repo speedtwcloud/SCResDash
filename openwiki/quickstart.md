@@ -5,12 +5,14 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T09:37:26.016Z
+    at: 2026-12-19T10:39:08.633Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-ea70eb6c045047448e446296
+    resource: repo://.gitignore
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
@@ -55,7 +57,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
+generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -120,7 +122,7 @@ npm --silent run environment:setup
 | `src/db.js`、`src/database/transaction.js` | 配額、兌換碼、後台清單的伺服器端分頁與巢狀交易 |
 | `src/services/update/`、`scripts/release-key.js` | 版本來源、信任公鑰、封包驗證、備份與重啟 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
-| `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；Pelican 使用 discord_name 和外部管理，Pterodactyl 保持 UID username |
+| `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；兩者都以 Discord 使用者名稱（discord_username）為 username，撞名時加 Discord ID 末 4 碼，Pelican 另標外部管理，Pterodactyl 的 last_name 存 Discord ID |
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
 | `public/assets/app.js`、`public/assets/app/`、`public/locales/` | 原生 ES 模組入口載入主題並啟動應用，頁面、操作和多語言各有獨立模組 |
@@ -131,7 +133,7 @@ npm --silent run environment:setup
 
 ## 使用與更新這份 Wiki
 
-專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../docs/OPENWIKI.md#read-first-in-any-coding-agent)。
+專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../docs/OPENWIKI.md#read-first-in-any-coding-agent)。根目錄的 `HANDOFF.md` 是不提交的本機交接檔，[日常任務忽略](../AGENTS.md#交接檔)，只在擁有者要求交接時讀取或撰寫。
 
 `npm run wiki:setup` 同時安裝 Codex 與 Claude Code 的專案 Skill／MCP，產生的設定留在本機且被 Git 忽略。可要求 Codex 或 Claude Code 根據目前程式更新 OpenWiki，保持 `zh-TW`；兩者維護同一份頁面與 Claims，可互相接續。檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
 

@@ -5,7 +5,7 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-19T10:39:08.633Z
 sources:
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
@@ -33,13 +33,15 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
+  - id: openwiki-source-d1eebe3dab1883dac31296c9
+    resource: repo://tests/panel-identity.test.js
   - id: openwiki-source-1225e75baf43a14232997634
     resource: repo://tests/panel-login.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
-generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
+generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -50,7 +52,7 @@ Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。
 
 1. `GET /auth/discord` 取得或建立匿名 session。已登入且本地使用者仍存在時，直接導向 dashboard。
 2. 正常 OAuth 流程產生隨機 state，存在 session，再導向 Discord，要求 identify、email、guilds.join scopes。
-3. Callback 核對 code 與 session 中的 state，交換 access token 並取得 Discord 使用者。
+3. Callback 核對 code 與 session 中的 state，交換 access token 並取得 Discord 使用者。`discord_name` 保存顯示名稱（`global_name`，沒有時用 `username`），`discord_username` 保存小寫的 Discord 使用者名稱，後者用來命名面板帳號。
 4. 用 Bot 查詢 guild member 與 terms role。已設定且查出未加入時，嘗試用 OAuth token 加入 guild，再重新查詢。
 5. `completeLogin()` 更新本地使用者，先拒絕有效停權、未加入社群或未同意條款者；面板已設定時同步帳號，成功才綁定 session、記錄登入並導向 `/dashboard`。
 
@@ -72,9 +74,11 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 ## 尋找或建立面板帳號
 
-`pterodactyl.ensurePanelUser()` 先用 Discord ID 查 external_id，再嘗試已保存 panel_id、email 與舊版 UID username。後三者並非只要數字 ID 存在就接受，還要符合穩定的 Discord 身分；若有非空且不同的 external_id，不能因 email／username 相同而接管。Discord 顯示名稱可變且可能重複，不用來證明歸屬。
+`pterodactyl.ensurePanelUser()` 先用 Discord ID 查 external_id，再嘗試已保存 panel_id、email 與舊版 UID username。後三者並非只要數字 ID 存在就接受，還要符合穩定的 Discord 身分；若有非空且不同的 external_id，不能因 email／username 相同而接管。面板的 email／username 篩選是部分比對，wrapper 逐頁讀取並只接受完全相符的帳號。Discord 使用者名稱與顯示名稱都不用來證明歸屬。
 
-既有帳號只有在欄位需要更新時才會 PATCH，更新內容不含密碼。找不到可用帳號時才建立帳號並產生隨機密碼。一般 Pterodactyl 帳號使用 Discord ID 作為 username，另傳姓名欄位。一般 Pelican 帳號使用 `discord_name` 作為 username，以 Discord ID 為 `external_id`，要求 `is_managed_externally=true`。未確認外部管理時同步失敗，撞名時不自動加 UID 後綴。
+既有帳號只有在欄位需要更新時才會 PATCH，更新內容不含密碼。找不到可用帳號時才建立帳號並產生隨機密碼。兩種面板的一般帳號都以 `discord_username` 作為 username，以 Discord ID 為 `external_id`。Pterodactyl 另傳 first_name（站點名稱）與 last_name（Discord ID），username 須符合上游規則，Dash 會先去掉頭尾符號；Pelican 要求 `is_managed_externally=true`，未確認外部管理時同步失敗。
+
+名稱已被另一個面板帳號佔用，或在 Pterodactyl 仍不符合規則時，改用 `<名稱>-<Discord ID 末 4 碼>`；之後同步把原名稱與備用名稱都視為正確，不會再改名，兩者都被佔用時以 409 停止同步。改 Discord 顯示名稱不會觸發面板更新。升級後尚未重新登入的使用者沒有 `discord_username`，既有帳號保留目前 username，新建帳號則用 Discord ID；下次登入取得使用者名稱後才改名。
 
 `panelAccounts.ensurePanelUser()` 保存對應 panel_id、panel_username 與 panel_managed_externally，並只在確實收到新建帳號的 initialPassword 時建立密碼提示。
 
@@ -82,13 +86,13 @@ OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失�
 
 面板回傳 `root_admin: true` 時，Dash 核對身分後沿用面板帳號 ID、username 與實際外部管理狀態，可以完成 Discord 登入。帳號資料由託管面板管理。這項連結不會授予 Dash 管理員權限。登入後顯示的帳號建議位於會員儀表板，視覺與操作遵循[使用者區域規範](../development/frontend-and-locales.md#使用者區域與管理員控制台)。
 
-Root 管理員成功登入後，若面板缺少 Discord external ID 或 username 與面板格式不同，儀表板顯示可關閉的手動更新建議。`GET /api/panel/profile-review` 根據目前 session 讀取本人帳號，再次核對 root 身分與綁定，回傳仍需調整的欄位。Pelican 建議小寫 Discord 顯示名稱，Pterodactyl 建議 Discord ID；若兩個欄位都需更新，先填 external ID 再改 username。
+Root 管理員成功登入後，若面板缺少 Discord external ID 或 username 與面板格式不同，儀表板顯示可關閉的手動更新建議。`GET /api/panel/profile-review` 根據目前 session 讀取本人帳號，再次核對 root 身分與綁定，回傳仍需調整的欄位。username 建議值是 Dash 會使用的 Discord 使用者名稱（Pterodactyl 為去掉頭尾符號或改用備用名稱後的值）；面板 username 已是原名稱或備用名稱、或 Dash 還不知道使用者名稱時不提出建議。若兩個欄位都需更新，先填 external ID 再改 username。
 
 ## 初始密碼提示的保存與交付
 
 新帳號的 username、email、password 會序列化，使用由 `SESSION_SECRET` 衍生的 key 做 AES-256-GCM 加密。AAD 綁定 Discord ID、panel ID 與憑證 UUID，最長保存 24 小時。資料庫保存加密後的初始密碼。
 
-讀取提示時 username 會使用最新保存的 panel_username，因此 Discord 名稱更新後，不會顯示加密提示裡的舊名稱，密碼本身不變。
+讀取提示時 username 會使用最新保存的 panel_username，因此 Discord 使用者名稱更新後，不會顯示加密提示裡的舊名稱，密碼本身不變。
 
 本人透過 `GET /api/panel/initial-credentials` 讀取提示；該 endpoint 還要求目前帳號未有效停權且保有社群／條款 flags。提示不出現在一般 bootstrap。重新整理或再次登入可繼續取得尚未確認且未過期的內容。
 
@@ -106,11 +110,11 @@ Root 管理員的密碼須在託管面板重設。Dash 確認面板帳號為 roo
 
 ## 切換面板與批次修正
 
-先完成託管面板本身的遷移後，執行 `npm run environment:panel`，互動輸入目標網址與隱藏金鑰；工具偵測 provider 並詢問需要的選項，再預檢帳號身分、伺服器 UUID／owner 與名稱衝突。確認已停止 Dash 後，最後回答 yes 才套用；工具先備份，再更新既有帳號與本地綁定，不改密碼或管理角色。切換 binding 會清除 sessions 與待確認憑證，原密碼仍保留。最後將 .env 面板設定轉為共用 PANEL_* 欄位並清除舊前綴，Discord 與其他設定保留；dry-run 只檢查，無人值守須明確加 non-interactive／apply。相同 Pelican binding 可用此命令批次修正舊 UID username 與外部管理旗標，保留待確認提示。詳見 [面板遷移指南](../../docs/PANEL-MIGRATION.md)。
+先完成託管面板本身的遷移後，執行 `npm run environment:panel`，互動輸入目標網址與隱藏金鑰；工具偵測 provider 並詢問需要的選項，再預檢帳號身分、伺服器 UUID／owner 與名稱衝突。確認已停止 Dash 後，最後回答 yes 才套用；工具先備份，再更新既有帳號與本地綁定，不改密碼或管理角色。切換 binding 會清除 sessions 與待確認憑證，原密碼仍保留。最後將 .env 面板設定轉為共用 PANEL_* 欄位並清除舊前綴，Discord 與其他設定保留；dry-run 只檢查，無人值守須明確加 non-interactive／apply。相同 binding 也可用此命令批次把帳號改為 Discord 使用者名稱（規則同登入，沒有 `discord_username` 的使用者不改名）並修正外部管理旗標，保留待確認提示。詳見 [面板遷移指南](../../docs/PANEL-MIGRATION.md)。
 
 ## 測試與修改入口
 
-`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 或測試 MySQL，搭配模擬 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 Pelican OAuth 測試驗證名稱更新、外部管理保存與初始密碼不變。它證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
+`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 或測試 MySQL，搭配模擬 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 OAuth 測試驗證兩種面板使用 Discord 使用者名稱、改顯示名稱不會更新面板、撞名後綴與後續登入不再 PATCH、未知使用者名稱保留原名、Pterodactyl 的短名稱與頭尾符號，以及 Pelican 改名時外部管理保存與初始密碼不變；`tests/panel-identity.test.js` 直接驗證名稱候選與更新判斷。它證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
 
 改帳號流程時需同時追蹤 `server.js`、`discord.js`、`auth.js`、`panelAccounts.js`、wrapper 與 `src/api.js` 的憑證 endpoint。不要只改前端提示而忽略未完成登入及憑證清理的分支。
 

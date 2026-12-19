@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T09:37:26.016Z
+    at: 2026-12-19T10:39:08.633Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -13,6 +13,8 @@ sources:
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-ea70eb6c045047448e446296
     resource: repo://.gitignore
+  - id: openwiki-source-e119253b3c3737247dc63f2a
+    resource: repo://.openwikiignore
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-a2371d6362e5db4bc834ad03
@@ -61,6 +63,8 @@ sources:
     resource: repo://tests/database-fixture.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
     resource: repo://tests/panel-env.test.js
+  - id: openwiki-source-d1eebe3dab1883dac31296c9
+    resource: repo://tests/panel-identity.test.js
   - id: openwiki-source-1225e75baf43a14232997634
     resource: repo://tests/panel-login.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
@@ -73,7 +77,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
+generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -131,10 +135,11 @@ git diff --check
 | 測試 | 主要保護的行為 |
 | --- | --- |
 | `api.test.js` | 外掛安裝與啟用、主題救援、語言包、API key、scopes、HTTP 邊界、限流、重試、rollback、OpenAPI |
-| `panel-login.test.js` | 首次與回訪登入、憑證交付與重設、root 管理員的唯讀綁定和帳號提醒 |
-| `panel-provider.test.js` | Pelican 帳號／Egg／allocation／build payload |
+| `panel-login.test.js` | 首次與回訪登入、憑證交付與重設、root 管理員的唯讀綁定和帳號提醒、兩種面板的 Discord 使用者名稱與撞名後綴、孤立伺服器擁有者比對 |
+| `panel-identity.test.js` | 面板 username 候選與備用名稱、保留既有名稱、更新判斷、root 管理員建議、Discord 使用者名稱正規化 |
+| `panel-provider.test.js` | Pelican 帳號／撞名備用名稱／Egg／allocation／build payload |
 | `panel-binding.test.js` | 已綁定 Pterodactyl ID 不可靜默切成 Pelican |
-| `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema、UUID／owner、root 管理員唯讀重綁、備份與重試 |
+| `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema 與 `db:init` 補欄位、UUID／owner、撞名備用名稱與拒絕、root 管理員唯讀重綁、備份與重試 |
 | `panel-env.test.js`、`panel-prompts.test.js` | 共用設定重啟載入、舊設定相容、金鑰不回顯及取消 |
 | `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
@@ -149,6 +154,7 @@ git diff --check
 
 - **L1、L2** 由主代理處理局部或一般任務。**L3** 遇到實質設計取捨時請 `ui_designer` 分析，複雜介面完成後由 `ui_reviewer` 獨立檢查。**L4** 分階段委派與驗收。跨模組資料或權限異動可請 `code_reviewer` 檢查。主代理負責整合，分工限一層、同時最多兩位協作者。缺少角色工具時依相同標準自審並註明限制。
 - **設計與驗收** 分別使用 `scresdash-design`、`scresdash-visual-review`。前者處理設計取捨與已確認的長期偏好，後者檢查實際渲染、互動和回歸。兩個 Skill 和三個角色隨 Git 提供。設定、用量與排錯見[操作指南](../../docs/ai/guide.md)，歷史實測與限制見[建置驗收紀錄](../../docs/ai/validation.md)。
+- **交接檔** 根目錄的 `HANDOFF.md` 是本機交接檔，由 `.gitignore` 與 `.openwikiignore` 排除，不提交也不是 Wiki 來源。依 [AGENTS.md](../../AGENTS.md#交接檔)，agent 在日常任務中忽略它，只在擁有者明確要求交接時讀取或撰寫；內容與 Git、原始碼或當次指示不符時以後者為準。
 
 ### 隔離預覽與截圖
 
@@ -192,7 +198,7 @@ npm run wiki:setup
 
 OpenWiki 0.9.0 固定在 devDependencies 與 lockfile；setup script 使用該版本的官方 installer，依序以專案範圍安裝 Codex 與 Claude Code 兩個整合。Codex 使用 `.agents/skills/openwiki/` 和 `.codex/config.toml`，Claude Code 使用 `.claude/skills/openwiki/` 和 `.mcp.json`。兩者的 MCP 都以 `npx --no-install openwiki mcp --host <codex|claude>` 啟動本機套件，不依賴全域安裝；原生 Windows 上的 Claude Code 項目改經 `cmd /c` 執行 `npx`。重跑 setup 時已安裝的整合會回報 already installed。安裝後在此儲存庫重新開啟 Codex 或 Claude Code 才會載入，Claude Code 首次使用專案 MCP 需核准。正式服務若只需應用，可省略 devDependencies。
 
-Git 忽略安裝器產生的 `.agents/skills/openwiki/`、`.codex/config.toml`、`.claude/skills/openwiki/` 與 `.mcp.json`，`.openwikiignore` 也把 `.claude/` 和 `.mcp.json` 排除在 Wiki 來源外。新 checkout 要用 MCP 才需執行 `wiki:setup`，直接讀取 Wiki Markdown 不需安裝。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
+Git 忽略安裝器產生的 `.agents/skills/openwiki/`、`.codex/config.toml`、`.claude/skills/openwiki/` 與 `.mcp.json`，`.openwikiignore` 也把 `.claude/` 和 `.mcp.json` 排除在 Wiki 來源外。新 checkout 要用 MCP 才需執行 `wiki:setup`，直接讀取 Wiki Markdown 不需安裝。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`HANDOFF.md`、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
 
 在 Codex 或 Claude Code 要求「依目前原始碼與測試更新此專案的 OpenWiki，使用繁體中文 zh-TW」。兩者走同一套 OpenWiki 生命週期，更新同一份頁面、Claims 與 page manifest，任一方都能接續另一方上次的結果；完成 metadata 會記錄由哪個 host 完成。整合由目前 coding-agent session 研究與寫作，OpenWiki 管理頁面佇列、Claims、證據版本、索引與完成狀態，不需要另外提供模型 key。檢索時可詢問具體問題，讓 `openwiki_search` 找到段落，再以 `openwiki_read` 讀取必要內容並核對 source。
 

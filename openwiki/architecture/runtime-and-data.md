@@ -5,7 +5,7 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-19T10:39:08.633Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -51,7 +51,9 @@ sources:
     resource: repo://tests/db-transaction.test.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
     resource: repo://tests/panel-env.test.js
-generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
+  - id: openwiki-source-aab2ac119f73d1a651428f79
+    resource: repo://tests/panel-migration.test.js
+generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
 ---
 
 # 執行架構與資料所有權
@@ -87,7 +89,7 @@ HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、�
 | --- | --- |
 | `.env` 與程序環境 | 密鑰、執行模式、公開網址、面板、資料庫連線與更新來源 |
 | `config`、資源價格 | 管理員儲存的站點顯示設定與定價；不是每次啟動都覆寫成 `.env` |
-| 使用者與 sessions | Discord 身分、配額、代幣、權限、登入狀態與 CSRF；panel_username／panel_managed_externally 保存最近面板同步結果 |
+| 使用者與 sessions | Discord 身分、配額、代幣、權限、登入狀態與 CSRF；discord_username 保存登入時取得的 Discord 使用者名稱，panel_username／panel_managed_externally 保存最近面板同步結果 |
 | `nodes`、`egg` | 從面板同步後由 Dash 控制可用性的本地目錄 |
 | `server_records` | Dash 對伺服器的歸屬、配額計算、面板 ID 與狀態紀錄 |
 | API tables | key 雜湊、限流視窗、稽核與 idempotency receipts |
@@ -102,7 +104,7 @@ HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、�
 
 SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 由 mysql2 Worker 持有連線並以共用 schema 建立 InnoDB 資料表。資料層沿用同步 API，MySQL 每次往返的延遲會影響同一個 Dash 程序。
 
-`DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
+`DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、`users.discord_username` 欄位、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。登入會寫入 `discord_username`，所以缺少這個欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 手動升級需要自行執行，一鍵更新會自動執行。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
 
 ## 交易
 
@@ -123,7 +125,7 @@ SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 由
 
 `npm run environment:panel` 會偵測面板類型，預檢帳號與伺服器，最後詢問是否套用。`--dry-run` 僅預檢，無人值守須指定 `--non-interactive`，再加 `--apply` 才寫入。
 
-預檢以 Discord external ID 或無衝突的舊 UID 帳號／信箱核對身分，以完整 UUID 與擁有者核對伺服器。停止所有 Dash 程序後才套用。工具備份 `.env` 和資料庫，在本地交易內重新核對快照與遠端資料，更新 ID 與綁定。切換綁定時清空舊節點、Egg、sessions 與待確認憑證，保留代幣、配額和密碼。最後才替換 `.env` 的面板欄位。若中途失敗，本地回滾無法撤銷已完成的遠端更新，請保持停機並依[面板遷移指南](../../docs/PANEL-MIGRATION.md)核對後重試或還原。
+預檢以 Discord external ID 或無衝突的舊 UID 帳號／信箱核對身分，以完整 UUID 與擁有者核對伺服器。帳號名稱沿用登入規則：已知 Discord 使用者名稱者改用該名稱，名稱被其他面板帳號佔用時改用備用名稱；不知道使用者名稱者保留目前名稱。兩位使用者需要同一名稱，或名稱與備用名稱都被佔用時，預檢停止。停止所有 Dash 程序後才套用。工具備份 `.env` 和資料庫，在本地交易內重新核對快照與遠端資料，更新 ID 與綁定。切換綁定時清空舊節點、Egg、sessions 與待確認憑證，保留代幣、配額和密碼。最後才替換 `.env` 的面板欄位。若中途失敗，本地回滾無法撤銷已完成的遠端更新，請保持停機並依[面板遷移指南](../../docs/PANEL-MIGRATION.md)核對後重試或還原。
 
 ## 修改與驗證入口
 
