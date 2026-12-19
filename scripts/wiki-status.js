@@ -218,6 +218,7 @@ async function analyze({ root, ref = null, now = Date.now(), openwiki = null } =
     remind: false,
     runs: [],
     uncommitted: [],
+    wikiUncommitted: 0,
     blockers: [],
   };
   const unknown = (reason) => {
@@ -253,7 +254,10 @@ async function analyze({ root, ref = null, now = Date.now(), openwiki = null } =
   }
 
   if (!ref) {
-    report.uncommitted = filter.relevant(uncommittedFiles(root));
+    const changed = uncommittedFiles(root);
+    report.uncommitted = filter.relevant(changed);
+    // 剛完成的更新在提交前會留下 openwiki/ 的變更；它不影響基準，但 OpenWiki 的 noop 預檢會視為未完成。
+    report.wikiUncommitted = changed.filter(file => file.startsWith('openwiki/')).length;
     report.runs = activeRuns(root);
     if (report.files.length) {
       const added = filter.relevant(splitNul(git(root, ['diff', '--name-only', '-z', '--diff-filter=A', metadata.gitHead, head])));
@@ -275,7 +279,7 @@ async function analyze({ root, ref = null, now = Date.now(), openwiki = null } =
   }
 
   // 與 OpenWiki 自己的 noop 預檢交叉核對，避免升級後兩邊定義不一致。
-  if (!ref && openwiki && report.state === 'synced' && !report.uncommitted.length) {
+  if (!ref && openwiki && report.state === 'synced' && !report.uncommitted.length && !report.wikiUncommitted) {
     const preflight = await openwiki.getUpdateNoopStatus(root, filter.matcher, LANGUAGE);
     if (!preflight.shouldSkip) unknown(`OpenWiki 判斷仍需更新（${preflight.reason}），與本指令的判斷不一致`);
   }
@@ -283,6 +287,7 @@ async function analyze({ root, ref = null, now = Date.now(), openwiki = null } =
   if (!ref) {
     const originMain = tryGit(root, ['rev-parse', '--verify', 'refs/remotes/origin/main^{commit}'])?.trim();
     if (report.uncommitted.length) report.blockers.push(`工作樹有 ${report.uncommitted.length} 個未提交的變更`);
+    if (report.wikiUncommitted) report.blockers.push('openwiki/ 有未提交的變更');
     if (originMain && originMain !== head) report.blockers.push('目前提交不是本機記錄的 origin/main（先 git fetch，再切到最新的 main）');
     for (const run of report.runs.filter(item => !item.current)) report.blockers.push(`另一個 worktree 正在更新：${run.path}`);
   }
@@ -293,6 +298,7 @@ function strictProblems(report) {
   const problems = [];
   if (report.state !== 'synced') problems.push(`狀態為「${LABELS[report.state]}」`);
   if (report.uncommitted.length) problems.push('工作樹有未提交的變更');
+  if (report.wikiUncommitted) problems.push('openwiki/ 有未提交的變更，先提交再執行');
   if (!report.checker) problems.push('未安裝 OpenWiki 套件，先執行 npm ci');
   return problems;
 }
@@ -328,6 +334,7 @@ function format(report) {
   }
   if (!report.ref) {
     if (report.uncommitted.length) lines.push(`工作樹：${report.uncommitted.length} 個未提交的變更，不計入落後`);
+    if (report.wikiUncommitted) lines.push(`openwiki/：${report.wikiUncommitted} 個未提交的變更。剛更新完就先只提交 openwiki/，再執行 --strict`);
     lines.push(`可在此更新：${report.blockers.length ? `否（${report.blockers.join('；')}）` : '是'}`);
   }
   lines.push(report.checker ? `判斷依據：${report.checker} 的忽略規則與 noop 預檢` : '判斷依據：Git（未安裝 OpenWiki 套件，數字為近似值）');

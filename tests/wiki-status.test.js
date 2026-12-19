@@ -177,6 +177,15 @@ test('the pinned OpenWiki package still provides the helpers wiki:status relies 
   assert.equal(cli.status, 0, cli.stderr);
   assert.match(cli.stdout, new RegExp(`OpenWiki ${openwiki.version}`));
 
+  // 更新完成、尚未提交時：不判成無法判斷，而是提示先提交，--strict 仍擋下。
+  write(root, 'openwiki/quickstart.md', '# Quickstart\n\nUpdated.\n');
+  const pending = await analyze({ root, openwiki });
+  assert.equal(pending.state, 'synced');
+  assert.equal(pending.wikiUncommitted, 1);
+  assert.match(strictProblems(pending).join(), /openwiki\/ 有未提交的變更/);
+  commit(root, 'wiki pages');
+  assert.deepEqual(strictProblems(await analyze({ root, openwiki })), []);
+
   write(root, 'tmp/notes.txt', 'scratch\n');
   commit(root, 'ignored only');
   assert.equal((await analyze({ root, openwiki })).state, 'synced');

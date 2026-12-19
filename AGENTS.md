@@ -40,7 +40,7 @@ This standing instruction applies to Dash work in every chat, including when an 
 
 - 開始任務時讀 quickstart，並執行 `npm run wiki:status`。被列為可能受影響的頁面，以原始碼和測試為準。
 - 變更合併到 `main` 後，判斷下一位 agent 讀 wiki 會不會因此做錯判斷。新增模組，或 API、路由、資料結構、權限與安全、外部整合、外掛與主題契約、安裝部署與更新、開發與 AI 工作流程改變，以及發現會誤導開發的 wiki 錯誤，都屬於要更新的情況。其餘不必處理，下次更新會從 Git 基準一併涵蓋。功能分支上不更新 wiki。
-- 只在乾淨、與 `origin/main` 同步、能使用 OpenWiki Skill／MCP 的 checkout 更新（主資料夾或專用 worktree），以 zh-TW 增量更新。一次只有一個更新者，中斷時回原目錄續跑。完成後確認 `wiki:status` 為已同步，只提交 `openwiki/`，訊息寫明來源提交，再推送 `main`。不要手改 `openwiki/` 的生成檔。
+- 只在乾淨、與 `origin/main` 同步、能使用 OpenWiki Skill／MCP 的 checkout 更新（主資料夾或專用 worktree），以 zh-TW 增量更新。一次只有一個更新者，中斷時回原目錄續跑。完成後只提交 `openwiki/`，訊息寫明來源提交，確認 `npm run wiki:status -- --strict` 通過再推送 `main`。不要手改 `openwiki/` 的生成檔。
 - 無法更新時（工具沒有 OpenWiki 整合、雲端工作階段、沒有乾淨的 checkout、已有更新在進行），不要手改 wiki，在回報寫「待更新」並列出受影響的頁面。
 - 發版前依 [發布者流程](docs/RELEASE.md#發布者流程) 執行 `npm run wiki:status -- --strict`。
 - 交付回報加一行：「Wiki：已更新／不影響／累積至下次／受阻（原因）」。
