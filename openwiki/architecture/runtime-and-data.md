@@ -51,7 +51,7 @@ sources:
     resource: repo://tests/db-transaction.test.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
     resource: repo://tests/panel-env.test.js
-generated: { by: "claude-code", at: "2026-12-19T06:45:11.877Z" }
+generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
 ---
 
 # 執行架構與資料所有權

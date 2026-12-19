@@ -15,7 +15,7 @@ sources:
     resource: repo://src/externalApi.js
   - id: openwiki-source-b24d56f76a6e141fa06dfd86
     resource: repo://src/services/apiKeys.js
-generated: { by: "claude-code", at: "2026-12-19T06:45:11.877Z" }
+generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
 ---
 
 # Dash 對外 API 與金鑰授權

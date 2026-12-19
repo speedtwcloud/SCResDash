@@ -27,7 +27,7 @@ sources:
     resource: repo://tests/admin-lists.test.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
-generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
+generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
 ---
 
 # 伺服器、資源配額與代幣流程

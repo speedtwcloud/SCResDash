@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-19T09:37:26.016Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -73,7 +73,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
+generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -139,7 +139,7 @@ git diff --check
 | `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
 | `update.test.js` | 封包、簽章、試啟動、維護及回退 |
-| `wiki-status.test.js` | 變更基準、忽略規則、跨 worktree 中斷偵測與發版檢查 |
+| `wiki-status.test.js` | 變更基準、忽略規則、跨 worktree 中斷偵測、未提交 Wiki 的提示與發版檢查 |
 
 相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離 MySQL 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
 
@@ -221,9 +221,15 @@ Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki �
 | 更新中斷 | 若有其他工作階段仍在寫入，先等待。停止後回原 worktree 接續，保留已提交給 OpenWiki 的頁面。 |
 | 無法判斷 | 檢查 metadata、Git 歷史及相依套件。 |
 
-一般模式提供資訊。發版用的 `--strict` 要求已同步、工作樹乾淨且已安裝 OpenWiki。缺少套件時 Git 只能提供近似統計。
+一般模式提供資訊，一律以 0 結束。`--strict` 要求已同步、工作樹乾淨且已安裝 OpenWiki，任何未提交的變更都會擋下，包括剛生成、還沒提交的 `openwiki/` 檔案，用於推送 Wiki 前與發版前。剛更新完時，一般模式不會因這些檔案判成無法判斷，而是列出 `openwiki/` 待提交的檔案數，提示先只提交 `openwiki/` 再跑 `--strict`，這時「可在此更新」為否。缺少套件時 Git 只能提供近似統計。
 
-開始新一輪前先 `git fetch origin`，在乾淨且與 origin/main 同步的主目錄或專用 worktree 執行。一次只由一個 agent 更新。缺少整合或無法安全執行時，交付時回報「Wiki：待更新」及受影響頁面。完成後檢查狀態、文件連結與 Git 差異，只提交 openwiki/，註明來源提交。
+開始新一輪前先 `git fetch origin`，在乾淨且與 origin/main 同步的主目錄或專用 worktree 執行。一次只由一個 agent 更新。缺少整合或無法安全執行時，交付時回報「Wiki：待更新」及受影響頁面。更新完成後依序處理：
+
+1. 執行 `npm run check:docs` 與 `git diff --check`，確認 Git 差異只在 `openwiki/`。
+2. 只提交 `openwiki/`，訊息註明來源提交，例如 `更新 OpenWiki 知識庫（來源 abc1234）`。
+3. 對這個提交執行 `npm run wiki:status -- --strict`，通過才推送 `main`。專用 worktree 以 `git push origin HEAD:main` 推送，之後即可移除。
+
+不要為了確認 noop 重跑 update。即使結果是 noop，它也會改寫 `.last-update.json` 與 `.page-manifest.json` 的時間戳，確認狀態用 `wiki:status` 即可。
 
 推送時若上游只改程式，將 Wiki 提交移到最新 main 後重新檢查累積變更。兩邊都改 Wiki 時先備份，依基準的祖先關係保留完整的一套生成資料，再增量補齊。操作見 [OpenWiki 指南](../../docs/OPENWIKI.md#keeping-the-wiki-current)。
 

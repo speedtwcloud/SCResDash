@@ -5,7 +5,7 @@ description: 從後台檢查版本、驗證封包、切換與試啟動，到故�
 tags: [operations, update, release, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-19T09:37:26.016Z
 sources:
   - id: openwiki-source-774b24653dd5fb423bd74c02
     resource: repo://docs/RELEASE.md
@@ -25,7 +25,7 @@ sources:
     resource: repo://src/services/update/trust.json
   - id: openwiki-source-cb55ca5cbc7e1b4a02fb495f
     resource: repo://tests/update.test.js
-generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
+generated: { by: "claude-code", at: "2026-12-19T09:37:26.016Z" }
 ---
 
 # 一鍵更新與發版簽章
@@ -58,7 +58,7 @@ generated: { by: "codex", at: "2026-12-19T06:45:11.877Z" }
 
 1. 依[發布者流程](../../docs/RELEASE.md#發布者流程)在調整版號前執行 `npm run wiki:status -- --strict`。簽署工具針對標籤前一提交的 Wiki 檢查只會警告。
 2. 首次使用 `npm run release:keygen` 在儲存庫外建立 Ed25519 金鑰。發布前先讓安裝端信任公鑰，內建清單在 `src/services/update/trust.json`。輪替時由現有受信任的發布者先簽署含新公鑰的版本。
-3. 從版本標籤產出 `dash-vX.Y.Z.tar.gz`，執行 `npm run release:sign -- dist/dash-vX.Y.Z.tar.gz`，再以 `npm run release:verify -- dist/dash-vX.Y.Z.tar.gz` 驗證。將封包及同名附加 `.sig` 的檔案一起上傳。
+3. 從版本標籤產出 `dash-vX.Y.Z.tar.gz`，執行 `npm run release:sign -- dist/dash-vX.Y.Z.tar.gz --key ~/.scresdash/scresdash-release.key`，再以 `npm run release:verify -- dist/dash-vX.Y.Z.tar.gz` 驗證。`--key` 為必填，省略時指令只印出用法並以失敗結束，不會產生簽章；路徑是 `release:keygen` 的預設輸出位置，金鑰放在其他地方時改成實際路徑。將封包及同名附加 `.sig` 的檔案一起上傳。
 4. 驗證端用 keyId 選受信任公鑰，依格式識別、預期版本、檔名和實際 SHA-256 重建 UTF-8 訊息，驗證 JSON 中的 Base64 簽章。更名或重新打包後需重新簽署。
 
 `tests/update.test.js` 使用暫存站點、測試金鑰及替代下載來源驗證封包、切換、試啟動與回退，另測試真實伺服器的 loopback 協定。正式 GitHub 資產下載、站點資料和服務管理程式的實際重啟仍需部署環境驗證。
