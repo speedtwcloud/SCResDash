@@ -125,7 +125,7 @@ test('Pelican preflight is read-only and apply remaps verified IDs, preserves re
   assert.equal((await prepare(f)).users.some((item) => item.update), false);
 });
 
-test('Pterodactyl detection renames to Discord usernames and keeps its name fields', async (t) => {
+test('Pterodactyl detection renames to Discord usernames and stores the Discord ID in last_name', async (t) => {
   const f = fixture(t, 'pterodactyl');
   const plan = await prepare(f);
   assert.equal(plan.config.provider, 'pterodactyl');
@@ -133,7 +133,7 @@ test('Pterodactyl detection renames to Discord usernames and keeps its name fiel
   const patch = f.state.requests.find((item) => item.method === 'PATCH');
   assert.equal(patch.body.username, 'member');
   assert.equal(patch.body.first_name, 'Brand');
-  assert.equal(patch.body.last_name, 'Member');
+  assert.equal(patch.body.last_name, '123');
   assert.equal(Object.hasOwn(patch.body, 'is_managed_externally'), false);
 });
 

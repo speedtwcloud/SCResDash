@@ -6,14 +6,14 @@
 | --- | --- | --- |
 | external_id | Discord ID（Dash 的 `discord_id`，即 Discord UID） | 同左 |
 | username | Discord 使用者名稱（Dash 的 `discord_username`） | 同左 |
-| first_name / last_name | 站點名稱 / Discord 顯示名稱 | 不傳送 |
+| first_name / last_name | 站點名稱 / Discord ID | 不傳送 |
 | is_managed_externally | 不傳送 | `true` |
 
-`discord_username` 是 Discord 帳號的使用者名稱（`/users/@me` 回傳的 `username`，新制下不會重複），Dash 存成小寫。`discord_name` 仍是顯示名稱（`global_name`，沒有時使用 `username`），只用於 Dash 介面和 Pterodactyl 的 last_name；改顯示名稱不會改面板帳號。
+`discord_username` 是 Discord 帳號的使用者名稱（`/users/@me` 回傳的 `username`，新制下不會重複），Dash 存成小寫。`discord_name` 仍是顯示名稱（`global_name`，沒有時使用 `username`），只用於 Dash 介面；改顯示名稱不會改面板帳號。Pterodactyl 的 last_name 存 Discord ID，方便在面板上對照使用者；身分仍以 external ID 為準。
 
 兩種面板都把 username 存成小寫。Pterodactyl 的 username 至少 3 個字元，頭尾須為英數字，Dash 會先去掉頭尾的符號。名稱已被其他面板帳號使用，或在 Pterodactyl 仍不符合規則時，改用 `<名稱>-<Discord ID 末 4 碼>`，例如 `ab-5678`。之後登入時，原名稱與備用名稱都視為正確，不會再改名。兩個名稱都被佔用時登入同步會失敗，需先在面板處理佔用的帳號。Pterodactyl 上去掉符號後沒有字元時（例如 `__`），沿用 Discord ID。
 
-升級後尚未重新登入的使用者，Dash 還不知道其 Discord 使用者名稱：既有面板帳號保留原本的 username，此時新建的帳號使用 Discord ID。下次登入時，既有帳號會改成 Discord 使用者名稱（Pelican 原本是顯示名稱，Pterodactyl 原本是 Discord ID），密碼與面板權限不變；使用者也可以改用 email 登入面板。名稱不作為歸屬證明；external ID 優先，沒有 external ID 時才相容舊版 UID username／email。不同 external ID 的帳號不會被接管。
+升級後尚未重新登入的使用者，Dash 還不知道其 Discord 使用者名稱：既有面板帳號保留原本的 username，此時新建的帳號使用 Discord ID。下次登入時，既有帳號會改成 Discord 使用者名稱（Pelican 原本是顯示名稱，Pterodactyl 原本是 Discord ID，last_name 也從顯示名稱改成 Discord ID），密碼與面板權限不變；使用者也可以改用 email 登入面板。名稱不作為歸屬證明；external ID 優先，沒有 external ID 時才相容舊版 UID username／email。不同 external ID 的帳號不會被接管。
 
 Application API 回傳 `root_admin: true` 時，登入與遷移只核對身分並保存實際的面板帳號 ID、使用者名稱和外部管理狀態。Root 管理員的帳號資料與密碼請在託管面板管理。
 

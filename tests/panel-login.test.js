@@ -27,6 +27,7 @@ const nativeFetch = globalThis.fetch;
 const panelUsers = new Map();
 const panelPasswords = new Map();
 const panelRequests = [];
+const panelServers = [];
 let server, base, inspection, profile, nextPanelId = 1, nextDiscordId = 1, rejectPasswordWrite = false;
 
 function response(data, status = 200) {
@@ -44,6 +45,7 @@ before(async () => {
     const method = options.method || 'GET';
     const body = options.body ? JSON.parse(options.body) : null;
     panelRequests.push({ method, path: url.pathname, body });
+    if (url.pathname === '/api/application/servers') return response({ data: panelServers.map((attributes) => ({ attributes })) });
     const suffix = url.pathname.replace('/api/application/users', '');
     if (rejectPasswordWrite && body?.password) {
       return response({ errors: [{ detail: `Rejected password ${body.password}` }] }, 422);
@@ -234,6 +236,7 @@ test('matching existing accounts by external ID, panel ID, email or username nev
     assert.equal(panelPasswords.get(id), 'Existing-password-kept');
     assert.equal(panelUsers.get(id).username, profile.discord_username, match);
     assert.equal(panelUsers.get(id).external_id, profile.discord_id, match);
+    assert.equal(panelUsers.get(id).last_name, profile.discord_id, match);
   }
 });
 
@@ -388,19 +391,19 @@ test('Pelican OAuth login stores external management and refreshes pending crede
   } finally { env.panelProvider = originalProvider; }
 });
 
-test('Pterodactyl accounts use the Discord username and keep it when the display name changes', async () => {
+test('Pterodactyl accounts use the Discord username, keep the Discord ID in last_name and ignore display name changes', async () => {
   const session = await login();
   const panelId = session.bootstrap.user.panel_id;
   const created = panelRequests.find((item) => item.method === 'POST');
   assert.equal(created.body.username, profile.discord_username);
-  assert.equal(created.body.last_name, profile.discord_name);
+  assert.equal(created.body.first_name, env.branding.name);
+  assert.equal(created.body.last_name, profile.discord_id);
   profile.discord_name = 'Another display name';
   panelRequests.length = 0;
   assert.equal((await login()).location, '/dashboard');
-  const patch = panelRequests.find((item) => item.method === 'PATCH');
-  assert.equal(patch.body.username, profile.discord_username);
-  assert.equal(patch.body.last_name, 'Another display name');
+  assert.ok(panelRequests.every((item) => item.method === 'GET'));
   assert.equal(panelUsers.get(panelId).username, profile.discord_username);
+  assert.equal(panelUsers.get(panelId).last_name, profile.discord_id);
 });
 
 test('a username held by another panel account gets the Discord ID suffix and stays put on later logins', async () => {
@@ -462,5 +465,27 @@ test('Pterodactyl turns short or edge-punctuated Discord usernames into valid pa
     panelRequests.length = 0;
     await login();
     assert.ok(panelRequests.every((item) => item.method === 'GET'), discordUsername);
+  }
+});
+
+test('orphan servers match owners by the Discord ID in last_name and label unmatched owners by panel username', async () => {
+  const session = await login();
+  inspection.prepare('UPDATE users SET admin = 1 WHERE discord_id = ?').run(profile.discord_id);
+  const owner = { id: nextPanelId++, username: 'cleared.external', email: 'cleared@example.test', first_name: env.branding.name, last_name: profile.discord_id };
+  const outsider = { id: nextPanelId++, username: 'outsider.name', email: 'outsider@example.test', first_name: 'Panel', last_name: '999999999999999999' };
+  for (const user of [owner, outsider]) panelUsers.set(user.id, user);
+  panelServers.push(
+    { id: 9001, uuid: 'orphan-owned', name: 'Owned', user: owner.id, relationships: { user: { data: { attributes: owner } } } },
+    { id: 9002, uuid: 'orphan-outsider', name: 'Outsider', user: outsider.id, relationships: { user: { data: { attributes: outsider } } } });
+  try {
+    const result = await request('/api/admin/servers/orphans', session);
+    assert.equal(result.status, 200);
+    const byId = new Map(result.body.orphans.map((server) => [server.ptero_server_id, server]));
+    assert.equal(byId.get(9001).matched_user.discord_id, profile.discord_id);
+    assert.equal(byId.get(9002).matched_user, null);
+    assert.equal(byId.get(9002).owner_last_name, 'outsider.name');
+  } finally {
+    panelServers.length = 0;
+    inspection.prepare('UPDATE users SET admin = 0 WHERE discord_id = ?').run(profile.discord_id);
   }
 });

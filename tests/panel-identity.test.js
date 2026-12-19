@@ -51,11 +51,13 @@ test('display name changes and fallback names do not trigger panel updates', () 
   assert.equal(identity.needsUserUpdate({ ...pelican, username: 'member' }, member('member'), 'pelican', 'Brand'), false);
   assert.equal(identity.needsUserUpdate({ ...pelican, username: 'someone' }, member('member'), 'pelican', 'Brand'), true);
   assert.equal(identity.needsUserUpdate({ ...pelican, username: 'someone' }, member(''), 'pelican', 'Brand'), false);
-  const pterodactyl = { id: 3, email: 'member@example.test', username: 'ab-5678', external_id: discordId, first_name: 'Brand', last_name: 'Display Name' };
+  // Pterodactyl stores the Discord ID, not the display name, in last_name.
+  const pterodactyl = { id: 3, email: 'member@example.test', username: 'ab-5678', external_id: discordId, first_name: 'Brand', last_name: discordId };
   assert.equal(identity.needsUserUpdate(pterodactyl, member('_ab_'), 'pterodactyl', 'Brand'), false);
-  // Pterodactyl keeps the display name in last_name, so only that field changes.
-  assert.equal(identity.needsUserUpdate(pterodactyl, member('_ab_', { discord_name: 'New display' }), 'pterodactyl', 'Brand'), true);
-  assert.equal(identity.userPayload(member('_ab_', { discord_name: 'New display' }), 'pterodactyl', 'Brand', pterodactyl).username, 'ab-5678');
+  assert.equal(identity.needsUserUpdate(pterodactyl, member('_ab_', { discord_name: 'New display' }), 'pterodactyl', 'Brand'), false);
+  assert.equal(identity.needsUserUpdate({ ...pterodactyl, last_name: 'Display Name' }, member('_ab_'), 'pterodactyl', 'Brand'), true);
+  const payload = identity.userPayload(member('_ab_', { discord_name: 'New display' }), 'pterodactyl', 'Brand', { ...pterodactyl, last_name: 'Display Name' });
+  assert.deepEqual([payload.username, payload.first_name, payload.last_name], ['ab-5678', 'Brand', discordId]);
 });
 
 test('root admins are never updated and only get suggestions for names Dash would use', () => {

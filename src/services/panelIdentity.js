@@ -52,7 +52,8 @@ function userPayload(user, provider, brandingName, current = {}, username = user
     external_id: String(user.discord_id),
     ...(provider === 'pelican'
       ? { is_managed_externally: true }
-      : { first_name: brandingName, last_name: user.discord_name || current.last_name }),
+      // Pterodactyl requires name fields; last_name keeps the Discord ID visible in the panel.
+      : { first_name: brandingName, last_name: String(user.discord_id) }),
     language: current.language || 'en',
   };
 }
@@ -64,7 +65,7 @@ function needsUserUpdate(panelUser, user, provider, brandingName) {
     String(panelUser.external_id || '') !== String(user.discord_id) ||
     (provider === 'pelican'
       ? panelUser.is_managed_externally !== true
-      : panelUser.first_name !== brandingName || panelUser.last_name !== user.discord_name);
+      : panelUser.first_name !== brandingName || String(panelUser.last_name || '') !== String(user.discord_id));
 }
 
 function rootAdminProfileSuggestions(panelUser, user, provider) {
