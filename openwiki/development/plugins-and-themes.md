@@ -25,7 +25,7 @@ sources:
     resource: repo://tests/api.test.js
   - id: openwiki-source-d7c1a75850f60c19e44908ba
     resource: repo://tests/plugins.test.js
-generated: { by: "codex", at: "2026-12-19T12:16:52.126Z" }
+generated: { by: "codex", at: "2026-12-21T10:58:53.856Z" }
 ---
 
 # 外掛套件、主題與救援
