@@ -90,6 +90,7 @@ function signRelease({ version, file, sha256, privateKey }) {
 }
 
 module.exports = {
+  isReleaseVersion: (value) => typeof value === 'string' && VERSION.test(value),
   FORMAT, MAX_SIGNATURE_FILE_BYTES, releaseMessage, publicKeyFromText, rawPublicKey, keyId, trustedKeys,
   parseSignatureFile, verifyRelease, signRelease,
 };
