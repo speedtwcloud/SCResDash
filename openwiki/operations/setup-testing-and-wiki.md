@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T10:39:08.633Z
+    at: 2026-12-19T12:16:52.126Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -31,6 +31,10 @@ sources:
     resource: repo://docs/PANEL-MIGRATION.md
   - id: openwiki-source-774b24653dd5fb423bd74c02
     resource: repo://docs/RELEASE.md
+  - id: openwiki-source-98baf90b4b6794643a116fb2
+    resource: repo://docs/setup/getting-started.md
+  - id: openwiki-source-11a39bc1cdf560b87538312c
+    resource: repo://docs/UPDATES.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -77,7 +81,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
+generated: { by: "codex", at: "2026-12-19T12:16:52.126Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -85,6 +89,8 @@ generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
 Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有前端編譯步驟。開發環境用 `npm ci` 安裝完整相依。正式部署可用 `npm ci --omit=dev`，保留 mysql2 等執行相依，略過 marked、OpenWiki 與 Playwright Core 這些文件與驗收工具。
 
 ## 安裝與環境設定
+
+新站先建立 `/var/www/scresdash` 與其 `data/`，再將 `dash.tar.gz` 直接解壓至站點目錄，不剝除第一層路徑。既有站點可保留 `/var/www/dash`。
 
 在專案根目錄開啟分類設定選單。
 
@@ -185,7 +191,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
-目前版本為 0.7.0。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../docs/RELEASE.md#發布者流程)從標籤打包。部署封包排除開發工具設定、docs 與 Wiki。發布時附上封包及其簽章，管理員可從系統設定檢查更新。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
+目前版本為 0.7.0。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../docs/RELEASE.md#發布者流程)從標籤打包。部署封包排除開發工具設定、docs 與 Wiki。發布時附上 `dash.tar.gz` 及 `dash.tar.gz.sig`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
 
 更新前停止服務，備份 `.env`、使用中的資料庫與[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 

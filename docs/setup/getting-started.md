@@ -16,11 +16,11 @@
 | 項目 | 範例 |
 | --- | --- |
 | 公開網址 | `https://dash.example.com` |
-| 安裝目錄 | `/var/www/dash` |
+| 安裝目錄 | `/var/www/scresdash` |
 | 執行帳號 | `dash` |
 | Dash HTTP 埠 | `3000` |
 
-使用 SQLite 時，整個 Dash 站點都放在 `/var/www/dash`。設定檔是 `/var/www/dash/.env`，資料庫和備份放在安裝目錄下的 `data/`。
+使用 SQLite 時，整個 Dash 站點都放在 `/var/www/scresdash`。設定檔是 `/var/www/scresdash/.env`，資料庫和備份放在安裝目錄下的 `data/`。
 
 ## 依賴套件安裝
 
@@ -66,8 +66,8 @@ sudo ufw status verbose
 
 ```bash
 sudo useradd --system --user-group \
-  --home-dir /var/www/dash/data --shell /usr/sbin/nologin dash &&
-  sudo install -d -m 0750 -o dash -g dash /var/www/dash /var/www/dash/data
+  --home-dir /var/www/scresdash/data --shell /usr/sbin/nologin dash &&
+  sudo install -d -m 0750 -o dash -g dash /var/www/scresdash /var/www/scresdash/data
 ```
 
 ## 取得 Dash 並安裝依賴
@@ -89,7 +89,7 @@ sudo useradd --system --user-group \
       curl -fsS -H @- -H 'Accept: application/vnd.github+json' "$DASH_RELEASES_API/latest" |
       node -e '
         const release = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-        const asset = release.assets.find(item => item.name === "dash-" + release.tag_name + ".tar.gz");
+        const asset = release.assets.find(item => item.name === "dash.tar.gz");
         const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(asset?.digest ?? "");
         if (!Number.isSafeInteger(asset?.id) || !sha256) {
           console.error("The latest Dash release is missing its deployment archive or SHA-256.");
@@ -114,7 +114,7 @@ sudo useradd --system --user-group \
 
 ### 從瀏覽器下載
 
-登入 GitHub，從 [最新版發布頁](https://github.com/speedtwcloud/SCResDash/releases/latest)下載 `.tar.gz`，存成 `dash.tar.gz`，再執行 `sha256sum dash.tar.gz` 核對該版公布的 SHA-256。
+登入 GitHub，從 [最新版發布頁](https://github.com/speedtwcloud/SCResDash/releases/latest)下載部署封包 `dash.tar.gz`，再執行 `sha256sum dash.tar.gz` 核對該版公布的 SHA-256。
 
 ### 從 Git 取得封包
 
@@ -123,16 +123,18 @@ sudo useradd --system --user-group \
 ```bash
 read -rp 'Release tag: ' DASH_RELEASE_TAG
 git clone --branch "$DASH_RELEASE_TAG" --depth 1 https://github.com/speedtwcloud/SCResDash.git dash-source &&
-  git -C dash-source archive --format=tar.gz --prefix=dash/ -o "$PWD/dash.tar.gz" "$DASH_RELEASE_TAG"
+  git -C dash-source archive --format=tar.gz -o "$PWD/dash.tar.gz" "$DASH_RELEASE_TAG"
 ```
 
 ### 解壓並安裝依賴
 
-全新安裝時，確認 `/var/www/dash` 裡只有前一步建立的 `data/`，再解壓封包並安裝正式環境依賴。npm 快取會存放在 `dash` 帳號的家目錄。
+封包根目錄直接放置程式檔案，請勿直接解壓到 `/var/www`。既有站點可沿用 `/var/www/dash`，服務設定也請保留原路徑。
+
+全新安裝時，確認 `/var/www/scresdash` 裡只有前一步建立的 `data/`，再解壓封包並安裝正式環境依賴。npm 快取會存放在 `dash` 帳號的家目錄。
 
 ```bash
-sudo -u dash tar -xzf - --strip-components=1 -C /var/www/dash < dash.tar.gz
-sudo -u dash -H bash -c 'cd /var/www/dash && npm ci --omit=dev'
+sudo -u dash tar -xzf - -C /var/www/scresdash < dash.tar.gz
+sudo -u dash -H bash -c 'cd /var/www/scresdash && npm ci --omit=dev'
 ```
 
 繼續 [Dash 設定](configuration.md)。

@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T10:39:08.633Z
+    at: 2026-12-19T12:16:52.126Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -25,6 +25,10 @@ sources:
     resource: repo://docs/ai/workflow.md
   - id: openwiki-source-05c9d825c02ad1af1b1eaa96
     resource: repo://docs/OPENWIKI.md
+  - id: openwiki-source-98baf90b4b6794643a116fb2
+    resource: repo://docs/setup/getting-started.md
+  - id: openwiki-source-11a39bc1cdf560b87538312c
+    resource: repo://docs/UPDATES.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -57,7 +61,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
+generated: { by: "codex", at: "2026-12-19T12:16:52.126Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -92,6 +96,8 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 ## 執行與開發入口
 
+部署封包 `dash.tar.gz` 直接展開程式檔案。新站請先建立 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。
+
 SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki 和 Playwright Core 分別用於 Markdown 連結檢查、文件維護與瀏覽器驗收，均為開發相依套件。
 
 初次開發在專案根目錄準備工具與設定：
@@ -120,7 +126,7 @@ npm --silent run environment:setup
 | `src/server.js`、`src/env.js` | 啟動、認證路由、HTTP 分派、目前工作目錄與執行設定 |
 | `src/api.js`、`src/lib/router.js`、`src/lib/rateLimit.js` | 瀏覽器 API 的路由表、會員與管理員權限、限流與穩定錯誤代碼 |
 | `src/db.js`、`src/database/transaction.js` | 配額、兌換碼、後台清單的伺服器端分頁與巢狀交易 |
-| `src/services/update/`、`scripts/release-key.js` | 版本來源、信任公鑰、封包驗證、備份與重啟 |
+| `src/services/update/`、`scripts/release-key.js` | `dash.tar.gz` 來源與驗證、信任公鑰、備份、切換、試啟動與重啟 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
 | `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；兩者都以 Discord 使用者名稱（discord_username）為 username，撞名時加 Discord ID 末 4 碼，Pelican 另標外部管理，Pterodactyl 的 last_name 存 Discord ID |
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |

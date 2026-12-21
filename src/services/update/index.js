@@ -461,7 +461,7 @@ function createUpdater(options = {}) {
       fs.mkdirSync(staging, { recursive: true, mode: 0o700 });
 
       step('download');
-      const archiveName = `dash-v${release.version}.tar.gz`;
+      const archiveName = 'dash.tar.gz';
       log(`Downloading ${archiveName} (${release.archive.size} bytes) from ${settings.repository}`);
       const archive = await releaseSource().download(release.archive, MAX_ARCHIVE_BYTES);
       if (!crypto.timingSafeEqual(Buffer.from(archive.sha256), Buffer.from(release.archive.sha256))) throw fail('UPDATE_CHECKSUM_MISMATCH');
@@ -475,7 +475,8 @@ function createUpdater(options = {}) {
       } else log('Signature check is turned off; only the SHA-256 was verified.');
 
       step('extract');
-      const topLevel = extractRelease(archive.body, releaseDir, { prefix: `dash-v${release.version}`, forbiddenTopLevel });
+      const topLevel = extractRelease(archive.body, releaseDir, { forbiddenTopLevel });
+      if (!topLevel.includes('package.json')) throw fail('UPDATE_RELEASE_INVALID', 'Missing root package.json');
       const next = readJsonFile(path.join(releaseDir, 'package.json'));
       if (next.name !== pkg.name || next.version !== release.version) throw fail('UPDATE_RELEASE_INVALID', 'package.json does not match the release');
       if (!(Number(next.scresdash?.updateProtocol) >= 1)) throw fail('UPDATE_RELEASE_UNSUPPORTED');

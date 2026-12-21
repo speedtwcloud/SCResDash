@@ -5,10 +5,12 @@ description: 從後台檢查版本、驗證封包、切換與試啟動，到故�
 tags: [operations, update, release, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T09:37:26.016Z
+    at: 2026-12-19T12:16:52.126Z
 sources:
   - id: openwiki-source-774b24653dd5fb423bd74c02
     resource: repo://docs/RELEASE.md
+  - id: openwiki-source-11a39bc1cdf560b87538312c
+    resource: repo://docs/UPDATES.md
   - id: openwiki-source-261e33991f4372711fb98924
     resource: repo://public/assets/app/admin-update.js
   - id: openwiki-source-5740061cf97e60d3dd51d970
@@ -19,13 +21,11 @@ sources:
     resource: repo://src/services/update/index.js
   - id: openwiki-source-73d2c9c72e5fde74ab45a4f9
     resource: repo://src/services/update/signature.js
-  - id: openwiki-source-c80c67171f8d646818195d97
-    resource: repo://src/services/update/tarball.js
   - id: openwiki-source-54ea4135312fccf1aee537a4
     resource: repo://src/services/update/trust.json
   - id: openwiki-source-cb55ca5cbc7e1b4a02fb495f
     resource: repo://tests/update.test.js
-generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
+generated: { by: "codex", at: "2026-12-19T12:16:52.126Z" }
 ---
 
 # 一鍵更新與發版簽章
@@ -36,7 +36,9 @@ generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
 
 `DASH_UPDATE_MODE` 可設為 install、check 或 off，分別允許安裝、只檢查版本或停用連線。安裝使用發布封包的目錄布局，需有 npm、寫入權限、足夠空間及能在程序退出後拉起服務的管理程式。Windows、容器、Git checkout 會被擋下。已有任務或尚待處理的失敗狀態時，先檢查進度與復原結果。
 
-主機設定決定發布儲存庫、讀取私人資產的 token 和額外信任的公鑰。預設從 GitHub 取得最新正式版，逐次核對 HTTPS 下載主機，只有 API 主機會收到 token。更新器依版本選取封包，比對下載長度及 SHA-256，預設還要求同名的 `.sig`。解壓前會檢查簽章，解壓時限制目錄前綴、檔案型別、大小和路徑，保護站點資料。
+主機設定決定發布儲存庫、讀取私人資產的 token 和額外信任的公鑰。預設從 GitHub 取得最新正式版，逐次核對 HTTPS 下載主機，只有 API 主機會收到 token。更新器只選取 `dash.tar.gz`，比對下載長度及 SHA-256，預設還要求同名的 `.sig`。解壓前會檢查簽章，解壓時限制檔案型別、大小和路徑，保護站點資料。
+
+封包根目錄必須直接包含 `package.json`，套件名稱及版本須與站點和目標版本相符。v0.7.0 的更新器無法辨識新格式，既有站點須先[手動更新](../../docs/RELEASE.md#後續版本更新)到支援新格式的版本。
 
 ## 從預檢到重啟
 
@@ -58,7 +60,7 @@ generated: { by: "claude-code", at: "2026-12-19T10:39:08.633Z" }
 
 1. 依[發布者流程](../../docs/RELEASE.md#發布者流程)在調整版號前執行 `npm run wiki:status -- --strict`。簽署工具針對標籤前一提交的 Wiki 檢查只會警告。
 2. 首次使用 `npm run release:keygen` 在儲存庫外建立 Ed25519 金鑰。發布前先讓安裝端信任公鑰，內建清單在 `src/services/update/trust.json`。輪替時由現有受信任的發布者先簽署含新公鑰的版本。
-3. 從版本標籤產出 `dash-vX.Y.Z.tar.gz`，執行 `npm run release:sign -- dist/dash-vX.Y.Z.tar.gz --key ~/.scresdash/scresdash-release.key`，再以 `npm run release:verify -- dist/dash-vX.Y.Z.tar.gz` 驗證。`--key` 為必填，省略時指令只印出用法並以失敗結束，不會產生簽章；路徑是 `release:keygen` 的預設輸出位置，金鑰放在其他地方時改成實際路徑。將封包及同名附加 `.sig` 的檔案一起上傳。
+3. 從版本標籤產出 無外層目錄的 `dash.tar.gz`。簽署工具從根目錄 `package.json` 讀取版本，若指定 `--version` 必須一致。執行 `npm run release:sign -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z --key ~/.scresdash/scresdash-release.key`，再以 `npm run release:verify -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z` 驗證。`--key` 為必填，省略時指令只印出用法並以失敗結束，不會產生簽章；路徑是 `release:keygen` 的預設輸出位置，金鑰放在其他地方時改成實際路徑。將封包及同名附加 `.sig` 的檔案一起上傳。
 4. 驗證端用 keyId 選受信任公鑰，依格式識別、預期版本、檔名和實際 SHA-256 重建 UTF-8 訊息，驗證 JSON 中的 Base64 簽章。更名或重新打包後需重新簽署。
 
 `tests/update.test.js` 使用暫存站點、測試金鑰及替代下載來源驗證封包、切換、試啟動與回退，另測試真實伺服器的 loopback 協定。正式 GitHub 資產下載、站點資料和服務管理程式的實際重啟仍需部署環境驗證。

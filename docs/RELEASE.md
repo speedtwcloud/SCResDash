@@ -1,20 +1,20 @@
 # 版本安裝與更新
 
-Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 的 `dash-vX.Y.Z.tar.gz` 是從同名 Git 標籤打包的程式碼，不含站點自己的 `.env` 和資料庫。安裝與維護文件可在 GitHub 儲存庫查閱。
+Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 的 `dash.tar.gz` 由該版 Git 標籤打包，根目錄直接包含 `package.json` 和程式檔案，不含站點自己的 `.env` 和資料庫。安裝與維護文件可在 GitHub 儲存庫查閱。
 
 此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
 
 新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
-從第一個內建一鍵更新的版本開始，管理員可在後台 **系統設定 → 系統更新** 安裝新版本，條件與還原方式見 [一鍵更新](UPDATES.md)。更早的版本請依下方 [後續版本更新](#後續版本更新) 手動更新一次。
+v0.7.0 的更新器無法辨識新格式，即使重新安裝同版也一樣。v0.7.0 及更早版本請手動更新到支援新格式的版本一次，之後即可在後台更新。操作方式見[後續版本更新](#後續版本更新)與[一鍵更新](UPDATES.md)。
 
 ## 目前版本 `v0.8.0`
 
-本版把 Pelican 與 Pterodactyl 的面板帳號名稱改為 Discord 使用者名稱，撞名時加上 Discord ID 末 4 碼，Pterodactyl 的 last_name 改存 Discord ID。已連結的使用者下次登入時面板帳號會改名，密碼不變，建議更新前先通知使用者。本版新增 `users.discord_username` 欄位：一鍵更新會自動更新資料庫結構，使用 MySQL 且手動更新的站點須在啟動前執行 `npm run db:init`，否則 Dash 會拒絕啟動。本版沒有新增依賴。詳情見 [v0.8.0 說明](releases/v0.8.0.md) 與 [v0.8.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.8.0)。
+本版把 Pelican 與 Pterodactyl 的面板帳號名稱改為 Discord 使用者名稱，撞名時加上 Discord ID 末 4 碼，Pterodactyl 的 last_name 改存 Discord ID。已連結的使用者下次登入時面板帳號會改名，密碼不變，建議更新前先通知使用者。本版新增 `users.discord_username` 欄位。從 v0.7.0 或更早版本升級時，請先[手動更新](#後續版本更新)至 v0.8.0，之後即可使用[一鍵更新](UPDATES.md)。使用 MySQL 或停用自動初始化的 SQLite 站點須在啟動前執行 `npm run db:init`，否則 Dash 會拒絕啟動。本版沒有新增依賴。詳情見 [v0.8.0 說明](releases/v0.8.0.md) 與 [v0.8.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.8.0)。
 
 ## 歷史版本 `v0.7.0`
 
-本版是第一個內建一鍵更新的版本，之後的版本可在後台 **系統設定 → 系統更新** 安裝。本版也加入會員操作速率限制、後台用戶與兌換碼的伺服器端搜尋與分頁、靜態檔壓縮與長效快取，並把前端拆成原生 ES 模組。瀏覽器 API 的錯誤改回傳代碼，腳本主題須透過 `ui` 取用 Dash 函式。本版更新了執行依賴，套用封包後請執行 `npm ci --omit=dev`，無需資料庫遷移。詳情見 [v0.7.0 說明](releases/v0.7.0.md) 與 [v0.7.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.7.0)。
+本版是第一個內建一鍵更新的版本。本版也加入會員操作速率限制、後台用戶與兌換碼的伺服器端搜尋與分頁、靜態檔壓縮與長效快取，並把前端拆成原生 ES 模組。瀏覽器 API 的錯誤改回傳代碼，腳本主題須透過 `ui` 取用 Dash 函式。本版更新了執行依賴，套用封包後請執行 `npm ci --omit=dev`，無需資料庫遷移。詳情見 [v0.7.0 說明](releases/v0.7.0.md) 與 [v0.7.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.7.0)。
 
 ## 歷史版本 `v0.6.0`
 
@@ -77,20 +77,14 @@ npm start
 ## 首次安裝 `v0.1.0`
 
 1. 安裝 Node.js 24 或更新版本，確認 `node --version` 顯示 24 以上。使用標籤下載時另需 Git。執行命令時，工作目錄必須是專案根目錄；程式會從目前目錄讀取 `.env`、`public/` 及相對的資料庫路徑。
-2. 在 Linux Bash 用有權限的 GitHub token 下載首版封包並核對 SHA-256：
+2. 登入 GitHub，從 [v0.1.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.1.0) 下載 `dash.tar.gz`，在 Linux Bash 核對 SHA-256 並解壓：
 
    ```bash
-   read -rsp 'GitHub token: ' GITHUB_TOKEN; echo
-   curl -fL -H "Authorization: Bearer $GITHUB_TOKEN" -H 'Accept: application/octet-stream' \
-     -o dash-v0.1.0.tar.gz \
-     'https://api.github.com/repos/speedtwcloud/SCResDash/releases/assets/653512343'
-   unset GITHUB_TOKEN
-   printf '%s  %s\n' '7c9f6896dfd4306a264865b8095a3b483a14a25641d5f0e2c23c5a52b65f67c1' 'dash-v0.1.0.tar.gz' | sha256sum -c -
-   tar -xzf dash-v0.1.0.tar.gz
-   cd dash-v0.1.0
+   printf '%s  %s\n' 'f1e5d4499ace72a970c82ab315231d3b8c0a20bb6d92847d0b68f03b0b57bffd' 'dash.tar.gz' | sha256sum -c - &&
+     mkdir scresdash && tar -xzf dash.tar.gz -C scresdash && cd scresdash
    ```
 
-   `sha256sum` 必須回報 `dash-v0.1.0.tar.gz: OK` 才繼續。Windows 可用 `curl.exe` 下載同一 `.tar.gz`，以 `Get-FileHash -Algorithm SHA256 dash-v0.1.0.tar.gz` 對照上述雜湊，再用 `tar -xzf dash-v0.1.0.tar.gz` 解壓。封包有單一 `dash-v0.1.0/` 目錄。也可用 Git 取得相同標籤：
+   `sha256sum` 必須回報 `dash.tar.gz: OK` 才繼續。Windows 可用 `curl.exe` 下載同一 `.tar.gz`，以 `Get-FileHash -Algorithm SHA256 dash.tar.gz` 對照上述雜湊，建立空目錄 `scresdash` 後執行 `tar -xzf dash.tar.gz -C scresdash`。也可用 Git 取得相同標籤：
 
    ```sh
    git clone --branch v0.1.0 --depth 1 https://github.com/speedtwcloud/SCResDash.git dash
@@ -142,9 +136,9 @@ npm start
 
 ### 使用 Release 封包的站點
 
-1. 依新版發布說明下載 `.tar.gz`、核對 SHA-256，並解壓至暫存的新目錄。
+1. 依新版發布說明下載 `dash.tar.gz` 並核對 SHA-256。執行 `stage=$(mktemp -d) && tar -xzf dash.tar.gz -C "$stage"`，確認成功後以 `$stage` 作為新目錄。
 2. 停止 Dash 並依上方方式備份，再將原安裝目錄的 `.env` 和 `data/` 搬到新目錄。使用自訂資料庫路徑時，確認新版仍可存取同一份資料庫。
-3. 將舊的程式目錄改名保留，再讓新版接手原本的安裝路徑（如 `/var/www/dash`）。確認新版目錄由 `dash` 帳號持有，且可以讀取設定和寫入 `data/`。
+3. 將舊的程式目錄改名保留，再讓新版接手原本的安裝路徑（新站預設為 `/var/www/scresdash`，既有站點無須搬移）。確認新版目錄由 `dash` 帳號持有，且可以讀取設定和寫入 `data/`。
 4. 依新版說明安裝依賴、執行檢查和必要的 schema 更新，再啟動 Dash 並完成登入及面板連線驗證。若自行更換安裝路徑，請同步調整 [systemd 服務](setup/service.md) 的 `WorkingDirectory` 和 `ExecStart`。
 
 ### 更新失敗時
@@ -155,16 +149,16 @@ npm start
 
 1. 在最新的 `main` 上執行 `npm run wiki:status -- --strict`。落後、中斷或無法判斷時，先依 [OpenWiki 指南](OPENWIKI.md#keeping-the-wiki-current) 更新並推送 wiki，再重跑到通過。這一步在改版號之前做，版本提交本身不需要寫進 wiki。
 2. 更新 `package.json`、`package-lock.json`、版本說明與 README 內的 OpenWiki 版本連結。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。
-3. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/` 後，從標籤執行 `git archive --format=tar.gz --prefix=dash-vX.Y.Z/ -o dist/dash-vX.Y.Z.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、維護設定、AI 指令與 OpenWiki。
+3. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/vX.Y.Z/` 後，從標籤執行 `git archive --format=tar.gz -o dist/vX.Y.Z/dash.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、維護設定、AI 指令與 OpenWiki。
 4. 檢查封包包含 `.env.example`、執行檔案及附有 GitHub 文件連結的 README，並排除 `.env`、資料庫、私密金鑰與開發專用檔案。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
-5. 在自己的電腦用發布金鑰簽署封包，再用目前 checkout 信任的公鑰檢查簽章。指令會在封包旁產生 `dash-vX.Y.Z.tar.gz.sig`。若標籤的前一個提交還有沒寫進 wiki 的變更，簽署時會顯示警告但不阻擋，因為這時標籤可能已經建立，而封包本來就不含 wiki；依第 1 步補上 wiki 即可，不必重做版本。
+5. 在自己的電腦用發布金鑰簽署封包，再用目前 checkout 信任的公鑰檢查簽章。版本取自封包根目錄的 `package.json`，須與 `--version` 一致。指令會在封包旁產生 `dash.tar.gz.sig`。若標籤的前一個提交還有沒寫進 wiki 的變更，簽署時會顯示警告但不阻擋，因為這時標籤可能已經建立，而封包本來就不含 wiki；依第 1 步補上 wiki 即可，不必重做版本。
 
    ```sh
-   npm run release:sign -- dist/dash-vX.Y.Z.tar.gz --key ~/.scresdash/scresdash-release.key
-   npm run release:verify -- dist/dash-vX.Y.Z.tar.gz
+   npm run release:sign -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z --key ~/.scresdash/scresdash-release.key
+   npm run release:verify -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z
    ```
 
-6. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題使用 `dash vX.X.X`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash-vX.Y.Z.tar.gz` 與 `dash-vX.Y.Z.tar.gz.sig` 兩個檔案，不要改名。用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
+6. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz` 與 `dash.tar.gz.sig` 兩個檔案，不要改名。用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
 7. 在一個測試站從上一版按 **系統設定 → 系統更新** 更新，確認進度跑完、版本號正確，再公告新版本。
 
 只建立正式 Release。草稿、預先發布和不符合 `vX.Y.Z` 的標籤不會出現在一鍵更新。
