@@ -179,6 +179,13 @@ test('release CLI verifies the root package version and rejects renamed archives
   assert.equal(result.status, 0, result.stderr);
   assert.match(verify(archive, '--version', '1.2.4').stderr, /does not match/);
   assert.match(verify('dash-v1.2.3.tar.gz').stderr, /must be named/);
+  for (const version of ['01.2.3', '1.02.3', '1.2.03', '1000000.2.3']) {
+    const data = JSON.stringify({ name: require('../package.json').name, version });
+    fs.writeFileSync(archive, tarGz([{ name: 'package.json', data }]));
+    const invalid = verify(archive);
+    assert.notEqual(invalid.status, 0);
+    assert.match(invalid.stderr, /Invalid package\.json version/);
+  }
 });
 
 test('release archives extract only regular files and folders at the archive root', () => {

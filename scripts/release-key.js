@@ -55,8 +55,9 @@ function describeArchive(file, args) {
   try {
     extractRelease(archive, directory);
     const { name: packageName, version } = JSON.parse(fs.readFileSync(path.join(directory, 'package.json'), 'utf8'));
-    if (packageName !== require('../package.json').name || typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
-      throw new Error('Invalid release package.json.');
+    if (packageName !== require('../package.json').name) throw new Error('Invalid release package name.');
+    if (!signature.isReleaseVersion(version)) {
+      throw new Error('Invalid package.json version. Use X.Y.Z with 1–6 digits per component and no leading zeros.');
     }
     if (args.includes('--version') && option(args, '--version') !== version) {
       throw new Error('The requested version does not match package.json.');
