@@ -12,6 +12,7 @@ import {
 } from './admin-common.js';
 import { scheduleImagePreview } from './admin-settings.js';
 import { dashboardSettingsSaving } from './events.js';
+import { loginRulesForm, loginRulesEdits } from './admin-login-rules.js';
 
 // A check this site does not require is stored as passed, so it says "not required" instead.
 // A failed one was really checked and keeps saying so.
@@ -175,11 +176,12 @@ export function syncAdminResourceForm(form) {
 export function adminEditForm() { return root.querySelector('#admin-user-resources-form'); }
 
 export function currentAdminEditForm() {
-  return adminEditForm() || root.querySelector('#admin-dashboard-settings-form');
+  return adminEditForm() || root.querySelector('#admin-dashboard-settings-form') || loginRulesForm();
 }
 
 export function adminFormEdits(form) {
   if (form.id === 'admin-user-resources-form') return adminResourceEdits(form);
+  if (form.id === 'admin-login-rules-form') return loginRulesEdits(form);
   return Object.fromEntries([...form.querySelectorAll('input[name]')]
     .filter(field => field.value !== field.defaultValue).map(field => [field.name, field.value]));
 }

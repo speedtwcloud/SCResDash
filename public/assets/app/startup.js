@@ -15,6 +15,7 @@ import {
 import { render } from './router.js';
 import { handleClick, handleSubmit, handleChange, handleInput } from './events.js';
 import { theme, unmountTheme } from './theme.js';
+import { resetLoginRulesForm } from './admin-login-rules.js';
 
 export async function start() {
   document.body.classList.toggle('motion-paused', document.hidden);
@@ -50,6 +51,11 @@ export async function start() {
       for (const field of form.querySelectorAll('input')) field.value = field.defaultValue;
       form.querySelector('[data-admin-dashboard-save-error]').hidden = true;
       syncAdminDashboardForm(form);
+      return;
+    }
+    if (form.id === 'admin-login-rules-form') {
+      event.preventDefault();
+      resetLoginRulesForm(form);
       return;
     }
     if (form.id !== 'admin-user-resources-form') return;

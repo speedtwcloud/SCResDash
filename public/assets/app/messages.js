@@ -232,6 +232,7 @@ export const logTypeKeys = {
   server_inherit: 'logs.type.serverInherit',
   panel_password_reset: 'logs.type.passwordReset',
   admin_dashboard_settings_update: 'logs.type.adminDashboardSettings',
+  admin_login_rules_update: 'logs.type.adminLoginRules',
   admin_plugin_update: 'logs.type.adminPluginUpdate',
   admin_system_update: 'logs.type.adminSystemUpdate',
   admin_nodes_sync: 'logs.type.adminNodesSync',
@@ -298,6 +299,18 @@ function formatUpgradeLogDetail(detail) {
     })
     .filter(Boolean)
     .join(', ');
+}
+
+// One switch as the server records it, for example 自動加入社群 開啟（自動推算） → 關閉（後台設定）.
+function loginRuleChange(text) {
+  const names = { 必須加入社群: 'requireGuild', 自動加入社群: 'autoJoin', 必須有條款身分組: 'requireRole' };
+  const sources = { 後台設定: 'saved', '.env 設定': 'env', 自動推算: 'auto', 身分組要求: 'role' };
+  const match = text.match(/^(\S+) (開啟|關閉)（(.+)） → (開啟|關閉)（(.+)）$/u);
+  if (!match || !names[match[1]] || !sources[match[3]] || !sources[match[5]]) return text;
+  const value = (on, source) => t('logs.detail.loginRuleValue', {
+    value: t(on === '開啟' ? 'admin.discord.rules.on' : 'admin.discord.rules.off'), source: t(`logs.detail.loginRuleSource.${sources[source]}`),
+  });
+  return t('logs.detail.loginRuleChange', { name: t(`admin.discord.rules.${names[match[1]]}`), from: value(match[2], match[3]), to: value(match[4], match[5]) });
 }
 
 function signedNumberLabel(value) {
@@ -381,6 +394,9 @@ export function formatLogDetail(log) {
 
   match = detail.match(/^花費 (\d+) 代幣擴充 (.+)$/u);
   if (match) return t('logs.detail.resourceUpgrade', { coins: number(match[1]), detail: formatUpgradeLogDetail(match[2]) });
+
+  match = detail.match(/^更新登入規則：(.+)$/u);
+  if (match) return t('logs.detail.adminLoginRules', { changes: match[1].split('；').map(loginRuleChange).join(t('logs.detail.loginRuleSeparator')) });
 
   match = detail.match(/^從 (?:Pterodactyl|pterodactyl|pelican) 同步 (\d+) 個節點$/u);
   if (match) return t('logs.detail.adminNodesSync', { count: number(match[1]) });

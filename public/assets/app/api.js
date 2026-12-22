@@ -61,6 +61,7 @@ export async function api(path, options = {}) {
     throw Object.assign(new Error(localizeApiMessage(data.error || data.message || 'Request failed.', apiErrorVars(data))), {
       code: typeof data.error === 'string' ? data.error : undefined,
       field: typeof data.field === 'string' ? data.field : undefined,
+      params: data.params && typeof data.params === 'object' ? data.params : undefined,
     });
   }
   return data;
