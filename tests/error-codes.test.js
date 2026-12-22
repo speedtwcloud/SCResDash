@@ -38,3 +38,24 @@ test('browser API errors are codes, and every code the UI can show has a message
     assert.deepEqual(missing, [], `${lang} has no message for these codes`);
   }
 });
+
+test('every sign-in rule problem, check result and refusal is explained in each language', () => {
+  const codes = (file, pattern) => [...new Set([...read(file).matchAll(pattern)].map(match => match[1]))];
+  const rules = read('src/services/loginRules.js');
+  const pushed = kind => [...new Set([...rules.matchAll(new RegExp(`${kind}\\.push\\(\\{ code: '([A-Z_]+)'`, 'g'))].map(match => match[1]))];
+  const check = read('src/services/discordCheck.js');
+  const reasons = [...check.slice(check.indexOf('const LOG_REASONS'), check.indexOf('};', check.indexOf('const LOG_REASONS'))).matchAll(/^ {2}(\w+):/gm)].map(match => match[1]);
+  const refusals = codes('src/services/loginRules.js', /reason(?: =|:) [^;]*?'([a-z_]+)'/g);
+  const keys = [
+    ...pushed('errors').map(code => `admin.discord.rules.error.${code}`),
+    ...pushed('warnings').map(code => `admin.discord.rules.warning.${code}`),
+    ...reasons.map(reason => `admin.discord.check.reason.${reason}`),
+    ...codes('src/services/discordCheck.js', /add\('(\w+)'/g).map(item => `admin.discord.check.item.${item}`),
+    ...['guild_required', ...refusals].map(reason => `login.error.${reason}.title`),
+  ];
+  assert.ok(pushed('errors').length === 5 && pushed('warnings').length === 2 && reasons.length === 10 && refusals.includes('login_rules_invalid'));
+  for (const lang of ['zh-TW', 'en-US']) {
+    const bundle = messages(lang);
+    assert.deepEqual(keys.filter(key => !bundle[key]), [], lang);
+  }
+});

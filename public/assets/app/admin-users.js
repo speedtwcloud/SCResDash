@@ -13,23 +13,29 @@ import {
 import { scheduleImagePreview } from './admin-settings.js';
 import { dashboardSettingsSaving } from './events.js';
 
+// A check this site does not require is stored as passed, so it says "not required" instead.
+// A failed one was really checked and keeps saying so.
+const guildLabel = (joined, requirements) => t(!joined ? 'admin.users.notJoined' : requirements.in_dc_server ? 'admin.users.joined' : 'admin.users.notRequired');
+const termsLabel = (agreed, requirements) => t(!agreed ? 'admin.users.notAgreed' : requirements.agree_terms ? 'admin.users.agreed' : 'admin.users.notRequired');
+
 export async function adminUsersPage() {
   const load = async (view) => {
     const data = await api(`/api/admin/users?${adminListQuery(view)}`);
-    return { items: data.users, total: data.total, page: data.page };
+    return { items: data.users, total: data.total, page: data.page, requirements: data.requirements };
   };
   const view = adminListView('users');
   const first = await load(view);
   view.page = first.page;
+  const { requirements } = first;
   const filters = [
     ['status', t('admin.users.status'), ['normal', 'incomplete', 'banned'].map(key => [key, localizedStatusInfo({ key }, key).label])],
     ['role', t('admin.ui.role'), [['yes', t('admin.users.admin')], ['no', t('admin.ui.member')]]],
-    ['guild', t('admin.users.guild'), [['yes', t('admin.users.joined')], ['no', t('admin.users.notJoined')]]],
-    ['terms', t('admin.users.agreeTerms'), [['yes', t('admin.users.agreed')], ['no', t('admin.users.notAgreed')]]],
+    ['guild', t('admin.users.guild'), [['yes', guildLabel(true, requirements)], ['no', guildLabel(false, requirements)]]],
+    ['terms', t('admin.users.agreeTerms'), [['yes', termsLabel(true, requirements)], ['no', termsLabel(false, requirements)]]],
   ];
   const table = (rows) => adminTable(t('admin.users.title'),
     ['admin.users.name', 'admin.users.access', 'admin.users.status', 'admin.users.coin', 'admin.users.registeredAt', 'admin.users.actions'],
-    rows, adminUserCells, { actions: true, kind: 'users', numeric: [3] });
+    rows, user => adminUserCells(user, requirements), { actions: true, kind: 'users', numeric: [3] });
   return `
     ${adminHead(t('admin.users.title'), t('admin.users.subtitle'), adminBack())}
     <section class="admin-table-panel">
@@ -41,7 +47,7 @@ export async function adminUsersPage() {
     </section>`;
 }
 
-function adminUserCells(user) {
+function adminUserCells(user, requirements) {
   const url = `/admin/users/${encodeURIComponent(user.admin_identity)}`;
   return [
     `<div class="admin-identity">${avatar(user)}<div>
@@ -52,8 +58,8 @@ function adminUserCells(user) {
     </div></div>`,
     adminTableDetails([
       ['admin.ui.role', user.admin ? t('admin.users.admin') : t('admin.ui.member')],
-      ['admin.users.guild', user.in_dc_server ? t('admin.users.joined') : t('admin.users.notJoined')],
-      ['admin.users.agreeTerms', user.agree_terms ? t('admin.users.agreed') : t('admin.users.notAgreed')],
+      ['admin.users.guild', guildLabel(user.in_dc_server, requirements)],
+      ['admin.users.agreeTerms', termsLabel(user.agree_terms, requirements)],
     ]),
     statusBadge(user.status),
     number(user.coin),
@@ -98,7 +104,7 @@ function adminUserResourcesForm(user, { total, used }) {
 
 export async function adminUserEditPage(path) {
   const identity = decodeURIComponent(path.slice('/admin/users/'.length));
-  const { user, resources, servers } = await api(`/api/admin/users/${encodeURIComponent(identity)}`);
+  const { user, resources, servers, requirements } = await api(`/api/admin/users/${encodeURIComponent(identity)}`);
   const own = String(user.discord_id) === String(state.bootstrap.user.discord_id);
   const status = localizedStatusInfo(user.status, user.status?.key);
   const basic = adminKeyValues([
@@ -106,8 +112,8 @@ export async function adminUserEditPage(path) {
     [t('admin.users.panelId'), escapeHtml(user.panel_id || '-')],
     [t('admin.users.language'), escapeHtml(user.language || '-')],
     [t('admin.ui.role'), escapeHtml(user.admin ? t('admin.users.admin') : t('admin.ui.member'))],
-    [t('admin.users.guild'), escapeHtml(user.in_dc_server ? t('admin.users.joined') : t('admin.users.notJoined'))],
-    [t('admin.users.agreeTerms'), escapeHtml(user.agree_terms ? t('admin.users.agreed') : t('admin.users.notAgreed'))],
+    [t('admin.users.guild'), escapeHtml(guildLabel(user.in_dc_server, requirements))],
+    [t('admin.users.agreeTerms'), escapeHtml(termsLabel(user.agree_terms, requirements))],
     ...(status.detailHtml ? [[t('admin.users.status'), status.detailHtml]] : []),
     [t('admin.users.registeredAt'), formatDate(user.created_at)],
   ]);

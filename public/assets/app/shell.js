@@ -30,20 +30,40 @@ async function showAuthDialogIfNeeded() {
     return;
   }
 
+  const invite = links.discord && links.discord !== '#' ? links.discord : '';
+  const termsChannel = links.discordTermsChannel && links.discordTermsChannel !== '#' ? links.discordTermsChannel : '';
+  const body = t(`login.error.${error}.${invite || !['not_in_discord', 'discord_join_failed', 'guild_required'].includes(error) ? 'body' : 'bodyNoInvite'}`);
+
   if (error === 'not_in_discord' || error === 'discord_join_failed') {
-    const hasInvite = links.discord && links.discord !== '#';
     const result = await dialog({
       icon: 'warning',
       title: t(`login.error.${error}.title`),
-      text: t(`login.error.${error}.body`),
-      showDenyButton: hasInvite,
+      text: body,
+      showDenyButton: Boolean(invite),
       showCancelButton: true,
       confirmButtonText: t('login.join'),
       denyButtonText: t('login.inviteFallback'),
       cancelButtonText: t('common.later'),
     });
     if (result.isConfirmed) location.href = '/auth/discord';
-    if (result.isDenied && hasInvite) location.href = links.discord;
+    if (result.isDenied) location.href = invite;
+    return;
+  }
+
+  // Dash adds nobody here: the visitor joins on their own, then signs in again.
+  if (error === 'guild_required') {
+    const result = await dialog({
+      icon: 'info',
+      title: t('login.error.guild_required.title'),
+      text: body,
+      showDenyButton: Boolean(invite),
+      showCancelButton: true,
+      confirmButtonText: t(invite ? 'login.openInvite' : 'login.signInAgain'),
+      denyButtonText: t('login.joined'),
+      cancelButtonText: t('common.later'),
+    });
+    if (result.isConfirmed) location.href = invite || '/auth/discord';
+    if (result.isDenied) location.href = '/auth/discord';
     return;
   }
 
@@ -51,20 +71,19 @@ async function showAuthDialogIfNeeded() {
     const result = await dialog({
       icon: 'info',
       title: t('login.error.terms.title'),
-      text: t('login.error.terms.body'),
-      showDenyButton: true,
+      text: body,
+      showDenyButton: Boolean(termsChannel),
       showCancelButton: true,
       confirmButtonText: t('login.retry'),
       denyButtonText: t('login.openTermsChannel'),
       cancelButtonText: t('common.later'),
     });
     if (result.isConfirmed) location.href = '/auth/discord';
-    if (result.isDenied && links.discordTermsChannel && links.discordTermsChannel !== '#') location.href = links.discordTermsChannel;
+    if (result.isDenied) location.href = termsChannel;
     return;
   }
 
   const title = t(`login.error.${error}.title`);
-  const body = t(`login.error.${error}.body`);
   await dialog({
     icon: 'error',
     title: title.includes('login.error') ? t('login.error.generic.title') : title,

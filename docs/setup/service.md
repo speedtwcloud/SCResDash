@@ -46,7 +46,7 @@ sudo journalctl -u dash.service -n 50 --no-pager
 curl --retry 5 --retry-connrefused -sS -I http://127.0.0.1:3000/
 ```
 
-`is-enabled` 應顯示 `enabled`，`is-active` 應顯示 `active`，根路徑會回應 302 並導向 `/dashboard`。查看啟動日誌，確認 `NODE_ENV=production`、公開網址、資料庫種類、Discord OAuth 已設定，以及面板 Application API 可連線。若看到 `Panel mock mode`，請先完成面板設定。
+`is-enabled` 應顯示 `enabled`，`is-active` 應顯示 `active`，根路徑會回應 302 並導向 `/dashboard`。查看啟動日誌，確認 `NODE_ENV=production`、公開網址、資料庫種類、Discord OAuth 已設定、登入規則（`Sign-in rules`）符合預期，以及面板 Application API 可連線。若看到 `Panel mock mode`，請先完成面板設定。
 
 ## 日常操作
 

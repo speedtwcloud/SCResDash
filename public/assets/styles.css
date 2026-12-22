@@ -4298,8 +4298,11 @@ body:has(.main.admin-console)::after {
 .admin-console .admin-block-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
 .admin-console .admin-block-actions p { margin: 0; }
 .admin-console .admin-panel-connection { margin-block: 12px; }
+.admin-console .admin-panel-connection p { flex: 1 1 16rem; min-width: 0; }
+.admin-console .admin-panel-connection p small { display: block; color: var(--admin-muted); font-size: .8rem; }
 .admin-console .admin-panel-connection [data-tone="success"] { color: var(--admin-success); }
 .admin-console .admin-panel-connection [data-tone="danger"] { color: var(--admin-danger); }
+.admin-console .admin-panel-connection [data-tone="warning"] { color: var(--admin-warning); }
 .admin-console .admin-danger-zone { border-color: color-mix(in srgb, var(--admin-danger) 32%, var(--admin-border)); }
 .admin-console .admin-danger-zone .admin-section-title .icon { color: var(--admin-danger); }
 .admin-console .admin-section-title { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 1rem; font-weight: 650; }
@@ -4308,6 +4311,9 @@ body:has(.main.admin-console)::after {
 .admin-console .admin-key-values dd { overflow-wrap: anywhere; }
 .admin-console .admin-key-values dd { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .admin-console .admin-key-values .table-icon-button { width: 32px; padding: 0; }
+.admin-console .admin-key-values dd .table-note { margin: 0; font-weight: 400; line-height: 1.5; }
+.admin-console .admin-section :is(.admin-key-values, .admin-notice) + .admin-form-note { margin-block: 12px 0; }
+.admin-console .admin-section > .admin-form-note { font-size: .85rem; line-height: 1.5; }
 .admin-console .admin-detail-grid .admin-section.panel > .admin-key-values { grid-template-columns: minmax(0, 1fr); }
 .admin-console .admin-identity .table-note { margin-block-start: 2px; }
 .admin-console :is(.admin-toolbar, .plugin-page-controls) > label:not(.plugin-search) {
@@ -4612,18 +4618,22 @@ body:has(.main.admin-console)::after {
 .admin-console .admin-update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
 .admin-console .admin-update-overview-row > .admin-update-actions { margin: 0; }
 .admin-console .admin-update-actions .icon { width: 16px; height: 16px; }
-.admin-console .admin-update-blocked {
+.admin-console :is(.admin-update-blocked, .admin-notice) {
+  --notice: var(--admin-warning);
   display: grid;
   gap: 6px;
   margin-block-start: 16px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--admin-warning) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--notice) 30%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--admin-warning) 7%, transparent);
+  background: color-mix(in srgb, var(--notice) 7%, transparent);
 }
-.admin-console .admin-update-blocked strong { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-.admin-console .admin-update-blocked strong .icon { width: 16px; height: 16px; color: var(--admin-warning); }
-.admin-console :is(.admin-update-blocked, .admin-update-warnings) ul,
+.admin-console .admin-notice { margin-block: 12px; }
+.admin-console .admin-notice[data-tone="danger"] { --notice: var(--admin-danger); }
+.admin-console .admin-notice p { margin: 0; font-size: .85rem; line-height: 1.5; }
+.admin-console :is(.admin-update-blocked, .admin-notice) strong { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.admin-console :is(.admin-update-blocked, .admin-notice) strong .icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--notice); }
+.admin-console :is(.admin-update-blocked, .admin-update-warnings, .admin-notice) ul,
 .admin-console .admin-update-warnings { display: grid; gap: 4px; margin: 0; padding-inline-start: 1.2rem; color: var(--admin-muted); font-size: .85rem; line-height: 1.5; }
 .admin-console .admin-update-warnings { margin-block-start: 14px; }
 .admin-console :is(.admin-update-blocked a, .admin-update-link) { display: inline-flex; align-items: center; gap: 4px; width: max-content; max-width: 100%; color: var(--admin-primary); font-size: .875rem; }

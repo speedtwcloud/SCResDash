@@ -86,7 +86,11 @@ async function run(rules) {
 // the same rules made at the same time share one check.
 function check(rules, { fresh = false, now = Date.now() } = {}) {
   const key = JSON.stringify([rules.blocked, rules.requireGuild, rules.autoJoin, rules.requireRole, rules.guildId, rules.roleId]);
-  if (cached?.key === key && now < (fresh ? cached.waitUntil : cached.expires)) return Promise.resolve(cached.result);
+  if (cached?.key === key && now < (fresh ? cached.waitUntil : cached.expires)) {
+    const { retryAfter: _, ...result } = cached.result;
+    const wait = Math.ceil((cached.waitUntil - now) / 1000);
+    return Promise.resolve(wait > 0 ? { ...result, retryAfter: wait } : result);
+  }
   if (pending.has(key)) return pending.get(key);
   const running = run(rules).then((result) => {
     const waitUntil = now + (result.retryAfter || 0) * 1000;

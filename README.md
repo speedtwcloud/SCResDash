@@ -15,7 +15,7 @@ Use the contributor guide to set up a local preview, validate your changes, and 
 ## 功能 / Features
 
 - 站點外掛、主題與語言包可從後台管理。[外掛與主題指南](docs/PLUGINS.md) · [Plugin and theme guide](docs/PLUGINS.md)
-- Discord OAuth2 登入、社群成員檢查、條款身分組檢查，以及可選的 OAuth 自動加入社群。
+- Discord OAuth2 登入。可選擇是否要求加入社群、自動加入社群，以及檢查條款身分組。
 - 首次登入自動建立面板帳號與隨機密碼，並顯示可複製的登入資料；保存後不再提示，遺失時可重置密碼。
 - Pterodactyl / Pelican Application API 整合，用於使用者、節點、Egg、伺服器與資源調整。
 - SQLite 或 MySQL 儲存 SCResDash 設定、使用者、兌換碼、操作日誌、節點、Egg、伺服器紀錄與資源價格。
@@ -24,7 +24,7 @@ Use the contributor guide to set up a local preview, validate your changes, and 
 - 代幣擴充資源、兌換碼獎勵與多語言檔案結構。
 - 內建 `zh-TW` 與 `en-US` 語言包。
 
-- Discord OAuth2 login, guild membership checks, terms-role checks, and optional OAuth guild auto-join.
+- Discord OAuth2 login, with optional server membership, automatic join and terms-role requirements.
 - Automatic panel account creation with a random password and a sign-in details dialog. Copy and save the details once, or reset the password if needed.
 - Pterodactyl / Pelican Application API integration for users, nodes, Eggs, servers, and resource changes.
 - SQLite or MySQL storage for dashboard settings, users, redeem codes, logs, nodes, Eggs, server records, and resource prices.

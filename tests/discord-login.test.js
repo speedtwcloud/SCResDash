@@ -430,6 +430,12 @@ test('the Discord check is shared, kept briefly, repeated on request and waits o
   answers = working();
   assert.equal((await asAdmin(CHECK, { method: 'POST' })).body.check.state, 'unavailable');
   assert.equal(calls.length, waited);
+  // The time left counts down, and once it is over the check runs again.
+  const rules = require('../src/services/loginSettings').current();
+  const later = (seconds) => discordCheck.check(rules, { fresh: true, now: Date.now() + seconds * 1000 });
+  assert.ok((await later(20)).retryAfter <= 10);
+  assert.equal(calls.length, waited);
+  assert.equal((await later(31)).state, 'ok');
 });
 
 test('the user list and external API say when a flag was never checked, without changing the flags', async () => {

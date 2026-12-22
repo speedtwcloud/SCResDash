@@ -57,5 +57,6 @@
   "admin.users.accountDetails": "Account details",
   "admin.users.banDuration": "Suspension duration",
   "admin.users.banUntil": "Set an end time",
-  "admin.users.banPermanent": "Permanent suspension"
+  "admin.users.banPermanent": "Permanent suspension",
+  "admin.users.notRequired": "Not required"
 }
