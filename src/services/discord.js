@@ -1,6 +1,8 @@
 const env = require('../env');
 
 const DISCORD_API = 'https://discord.com/api/v10';
+// Discord error code for a guild the bot cannot see, e.g. after the bot was removed.
+const UNKNOWN_GUILD = 10004;
 
 function isConfigured() {
   return Boolean(env.discord.clientId && env.discord.clientSecret && env.discord.redirectUri);
@@ -69,10 +71,14 @@ async function fetchGuildMember(discordId) {
     signal: AbortSignal.timeout(12000),
   });
   if (response.status === 404) {
-    return { checked: true, inDiscord: false, agreeTerms: false };
+    // 404 Unknown Member means the user is not in the guild. 404 Unknown Guild means the
+    // bot is not in the configured guild: a setup problem, not a missing member.
+    const payload = await response.json().catch(() => null);
+    if (payload?.code !== UNKNOWN_GUILD) return { checked: true, inDiscord: false, agreeTerms: false };
+    throw new Error('Unable to check Discord guild membership: the bot is not in the configured guild.');
   }
   if (!response.ok) {
-    throw new Error('Unable to check Discord guild membership.');
+    throw new Error(`Unable to check Discord guild membership (HTTP ${response.status}).`);
   }
   const member = await response.json();
   const roles = Array.isArray(member.roles) ? member.roles : [];
