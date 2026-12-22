@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-21T10:58:53.856Z
+    at: 2026-12-22T04:46:03.376Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -59,6 +59,8 @@ sources:
     resource: repo://scripts/user-admin.js
   - id: openwiki-source-ab1052d5b60bdecf8f39a7f7
     resource: repo://scripts/wiki-status.js
+  - id: openwiki-source-a0ac16a1228fd1b4c7a81139
+    resource: repo://src/database/mysqlOptions.js
   - id: openwiki-source-0b6506d91b0a444c7eddf95b
     resource: repo://src/database/mysqlWorker.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
@@ -69,6 +71,8 @@ sources:
     resource: repo://tests/api.test.js
   - id: openwiki-source-49ff2e787456dd5b300f7ecf
     resource: repo://tests/database-fixture.js
+  - id: openwiki-source-2ef2e325f77fe92fae6c9de4
+    resource: repo://tests/mysql.test.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-d1eebe3dab1883dac31296c9
@@ -85,7 +89,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "codex", at: "2026-12-21T10:58:53.856Z" }
+generated: { by: "claude-code", at: "2026-12-22T04:46:03.376Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -113,7 +117,7 @@ npm --silent run environment:setup
 
 `npm run environment:database` 可選 SQLite 或 MySQL。前者詢問檔案路徑，後者詢問主機、埠、資料庫、使用者、隱藏的密碼與 TLS。最後預設略過初始化，只儲存 `.env`。搬遷或匯入好了就選否，Dash 下次啟動會檢查既有 schema 與面板綁定。明確選是會執行 `db:init`，亦可日後獨立執行。
 
-MySQL 首次連線或重啟後若出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，請依 [MySQL 設定](../../docs/setup/configuration.md#mysql) 啟用 TLS，核對主機名稱或 IP 與憑證相符，並確認站點帳號能讀取私有 CA 憑證。其他用戶端登入後的驗證快取可能暫時掩蓋問題。
+MySQL 主機是 `localhost`、`127.0.0.0/8` 或 `::1` 且未開 TLS 時，Dash 會允許向 MySQL 取得驗證公鑰，因此本機 MySQL 8 在首次登入與 MySQL 重啟後都能連線，不必自備憑證。遠端連線必須使用 TLS；遠端未開 TLS 時出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，請依 [MySQL 設定](../../docs/setup/configuration.md#mysql) 啟用 TLS 並核對主機名稱與憑證。所有 MySQL 連線選項都由 `src/database/mysqlOptions.js` 產生，只有 `mysqlWorker` 載入 mysql2，測試 fixture 也使用同一組選項。
 
 預設 SQLite 路徑是 `data/dash.sqlite`。舊有 SQLite 設定缺少 `DATABASE_AUTO_INIT` 時沿用自動初始化。完整步驟見 [建置指南](../../docs/SETUP.md)。
 

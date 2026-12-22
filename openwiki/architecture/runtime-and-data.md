@@ -5,7 +5,7 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T10:39:08.633Z
+    at: 2026-12-22T04:46:03.376Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -27,8 +27,12 @@ sources:
     resource: repo://src/database/index.js
   - id: openwiki-source-97a7b1196a1edadedfdd6ac0
     resource: repo://src/database/mysql.js
+  - id: openwiki-source-a0ac16a1228fd1b4c7a81139
+    resource: repo://src/database/mysqlOptions.js
   - id: openwiki-source-585a02a9fb1097260e0ed8e6
     resource: repo://src/database/mysqlSql.js
+  - id: openwiki-source-0b6506d91b0a444c7eddf95b
+    resource: repo://src/database/mysqlWorker.js
   - id: openwiki-source-630f8e24a95d034aa6413e98
     resource: repo://src/database/transaction.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
@@ -53,7 +57,7 @@ sources:
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "codex", at: "2026-12-21T10:58:53.856Z" }
+generated: { by: "claude-code", at: "2026-12-22T04:46:03.376Z" }
 ---
 
 # 執行架構與資料所有權
@@ -102,7 +106,7 @@ HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、�
 
 ## 資料庫初始化
 
-SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 由 mysql2 Worker 持有連線並以共用 schema 建立 InnoDB 資料表。資料層沿用同步 API，MySQL 每次往返的延遲會影響同一個 Dash 程序。
+SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 由 mysql2 Worker 持有連線並以共用 schema 建立 InnoDB 資料表。連線選項統一由 `src/database/mysqlOptions.js` 產生：未開 TLS 時，只有 `localhost`、`127.0.0.0/8` 或 `::1` 會允許向 MySQL 取得驗證公鑰，讓 MySQL 8 的 `caching_sha2_password` 在首次登入與 MySQL 重啟後仍能連線；遠端主機須使用 TLS。資料層沿用同步 API，MySQL 每次往返的延遲會影響同一個 Dash 程序。
 
 `DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、`users.discord_username` 欄位、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。登入會寫入 `discord_username`，所以缺少這個欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 手動升級需要自行執行，一鍵更新會自動執行。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
 

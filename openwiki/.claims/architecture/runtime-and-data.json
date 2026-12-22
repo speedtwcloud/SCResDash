@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1ca3545b6d21f3afec451761f8e9627055f52b636c124e669b4aa9450235916c",
+  "pageVersion": "sha256:53be9a0de25b42a65daece770d0436dc056c39052ecaabf3744ba65b8f291ff4",
   "claims": [
     {
       "id": "claim_77e5aa502c594ce7bb8869135c341dec",
@@ -269,7 +269,7 @@
       "statement": "finalizeBoot 把 restarting 狀態依版本是否相符記為成功或失敗（成功時清理暫存並保留最近三次備份），把仍是 running 的狀態在已切換檔案時記為 interrupted、否則記為 failed。",
       "evidence": [
         {
-          "resource": "repo://src/services/update/index.js#L668-L705",
+          "resource": "repo://src/services/update/index.js#L669-L706",
           "version": "repo-lines-v1:sha256:94539e54aeef038ac19f227d7eb760efdbd02fe2ff5b571be21052286dac23e0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmNTI2NDE4ZjNlOGFiMGIxNDAxOGVkMjE5YTBiZjBhMGU1NWY3ZjljM2ZmMThhZjc5YTA2N2JiNzI5NjdlMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyNTkxNmM2ODFlYmU3N2QxODU3ZjFjNDQwZjY1NjcwOTkwOTRmYWE2NDAxMTk5ZWNiZjM1YjM4MTA2YTc3NDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmNDVlMzFmZTIwMTQ1MjJkNDQwYzVmZTMxMWFmMDNmZTRiNDMyZThjZDI1ZDZkYWJkN2M3MzZiZGMyZTg4NGIifQ"
         }
       ]
@@ -297,10 +297,24 @@
           "version": "repo-lines-v1:sha256:3dec070081cbf509ae360024c9523baa0cc19957089ebd95f42c84bf935689de:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmYzUxYzcxYmRjYzE3ZDQ0OGE2NTI3MjlhZGE1MTRjYTQ5ODNiMzVkMWVjOTE1ZmRlODAwMzQ0ODRjYmMzMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhOTViMDkyNWU4NTgyZjU5ZWQ1MDg4M2E4NWJkMjhhNDA4NjdiNmY0NjFlMjU1ZjU5YWI0MWFiZTA0YzRiZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4NWUyYmM0MjE4MjNmNWFmY2E4YjAxNWY2OTBjMmI2YjZiMjhjNTU5ZDY3MTdhOWM2YTdiYmJlMDRjOGMzM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyMmNhYjc1MGZmNzEzNDY5YjcxNGYwMTIzNjFmNWQ4YjBjODdiMmI4ODMxNjA3YTc0MmI5MTUwZmMyYzExMzMifQ"
         }
       ]
+    },
+    {
+      "id": "claim_5ab0822dd6da441284b4888d0cfee709",
+      "statement": "MySQL 連線選項統一由 src/database/mysqlOptions.js 產生；未開 TLS 時只有 localhost、127.0.0.0/8 或 ::1 會設定 allowPublicKeyRetrieval，遠端主機須使用 TLS。",
+      "evidence": [
+        {
+          "resource": "repo://src/database/mysqlOptions.js#L7-L35",
+          "version": "repo-lines-v1:sha256:1c8a0d56fb553bc402500285695d5309fbc3ed6bcb4fc9c80a959ebd482818c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkNTMzNWRjNGQzMDlkNTIzMzc2ZjgxN2JkOGI5NThhNTUzZDYzZTA4Y2YyYWIxNjEwOTk0Njc0M2MwYmYxNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhZWRkMTU2ZGE1OTNhMzA0M2Y4ZDJlMDc0NGZiMDYzY2E4ZjBhZWQ0MDg2NDkxZmJjNWVmMmQ2MjZlOGRkZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0MDFmNTY0MzIwNDk0Mjc5ZGJjNzk0ZmI4NDQ0NWY0MWU0N2NmZTdhNzVmNzViNjFjYjUyNTQ4MjE3MWViNWEifQ"
+        },
+        {
+          "resource": "repo://src/database/mysqlWorker.js#L1-L12",
+          "version": "repo-lines-v1:sha256:d76dedbdf773f15d418ff908eaf06d707417f7f1f4996ced6e8ef4c53a853fb4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5YjFkYTNlZWJkN2UzY2M1NmE5NTE4OWRhMzM4MTAyODQ3YjhiMzdhZjE2YjQ3MjdhYmRiYWRhM2ZiZDY3NWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MTI1Y2NhMmJjZmJiNzRkZGRmNTMxNzM5OGJiMTZkNTIwZDQxNGMwZmVkY2MzYzUwMjg0MDg5ZDEwMzBhZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2NjRkMTQ3NzFhNTg4OWZlZjc1ZDc4MjZlZTQ4N2Y1ZTljZmMxMWQwZTk5ZjZlZmMwZTA4NGE4MzhkMWU5YzkifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-19T10:39:08.633Z"
+    "at": "2026-12-22T04:46:03.376Z"
   }
 }
