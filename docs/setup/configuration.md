@@ -85,9 +85,9 @@ umask 077
 npm --silent run environment:database
 ```
 
-選擇 `mysql`，填入埠 `3306`、資料庫 `dash`、使用者 `dash` 及產生的密碼。建議本機也啟用 TLS。主機名稱或 IP 必須符合伺服器憑證，例如連到 `127.0.0.1` 時，憑證的主體別名（SAN）須包含這個 IP。使用私有 CA 時，填入服務帳號可讀取的 CA 憑證 PEM 檔路徑。全新資料庫在儲存及初始化提示都輸入 `y`。
+選擇 `mysql`，本機範例填入主機 `127.0.0.1`、埠 `3306`、資料庫 `dash`、使用者 `dash` 及產生的密碼，TLS 選 `n`。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，Dash 會在需要時向 MySQL 取得驗證用的公鑰，不必另外準備憑證。全新資料庫在儲存及初始化提示都輸入 `y`。
 
-若出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，請為 MySQL 配置符合連線位址的伺服器憑證，再執行 `npm --silent run environment:database` 啟用 TLS，確認 CA 設定後重試。使用 `caching_sha2_password` 的帳號在首次連線或 MySQL 重啟後可能需要完整驗證。其他用戶端先登入同一帳號後，快取可能讓錯誤暫時消失。請在 MySQL 重啟後再次確認 Dash 能連線。
+跨主機連線必須使用 TLS，輸入與伺服器憑證相符的主機名稱。使用私有 CA 時，填入服務帳號可讀取的 CA 憑證 PEM 檔路徑。連遠端 MySQL 時若出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，表示連線沒有使用 TLS，請執行 `npm --silent run environment:database` 啟用 TLS 後重試。
 
 ### 沿用既有資料庫
 

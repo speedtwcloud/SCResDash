@@ -1,5 +1,5 @@
-const fs = require('node:fs');
 const { workerData } = require('node:worker_threads');
+const { mysqlConnectionOptions } = require('./mysqlOptions');
 
 const { config, readOnly, create, port, signal } = workerData;
 let connection;
@@ -7,13 +7,7 @@ let connectionError;
 
 async function openConnection() {
   const { createConnection, escapeId } = require('mysql2/promise');
-  const options = {
-    host: config.host, port: config.port, user: config.user, password: config.password,
-    charset: 'utf8mb4_bin', supportBigNumbers: true, decimalNumbers: true,
-    connectTimeout: 5000, maxPreparedStatements: 128,
-    ...(config.ssl ? { ssl: { rejectUnauthorized: true, verifyIdentity: true,
-      ...(config.caPath ? { ca: fs.readFileSync(config.caPath) } : {}) } } : {}),
-  };
+  const options = mysqlConnectionOptions(config);
   try {
     connection = await createConnection({ ...options, database: config.database });
   } catch (error) {

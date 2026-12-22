@@ -5,7 +5,45 @@ const os = require('node:os');
 const path = require('node:path');
 const { databaseFixture } = require('./database-fixture');
 const { databaseConfig } = require('../src/database/config');
+const { isLoopbackHost, mysqlConnectionOptions } = require('../src/database/mysqlOptions');
 const { openDatabase } = require('../src/database');
+
+test('MySQL fetches the server key only on plain loopback connections', () => {
+  for (const host of ['127.0.0.1', '127.1.2.3', 'localhost', 'LOCALHOST', ' localhost ', '::1', '[::1]', '0:0:0:0:0:0:0:1', '::0001']) {
+    assert.equal(isLoopbackHost(host), true, host);
+  }
+  for (const host of ['localhost.example.com', 'localhost.', 'mylocalhost', '127.0.0.1.example.com', '128.0.0.1',
+    '10.0.0.5', 'db.example.com', '::2', 'fe80::1', '::ffff:127.0.0.1', '', undefined]) {
+    assert.equal(isLoopbackHost(host), false, String(host));
+  }
+
+  const local = databaseConfig({ DATABASE_DRIVER: 'mysql', MYSQL_DATABASE: 'dash', MYSQL_USER: 'dash' });
+  assert.equal(local.host, '127.0.0.1');
+  assert.equal(mysqlConnectionOptions(local).allowPublicKeyRetrieval, true);
+  assert.equal(mysqlConnectionOptions({ ...local, host: '::1' }).allowPublicKeyRetrieval, true);
+  for (const host of ['db.example.com', 'localhost.example.com', '10.0.0.5']) {
+    const options = mysqlConnectionOptions({ ...local, host });
+    assert.equal('allowPublicKeyRetrieval' in options, false, host);
+    assert.equal(options.ssl, undefined, host);
+  }
+
+  const readCa = (file) => `CA from ${file}`;
+  for (const host of ['127.0.0.1', 'db.example.com']) {
+    const options = mysqlConnectionOptions({ ...local, host, ssl: true, caPath: '/etc/mysql/ca.pem' }, readCa);
+    assert.equal('allowPublicKeyRetrieval' in options, false, host);
+    assert.deepEqual(options.ssl, { rejectUnauthorized: true, verifyIdentity: true, ca: 'CA from /etc/mysql/ca.pem' });
+  }
+  assert.deepEqual(mysqlConnectionOptions({ ...local, ssl: true }).ssl, { rejectUnauthorized: true, verifyIdentity: true });
+
+  // Only the worker imports mysql2, so every connection Dash opens uses these options.
+  const root = path.join(__dirname, '..');
+  const importers = ['src', 'scripts']
+    .flatMap((folder) => fs.readdirSync(path.join(root, folder), { recursive: true }).map((file) => path.join(folder, file)))
+    .filter((file) => file.endsWith('.js') && /require\(['"]mysql2/.test(fs.readFileSync(path.join(root, file), 'utf8')))
+    .map((file) => file.split(path.sep).join('/'));
+  assert.deepEqual(importers, ['src/database/mysqlWorker.js']);
+  assert.match(fs.readFileSync(path.join(root, 'src/database/mysqlWorker.js'), 'utf8'), /mysqlConnectionOptions\(config\)/);
+});
 
 test('MySQL connects without initialization and restores the pre-migration backup', { skip: process.env.DASH_TEST_MYSQL !== '1' }, async (t) => {
   const fixture = databaseFixture('unused.sqlite');
@@ -63,8 +101,9 @@ test('MySQL connects without initialization and restores the pre-migration backu
     restore = databaseFixture('unused.sqlite');
     const restoreConfig = databaseConfig(process.env);
     await restore.setup();
-    const { host, port, user, password, database } = restoreConfig;
-    const mysql = await require('mysql2/promise').createConnection({ host, port, user, password, database, multipleStatements: true });
+    const mysql = await require('mysql2/promise').createConnection({
+      ...mysqlConnectionOptions(restoreConfig), database: restoreConfig.database, multipleStatements: true,
+    });
     try { await mysql.query(fs.readFileSync(path.join(directory, 'dash.sql'), 'utf8')); } finally { await mysql.end(); }
     assert.deepEqual(migration.readSnapshot(restoreConfig), before);
   } finally {
