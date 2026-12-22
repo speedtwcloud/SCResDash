@@ -39,6 +39,9 @@
     "admin:demote": "node --disable-warning=ExperimentalWarning scripts/user-admin.js demote",
     "admin:list": "node --disable-warning=ExperimentalWarning scripts/user-admin.js list",
     "admin:status": "node --disable-warning=ExperimentalWarning scripts/user-admin.js status",
+    "login:rules": "node --disable-warning=ExperimentalWarning scripts/login-rules.js",
+    "login:rules:open": "node --disable-warning=ExperimentalWarning scripts/login-rules.js open",
+    "login:rules:env": "node --disable-warning=ExperimentalWarning scripts/login-rules.js env",
     "release:keygen": "node scripts/release-key.js keygen",
     "release:sign": "node scripts/release-key.js sign",
     "release:verify": "node scripts/release-key.js verify"

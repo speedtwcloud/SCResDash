@@ -1435,6 +1435,10 @@ const adminRoutes = createRouter([
   ['GET', '/api/admin/settings/discord', async ({ res }) => {
     sendJson(res, 200, adminDiscordPayload());
   }],
+  ['POST', '/api/admin/settings/discord/rules', async ({ req, res, user }) => {
+    await loginSettings.save(await readJson(req), user);
+    sendJson(res, 200, adminDiscordPayload());
+  }],
   // Separate from the settings above, which must show even while Discord is slow or down.
   ['GET', '/api/admin/settings/discord/check', async ({ res }) => {
     sendJson(res, 200, { check: await discordCheck.check(loginSettings.current()) });

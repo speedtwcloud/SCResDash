@@ -4,6 +4,11 @@ const { transaction } = require('./database/transaction');
 
 let database;
 
+// Sign-in rules saved by an administrator. NULL follows the environment.
+const LOGIN_RULE_COLUMNS = Object.freeze({
+  requireGuild: 'login_require_guild', autoJoin: 'login_auto_join', requireRole: 'login_require_role',
+});
+
 function db() {
   if (!database) {
     throw new Error('Database has not been initialized.');
@@ -45,8 +50,11 @@ function init({ config = env.database, initialize = config.autoInit } = {}) {
     if (!initialize) {
       const names = [...schema.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((table) => table[1]);
       assertTables(database, names);
-      // Logins write this column, so an unmigrated database must fail at startup, not at sign-in.
-      if (!columnNames(database, 'users').has('discord_username')) throw new Error('The Dash database schema is outdated. Run npm run db:init.');
+      // Logins use these columns, so an unmigrated database must fail at startup, not at sign-in.
+      const settings = columnNames(database, 'config');
+      if (!columnNames(database, 'users').has('discord_username') || !Object.values(LOGIN_RULE_COLUMNS).every((column) => settings.has(column))) {
+        throw new Error('The Dash database schema is outdated. Run npm run db:init.');
+      }
       apiStore.init(database, false);
       if (!db().prepare('SELECT id FROM config WHERE id = 1').get()) throw new Error('The Dash database has no site settings. Run npm run db:init.');
       ensurePanelBinding(false);
@@ -113,6 +121,9 @@ function schemaSql() {
       menu_opacity INTEGER NOT NULL DEFAULT 98,
       background_blur INTEGER NOT NULL DEFAULT 58,
       server_create_price_percent INTEGER NOT NULL DEFAULT 0,
+      login_require_guild INTEGER,
+      login_auto_join INTEGER,
+      login_require_role INTEGER,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -318,6 +329,7 @@ function migrateSchema() {
   ensureColumn('config', 'user_dock_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c2436'");
   ensureColumn('config', 'user_dock_light_text_hex_color', "TEXT NOT NULL DEFAULT '#f4f8ff'");
   ensureColumn('config', 'user_dock_deep_text_hex_color', "TEXT NOT NULL DEFAULT '#f4f8ff'");
+  for (const column of Object.values(LOGIN_RULE_COLUMNS)) ensureColumn('config', column, 'INTEGER');
   ensureColumn('server_records', 'suspend_reason', "TEXT NOT NULL DEFAULT ''");
   ensureColumn('server_records', 'suspend_expiry', "TEXT NOT NULL DEFAULT ''");
 }
@@ -466,6 +478,28 @@ function migrateBrandingDefaults() {
 
 function getConfig() {
   return db().prepare('SELECT * FROM config WHERE id = 1').get();
+}
+
+function getLoginRules() {
+  const config = getConfig();
+  return Object.fromEntries(Object.entries(LOGIN_RULE_COLUMNS)
+    .map(([name, column]) => [name, config?.[column] === null || config?.[column] === undefined ? null : config[column] === 1]));
+}
+
+// Separate from updateConfig, so saving the dashboard settings can never change who may sign in.
+// `expected` is what the caller based the change on; anything else means someone saved in between.
+function saveLoginRules(values, { expected, actor, detail } = {}) {
+  return transaction(db(), () => {
+    const names = Object.keys(LOGIN_RULE_COLUMNS);
+    const stored = getLoginRules();
+    if (expected && names.some((name) => stored[name] !== expected[name])) {
+      throw Object.assign(new Error('LOGIN_RULES_CHANGED'), { statusCode: 409 });
+    }
+    db().prepare(`UPDATE config SET ${names.map((name) => `${LOGIN_RULE_COLUMNS[name]} = ?`).join(', ')}, updated_at = ? WHERE id = 1`)
+      .run(...names.map((name) => (typeof values[name] === 'boolean' ? Number(values[name]) : null)), nowIso());
+    if (actor) logUserAction(actor, 'admin_login_rules_update', detail);
+    return getLoginRules();
+  });
 }
 
 const CONFIG_COLUMNS = new Set([
@@ -1870,6 +1904,7 @@ module.exports = {
   getAdminUserByIdentity,
   getAdminServer,
   getConfig,
+  getLoginRules,
   getPanelCredentials,
   getEgg,
   getNode,
@@ -1902,6 +1937,7 @@ module.exports = {
   pruneOrphanRedeemLogs,
   redeemCodeForUser,
   refundUserCoins,
+  saveLoginRules,
   setRedeemCodeActive,
   setUserBan,
   setSessionOAuthState,
