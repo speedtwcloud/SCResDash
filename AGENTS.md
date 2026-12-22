@@ -38,6 +38,12 @@ This standing instruction applies to Dash work in every chat, including when an 
 
 根目錄的 `HANDOFF.md` 是本機交接檔，已列入 `.gitignore`，不提交，也不是 wiki 來源。所有 agent 在日常任務中忽略它：不讀取、不引用、不依內容行事，也不自行建立或更新。只有擁有者明確要求讀取 `HANDOFF.md` 進行交接時才讀取並接續；要求撰寫交接時才建立或覆寫。交接內容與 Git、原始碼或擁有者當次指示不符時，以後者為準。
 
+## 瀏覽器收尾
+
+- 所有 agent 使用擁有者的瀏覽器完成工作後，回報前刪除自己建立的分頁群組，不必等擁有者提醒。只處理自己建立的群組，不動擁有者的分頁，也不動其他 agent 使用中的群組。
+- 工具能為群組命名時，名稱寫明 agent 與工作內容，方便辨認。
+- Chrome 的「關閉群組」只會把群組存起來，不算刪除。關閉後確認群組已經消失；工具刪不掉或無法確認時，在回報列出群組名稱，請擁有者到 Chrome 右上角「⋮」→「分頁群組」刪除。
+
 ## OpenWiki 維護
 
 這是擁有者自訂的維護規則，放在 OpenWiki 受管區塊外，優先於區塊內的維護說明，所有 coding agent 適用。操作步驟、衝突處理與狀態說明見 [OpenWiki 指南](docs/OPENWIKI.md#keeping-the-wiki-current)。
