@@ -63,6 +63,8 @@ function field(key, label, options = {}) {
   return { key, label, ...options };
 }
 
+const signInRule = { validate: yesNo, clear: true, fallback: () => 'automatic' };
+
 function appUrl(values) {
   return (values.APP_URL || `http://localhost:${values.PORT || 3000}`).replace(/\/+$/, '');
 }
@@ -80,6 +82,7 @@ const categories = {
   },
   discord: {
     title: 'Discord OAuth and bot',
+    note: 'The last three answers decide who may sign in. Automatic requires membership, joins people and checks the role once their IDs and the bot token are set. Without required membership any Discord account can sign in and claim the default resources.',
     fields: [
       field('DISCORD_CLIENT_ID', 'OAuth client ID', { validate: discordId, clear: true }),
       field('DISCORD_CLIENT_SECRET', 'OAuth client secret', { secret: true, clear: true }),
@@ -91,6 +94,9 @@ const categories = {
       field('DISCORD_GUILD_ID', 'Discord server ID', { validate: discordId, clear: true }),
       field('DISCORD_TERMS_ROLE_ID', 'Terms role ID', { validate: discordId, clear: true }),
       field('DISCORD_BOT_TOKEN', 'Bot token', { secret: true, clear: true }),
+      field('DISCORD_REQUIRE_GUILD', 'Require server membership? [y/n, - for automatic]', signInRule),
+      field('DISCORD_AUTO_JOIN', 'Add people to the server when they sign in? [y/n, - for automatic]', signInRule),
+      field('DISCORD_REQUIRE_ROLE', 'Require the terms role? [y/n, - for automatic]', signInRule),
     ],
   },
   links: {

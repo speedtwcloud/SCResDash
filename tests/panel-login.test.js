@@ -102,7 +102,7 @@ beforeEach((t) => {
   rejectPasswordWrite = false;
   t.mock.method(discord, 'exchangeCode', async () => ({ access_token: 'test-access-token' }));
   t.mock.method(discord, 'fetchCurrentUser', async () => profile);
-  t.mock.method(discord, 'fetchGuildMember', async () => ({ inDiscord: true, agreeTerms: true }));
+  t.mock.method(discord, 'fetchGuildMember', async () => { throw new Error('No server is configured, so membership must not be looked up.'); });
 });
 
 after(async () => {
@@ -348,13 +348,19 @@ test('panel changes hide stale credentials and delayed acknowledgements cannot d
 });
 
 test('membership and terms failures never provision or reveal panel credentials', async (t) => {
-  for (const flags of [{ inDiscord: false, agreeTerms: false }, { inDiscord: true, agreeTerms: false }]) {
-    t.mock.method(discord, 'fetchGuildMember', async () => flags);
-    const session = await login();
-    assert.equal(session.bootstrap.user, null);
-    assert.equal(panelRequests.length, 0);
-    assert.equal(db.getPanelCredentials(profile.discord_id), null);
-  }
+  const { guildId, termsRoleId, botToken } = env.discord;
+  Object.assign(env.discord, { guildId: '111', termsRoleId: '222', botToken: 'test-bot-token' });
+  t.mock.method(discord, 'addGuildMember', async () => {});
+  try {
+    for (const [member, error] of [[null, 'not_in_discord'], [{ roles: ['999'] }, 'terms']]) {
+      t.mock.method(discord, 'fetchGuildMember', async () => member);
+      const session = await login();
+      assert.match(session.location, new RegExp(`auth_error=${error}$`));
+      assert.equal(session.bootstrap.user, null);
+      assert.equal(panelRequests.length, 0);
+      assert.equal(db.getPanelCredentials(profile.discord_id), null);
+    }
+  } finally { Object.assign(env.discord, { guildId, termsRoleId, botToken }); }
 });
 
 test('Pelican OAuth login stores external management and refreshes pending credential names without resetting passwords', async () => {

@@ -20,10 +20,12 @@ Object.assign(process.env, {
 const db = require('../src/db');
 const env = require('../src/env');
 const apiKeys = require('../src/services/apiKeys');
+const discordCheck = require('../src/services/discordCheck');
 
 const GUILD = '111';
 const ROLE = '222';
 const BOT_TOKEN = 'bot-token-value';
+const BOT_USER = '901';
 const FULL = { guildId: GUILD, termsRoleId: ROLE, botToken: BOT_TOKEN };
 const unconfigured = { ...env.discord };
 const nativeFetch = globalThis.fetch;
@@ -56,6 +58,9 @@ before(async () => {
     if (endpoint === 'GET /users/@me') return json(200, { id: discordId, username: `member.${discordId}`, global_name: 'Member', email: `${discordId}@example.test` });
     if (endpoint === `GET /guilds/${GUILD}/members/${discordId}`) return discordReply('member');
     if (endpoint === `PUT /guilds/${GUILD}/members/${discordId}`) return discordReply('join');
+    if (endpoint === 'GET /applications/@me') return discordReply('application');
+    if (endpoint === `GET /guilds/${GUILD}`) return discordReply('guild');
+    if (endpoint === `GET /guilds/${GUILD}/members/${BOT_USER}`) return discordReply('bot');
     throw new Error(`Unexpected Discord request: ${endpoint}`);
   };
   const createServer = http.createServer;
@@ -75,6 +80,7 @@ beforeEach(() => {
   calls = [];
   answers = {};
   Object.assign(env.discord, unconfigured);
+  discordCheck.reset();
 });
 
 after(async () => {
@@ -248,5 +254,200 @@ test('the admin list, its status filter, the external API and panel access agree
     const { users } = await response.json();
     assert.deepEqual(users.filter((user) => user.discord_id !== adminId).map((user) => user.discord_id).sort(), ids.sort(), state);
     assert.ok(users.every((user) => user.status.key === state), state);
+  }
+});
+
+test('each switch changes who may sign in, what Discord is asked and which scope is requested', async (t) => {
+  const outside = { member: unknownMember, join: () => json(201, {}) };
+  const noRole = { member: () => member('999') };
+  for (const [name, switches, replies, expected, scope] of [
+    ['membership off', { requireGuild: 'false' }, {}, { where: '/dashboard', error: null, flags: [1, 1], bot: [] }, 'identify email'],
+    ['automatic join off', { autoJoin: 'false' }, outside, { where: '/auth/login', error: 'guild_required', flags: [0, 0], bot: ['GET'] }, 'identify email'],
+    ['automatic join off for a member', { autoJoin: 'false' }, { member: () => member(ROLE) }, { where: '/dashboard', error: null, flags: [1, 1], bot: ['GET'] }, 'identify email'],
+    ['role off', { requireRole: 'false' }, noRole, { where: '/dashboard', error: null, flags: [1, 1], bot: ['GET'] }, 'identify email guilds.join'],
+    ['only the role asked for', { requireRole: 'true' }, noRole, { where: '/auth/login', error: 'terms', flags: [1, 0], bot: ['GET'] }, 'identify email guilds.join'],
+    ['automatic join without membership', { requireGuild: 'false', autoJoin: 'true' }, {}, { where: '/dashboard', error: null, flags: [1, 1], bot: [] }, 'identify email'],
+    ['everything on', { requireGuild: 'true', autoJoin: 'true', requireRole: 'true' }, { member: () => member(ROLE) }, { where: '/dashboard', error: null, flags: [1, 1], bot: ['GET'] }, 'identify email guilds.join'],
+  ]) {
+    discordId = String(300000000000000000n + BigInt(nextId++));
+    calls = [];
+    answers = replies;
+    Object.assign(env.discord, unconfigured, FULL, switches);
+    const result = await login(t);
+    assert.deepEqual(outcome(result), expected, name);
+    assert.equal(result.scope, scope, name);
+  }
+});
+
+test('a required check that cannot run refuses the sign-in before and after Discord, administrators included', async (t) => {
+  const logged = [];
+  t.mock.method(console, 'error', (...args) => logged.push(args.join(' ')));
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 3600000 });
+  for (const [settings, reason] of [
+    [{ requireGuild: 'true' }, /DISCORD_GUILD_ID is empty/],
+    [{ guildId: GUILD, requireGuild: 'true' }, /DISCORD_BOT_TOKEN is empty/],
+    [{ guildId: GUILD, botToken: BOT_TOKEN, requireRole: 'true' }, /DISCORD_TERMS_ROLE_ID is empty/],
+    [{ ...FULL, requireGuild: 'false', requireRole: 'true' }, /DISCORD_REQUIRE_GUILD is off/],
+    [{ ...FULL, requireGuild: 'treu' }, /DISCORD_REQUIRE_GUILD must be true, false or empty/],
+  ]) {
+    t.mock.timers.tick(61000);
+    logged.length = 0;
+    Object.assign(env.discord, unconfigured, settings);
+    const refused = await start();
+    // Nothing about the setup reaches the visitor.
+    assert.equal(refused.location, '/auth/login?auth_error=login_rules_invalid');
+    assert.match(logged.join(), reason);
+    assert.ok(!logged.join().includes(BOT_TOKEN) && !logged.join().includes('treu'));
+    await start();
+    assert.equal(logged.length, 1, 'Repeated attempts do not repeat the log line');
+
+    // The settings broke while an administrator was at Discord.
+    Object.assign(env.discord, unconfigured);
+    db.upsertUserFromDiscord({ discord_id: discordId, discord_name: 'Admin', email: 'admin@example.test' }, { inDiscord: true, agreeTerms: true });
+    db.updateUserAdmin(discordId, true);
+    const { cookie, location } = await start();
+    Object.assign(env.discord, settings);
+    calls = [];
+    const callback = await nativeFetch(`${base}/auth/discord/callback?state=${new URL(location).searchParams.get('state')}&code=code`, { headers: { Cookie: cookie }, redirect: 'manual' });
+    assert.equal(callback.headers.get('location'), '/auth/login?auth_error=login_rules_invalid');
+    assert.deepEqual(calls, []);
+    assert.equal(inspectSession(cookie).discord_id, null);
+  }
+});
+
+// Signs in a stored account directly, for the parts of the site behind the login.
+async function signedIn(id, { admin = false } = {}) {
+  db.upsertUserFromDiscord({ discord_id: id, discord_name: 'Signed in', email: `${id}@example.test` }, { inDiscord: true, agreeTerms: true });
+  db.updateUserAdmin(id, admin);
+  const { cookie } = await start();
+  const session = inspectSession(cookie);
+  db.attachSessionUser(session.id, id);
+  return async (pathname, { method = 'GET', csrf = session.csrf_token } = {}) => {
+    const response = await nativeFetch(`${base}${pathname}`, { method, headers: { Cookie: cookie, ...(csrf ? { 'X-CSRF-Token': csrf } : {}) } });
+    const text = await response.text();
+    for (const secret of [BOT_TOKEN, 'oauth-client-secret']) assert.ok(!text.includes(secret), 'Responses must not contain secrets');
+    return { status: response.status, body: JSON.parse(text) };
+  };
+}
+
+const CHECK = '/api/admin/settings/discord/check';
+const guild = (extra = {}) => json(200, { id: GUILD, name: 'Players', owner_id: '1', roles: [
+  { id: GUILD, name: '@everyone', permissions: '1024' }, { id: ROLE, name: 'Terms', permissions: '0' }, { id: '7', name: 'Bot', permissions: '1' },
+], ...extra });
+const working = () => ({ application: () => json(200, { id: '900', bot: { id: BOT_USER } }), guild: () => guild(), bot: () => json(200, { roles: ['7'] }) });
+const summary = ({ body: { check } }) => ({ state: check.state, items: check.items.map(({ key, status, reason }) => [key, reason || status].join(':')) });
+
+test('the Discord page explains the rules, and only an administrator can read or run the check', async () => {
+  Object.assign(env.discord, FULL, { autoJoin: 'false' });
+  answers = working();
+  const visitor = await nativeFetch(`${base}${CHECK}`);
+  assert.equal(visitor.status, 401);
+  const asMember = await signedIn('280000000000000001');
+  for (const method of ['GET', 'POST']) assert.equal((await asMember(CHECK, { method })).status, 403);
+  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  assert.equal((await asAdmin(CHECK, { method: 'POST', csrf: '' })).status, 419);
+  assert.deepEqual(calls, []);
+
+  const { body } = await asAdmin('/api/admin/settings/discord');
+  assert.deepEqual(calls, [], 'The page itself never waits for Discord');
+  assert.deepEqual(body.rules, {
+    requireGuild: { enabled: true, source: 'auto', variable: 'DISCORD_REQUIRE_GUILD' },
+    autoJoin: { enabled: false, source: 'env', variable: 'DISCORD_AUTO_JOIN' },
+    requireRole: { enabled: true, source: 'auto', variable: 'DISCORD_REQUIRE_ROLE' },
+    blocked: false, errors: [], warnings: [],
+  });
+  env.discord.requireRole = 'maybe';
+  const broken = (await asAdmin('/api/admin/settings/discord')).body.rules;
+  assert.deepEqual([broken.blocked, broken.errors], [true, [{ code: 'SWITCH_INVALID', setting: 'requireRole' }]]);
+  assert.deepEqual(summary(await asAdmin(CHECK)), { state: 'blocked', items: [] });
+});
+
+test('the Discord check covers only what the rules need', async () => {
+  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  for (const [switches, items] of [
+    [{}, ['token:ok', 'application:ok', 'guild:ok', 'role:ok', 'invite:ok']],
+    [{ autoJoin: 'false' }, ['token:ok', 'guild:ok', 'role:ok']],
+    [{ requireRole: 'false' }, ['token:ok', 'application:ok', 'guild:ok', 'invite:ok']],
+    [{ autoJoin: 'false', requireRole: 'false' }, ['token:ok', 'guild:ok']],
+  ]) {
+    Object.assign(env.discord, unconfigured, FULL, switches);
+    answers = working();
+    calls = [];
+    assert.deepEqual(summary(await asAdmin(CHECK)), { state: 'ok', items });
+    assert.equal(calls.some((call) => call.endpoint.endsWith(`/members/${BOT_USER}`)), items.includes('invite:ok'));
+  }
+  Object.assign(env.discord, unconfigured, FULL, { requireGuild: 'false' });
+  calls = [];
+  assert.deepEqual(summary(await asAdmin(CHECK)), { state: 'not_needed', items: [] });
+  assert.deepEqual(calls, []);
+});
+
+test('the Discord check tells setup problems from Discord being unreachable', async () => {
+  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  const limited = () => json(429, { message: 'You are being rate limited.', retry_after: 30, global: false });
+  for (const [name, replies, state, items] of [
+    ['invalid token', { application: () => json(401, {}), guild: () => json(401, {}) }, 'problem', ['token:token_invalid', 'application:skipped', 'guild:skipped', 'role:skipped', 'invite:skipped']],
+    ['another application', { application: () => json(200, { id: '555', bot: { id: BOT_USER } }) }, 'problem', ['token:ok', 'application:application_mismatch', 'guild:ok', 'role:ok', 'invite:ok']],
+    ['bot not in the server', { guild: () => json(404, { code: 10004, message: 'Unknown Guild' }) }, 'problem', ['token:ok', 'application:ok', 'guild:bot_not_in_guild', 'role:skipped', 'invite:skipped']],
+    ['no access to the server', { guild: () => json(403, { code: 50001, message: 'Missing Access' }) }, 'problem', ['token:ok', 'application:ok', 'guild:bot_not_in_guild', 'role:skipped', 'invite:skipped']],
+    ['server ID refused', { guild: () => json(400, { code: 50035, message: 'Invalid Form Body' }) }, 'problem', ['token:ok', 'application:ok', 'guild:guild_id_invalid', 'role:skipped', 'invite:skipped']],
+    ['role deleted', { guild: () => guild({ roles: [{ id: GUILD, permissions: '1' }] }) }, 'problem', ['token:ok', 'application:ok', 'guild:ok', 'role:role_missing', 'invite:ok']],
+    ['no invite permission', { bot: () => json(200, { roles: [ROLE] }) }, 'problem', ['token:ok', 'application:ok', 'guild:ok', 'role:ok', 'invite:invite_permission_missing']],
+    ['administrator role', { guild: () => guild({ roles: [{ id: GUILD, permissions: '0' }, { id: ROLE, name: 'Terms', permissions: '0' }, { id: '7', permissions: '8' }] }) }, 'ok', ['token:ok', 'application:ok', 'guild:ok', 'role:ok', 'invite:ok']],
+    ['server owner', { guild: () => guild({ owner_id: BOT_USER }), bot: undefined }, 'ok', ['token:ok', 'application:ok', 'guild:ok', 'role:ok', 'invite:ok']],
+    ['timeouts', { application: timeout, guild: timeout }, 'unavailable', ['token:timeout', 'application:timeout', 'guild:timeout', 'role:timeout', 'invite:timeout']],
+    ['outage', { application: () => json(502), guild: () => json(503) }, 'unavailable', ['token:unavailable', 'application:unavailable', 'guild:unavailable', 'role:unavailable', 'invite:unavailable']],
+    ['rate limited', { application: limited, guild: limited }, 'unavailable', ['token:rate_limited', 'application:rate_limited', 'guild:rate_limited', 'role:rate_limited', 'invite:rate_limited']],
+  ]) {
+    Object.assign(env.discord, unconfigured, FULL);
+    answers = { ...working(), ...replies };
+    discordCheck.reset();
+    const result = await asAdmin(CHECK);
+    assert.deepEqual(summary(result), { state, items }, name);
+    assert.equal(result.body.check.retryAfter, name === 'rate limited' ? 30 : undefined, name);
+  }
+});
+
+test('the Discord check is shared, kept briefly, repeated on request and waits out a rate limit', async () => {
+  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  Object.assign(env.discord, FULL);
+  answers = { ...working(), guild: () => new Promise((resolve) => { setTimeout(() => resolve(guild()), 100); }) };
+  calls = [];
+  await Promise.all([asAdmin(CHECK), asAdmin(CHECK), asAdmin(CHECK, { method: 'POST' })]);
+  assert.equal(calls.length, 3, 'Simultaneous requests ask Discord once');
+  await asAdmin(CHECK);
+  assert.equal(calls.length, 3);
+  await asAdmin(CHECK, { method: 'POST' });
+  assert.equal(calls.length, 6);
+  // Different rules are a different question.
+  env.discord.requireRole = 'false';
+  await asAdmin(CHECK);
+  assert.equal(calls.length, 9);
+
+  answers.guild = () => json(429, { retry_after: 30 });
+  await asAdmin(CHECK, { method: 'POST' });
+  const waited = calls.length;
+  answers = working();
+  assert.equal((await asAdmin(CHECK, { method: 'POST' })).body.check.state, 'unavailable');
+  assert.equal(calls.length, waited);
+});
+
+test('the user list and external API say when a flag was never checked, without changing the flags', async () => {
+  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  const key = apiKeys.createKey({ name: 'Requirements', scopes: ['users:read'] }, '280000000000000002');
+  for (const [settings, requirements] of [
+    [{}, { in_dc_server: false, agree_terms: false }],
+    [FULL, { in_dc_server: true, agree_terms: true }],
+    [{ ...FULL, requireRole: 'false' }, { in_dc_server: true, agree_terms: false }],
+  ]) {
+    Object.assign(env.discord, unconfigured, settings);
+    assert.deepEqual((await asAdmin('/api/admin/users')).body.requirements, requirements);
+    assert.deepEqual((await asAdmin('/api/admin/users/discord-280000000000000002')).body.requirements, requirements);
+    const { user } = await (await nativeFetch(`${base}/api/v1/users/280000000000000002`, { headers: { Authorization: `Bearer ${key.token}` } })).json();
+    assert.deepEqual(user.requirements, requirements);
+    assert.deepEqual(user.flags, { in_dc_server: true, agree_terms: true, banned: false });
+    const schema = require('../src/openapi.json').components.schemas.User.properties;
+    assert.deepEqual(Object.keys(user).sort(), Object.keys(schema).sort());
+    assert.deepEqual(Object.keys(user.requirements), Object.keys(schema.requirements.properties));
   }
 });

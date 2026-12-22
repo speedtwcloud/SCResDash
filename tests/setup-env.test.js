@@ -53,8 +53,8 @@ test('menu saves a validated Discord category with hidden prompts and preserves 
   await inTemporaryDirectory(async () => {
     const unchanged = '# Custom comment\r\nAPP_URL=https://dash.example.test\r\nPANEL_PROVIDER=pelican\r\n' +
       'PANEL_APPLICATION_API_KEY=panel-key\r\nCUSTOM_KEY="untouched value"\r\n';
-    fs.writeFileSync('.env', unchanged + 'DISCORD_CLIENT_SECRET=old-secret\r\nDISCORD_BOT_TOKEN=old-bot-token\r\n');
-    const prompts = answers(['2', 'invalid', '123456789012345678', 'new-secret', '', '', '', '-', 'yes']);
+    fs.writeFileSync('.env', unchanged + 'DISCORD_CLIENT_SECRET=old-secret\r\nDISCORD_BOT_TOKEN=old-bot-token\r\nDISCORD_AUTO_JOIN=false\r\n');
+    const prompts = answers(['2', 'invalid', '123456789012345678', 'new-secret', '', '', '', '-', 'maybe', 'n', '-', '', 'yes']);
     await main([], { prompts });
     const result = fs.readFileSync('.env', 'utf8');
     assert(result.startsWith(unchanged));
@@ -64,6 +64,11 @@ test('menu saves a validated Discord category with hidden prompts and preserves 
     assert.equal(env.DISCORD_CLIENT_SECRET, 'new-secret');
     assert.equal(env.DISCORD_BOT_TOKEN, '');
     assert.equal(env.DISCORD_REDIRECT_URI, undefined);
+    // A dash returns a sign-in rule to automatic; an untouched one stays that way.
+    assert.deepEqual([env.DISCORD_REQUIRE_GUILD, env.DISCORD_AUTO_JOIN, env.DISCORD_REQUIRE_ROLE], ['false', '', undefined]);
+    assert.deepEqual(prompts.questions.filter(({ label }) => label.includes('for automatic')).map(({ label }) => label.match(/\((.+)\): $/)[1]), [
+      'automatic', 'automatic', 'false', 'automatic',
+    ]);
     assert(prompts.questions.some(({ label }) => label.includes('https://dash.example.test/auth/discord/callback')));
     assert.deepEqual(prompts.questions.filter(({ secret }) => secret).map(({ label }) => label), [
       'OAuth client secret (saved): ', 'Bot token (saved): ',

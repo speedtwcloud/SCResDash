@@ -3,6 +3,8 @@ const env = require('./env');
 const db = require('./db');
 const store = require('./apiStore');
 const keys = require('./services/apiKeys');
+const { accountState } = require('./services/loginRules');
+const loginSettings = require('./services/loginSettings');
 const { readBody, sendJson } = require('./lib/http');
 
 const fail = keys.fail;
@@ -81,8 +83,10 @@ function serializeUser(user) {
   const banned = db.isBanActive(user);
   return {
     discord_id: user.discord_id, discord_name: user.discord_name, avatar_url: user.avatar_url, coin: user.coin,
-    status: { key: banned ? 'banned' : user.in_dc_server !== 1 || user.agree_terms !== 1 ? 'incomplete' : 'normal' },
+    status: { key: accountState(user, banned).key },
     flags: { in_dc_server: user.in_dc_server === 1, agree_terms: user.agree_terms === 1, banned },
+    // Flags are recorded as true without a check when the site does not require them.
+    requirements: loginSettings.requirements(),
     created_at: user.created_at, updated_at: user.updated_at,
   };
 }

@@ -1430,7 +1430,7 @@ function listAdminUserPage(options = {}, now = nowIso()) {
     where.push("(LOWER(discord_name) LIKE ? ESCAPE '!' OR LOWER(email) LIKE ? ESCAPE '!' OR discord_id LIKE ? ESCAPE '!' OR CAST(panel_id AS CHAR) LIKE ? ESCAPE '!')");
     params.push(like, like, like, like);
   }
-  // Mirrors isBanActive: a ban without an expiry, or one that ends later, is active.
+  // Mirrors isBanActive and accountState in services/loginRules.js: a ban without an expiry, or one that ends later, is active.
   const banned = "(ban = 1 AND (ban_expiry IN ('', 'never') OR ban_expiry > ?))";
   if (options.status === 'banned') { where.push(banned); params.push(now); }
   if (options.status === 'incomplete') { where.push(`NOT ${banned} AND (in_dc_server <> 1 OR agree_terms <> 1)`); params.push(now); }
