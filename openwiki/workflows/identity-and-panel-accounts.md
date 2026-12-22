@@ -5,7 +5,7 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T10:39:08.633Z
+    at: 2026-12-22T11:38:16.698Z
 sources:
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
@@ -33,6 +33,8 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
+  - id: openwiki-source-dfc22266e92bac2ec793eb2e
+    resource: repo://tests/discord.test.js
   - id: openwiki-source-d1eebe3dab1883dac31296c9
     resource: repo://tests/panel-identity.test.js
   - id: openwiki-source-1225e75baf43a14232997634
@@ -41,7 +43,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
-generated: { by: "claude-code", at: "2026-12-22T04:46:03.376Z" }
+generated: { by: "claude-code", at: "2026-12-22T11:38:16.698Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -53,12 +55,14 @@ Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。
 1. `GET /auth/discord` 取得或建立匿名 session。已登入且本地使用者仍存在時，直接導向 dashboard。
 2. 正常 OAuth 流程產生隨機 state，存在 session，再導向 Discord，要求 identify、email、guilds.join scopes。
 3. Callback 核對 code 與 session 中的 state，交換 access token 並取得 Discord 使用者。`discord_name` 保存顯示名稱（`global_name`，沒有時用 `username`），`discord_username` 保存小寫的 Discord 使用者名稱，後者用來命名面板帳號。
-4. 用 Bot 查詢 guild member 與 terms role。已設定且查出未加入時，嘗試用 OAuth token 加入 guild，再重新查詢。
+4. 用 Bot 查詢 guild member 與 terms role。已設定且查出未加入時，嘗試用 OAuth token 加入 guild，再重新查詢。查詢丟出錯誤導向 `discord_check_failed`，加入或重新查詢失敗導向 `discord_join_failed`。
 5. `completeLogin()` 更新本地使用者，先拒絕有效停權、未加入社群或未同意條款者；面板已設定時同步帳號，成功才綁定 session、記錄登入並導向 `/dashboard`。
 
 OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失敗有不同錯誤碼，導回登入頁交由前端顯示。面板同步失敗會清除 session 的使用者綁定，不會假裝完成登入。
 
 `fetchGuildMember()` 在沒有 guild ID 或 Bot token 時回傳未檢查且允許通過的 flags；只填 terms role 不會自動啟用完整檢查。正式站點必須核對這組設定，不能把 flags 通過當作一定問過 Discord。
+
+Discord 的成員查詢回 404 時，`fetchGuildMember()` 讀取錯誤碼區分兩種情況：Unknown Member（或沒有錯誤碼）代表使用者不在社群，回傳未加入的 flags；Unknown Guild（10004）代表 Bot 不在設定的社群，屬於站點設定錯誤，丟出錯誤而導向 `discord_check_failed`，不會再嘗試自動加入。其他非 2xx 回應同樣丟出錯誤，訊息附 HTTP 狀態碼，例如 Bot token 無效時的 401。
 
 沒有 OAuth 設定時，僅允許非 production 且 `ALLOW_DEV_LOGIN=true` 使用固定 Demo profile；這條路徑略過面板同步。正式服務應關閉開發登入並設定真正 OAuth。
 
@@ -114,7 +118,7 @@ Root 管理員的密碼須在託管面板重設。Dash 確認面板帳號為 roo
 
 ## 測試與修改入口
 
-`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 或測試 MySQL，搭配模擬 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 OAuth 測試驗證兩種面板使用 Discord 使用者名稱、改顯示名稱不會更新面板、撞名後綴與後續登入不再 PATCH、未知使用者名稱保留原名、Pterodactyl 的短名稱與頭尾符號，以及 Pelican 改名時外部管理保存與初始密碼不變；`tests/panel-identity.test.js` 直接驗證名稱候選與更新判斷。它證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
+`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 或測試 MySQL，搭配模擬 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 OAuth 測試驗證兩種面板使用 Discord 使用者名稱、改顯示名稱不會更新面板、撞名後綴與後續登入不再 PATCH、未知使用者名稱保留原名、Pterodactyl 的短名稱與頭尾符號，以及 Pelican 改名時外部管理保存與初始密碼不變；`tests/panel-identity.test.js` 直接驗證名稱候選與更新判斷。`tests/discord.test.js` 以模擬的 Discord 回應直接驗證 `fetchGuildMember()` 的請求網址與 Bot 授權標頭、terms role 判斷、Unknown Member 視為未加入，以及 Unknown Guild 與 401 丟出錯誤。它們證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
 
 改帳號流程時需同時追蹤 `server.js`、`discord.js`、`auth.js`、`panelAccounts.js`、wrapper 與 `src/api.js` 的憑證 endpoint。不要只改前端提示而忽略未完成登入及憑證清理的分支。
 

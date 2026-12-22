@@ -57,7 +57,7 @@ sources:
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "claude-code", at: "2026-12-22T04:46:03.376Z" }
+generated: { by: "claude-code", at: "2026-12-22T11:38:16.698Z" }
 ---
 
 # 執行架構與資料所有權
