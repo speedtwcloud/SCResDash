@@ -35,11 +35,14 @@ MySQL 連線在 Worker 中以 mysql2 執行，資料層沿用同步 API。Dash �
 
 ## 登入規則
 
-三個設定 `DISCORD_REQUIRE_GUILD`、`DISCORD_AUTO_JOIN`、`DISCORD_REQUIRE_ROLE` 決定誰能登入，留空時由社群 ID、Bot Token 與身分組 ID 推算，用法見 [登入規則](setup/configuration.md#登入規則)。
+三個設定 `DISCORD_REQUIRE_GUILD`、`DISCORD_AUTO_JOIN`、`DISCORD_REQUIRE_ROLE` 決定誰能登入，留空時由社群 ID、Bot Token 與身分組 ID 推算。後台儲存的值放在 `config` 的 `login_require_guild`、`login_auto_join`、`login_require_role`，優先於 `.env`；`NULL` 表示沿用 `.env`。用法見 [登入規則](setup/configuration.md#登入規則)。
 
 - 要求的檢查無法執行時，規則標為 `blocked`，登入開始與 OAuth callback 各擋一次，管理員沒有例外。訪客得到 `login_rules_invalid`，原因只寫在日誌與後台。
 - 不要求加入社群時不呼叫 Bot API。`guilds.join` 只在自動加入生效時要求。自動加入關閉而使用者不在社群時，錯誤碼是 `guild_required`。
 - `users.in_dc_server` 與 `agree_terms` 是上次登入的結果。站點不要求的檢查記為 `1`，後台與 `/api/v1` 以 `requirements` 標示這個站點是否要求該項檢查。登入後不會重新檢查，所以規則變嚴在下次登入生效。
+- 每次登入都重新讀取資料庫的值，所以後台與 `npm run login:rules:*` 的變更不需重新啟動。
+- 規則只能由 `POST /api/admin/settings/discord/rules` 修改，需要管理員 session 與 CSRF。`db.updateConfig` 不接受這三個欄位，儲存站點設定不會影響登入。
+- 儲存時先擋下無法執行的規則。有檢查從關閉變成開啟時，會略過快取重新檢查 Discord，不是全部正常就拒絕；只有放寬時不需要 Discord 回應。請求附上畫面讀到的原值，與資料庫不同就回 `LOGIN_RULES_CHANGED`，寫入交易內會再比對一次。開放所有人登入，或管理員本人不符合新規則時，先回 `LOGIN_RULES_CONFIRM_REQUIRED` 與影響項目，由請求在 `confirmed` 帶回後才儲存。
 - 後台先顯示規則，再由 `GET /api/admin/settings/discord/check` 補上檢查結果；`POST` 會重新檢查。單次請求逾時 5 秒，結果保留 60 秒，暫時失敗保留 15 秒，同時的請求共用一次檢查，被 Discord 限流時等到期限才再送出。
 
 ## 面板同步策略
