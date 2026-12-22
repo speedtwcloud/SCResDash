@@ -195,6 +195,18 @@ async function handleAuthCallback(req, res, url) {
   await completeLogin(profile, flags, session, res);
 }
 
+// Only a page of this site can send the CSRF header, so another site cannot sign anyone out.
+// A request whose session is already gone leaves the cookies alone: a cross-site POST arrives
+// without the session cookie and looks the same.
+function handleLogout(req, res) {
+  const session = auth.getSession(req);
+  if (session) {
+    if (!auth.verifyCsrf(req, res, session)) return;
+    auth.destroySession(req, res);
+  }
+  sendJson(res, 200, { ok: true });
+}
+
 async function router(req, res) {
   const url = new URL(req.url, env.appUrl);
   const maintenance = updater().maintenance;
@@ -220,9 +232,14 @@ async function router(req, res) {
       return;
     }
 
-    if (req.method === 'GET' && url.pathname === '/auth/logout') {
-      auth.destroySession(req, res);
-      redirect(res, '/auth/login');
+    if (url.pathname === '/auth/logout' && req.method === 'POST') {
+      handleLogout(req, res);
+      return;
+    }
+
+    if (url.pathname === '/auth/logout' && req.method === 'GET') {
+      // Old bookmarks land on a page that shows whether they are still signed in.
+      redirect(res, '/dashboard');
       return;
     }
 

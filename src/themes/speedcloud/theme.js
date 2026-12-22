@@ -527,7 +527,7 @@
                   ${languages}
                 </div>
               </div>
-              <a class="button danger" href="/auth/logout">${icon('external')}<span>${t('shell.logout')}</span></a>
+              <button class="danger" type="button" data-logout>${icon('external')}<span>${t('shell.logout')}</span></button>
             </div>
           </section>
         </div>
@@ -832,7 +832,7 @@
         event.preventDefault();
         state.userDockOpen = true;
         syncShellState();
-        const options = [...root.querySelectorAll('.orbit-user [data-theme-toggle], .orbit-user [data-language-menu], .orbit-user a[href="/auth/logout"]')];
+        const options = [...root.querySelectorAll('.orbit-user [data-theme-toggle], .orbit-user [data-language-menu], .orbit-user [data-logout]')];
         const index = options.indexOf(document.activeElement);
         const direction = ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1;
         options[(index + direction + options.length) % options.length]?.focus({ preventScroll: true });
