@@ -35,7 +35,7 @@ sources:
     resource: repo://tests/session.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "codex", at: "2026-12-21T10:58:53.856Z" }
+generated: { by: "claude-code", at: "2026-12-22T04:46:03.376Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產

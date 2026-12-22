@@ -1,4 +1,5 @@
 const { randomBytes } = require('node:crypto');
+const { mysqlConnectionOptions } = require('../src/database/mysqlOptions');
 
 function databaseFixture(sqlitePath) {
   const mysql = process.env.DASH_TEST_MYSQL === '1';
@@ -20,7 +21,7 @@ function databaseFixture(sqlitePath) {
     mysql,
     async setup({ create = true } = {}) {
       if (!mysql) return;
-      admin = await require('mysql2/promise').createConnection(config);
+      admin = await require('mysql2/promise').createConnection(mysqlConnectionOptions(config));
       if (create) await admin.query(`CREATE DATABASE \`${name}\``);
       else {
         const [rows] = await admin.execute('SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [name]);
