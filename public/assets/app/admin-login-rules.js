@@ -10,7 +10,7 @@ import { render } from './router.js';
 const SWITCHES = ['requireGuild', 'autoJoin', 'requireRole'];
 
 const listItems = texts => texts.map(text => `<li>${escapeHtml(text)}</li>`).join('');
-const problemText = (group, { code, setting }, rules) => t(`admin.discord.rules.${group}.${code}`, { variable: rules?.[setting]?.variable || '' });
+const problemText = (group, { code, variable = '' }) => t(`admin.discord.rules.${group}.${code}`, { variable });
 
 // What decides who may sign in, where each answer comes from and what to fix.
 export function adminLoginRules(rules) {
@@ -27,16 +27,16 @@ export function adminLoginRules(rules) {
       <input type="checkbox" role="switch" name="${name}" aria-labelledby="login-rule-${name}" aria-describedby="login-rule-${name}-note" ${enabled ? 'checked' : ''} />
     </label>`;
   }).join('');
-  const warnings = [...rules.warnings.map(item => problemText('warning', item, rules)),
+  const warnings = [...rules.warnings.map(item => problemText('warning', item)),
     ...(!rules.blocked && !rules.requireGuild.enabled ? [t('admin.discord.rules.openRisk')] : [])];
   return adminPanel(t('admin.discord.rules.title'), `
     ${rules.blocked ? `<div class="admin-notice" data-tone="danger" role="alert">
       <strong>${icon('alert')}${escapeHtml(t('admin.discord.rules.blockedTitle'))}</strong>
-      <ul>${listItems(rules.errors.map(item => problemText('error', item, rules)))}</ul>
+      <ul>${listItems(rules.errors.map(item => problemText('error', item)))}</ul>
       <p>${escapeHtml(t('admin.discord.rules.blockedHelp'))}</p>
     </div>` : ''}
     <form id="admin-login-rules-form" data-path="${escapeHtml(location.pathname + location.search)}"
-      data-stored="${escapeHtml(JSON.stringify(rules.stored))}" data-fallback="${escapeHtml(JSON.stringify(rules.fallback))}" ${unreadable.length ? 'data-unreadable' : ''}>
+      data-stored="${escapeHtml(JSON.stringify(rules.stored))}" data-fallback="${escapeHtml(JSON.stringify(rules.fallback))}" ${rules.blocked ? 'data-blocked' : ''}>
       ${rows}
       ${warnings.length ? `<div class="admin-notice" role="note"><strong>${icon('alert')}${escapeHtml(t('admin.discord.rules.warningTitle'))}</strong><ul>${listItems(warnings)}</ul></div>` : ''}
       <div class="admin-notice" data-tone="danger" role="alert" data-login-rules-error hidden></div>
@@ -48,16 +48,18 @@ export function adminLoginRules(rules) {
       <footer class="admin-form-actions">
         <p role="status" data-login-rules-status></p>
         <button type="reset" class="ghost" disabled>${escapeHtml(t('admin.dashboardSettings.discard'))}</button>
-        <button type="submit" class="primary" ${unreadable.length ? '' : 'disabled'}>${escapeHtml(t('admin.discord.rules.save'))}</button>
+        <button type="submit" class="primary" ${rules.blocked ? '' : 'disabled'}>${escapeHtml(t('admin.discord.rules.save'))}</button>
       </footer>
     </form>`, 'shield');
 }
 
 export const loginRulesForm = () => root.querySelector('#admin-login-rules-form');
 
+// A switch that is only off because membership is off still counts as the choice it had.
 export function loginRulesEdits(form) {
   return Object.fromEntries(SWITCHES.map(name => form.elements.namedItem(name))
-    .filter(field => field.checked !== field.defaultChecked).map(field => [field.name, field.checked]));
+    .map(field => [field, field.checked || Boolean(field.dataset.wanted)])
+    .filter(([field, value]) => value !== field.defaultChecked).map(([field, value]) => [field.name, value]));
 }
 
 export function syncLoginRulesForm(form) {
@@ -75,12 +77,17 @@ export function syncLoginRulesForm(form) {
       delete field.dataset.wanted;
     }
     field.disabled = saving || locked;
+  }
+  const edits = loginRulesEdits(form);
+  for (const name of SWITCHES) {
+    const locked = name !== 'requireGuild' && !guild.checked;
     const note = document.getElementById(`login-rule-${name}-note`);
-    const text = locked ? t('admin.discord.rules.locked') : field.checked !== field.defaultChecked ? t('admin.discord.rules.edited') : note.dataset.switchNote;
+    const text = locked ? t('admin.discord.rules.locked') : Object.hasOwn(edits, name) ? t('admin.discord.rules.edited') : note.dataset.switchNote;
     if (note.textContent !== text) note.textContent = text;
   }
-  const changed = Object.keys(loginRulesEdits(form)).length > 0;
-  form.querySelector('[type="submit"]').disabled = saving || (!changed && !('unreadable' in form.dataset));
+  const changed = Object.keys(edits).length > 0;
+  // Rules that refuse everyone can be saved as shown, which stores a readable answer.
+  form.querySelector('[type="submit"]').disabled = saving || (!changed && !('blocked' in form.dataset));
   form.querySelector('[type="reset"]').disabled = saving || !changed;
   const restore = form.querySelector('[data-login-rules-restore]');
   if (restore) restore.disabled = saving;
@@ -118,7 +125,7 @@ async function confirmConsequences(items) {
   if (items.some(item => item.startsWith('self_'))) list.push(t('admin.discord.rules.confirm.rescue'));
   return (await dialog({
     icon: 'warning',
-    titleText: t(items.includes('open') ? 'admin.discord.rules.confirm.openTitle' : 'admin.discord.rules.confirm.selfTitle'),
+    titleText: t(`admin.discord.rules.confirm.${items.includes('open') ? 'openTitle' : items.includes('self_unknown') ? 'unknownTitle' : 'selfTitle'}`),
     html: list.map(text => `<p>${escapeHtml(text)}</p>`).join(''),
     showCancelButton: true,
     confirmButtonText: t('admin.discord.rules.confirm.save'),

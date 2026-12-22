@@ -367,7 +367,7 @@ test('the Discord page explains the rules, and only an administrator can read or
   });
   env.discord.requireRole = 'maybe';
   const broken = (await asAdmin('/api/admin/settings/discord')).body.rules;
-  assert.deepEqual([broken.blocked, broken.errors], [true, [{ code: 'SWITCH_INVALID', setting: 'requireRole' }]]);
+  assert.deepEqual([broken.blocked, broken.errors], [true, [{ code: 'SWITCH_INVALID', setting: 'requireRole', variable: 'DISCORD_REQUIRE_ROLE' }]]);
   assert.deepEqual(summary(await asAdmin(CHECK)), { state: 'blocked', items: [] });
 });
 
@@ -588,7 +588,7 @@ test('checks can always be switched off, however broken the bot is', async (t) =
     Object.assign(env.discord, unconfigured, FULL);
     answers = { application: broken, guild: broken, bot: broken, admin: broken };
     for (const next of [triple(true, false, true), triple(true, false, false), NONE]) {
-      const { status, body } = await asAdmin(RULES, { method: 'POST', body: { rules: next, stored: db.getLoginRules(), confirmed: ['open'] } });
+      const { status, body } = await asAdmin(RULES, { method: 'POST', body: { rules: next, stored: db.getLoginRules(), confirmed: ['open', 'self_unknown'] } });
       assert.equal(status, 200, JSON.stringify([next, body]));
     }
     db.saveLoginRules({});
@@ -602,6 +602,47 @@ test('checks can always be switched off, however broken the bot is', async (t) =
   const back = await asAdmin(RULES, { method: 'POST', body: { rules: null, stored: NONE } });
   assert.deepEqual([back.status, back.body.error], [409, 'LOGIN_RULES_INCOMPLETE']);
   assert.deepEqual(db.getLoginRules(), NONE);
+});
+
+test('a switch that could not be read counts as new, and saving names what is wrong in .env', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  const post = (rules, extra = {}) => asAdmin(RULES, { method: 'POST', body: { rules, stored: db.getLoginRules(), ...extra } });
+  for (const broken of ['requireGuild', 'autoJoin', 'requireRole']) {
+    Object.assign(env.discord, unconfigured, FULL, { [broken]: 'ture' });
+    answers = { ...working(), guild: () => json(404, { code: 10004 }), admin: unknownMember };
+    const refused = await post(ALL);
+    assert.deepEqual([refused.status, refused.body.error], [409, 'LOGIN_RULES_CHECK_FAILED'], broken);
+    // The page and the refusal both name the variable.
+    const variable = { requireGuild: 'DISCORD_REQUIRE_GUILD', autoJoin: 'DISCORD_AUTO_JOIN', requireRole: 'DISCORD_REQUIRE_ROLE' }[broken];
+    const problem = { code: 'SWITCH_INVALID', setting: broken, variable };
+    assert.deepEqual((await asAdmin('/api/admin/settings/discord')).body.rules.errors, [problem]);
+    db.saveLoginRules(ALL);
+    const back = await post(null);
+    assert.deepEqual([back.body.error, back.body.params], ['LOGIN_RULES_INCOMPLETE', { errors: [problem] }]);
+    db.saveLoginRules({});
+  }
+  // Saving rules that still refuse everyone is not reported as a success, even when nothing changes.
+  Object.assign(env.discord, unconfigured, { guildId: GUILD });
+  db.saveLoginRules(triple(true, true, false));
+  const same = await post(triple(true, true, false));
+  assert.deepEqual([same.status, same.body.error], [409, 'LOGIN_RULES_INCOMPLETE']);
+});
+
+test('switching automatic join off while Discord is silent warns the administrator but still saves', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  Object.assign(env.discord, FULL);
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  const off = triple(true, false, true);
+  answers = { ...working(), admin: timeout };
+  const asked = await asAdmin(RULES, { method: 'POST', body: { rules: off, stored: FOLLOW } });
+  assert.deepEqual([asked.body.error, asked.body.params], ['LOGIN_RULES_CONFIRM_REQUIRED', { confirm: ['self_unknown'] }]);
+  assert.deepEqual(db.getLoginRules(), FOLLOW);
+  assert.equal((await asAdmin(RULES, { method: 'POST', body: { rules: off, stored: FOLLOW, confirmed: ['self_unknown'] } })).status, 200);
+  // Relaxing the role check alone adds no such risk.
+  assert.equal((await asAdmin(RULES, { method: 'POST', body: { rules: triple(true, false, false), stored: off } })).status, 200);
 });
 
 test('risky changes need the matching confirmation first', async (t) => {

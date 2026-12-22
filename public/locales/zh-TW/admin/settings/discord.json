@@ -82,7 +82,7 @@
   "admin.discord.rules.confirm.open": "不要求加入社群後，任何 Discord 帳號都能登入並領取預設資源，容易被開小帳重複領取。",
   "admin.discord.rules.confirm.self_role": "你的 Discord 帳號沒有條款身分組。登出或登入到期後，你會被這項規則擋下。",
   "admin.discord.rules.confirm.self_guild": "你的 Discord 帳號不在社群內。登出或登入到期後，你會被這項規則擋下。",
-  "admin.discord.rules.confirm.rescue": "到時候只能在主機執行 npm run login:rules:open 關閉檢查。",
+  "admin.discord.rules.confirm.rescue": "被擋下後，只能在主機執行 npm run login:rules:open 關閉檢查。",
   "admin.discord.rules.confirm.save": "仍要儲存",
   "errors.api.LOGIN_RULES_INVALID": "登入規則的內容不正確，請重新整理頁面後再試。",
   "errors.api.LOGIN_RULES_CHANGED": "登入規則剛被其他人更改，現在顯示的是最新設定。請確認後再修改。",
@@ -98,5 +98,7 @@
   "logs.detail.loginRuleSource.saved": "後台設定",
   "logs.detail.loginRuleSource.env": ".env 設定",
   "logs.detail.loginRuleSource.auto": "自動推算",
-  "logs.detail.loginRuleSource.role": "身分組要求"
+  "logs.detail.loginRuleSource.role": "身分組要求",
+  "admin.discord.rules.confirm.unknownTitle": "無法確認你下次能否登入",
+  "admin.discord.rules.confirm.self_unknown": "Discord 目前沒有回應，無法確認你的帳號是否在社群內。關閉自動加入後，如果你不在社群內，下次登入會被擋下。"
 }

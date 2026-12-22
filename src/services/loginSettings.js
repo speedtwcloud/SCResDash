@@ -44,6 +44,9 @@ function logBlocked(rules, now = Date.now()) {
   console.error(`Sign-in refused because the Discord sign-in settings are invalid: ${describe(rules.errors)}.`);
 }
 
+// Names the environment variable behind a problem, so the page can say which one to fix.
+const withVariables = (problems) => problems.map((item) => (item.setting ? { ...item, variable: ENV_NAMES[item.setting] } : item));
+
 // `stored` goes back with a change, so a change made by someone else in between is noticed.
 function adminRules(stored = db.getLoginRules()) {
   const rules = current(stored);
@@ -53,7 +56,7 @@ function adminRules(stored = db.getLoginRules()) {
     // What going back to the environment would give.
     fallback: Object.fromEntries(SWITCHES.map((name) => [name, fallback[name]])),
     ...Object.fromEntries(SWITCHES.map((name) => [name, { enabled: rules[name], source: rules.sources[name], variable: ENV_NAMES[name] }])),
-    blocked: rules.blocked, errors: rules.errors, warnings: rules.warnings,
+    blocked: rules.blocked, errors: withVariables(rules.errors), warnings: rules.warnings,
   };
 }
 
@@ -98,12 +101,14 @@ async function save({ rules: wanted, stored: seen, confirmed } = {}, admin) {
   const expected = readRules(seen, [true, false, null]);
   const stored = db.getLoginRules();
   if (SWITCHES.some((name) => stored[name] !== expected[name])) throw fail('LOGIN_RULES_CHANGED', 409);
-  if (SWITCHES.every((name) => stored[name] === next[name])) return;
-
   const before = current(stored);
   const after = current(next);
-  if (after.blocked) throw fail('LOGIN_RULES_INCOMPLETE', 409, { errors: after.errors });
-  const stricter = SWITCHES.some((name) => after[name] && !before[name]);
+  if (after.blocked) throw fail('LOGIN_RULES_INCOMPLETE', 409, { errors: withVariables(after.errors) });
+  if (SWITCHES.every((name) => stored[name] === next[name])) return;
+
+  // A switch nobody could read refused everyone, so turning it on properly is new as well.
+  const unreadable = before.errors.filter(({ code }) => code === 'SWITCH_INVALID').map(({ setting }) => setting);
+  const stricter = SWITCHES.some((name) => after[name] && (!before[name] || unreadable.includes(name)));
   if (stricter) {
     const check = await discordCheck.check(after, { fresh: true });
     if (check.state !== 'ok') throw fail(check.state === 'unavailable' ? 'LOGIN_RULES_CHECK_UNAVAILABLE' : 'LOGIN_RULES_CHECK_FAILED', 409, { check });
@@ -117,6 +122,8 @@ async function save({ rules: wanted, stored: seen, confirmed } = {}, admin) {
       if (refusal) consequences.push(refusal);
     } catch {
       if (stricter) throw fail('LOGIN_RULES_CHECK_UNAVAILABLE', 409);
+      // Without automatic join an administrator outside the server is refused next time.
+      if (before.autoJoin && !after.autoJoin) consequences.push('self_unknown');
     }
   }
   if (consequences.some((item) => !Array.isArray(confirmed) || !confirmed.includes(item))) {

@@ -82,7 +82,7 @@
   "admin.discord.rules.confirm.open": "Without the membership requirement, any Discord account can sign in and receive the default resources, so people can claim them again with extra accounts.",
   "admin.discord.rules.confirm.self_role": "Your Discord account does not have the terms role. Once you sign out or your session ends, this rule will keep you out.",
   "admin.discord.rules.confirm.self_guild": "Your Discord account is not in the server. Once you sign out or your session ends, this rule will keep you out.",
-  "admin.discord.rules.confirm.rescue": "The only way back in is then to run npm run login:rules:open on the host.",
+  "admin.discord.rules.confirm.rescue": "If you are locked out, the only way back in is to run npm run login:rules:open on the host.",
   "admin.discord.rules.confirm.save": "Save anyway",
   "errors.api.LOGIN_RULES_INVALID": "The sign-in rules are not valid. Reload the page and try again.",
   "errors.api.LOGIN_RULES_CHANGED": "Someone else just changed the sign-in rules. The latest ones are shown now; review them before changing anything.",
@@ -98,5 +98,7 @@
   "logs.detail.loginRuleSource.saved": "admin console",
   "logs.detail.loginRuleSource.env": ".env",
   "logs.detail.loginRuleSource.auto": "automatic",
-  "logs.detail.loginRuleSource.role": "needed by the terms role"
+  "logs.detail.loginRuleSource.role": "needed by the terms role",
+  "admin.discord.rules.confirm.unknownTitle": "Your next sign-in could not be checked",
+  "admin.discord.rules.confirm.self_unknown": "Discord is not answering, so Dash cannot tell whether your account is in the server. Without automatic join, you will be refused next time if it is not."
 }
