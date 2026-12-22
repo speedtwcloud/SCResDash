@@ -82,7 +82,7 @@ async function main() {
     spawnSync('docker', ['rm', '--force', '--volumes', container], { stdio: 'ignore' });
     fs.rmSync(directory, { recursive: true, force: true });
   };
-  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => { cleanUp(); process.exit(code); });
+  for (const [signal, code] of [['SIGHUP', 129], ['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => { cleanUp(); process.exit(code); });
 
   try {
     const archive = values.archive ? path.resolve(values.archive) : path.join(directory, 'dash.tar.gz');

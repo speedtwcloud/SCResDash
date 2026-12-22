@@ -18,8 +18,8 @@ async function openConnection() {
     } finally { await bootstrap.end(); }
     connection = await createConnection({ ...options, database: config.database });
   }
-  // 'end' comes first when the server hangs up. After a farewell packet (a shutdown or
-  // wait_timeout) mysql2 closes the connection without an 'error' event.
+  // Whichever comes first: 'end' when the server just hangs up, 'error' when it sends a
+  // farewell packet before (after wait_timeout).
   connection.on('error', () => { lost = true; });
   connection.on('end', () => { lost = true; });
   await connection.query('SET SESSION innodb_lock_wait_timeout = 5');
