@@ -12,52 +12,52 @@ const routes = [
   { method: 'GET', path: '/status', scope: 'status:read', pattern: /^\/status$/, action: () => ({
     ok: true, service: 'speedcloud-dash', version: 'v1', time: new Date().toISOString(), uptime: Math.floor(process.uptime()),
   }) },
-  { method: 'GET', path: '/auth/verify', scope: null, pattern: /^\/auth\/verify$/, action: ({ key }) => ({ key: keys.publicKey(key) }) },
+  { method: 'GET', path: '/auth/verify', scope: null, pattern: /^\/auth\/verify$/, action: async ({ key }) => ({ key: await keys.publicKey(key) }) },
   { method: 'GET', path: '/openapi.json', scope: null, pattern: /^\/openapi\.json$/, action: () => ({
     ...require('./openapi.json'), servers: [{ url: `${env.appUrl}/api/v1` }],
   }) },
   { method: 'GET', path: '/users/{discord_id}', scope: 'users:read', pattern: /^\/users\/([^/]+)$/,
-    action: ({ match }) => ({ user: serializeUser(requireUser(match[1])) }) },
+    action: async ({ match }) => ({ user: await serializeUser(await requireUser(match[1])) }) },
   { method: 'GET', path: '/users/{discord_id}/resources', scope: 'resources:read', pattern: /^\/users\/([^/]+)\/resources$/,
-    action: ({ match }) => ({ resources: db.getResourceUsage(requireUser(match[1]).discord_id) }) },
+    action: async ({ match }) => ({ resources: await db.getResourceUsage((await requireUser(match[1])).discord_id) }) },
   { method: 'GET', path: '/users/{discord_id}/servers', scope: 'servers:read', pattern: /^\/users\/([^/]+)\/servers$/,
-    action: ({ match }) => ({ servers: db.listServersForUser(requireUser(match[1]).discord_id).map((server) => ({
+    action: async ({ match }) => ({ servers: (await db.listServersForUser((await requireUser(match[1])).discord_id)).map((server) => ({
       id: server.id, identifier: server.identifier, name: server.name, status: server.status,
       suspended: server.suspended === 1, cpu: server.cpu, ram: server.ram, disk: server.disk,
       databases: server.databases, backup: server.backup, additional_port: server.additional_port,
       created_at: server.created_at, updated_at: server.updated_at,
     })) }) },
-  { method: 'GET', path: '/catalog', scope: 'catalog:read', pattern: /^\/catalog$/, action: () => ({
-    nodes: db.listNodes().map((node) => ({ id: node.ptero_node_id, name: node.display_name || node.name, location: node.location })),
-    eggs: db.listEggs().map((egg) => ({ id: egg.egg_id, name: egg.egg_name, description: egg.egg_description })),
-    prices: db.getResourcePrices(),
+  { method: 'GET', path: '/catalog', scope: 'catalog:read', pattern: /^\/catalog$/, action: async () => ({
+    nodes: (await db.listNodes()).map((node) => ({ id: node.ptero_node_id, name: node.display_name || node.name, location: node.location })),
+    eggs: (await db.listEggs()).map((egg) => ({ id: egg.egg_id, name: egg.egg_name, description: egg.egg_description })),
+    prices: await db.getResourcePrices(),
   }) },
   { method: 'POST', path: '/users/{discord_id}/coins', scope: 'coins:write', pattern: /^\/users\/([^/]+)\/coins$/,
-    action: ({ match, body, key }) => {
+    action: async ({ match, body, key }) => {
       fields(body, ['amount', 'reason']);
-      const user = requireUser(match[1]);
+      const user = await requireUser(match[1]);
       if (!Number.isSafeInteger(body.amount) || body.amount === 0) fail('COIN_AMOUNT_REQUIRED');
       if (Math.abs(body.amount) > env.api.maxCoinAdjustment) fail('COIN_AMOUNT_TOO_LARGE');
       const reason = text(body.reason, 'INVALID_REASON', 180, 'Dash API');
-      const updated = db.adjustUserCoins(user.discord_id, body.amount, `${key.id}: ${reason}`);
+      const updated = await db.adjustUserCoins(user.discord_id, body.amount, `${key.id}: ${reason}`);
       return { discord_id: updated.discord_id, coin: updated.coin, adjustment: { amount: body.amount, reason } };
     } },
   { method: 'POST', path: '/redeem-codes', scope: 'redeem-codes:write', pattern: /^\/redeem-codes$/, status: 201,
-    action: ({ body, key }) => {
+    action: async ({ body, key }) => {
       const payload = redeemCode(body);
       let code;
-      try { code = db.createRedeemCode(payload); }
+      try { code = await db.createRedeemCode(payload); }
       catch (error) { if (error.statusCode === 409) fail('REDEEM_CODE_EXISTS', 409); throw error; }
-      db.logUserAction(key.created_by, 'api_code_create', `API 建立兌換碼 ${code.code}`);
+      await db.logUserAction(key.created_by, 'api_code_create', `API 建立兌換碼 ${code.code}`);
       return { code };
     } },
   { method: 'POST', path: '/logs', scope: 'logs:write', pattern: /^\/logs$/, status: 201,
-    action: ({ body, key }) => {
+    action: async ({ body, key }) => {
       fields(body, ['discord_id', 'type', 'detail']);
-      const user = requireUser(body.discord_id);
+      const user = await requireUser(body.discord_id);
       if (typeof body.type !== 'string' || !/^[a-z0-9_-]{1,48}$/.test(body.type)) fail('INVALID_EVENT_TYPE');
       const detail = text(body.detail, 'LOG_DETAIL_REQUIRED', 500);
-      db.logUserAction(user.discord_id, 'api_event', `API 紀錄 ${body.type}: [${key.id}] ${detail}`);
+      await db.logUserAction(user.discord_id, 'api_event', `API 紀錄 ${body.type}: [${key.id}] ${detail}`);
       return { logged: true };
     } },
 ];
@@ -72,21 +72,21 @@ function text(value, error, limit, fallback) {
   return value.trim();
 }
 
-function requireUser(id) {
+async function requireUser(id) {
   if (typeof id !== 'string' || !/^\d{16,22}$/.test(id)) fail('INVALID_DISCORD_ID');
-  const user = db.getUser(id);
+  const user = await db.getUser(id);
   if (!user) fail('USER_NOT_FOUND', 404);
   return user;
 }
 
-function serializeUser(user) {
+async function serializeUser(user) {
   const banned = db.isBanActive(user);
   return {
     discord_id: user.discord_id, discord_name: user.discord_name, avatar_url: user.avatar_url, coin: user.coin,
     status: { key: accountState(user, banned).key },
     flags: { in_dc_server: user.in_dc_server === 1, agree_terms: user.agree_terms === 1, banned },
     // Flags are recorded as true without a check when the site does not require them.
-    requirements: loginSettings.requirements(),
+    requirements: await loginSettings.requirements(),
     created_at: user.created_at, updated_at: user.updated_at,
   };
 }
@@ -183,7 +183,7 @@ async function handleExternalApi(req, res, url) {
   const route = candidates.find((candidate) => candidate.method === req.method);
   const endpoint = candidates[0]?.path || '/*';
   let key;
-  const record = (status) => store.audit({ requestId, keyId: key?.id, method: req.method, endpoint: `/api/v1${endpoint}`, status, ip });
+  const record = async (status) => await store.audit({ requestId, keyId: key?.id, method: req.method, endpoint: `/api/v1${endpoint}`, status, ip });
   // OpenAPI only permits its defined root fields and x-* extensions. Keep its
   // correlation ID in the response header so the downloaded document is valid.
   const respond = (status, body) => sendJson(res, status,
@@ -191,11 +191,11 @@ async function handleExternalApi(req, res, url) {
   try {
     if (!env.api.enabled) fail('API_DISABLED', 503);
     if (cors(req, res)) return true;
-    if (Date.now() >= nextPrune) { store.prune(); nextPrune = Date.now() + 3600000; }
+    if (Date.now() >= nextPrune) { await store.prune(); nextPrune = Date.now() + 3600000; }
     for (const name of url.searchParams.keys()) {
       if (/token|key|authorization|secret/i.test(name)) fail('API_CREDENTIALS_IN_URL');
     }
-    try { key = keys.authenticate(req); }
+    try { key = await keys.authenticate(req); }
     catch (error) {
       if (error.statusCode === 401) {
         const bucket = failureBucket(ip);
@@ -207,7 +207,7 @@ async function handleExternalApi(req, res, url) {
       }
       throw error;
     }
-    const usage = store.useKey(key, ip);
+    const usage = await store.useKey(key, ip);
     res.setHeader('X-RateLimit-Limit', usage.limit);
     res.setHeader('X-RateLimit-Remaining', usage.remaining);
     res.setHeader('X-RateLimit-Reset', usage.reset);
@@ -223,8 +223,8 @@ async function handleExternalApi(req, res, url) {
     if (route.scope && !key.scopes.includes(route.scope)) fail('API_SCOPE_REQUIRED', 403);
     const match = pathname.match(route.pattern);
     if (req.method === 'GET') {
-      const body = route.action({ key, match });
-      record(200);
+      const body = await route.action({ key, match });
+      await record(200);
       respond(200, body);
       return true;
     }
@@ -233,18 +233,18 @@ async function handleExternalApi(req, res, url) {
     const body = await jsonBody(req);
     // Recheck after reading the body: a key can expire, be revoked, or have its
     // owner's privileges removed while a slow client is uploading a request.
-    key = keys.authenticate(req);
+    key = await keys.authenticate(req);
     const fingerprint = crypto.createHash('sha256').update(`${req.method}\n${url.pathname}\n${stableJson(body)}`).digest('hex');
-    const result = store.transaction(() => {
-      const previous = store.receipt(key.id, requestKey);
+    const result = await store.transaction(async () => {
+      const previous = await store.receipt(key.id, requestKey);
       if (previous) {
         if (previous.fingerprint !== fingerprint) fail('IDEMPOTENCY_CONFLICT', 409);
-        record(previous.status);
+        await record(previous.status);
         return { status: previous.status, body: JSON.parse(previous.response), replayed: true };
       }
-      const result = { status: route.status || 200, body: route.action({ key, match, body }) };
-      store.saveReceipt(key.id, requestKey, fingerprint, result);
-      record(result.status);
+      const result = { status: route.status || 200, body: await route.action({ key, match, body }) };
+      await store.saveReceipt(key.id, requestKey, fingerprint, result);
+      await record(result.status);
       return result;
     });
     if (result.replayed) res.setHeader('Idempotency-Replayed', 'true');
@@ -257,7 +257,7 @@ async function handleExternalApi(req, res, url) {
     if (status === 429 && !res.hasHeader('Retry-After')) res.setHeader('Retry-After', '60');
     // Do not persist unauthenticated traffic or arbitrary URLs/credentials.
     // Authenticated calls are attributed to the key and the route template.
-    if (key) { try { record(status); } catch { console.error(`API audit failed: ${requestId}`); } }
+    if (key) { try { await record(status); } catch { console.error(`API audit failed: ${requestId}`); } }
     if (status >= 500 && status !== 503) console.error(`API request failed: ${requestId}`);
     respond(status, { error: code, ...(code === 'API_SCOPE_REQUIRED' ? { required_scope: route.scope } : {}) });
   }

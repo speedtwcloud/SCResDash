@@ -27,8 +27,8 @@ let handler = () => {};
 
 before(async () => {
   await fixture.setup();
-  db.init();
-  db.upsertUserFromDiscord({ discord_id: userId, discord_name: 'Session user', email: 'session@example.test', avatar_url: '' }, { inDiscord: true, agreeTerms: true });
+  await db.init();
+  await db.upsertUserFromDiscord({ discord_id: userId, discord_name: 'Session user', email: 'session@example.test', avatar_url: '' }, { inDiscord: true, agreeTerms: true });
   server = http.createServer((req, res) => {
     try {
       handler(req, res);
@@ -42,7 +42,7 @@ before(async () => {
 
 after(async () => {
   if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
-  db.close();
+  await db.close();
   await fixture.cleanup();
   assert.ok(path.basename(directory).startsWith('dash-session-test-'));
   fs.rmSync(directory, { recursive: true, force: true });
@@ -52,10 +52,10 @@ function hash(token) {
   return crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex');
 }
 
-function insertSession(expiresInMs) {
+async function insertSession(expiresInMs) {
   const token = crypto.randomBytes(32).toString('base64url');
   const id = crypto.randomUUID();
-  db.createSession({ id, tokenHash: hash(token), csrfToken: crypto.randomUUID(), expiresAt: new Date(Date.now() + expiresInMs).toISOString() });
+  await db.createSession({ id, tokenHash: hash(token), csrfToken: crypto.randomUUID(), expiresAt: new Date(Date.now() + expiresInMs).toISOString() });
   return { id, token };
 }
 
@@ -73,41 +73,41 @@ test('a malformed cookie value is skipped instead of failing the request', () =>
 });
 
 test('an active session is extended at most once an hour and renews its cookie when it is', async () => {
-  const fresh = insertSession(14 * DAY);
-  const before = db.findSessionByTokenHash(hash(fresh.token));
-  const untouched = await call(`dash_session=${fresh.token}`, (req, res) => {
-    const session = auth.getOrCreateSession(req, res);
+  const fresh = await insertSession(14 * DAY);
+  const before = await db.findSessionByTokenHash(hash(fresh.token));
+  const untouched = await call(`dash_session=${fresh.token}`, async (req, res) => {
+    const session = await auth.getOrCreateSession(req, res);
     res.end(JSON.stringify({ id: session.id }));
   });
   assert.equal(untouched.body.id, fresh.id);
   assert.deepEqual(untouched.cookies, []);
-  assert.equal(db.findSessionByTokenHash(hash(fresh.token)).expires_at, before.expires_at);
+  assert.equal((await db.findSessionByTokenHash(hash(fresh.token))).expires_at, before.expires_at);
 
-  const older = insertSession(13 * DAY);
-  const touched = await call(`dash_session=${older.token}`, (req, res) => {
-    const session = auth.getOrCreateSession(req, res);
+  const older = await insertSession(13 * DAY);
+  const touched = await call(`dash_session=${older.token}`, async (req, res) => {
+    const session = await auth.getOrCreateSession(req, res);
     res.end(JSON.stringify({ id: session.id }));
   });
   assert.equal(touched.body.id, older.id);
   assert.equal(touched.cookies.length, 1);
   assert.match(touched.cookies[0], new RegExp(`^dash_session=${older.token};.*Max-Age=1209600`));
-  assert.ok(Date.parse(db.findSessionByTokenHash(hash(older.token)).expires_at) > Date.now() + 13.9 * DAY);
+  assert.ok(Date.parse((await db.findSessionByTokenHash(hash(older.token))).expires_at) > Date.now() + 13.9 * DAY);
 });
 
 test('signing in replaces the session token and CSRF secret', async () => {
-  const anonymous = insertSession(14 * DAY);
-  const original = db.findSessionByTokenHash(hash(anonymous.token));
-  const result = await call(`dash_session=${anonymous.token}`, (req, res) => {
-    const session = auth.getOrCreateSession(req, res);
-    auth.loginSession(session, userId, res);
+  const anonymous = await insertSession(14 * DAY);
+  const original = await db.findSessionByTokenHash(hash(anonymous.token));
+  const result = await call(`dash_session=${anonymous.token}`, async (req, res) => {
+    const session = await auth.getOrCreateSession(req, res);
+    await auth.loginSession(session, userId, res);
     res.end(JSON.stringify({ csrf: session.csrf_token, token: session.token }));
   });
   assert.equal(result.cookies.length, 1, 'only the rotated cookie is sent');
   const [, newToken] = result.cookies[0].match(/^dash_session=([^;]+);/);
   assert.notEqual(newToken, anonymous.token);
   assert.equal(result.body.token, newToken);
-  assert.equal(db.findSessionByTokenHash(hash(anonymous.token)), undefined, 'the pre-login token stops working');
-  const rotated = db.findSessionByTokenHash(hash(newToken));
+  assert.equal(await db.findSessionByTokenHash(hash(anonymous.token)), undefined, 'the pre-login token stops working');
+  const rotated = await db.findSessionByTokenHash(hash(newToken));
   assert.equal(rotated.id, original.id);
   assert.equal(rotated.discord_id, userId);
   assert.notEqual(rotated.csrf_token, original.csrf_token);
@@ -115,13 +115,13 @@ test('signing in replaces the session token and CSRF secret', async () => {
 });
 
 test('expired sessions are removed and unknown cookies start a new session', async () => {
-  const expired = insertSession(-DAY);
-  const active = insertSession(DAY);
-  assert.ok(db.pruneExpiredSessions() >= 1);
-  const count = (token) => db.findSessionByTokenHash(hash(token)) ? 1 : 0;
-  assert.equal(count(active.token), 1);
-  const response = await call(`dash_session=${expired.token}`, (req, res) => {
-    const session = auth.getOrCreateSession(req, res);
+  const expired = await insertSession(-DAY);
+  const active = await insertSession(DAY);
+  assert.ok(await db.pruneExpiredSessions() >= 1);
+  const count = async (token) => await db.findSessionByTokenHash(hash(token)) ? 1 : 0;
+  assert.equal(await count(active.token), 1);
+  const response = await call(`dash_session=${expired.token}`, async (req, res) => {
+    const session = await auth.getOrCreateSession(req, res);
     res.end(JSON.stringify({ id: session.id }));
   });
   assert.notEqual(response.body.id, expired.id);

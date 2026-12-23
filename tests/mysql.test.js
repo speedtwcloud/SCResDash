@@ -35,14 +35,14 @@ test('MySQL fetches the server key only on plain loopback connections', () => {
   }
   assert.deepEqual(mysqlConnectionOptions({ ...local, ssl: true }).ssl, { rejectUnauthorized: true, verifyIdentity: true });
 
-  // Only the worker imports mysql2, so every connection Dash opens uses these options.
+  // Only the MySQL driver imports mysql2, so every connection Dash opens uses these options.
   const root = path.join(__dirname, '..');
   const importers = ['src', 'scripts']
     .flatMap((folder) => fs.readdirSync(path.join(root, folder), { recursive: true }).map((file) => path.join(folder, file)))
     .filter((file) => file.endsWith('.js') && /require\(['"]mysql2/.test(fs.readFileSync(path.join(root, file), 'utf8')))
     .map((file) => file.split(path.sep).join('/'));
-  assert.deepEqual(importers, ['src/database/mysqlWorker.js']);
-  assert.match(fs.readFileSync(path.join(root, 'src/database/mysqlWorker.js'), 'utf8'), /mysqlConnectionOptions\(config\)/);
+  assert.deepEqual(importers, ['src/database/mysql.js']);
+  assert.match(fs.readFileSync(path.join(root, 'src/database/mysql.js'), 'utf8'), /mysqlConnectionOptions\(config\)/);
 });
 
 test('MySQL connects without initialization and restores the pre-migration backup', { skip: process.env.DASH_TEST_MYSQL !== '1' }, async (t) => {
@@ -58,28 +58,28 @@ test('MySQL connects without initialization and restores the pre-migration backu
     await fixture.setup({ create: false });
     env.panelProvider = 'pterodactyl';
     env.activePanel = { panelUrl: 'https://old.example.test' };
-    assert.throws(() => db.init({ initialize: false }), /ER_BAD_DB_ERROR/);
-    db.init({ initialize: true });
-    db.upsertUserFromDiscord({ discord_id: userId, discord_name: '玩家 😀', discord_username: 'player.one', email: 'dash@example.test' });
-    assert.equal(db.getUser(userId).discord_username, 'player.one');
-    db.updateUserPanelId(userId, 7);
-    db.adjustUserCoins(userId, 23);
-    const balance = db.getUser(userId).coin;
-    const inspection = openDatabase(config);
-    try { inspection.exec('DELETE FROM redeem_code'); } finally { inspection.close(); }
+    await assert.rejects(async () => await db.init({ initialize: false }), /ER_BAD_DB_ERROR/);
+    await db.init({ initialize: true });
+    await db.upsertUserFromDiscord({ discord_id: userId, discord_name: '玩家 😀', discord_username: 'player.one', email: 'dash@example.test' });
+    assert.equal((await db.getUser(userId)).discord_username, 'player.one');
+    await db.updateUserPanelId(userId, 7);
+    await db.adjustUserCoins(userId, 23);
+    const balance = (await db.getUser(userId)).coin;
+    const inspection = await openDatabase(config);
+    try { await inspection.exec('DELETE FROM redeem_code'); } finally { await inspection.close(); }
 
-    db.init({ initialize: false });
-    assert.equal(db.getUser(userId).coin, balance);
-    assert.equal(db.dashboardStats().activeRedeemCodes, 0);
-    db.close();
+    await db.init({ initialize: false });
+    assert.equal((await db.getUser(userId)).coin, balance);
+    assert.equal((await db.dashboardStats()).activeRedeemCodes, 0);
+    await db.close();
 
     // An older schema refuses to start until db:init adds the Discord username column.
-    const legacy = openDatabase(config);
-    try { legacy.exec('ALTER TABLE users DROP COLUMN discord_username'); } finally { legacy.close(); }
-    assert.throws(() => db.init({ initialize: false }), /schema is outdated/);
-    db.init({ initialize: true });
-    assert.equal(db.getUser(userId).discord_username, '');
-    db.close();
+    const legacy = await openDatabase(config);
+    try { await legacy.exec('ALTER TABLE users DROP COLUMN discord_username'); } finally { await legacy.close(); }
+    await assert.rejects(async () => await db.init({ initialize: false }), /schema is outdated/);
+    await db.init({ initialize: true });
+    assert.equal((await db.getUser(userId)).discord_username, '');
+    await db.close();
 
     const panelUser = { id: 41, external_id: userId, username: 'legacy', email: 'dash@example.test', is_managed_externally: false };
     t.mock.method(globalThis, 'fetch', async (input, options) => {
@@ -87,11 +87,11 @@ test('MySQL connects without initialization and restores the pre-migration backu
       if (options.method === 'PATCH') Object.assign(panelUser, JSON.parse(options.body));
       return new Response(JSON.stringify({ attributes: panelUser }), { headers: { 'Content-Type': 'application/json' } });
     });
-    const before = migration.readSnapshot(config);
+    const before = await migration.readSnapshot(config);
     const target = { provider: 'pelican', panelUrl: 'https://target.example.test', apiKey: 'test-key' };
     const plan = migration.buildPlan(before, [panelUser], [], target, 'Dash');
     await migration.applyMigration(config, plan, directory);
-    const after = migration.readSnapshot(config);
+    const after = await migration.readSnapshot(config);
     assert.equal(after.binding[0].provider, 'pelican');
     assert.equal(after.users[0].panel_id, 41);
     assert.equal(after.users[0].panel_managed_externally, 1);
@@ -105,9 +105,9 @@ test('MySQL connects without initialization and restores the pre-migration backu
       ...mysqlConnectionOptions(restoreConfig), database: restoreConfig.database, multipleStatements: true,
     });
     try { await mysql.query(fs.readFileSync(path.join(directory, 'dash.sql'), 'utf8')); } finally { await mysql.end(); }
-    assert.deepEqual(migration.readSnapshot(restoreConfig), before);
+    assert.deepEqual(await migration.readSnapshot(restoreConfig), before);
   } finally {
-    db.close();
+    await db.close();
     await restore?.cleanup();
     await fixture.cleanup();
     assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));

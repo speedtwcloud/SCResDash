@@ -12,24 +12,24 @@ function fail(code, statusCode = 400) {
   throw Object.assign(new Error(code), { statusCode });
 }
 
-function ownerIsActive(id) {
-  const user = id && db.getUser(id);
+async function ownerIsActive(id) {
+  const user = id && await db.getUser(id);
   return Boolean(user && user.admin === 1 && !db.isBanActive(user));
 }
 
-function publicKey(key) {
+async function publicKey(key) {
   return {
     id: key.id, name: key.name, prefix: `dash_live_${key.id}`, scopes: key.scopes,
     created_by: key.created_by, created_at: key.created_at, expires_at: key.expires_at,
     revoked_at: key.revoked_at, last_used_at: key.last_used_at, last_used_ip: key.last_used_ip,
     rate_limit: key.rate_limit,
     status: key.revoked_at ? 'revoked' : key.expires_at && Date.parse(key.expires_at) <= Date.now()
-      ? 'expired' : !ownerIsActive(key.created_by) ? 'inactive' : 'active',
+      ? 'expired' : !await ownerIsActive(key.created_by) ? 'inactive' : 'active',
   };
 }
 
-function createKey(body, ownerId) {
-  if (!ownerIsActive(ownerId)) fail('ADMIN_REQUIRED', 403);
+async function createKey(body, ownerId) {
+  if (!await ownerIsActive(ownerId)) fail('ADMIN_REQUIRED', 403);
   if (!body || Array.isArray(body) || typeof body !== 'object') fail('INVALID_API_KEY');
   if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 80) fail('INVALID_API_KEY_NAME');
   if (!Array.isArray(body.scopes) || !body.scopes.length || body.scopes.some((scope) => !SCOPES.includes(scope))) fail('INVALID_API_KEY_SCOPES');
@@ -43,33 +43,33 @@ function createKey(body, ownerId) {
   }
   const id = crypto.randomBytes(8).toString('hex');
   const token = `dash_live_${id}_${crypto.randomBytes(32).toString('base64url')}`;
-  return store.transaction(() => {
-    const key = store.insertKey({ id, name: body.name.trim(), token_hash: hash(token),
+  return await store.transaction(async () => {
+    const key = await store.insertKey({ id, name: body.name.trim(), token_hash: hash(token),
       scopes: [...new Set(body.scopes)], created_by: ownerId, created_at: new Date().toISOString(),
       expires_at: expiry, rate_limit: rate });
-    db.logUserAction(ownerId, 'api_key_create', `建立 API key ${key.id} (${key.name})`);
-    return { key: publicKey(key), token };
+    await db.logUserAction(ownerId, 'api_key_create', `建立 API key ${key.id} (${key.name})`);
+    return { key: await publicKey(key), token };
   });
 }
 
-function revokeKey(id, actorId) {
-  if (!ownerIsActive(actorId)) fail('ADMIN_REQUIRED', 403);
-  if (!store.getKey(id)) fail('API_KEY_NOT_FOUND', 404);
-  return store.transaction(() => {
-    const key = store.revokeKey(id);
-    db.logUserAction(actorId, 'api_key_revoke', `撤銷 API key ${key.id} (${key.name})`);
-    return publicKey(key);
+async function revokeKey(id, actorId) {
+  if (!await ownerIsActive(actorId)) fail('ADMIN_REQUIRED', 403);
+  if (!await store.getKey(id)) fail('API_KEY_NOT_FOUND', 404);
+  return await store.transaction(async () => {
+    const key = await store.revokeKey(id);
+    await db.logUserAction(actorId, 'api_key_revoke', `撤銷 API key ${key.id} (${key.name})`);
+    return await publicKey(key);
   });
 }
 
-function rotateKey(id, actorId) {
-  if (!ownerIsActive(actorId)) fail('ADMIN_REQUIRED', 403);
-  const current = store.getKey(id);
+async function rotateKey(id, actorId) {
+  if (!await ownerIsActive(actorId)) fail('ADMIN_REQUIRED', 403);
+  const current = await store.getKey(id);
   if (!current) fail('API_KEY_NOT_FOUND', 404);
-  if (publicKey(current).status !== 'active') fail('API_KEY_NOT_ACTIVE', 409);
-  return store.transaction(() => {
-    const result = createKey(current, actorId);
-    revokeKey(id, actorId);
+  if ((await publicKey(current)).status !== 'active') fail('API_KEY_NOT_ACTIVE', 409);
+  return await store.transaction(async () => {
+    const result = await createKey(current, actorId);
+    await revokeKey(id, actorId);
     return result;
   });
 }
@@ -78,7 +78,7 @@ function hash(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function authenticate(req) {
+async function authenticate(req) {
   const auth = req.headers.authorization;
   const headerKey = req.headers['x-api-key'];
   // Never accept credentials in URLs, cookies or request bodies, or choose
@@ -98,9 +98,9 @@ function authenticate(req) {
   }
   if (!token) fail('API_KEY_REQUIRED', 401);
   if (typeof token !== 'string' || !/^dash_live_[a-f0-9]{16}_[A-Za-z0-9_-]{43}$/.test(token)) fail('API_KEY_INVALID', 401);
-  const key = store.getKey(token.slice(10, 26));
+  const key = await store.getKey(token.slice(10, 26));
   const expected = Buffer.from(key?.token_hash || '0'.repeat(64), 'hex');
-  if (!crypto.timingSafeEqual(Buffer.from(hash(token), 'hex'), expected) || !key || publicKey(key).status !== 'active') fail('API_KEY_INVALID', 401);
+  if (!crypto.timingSafeEqual(Buffer.from(hash(token), 'hex'), expected) || !key || (await publicKey(key)).status !== 'active') fail('API_KEY_INVALID', 401);
   return key;
 }
 

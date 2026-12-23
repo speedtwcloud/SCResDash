@@ -16,20 +16,20 @@ Object.assign(process.env, {
 const env = require('../src/env');
 const db = require('../src/db');
 
-after(() => {
-  db.close();
+after(async () => {
+  await db.close();
   assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-test('an existing Pterodactyl account cannot silently point at Pelican', () => {
-  db.init();
-  db.upsertUserFromDiscord({ discord_id: '123', discord_name: 'Member', email: 'member@example.test' });
-  db.updateUserPanelId('123', 7);
-  db.close();
+test('an existing Pterodactyl account cannot silently point at Pelican', async () => {
+  await db.init();
+  await db.upsertUserFromDiscord({ discord_id: '123', discord_name: 'Member', email: 'member@example.test' });
+  await db.updateUserPanelId('123', 7);
+  await db.close();
 
   env.panelProvider = 'pelican';
   env.activePanel = { panelUrl: 'https://pelican.example.test', apiKey: 'test-key' };
-  assert.throws(() => db.init(), /Panel provider or URL changed/);
-  db.close();
+  await assert.rejects(async () => await db.init(), /Panel provider or URL changed/);
+  await db.close();
 });

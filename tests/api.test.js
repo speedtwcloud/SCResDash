@@ -35,19 +35,19 @@ const sessions = {};
 
 before(async () => {
   await fixture.setup();
-  db.init();
+  await db.init();
   for (const [id, name] of [[adminId, 'Administrator'], [userId, 'Regular user']]) {
-    db.upsertUserFromDiscord({ discord_id: id, discord_name: name, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
+    await db.upsertUserFromDiscord({ discord_id: id, discord_name: name, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
     const token = crypto.randomBytes(32).toString('base64url');
     const csrf = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
-    db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: csrf,
+    await db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: csrf,
       expiresAt: new Date(Date.now() + 86400000).toISOString() });
-    db.attachSessionUser(sessionId, id);
+    await db.attachSessionUser(sessionId, id);
     sessions[id] = { Cookie: `dash_session=${token}`, 'X-CSRF-Token': csrf };
   }
-  db.updateUserAdmin(adminId, true);
-  inspection = openDatabase(env.database);
+  await db.updateUserAdmin(adminId, true);
+  inspection = await openDatabase(env.database);
   server = http.createServer((req, res) => {
     const url = new URL(req.url, env.appUrl);
     if (url.pathname.startsWith('/_dash-theme/')) return plugins.serveAsset(res, url.pathname, req);
@@ -60,7 +60,7 @@ before(async () => {
 after(async () => {
   if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
   inspection?.close();
-  db.close();
+  await db.close();
   await fixture.cleanup();
   assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
   assert.ok(path.basename(directory).startsWith('dash-api-test-'));
@@ -161,7 +161,7 @@ test('admins edit a redeem code without changing its code, usage or state', asyn
     { code: 'EDIT-ME', type: 'reusable', max_uses: 0, used_count: 1, prize_coin: 9, prize_ram: 512, valid_until: '2099-01-01T00:00:00.000Z', is_active: 1 }
   );
 
-  db.createRedeemCode({ code: 'EDIT-TWO', type: 'reusable', max_uses: 5 });
+  await db.createRedeemCode({ code: 'EDIT-TWO', type: 'reusable', max_uses: 5 });
   for (const id of [adminId, userId]) assert.equal((await request('/api/redeem', { method: 'POST', headers: sessions[id], body: { code: 'EDIT-TWO' } })).status, 200);
   const rejected = await request('/api/admin/codes/EDIT-TWO/update', { method: 'POST', headers: sessions[adminId], body: { type: 'reusable', max_uses: 1 } });
   assert.equal(rejected.status, 400);
@@ -206,7 +206,7 @@ test('dashboard extensions enforce admin and CSRF, and follow the installed life
   assert.equal(uploaded.items.find(item => item.id === manifest.id).author, null);
   assert.equal((await uploadPlugin(imported)).body.error, 'PLUGIN_VERSION_EXISTS');
   assert.equal((await update({ action: 'install', version: '1.0.0' })).status, 200);
-  const audit = inspection.prepare("SELECT detailed FROM user_log WHERE operate_type = 'admin_plugin_update' ORDER BY id DESC LIMIT 1").get();
+  const audit = await inspection.prepare("SELECT detailed FROM user_log WHERE operate_type = 'admin_plugin_update' ORDER BY id DESC LIMIT 1").get();
   assert.equal(audit.detailed, `install: ${manifest.id}@1.0.0`);
   assert.equal((await action([])).body.error, 'PLUGIN_ACTION_INVALID');
   assert.deepEqual(await cards(), []);
@@ -292,7 +292,7 @@ test('trusted theme packages activate with a default recovery path and language 
 test('keys use random secrets, persist only hashes, and are never returned by list/bootstrap', async () => {
   const created = await key(['status:read']);
   assert.match(created.token, /^dash_live_[a-f0-9]{16}_[A-Za-z0-9_-]{43}$/);
-  const saved = inspection.prepare('SELECT * FROM api_keys WHERE id = ?').get(created.key.id);
+  const saved = await inspection.prepare('SELECT * FROM api_keys WHERE id = ?').get(created.key.id);
   assert.equal(saved.token_hash, crypto.createHash('sha256').update(created.token).digest('hex'));
   for (const endpoint of ['/api/admin/api-keys', '/api/admin/settings/api', '/api/bootstrap']) {
     const result = await request(endpoint, { headers: sessions[adminId] });
@@ -380,13 +380,13 @@ test('user, resource, server and catalog responses omit private account and upst
 test('coin writes require idempotency and reject unsafe or coercible numeric inputs', async () => {
   const created = await key(['coins:write']);
   const endpoint = `/api/v1/users/${userId}/coins`;
-  const start = db.getUser(userId).coin;
+  const start = (await db.getUser(userId)).coin;
   assert.equal((await request(endpoint, { token: created.token, method: 'POST', body: { amount: 5 } })).body.error, 'IDEMPOTENCY_KEY_REQUIRED');
   for (const amount of [0, '10', true, [], 1.5, 10001, 1e30, null]) {
     const result = await request(endpoint, { token: created.token, method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() }, body: { amount } });
     assert.equal(result.status, 400);
   }
-  assert.equal(db.getUser(userId).coin, start);
+  assert.equal((await db.getUser(userId)).coin, start);
 });
 
 test('concurrent identical coin requests apply once, changed payload conflicts, errors roll back', async () => {
@@ -394,17 +394,17 @@ test('concurrent identical coin requests apply once, changed payload conflicts, 
   const endpoint = `/api/v1/users/${userId}/coins`;
   const id = crypto.randomUUID();
   const options = { token: created.token, method: 'POST', headers: { 'Idempotency-Key': id }, body: { amount: 7, reason: 'Reward' } };
-  const start = db.getUser(userId).coin;
+  const start = (await db.getUser(userId)).coin;
   const results = await Promise.all(Array.from({ length: 8 }, () => request(endpoint, options)));
   assert.ok(results.every((result) => result.status === 200));
   assert.equal(results.filter((result) => result.headers.get('idempotency-replayed') === 'true').length, 7);
-  assert.equal(db.getUser(userId).coin, start + 7);
-  assert.equal(inspection.prepare("SELECT count(*) AS n FROM user_log WHERE discord_id = ? AND operate_type = 'api_coin_adjust'").get(userId).n, 1);
+  assert.equal((await db.getUser(userId)).coin, start + 7);
+  assert.equal((await inspection.prepare("SELECT count(*) AS n FROM user_log WHERE discord_id = ? AND operate_type = 'api_coin_adjust'").get(userId)).n, 1);
   assert.equal((await request(endpoint, { ...options, body: { amount: 8 } })).status, 409);
   const negative = await request(endpoint, { ...options, headers: { 'Idempotency-Key': crypto.randomUUID() }, body: { amount: -10000 } });
   assert.equal(negative.status, 409);
   assert.equal(negative.body.error, 'NOT_ENOUGH_COINS');
-  assert.equal(db.getUser(userId).coin, start + 7);
+  assert.equal((await db.getUser(userId)).coin, start + 7);
   const retry = await request(endpoint, { ...options, body: { reason: 'Reward', amount: 7 } });
   assert.equal(retry.headers.get('idempotency-replayed'), 'true');
 });
@@ -413,22 +413,22 @@ test('deduction works, safe integer overflow and failed receipts leave balances 
   const created = await key(['coins:write']);
   const endpoint = `/api/v1/users/${userId}/coins`;
   const options = { token: created.token, method: 'POST', headers: { 'Idempotency-Key': crypto.randomUUID() } };
-  const balance = db.getUser(userId).coin;
+  const balance = (await db.getUser(userId)).coin;
   assert.equal((await request(endpoint, { ...options, body: { amount: -3 } })).body.coin, balance - 3);
-  inspection.prepare('UPDATE users SET coin = ? WHERE discord_id = ?').run(Number.MAX_SAFE_INTEGER, userId);
+  await inspection.prepare('UPDATE users SET coin = ? WHERE discord_id = ?').run(Number.MAX_SAFE_INTEGER, userId);
   const result = await request(endpoint, { ...options, headers: { 'Idempotency-Key': crypto.randomUUID() }, body: { amount: 1 } });
   assert.equal(result.status, 409);
   assert.equal(result.body.error, 'COIN_BALANCE_TOO_LARGE');
-  inspection.prepare('UPDATE users SET coin = ? WHERE discord_id = ?').run(balance - 3, userId);
-  inspection.exec(fixture.mysql
+  await inspection.prepare('UPDATE users SET coin = ? WHERE discord_id = ?').run(balance - 3, userId);
+  await inspection.exec(fixture.mysql
     ? "CREATE TRIGGER fail_receipt BEFORE INSERT ON api_idempotency FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'test failure'"
     : "CREATE TRIGGER fail_receipt BEFORE INSERT ON api_idempotency BEGIN SELECT RAISE(ABORT, 'test failure'); END;");
   try {
     const failed = await request(endpoint, { ...options, headers: { 'Idempotency-Key': crypto.randomUUID() }, body: { amount: 9 } });
     assert.equal(failed.status, 500);
     assert.equal(failed.body.error, 'INTERNAL_ERROR');
-    assert.equal(db.getUser(userId).coin, balance - 3);
-  } finally { inspection.exec('DROP TRIGGER fail_receipt'); }
+    assert.equal((await db.getUser(userId)).coin, balance - 3);
+  } finally { await inspection.exec('DROP TRIGGER fail_receipt'); }
 });
 
 test('JSON parsing enforces content type, object shape, field names and 64 KiB limit', async () => {
@@ -473,7 +473,7 @@ test('activity writes use API naming and audited key attribution, without disclo
   assert.equal(result.body.logged, true);
   assert.ok(!result.body.user);
   assert.equal((await request('/api/v1/logs', options)).headers.get('idempotency-replayed'), 'true');
-  const row = inspection.prepare("SELECT * FROM user_log WHERE discord_id = ? AND operate_type = 'api_event' ORDER BY id DESC LIMIT 1").get(userId);
+  const row = await inspection.prepare("SELECT * FROM user_log WHERE discord_id = ? AND operate_type = 'api_event' ORDER BY id DESC LIMIT 1").get(userId);
   assert.ok(row.detailed.includes(created.key.id));
   const audit = await request('/api/admin/api-requests', { headers: sessions[adminId] });
   assert.ok(audit.body.requests.some((entry) => entry.request_id === result.body.request_id && entry.key_id === created.key.id));
@@ -496,18 +496,18 @@ test('revocation and rotation invalidate old keys immediately, including cached 
 
 test('expired keys and demoted/banned/deleted owners fail closed', async () => {
   const created = await key(['status:read']);
-  inspection.prepare('UPDATE api_keys SET expires_at = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', created.key.id);
+  await inspection.prepare('UPDATE api_keys SET expires_at = ? WHERE id = ?').run('2020-01-01T00:00:00.000Z', created.key.id);
   assert.equal((await request('/api/v1/status', { token: created.token })).status, 401);
   const other = await key(['status:read']);
-  db.updateUserAdmin(adminId, false);
+  await db.updateUserAdmin(adminId, false);
   assert.equal((await request('/api/v1/status', { token: other.token })).status, 401);
-  db.updateUserAdmin(adminId, true);
-  inspection.prepare('UPDATE users SET ban = 1 WHERE discord_id = ?').run(adminId);
+  await db.updateUserAdmin(adminId, true);
+  await inspection.prepare('UPDATE users SET ban = 1 WHERE discord_id = ?').run(adminId);
   try {
     assert.equal((await request('/api/v1/status', { token: other.token })).status, 401);
     assert.equal((await request('/api/admin/api-keys', { headers: sessions[adminId] })).status, 403);
-  } finally { inspection.prepare('UPDATE users SET ban = 0 WHERE discord_id = ?').run(adminId); }
-  inspection.prepare('UPDATE api_keys SET created_by = NULL WHERE id = ?').run(other.key.id);
+  } finally { await inspection.prepare('UPDATE users SET ban = 0 WHERE discord_id = ?').run(adminId); }
+  await inspection.prepare('UPDATE api_keys SET created_by = NULL WHERE id = ?').run(other.key.id);
   assert.equal((await request('/api/v1/status', { token: other.token })).status, 401);
 });
 
@@ -520,14 +520,14 @@ test('per-key rate limits are isolated, survive restart and return retry headers
   assert.ok(Number(blocked.headers.get('retry-after')) >= 1);
   const other = await key(['status:read']);
   assert.equal((await request('/api/v1/status', { token: other.token })).status, 200);
-  const restart = spawnSync(process.execPath, ['--no-warnings', '-e', "const db=require('./src/db'); db.init(); const store=require('./src/apiStore'); const key=store.getKey(process.argv[1]); const count=store.useKey(key,'127.0.0.1'); process.stdout.write(JSON.stringify(count)); db.close();", created.key.id], { encoding: 'utf8', windowsHide: true });
+  const restart = spawnSync(process.execPath, ['--no-warnings', '-e', "(async()=>{const db=require('./src/db'); await db.init(); const store=require('./src/apiStore'); const key=await store.getKey(process.argv[1]); const count=await store.useKey(key,'127.0.0.1'); process.stdout.write(JSON.stringify(count)); await db.close();})()", created.key.id], { encoding: 'utf8', windowsHide: true });
   assert.equal(restart.status, 0, restart.stderr);
   assert.equal(JSON.parse(restart.stdout).allowed, false);
 });
 
 test('stored keys authenticate across process restarts and SESSION_SECRET changes; CLI list does not leak secrets', async () => {
   const created = await key(['status:read']);
-  const child = spawnSync(process.execPath, ['--no-warnings', '-e', "const db=require('./src/db'); db.init(); const key=require('./src/services/apiKeys').authenticate({headers:{'x-api-key':process.env.TEST_API_TOKEN}}); process.stdout.write(key.id); db.close();"], {
+  const child = spawnSync(process.execPath, ['--no-warnings', '-e', "(async()=>{const db=require('./src/db'); await db.init(); const key=await require('./src/services/apiKeys').authenticate({headers:{'x-api-key':process.env.TEST_API_TOKEN}}); process.stdout.write(key.id); await db.close();})()"], {
     encoding: 'utf8', windowsHide: true, env: { ...process.env, SESSION_SECRET: crypto.randomUUID(), TEST_API_TOKEN: created.token },
   });
   assert.equal(child.status, 0, child.stderr);

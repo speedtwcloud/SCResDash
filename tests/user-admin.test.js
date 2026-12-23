@@ -12,16 +12,16 @@ test('admin menu lists, grants, checks, and removes roles in an existing databas
     PANEL_PROVIDER: 'pterodactyl', PANEL_URL: '', PANEL_APPLICATION_API_KEY: '',
   });
   const db = require('../src/db');
-  t.after(() => {
-    db.close();
+  t.after(async () => {
+    await db.close();
     assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
     fs.rmSync(directory, { recursive: true, force: true });
   });
 
-  db.init({ initialize: true });
+  await db.init({ initialize: true });
   const userId = '100000000000000001';
-  db.upsertUserFromDiscord({ discord_id: userId, discord_name: 'Example member', email: 'member@example.test' });
-  db.close();
+  await db.upsertUserFromDiscord({ discord_id: userId, discord_name: 'Example member', email: 'member@example.test' });
+  await db.close();
 
   const output = [];
   const errors = [];
@@ -51,7 +51,7 @@ test('admin menu lists, grants, checks, and removes roles in an existing databas
   assert.deepEqual(prompts.slice(3, 5), Array(2).fill('Discord ID (Enter to go back): '));
   assert.equal(errors.length, 1);
   assert.match(errors[0], /numeric Discord user ID/);
-  db.init();
-  assert.equal(db.getUser(userId).admin, 0);
-  assert.deepEqual(db.listAdminLogs().map((entry) => entry.operate_type).sort(), ['admin_demote', 'admin_promote']);
+  await db.init();
+  assert.equal((await db.getUser(userId)).admin, 0);
+  assert.deepEqual((await db.listAdminLogs()).map((entry) => entry.operate_type).sort(), ['admin_demote', 'admin_promote']);
 });

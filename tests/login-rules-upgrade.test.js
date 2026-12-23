@@ -17,28 +17,28 @@ test('an older database gets empty rule columns from db:init and must not start 
   const none = { requireGuild: null, autoJoin: null, requireRole: null };
   try {
     await fixture.setup();
-    db.init({ initialize: true });
-    assert.deepEqual(db.getLoginRules(), none, 'A new site follows .env');
-    db.updateConfig({ name: 'Old site', default_coin: 7 });
-    db.close();
+    await db.init({ initialize: true });
+    assert.deepEqual(await db.getLoginRules(), none, 'A new site follows .env');
+    await db.updateConfig({ name: 'Old site', default_coin: 7 });
+    await db.close();
 
-    const old = openDatabase(env.database);
-    for (const name of names) old.exec(`ALTER TABLE config DROP COLUMN ${name}`);
+    const old = await openDatabase(env.database);
+    for (const name of names) await old.exec(`ALTER TABLE config DROP COLUMN ${name}`);
     old.close();
 
     // MySQL sites, and SQLite sites that turned automatic setup off, start this way.
-    assert.throws(() => db.init({ initialize: false }), /schema is outdated\. Run npm run db:init/);
-    db.init({ initialize: true });
-    assert.deepEqual(db.getLoginRules(), none);
-    assert.deepEqual([db.getConfig().name, db.getConfig().default_coin], ['Old site', 7]);
-    db.saveLoginRules({ requireGuild: true, autoJoin: false, requireRole: true });
-    db.close();
-    db.init({ initialize: false });
-    assert.deepEqual(db.getLoginRules(), { requireGuild: true, autoJoin: false, requireRole: true });
-    db.init({ initialize: true });
-    assert.deepEqual(db.getLoginRules(), { requireGuild: true, autoJoin: false, requireRole: true }, 'Running it again keeps the saved rules');
+    await assert.rejects(async () => await db.init({ initialize: false }), /schema is outdated\. Run npm run db:init/);
+    await db.init({ initialize: true });
+    assert.deepEqual(await db.getLoginRules(), none);
+    assert.deepEqual([(await db.getConfig()).name, (await db.getConfig()).default_coin], ['Old site', 7]);
+    await db.saveLoginRules({ requireGuild: true, autoJoin: false, requireRole: true });
+    await db.close();
+    await db.init({ initialize: false });
+    assert.deepEqual(await db.getLoginRules(), { requireGuild: true, autoJoin: false, requireRole: true });
+    await db.init({ initialize: true });
+    assert.deepEqual(await db.getLoginRules(), { requireGuild: true, autoJoin: false, requireRole: true }, 'Running it again keeps the saved rules');
   } finally {
-    db.close();
+    await db.close();
     await fixture.cleanup();
     assert.ok(path.basename(directory).startsWith('dash-login-rules-upgrade-'));
     fs.rmSync(directory, { recursive: true, force: true });

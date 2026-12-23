@@ -53,27 +53,27 @@ async function inspectPanelSetup(config) {
   return { provider, locations };
 }
 
-function snapshot(database) {
-  const tables = tableNames(database);
+async function snapshot(database) {
+  const tables = await tableNames(database);
   if (!tables.has('users') || !tables.has('server_records')) throw new Error('Initialize Dash with npm run db:init first.');
-  const rows = (table, order) => tables.has(table) ? database.prepare(`SELECT * FROM ${table} ORDER BY ${order}`).all() : [];
+  const rows = async (table, order) => tables.has(table) ? await database.prepare(`SELECT * FROM ${table} ORDER BY ${order}`).all() : [];
   return {
-    users: rows('users', 'discord_id'), servers: rows('server_records', 'id'),
-    binding: rows('panel_binding', 'id'), nodes: rows('nodes', 'ptero_node_id'), eggs: rows('egg', 'egg_id'),
-    credentials: rows('panel_credentials', 'discord_id'),
+    users: await rows('users', 'discord_id'), servers: await rows('server_records', 'id'),
+    binding: await rows('panel_binding', 'id'), nodes: await rows('nodes', 'ptero_node_id'), eggs: await rows('egg', 'egg_id'),
+    credentials: await rows('panel_credentials', 'discord_id'),
   };
 }
 
 const fingerprint = (value) => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
-function openMigrationDatabase(target, options) {
+async function openMigrationDatabase(target, options) {
   const config = typeof target === 'string' ? { driver: 'sqlite', path: target } : target;
-  return openDatabase(config, options);
+  return await openDatabase(config, options);
 }
 
-function readSnapshot(target) {
-  const database = openMigrationDatabase(target, { readOnly: true });
-  try { return snapshot(database); } finally { database.close(); }
+async function readSnapshot(target) {
+  const database = await openMigrationDatabase(target, { readOnly: true });
+  try { return await snapshot(database); } finally { await database.close(); }
 }
 
 function uniqueMatch(items, predicate, label) {
@@ -144,7 +144,7 @@ function buildPlan(source, panelUsers, panelServers, config, brandingName) {
 async function prepareMigration(sourceDatabase, config, brandingName) {
   const provider = await detectPanel(config);
   const target = { ...config, provider };
-  const source = readSnapshot(sourceDatabase);
+  const source = await readSnapshot(sourceDatabase);
   const panelUsers = await listAll(target, '/users');
   const panelServers = await listAll(target, '/servers');
   return buildPlan(source, panelUsers, panelServers, target, brandingName);
@@ -153,88 +153,82 @@ async function prepareMigration(sourceDatabase, config, brandingName) {
 async function applyMigration(sourceDatabase, plan, backupDirectory) {
   // The caller must stop Dash first. The write lock also prevents concurrent local mutations.
   fs.mkdirSync(backupDirectory, { recursive: true, mode: 0o700 });
-  const database = openMigrationDatabase(sourceDatabase);
+  const database = await openMigrationDatabase(sourceDatabase);
   const mysql = database.dialect === 'mysql';
-  let transaction = false;
   try {
     if (mysql) {
-      const columns = columnNames(database, 'users');
-      if (!columns.has('panel_username') || !columns.has('panel_managed_externally') || !tableNames(database).has('panel_binding')) {
+      const columns = await columnNames(database, 'users');
+      if (!columns.has('panel_username') || !columns.has('panel_managed_externally') || !(await tableNames(database)).has('panel_binding')) {
         throw new Error('Initialize the MySQL schema with npm run db:init before migrating the panel.');
       }
     } else {
-      const { backup } = require('node:sqlite');
-      await backup(database, path.join(backupDirectory, 'dash.sqlite'));
+      await database.driver.backup(path.join(backupDirectory, 'dash.sqlite'));
     }
-    database.exec('BEGIN IMMEDIATE');
-    transaction = true;
-    const source = snapshot(database);
-    if (fingerprint(source) !== plan.sourceFingerprint) throw new Error('Dash data changed after preflight. Stop Dash and run migration again.');
-    if (mysql) writeMysqlBackup(database, path.join(backupDirectory, 'dash.sql'));
-    // Remote updates are idempotent and never include passwords or administrative roles.
-    // If a later request fails, local IDs remain unchanged and rerunning safely resumes the updates.
-    const usersByDiscord = new Map(source.users.map((user) => [user.discord_id, user]));
-    for (const mapping of plan.users) {
-      const endpoint = `/users/${mapping.panelId}`;
-      let actual = attrs(await panelRequest(plan.config, 'GET', endpoint));
-      if (!samePanelIdentity(actual, usersByDiscord.get(mapping.discordId))) {
-        throw new Error(`Panel account ${mapping.panelId} changed identity after preflight.`);
+    // The write lock is held from the snapshot to the last update, so nothing local changes in between.
+    await database.transaction(async () => {
+      const source = await snapshot(database);
+      if (fingerprint(source) !== plan.sourceFingerprint) throw new Error('Dash data changed after preflight. Stop Dash and run migration again.');
+      if (mysql) await writeMysqlBackup(database, path.join(backupDirectory, 'dash.sql'));
+      // Remote updates are idempotent and never include passwords or administrative roles.
+      // If a later request fails, local IDs remain unchanged and rerunning safely resumes the updates.
+      const usersByDiscord = new Map(source.users.map((user) => [user.discord_id, user]));
+      for (const mapping of plan.users) {
+        const endpoint = `/users/${mapping.panelId}`;
+        let actual = attrs(await panelRequest(plan.config, 'GET', endpoint));
+        if (!samePanelIdentity(actual, usersByDiscord.get(mapping.discordId))) {
+          throw new Error(`Panel account ${mapping.panelId} changed identity after preflight.`);
+        }
+        if (isRootAdmin(actual) !== mapping.rootAdmin) {
+          throw new Error(`Panel account ${mapping.panelId} changed root admin status after preflight. Run migration again.`);
+        }
+        if (mapping.update) {
+          await panelRequest(plan.config, 'PATCH', endpoint, mapping.desired);
+          actual = attrs(await panelRequest(plan.config, 'GET', endpoint));
+        }
+        if (mapping.desired && (String(actual?.external_id) !== mapping.discordId || canonical(actual?.username) !== canonical(mapping.desired.username) ||
+            canonical(actual?.email) !== canonical(mapping.desired.email) ||
+            (plan.config.provider === 'pelican' && actual?.is_managed_externally !== true))) {
+          throw new Error(`Panel did not retain the required identity fields for user ${mapping.panelId}. Local migration was rolled back.`);
+        }
+        mapping.actualUsername = actual.username;
+        mapping.actualManagedExternally = actual.is_managed_externally === true ? 1 : 0;
       }
-      if (isRootAdmin(actual) !== mapping.rootAdmin) {
-        throw new Error(`Panel account ${mapping.panelId} changed root admin status after preflight. Run migration again.`);
+      // Verify ownership and UUID again before committing IDs from the read-only preflight.
+      for (const mapping of plan.servers) {
+        const actual = attrs(await panelRequest(plan.config, 'GET', `/servers/${mapping.panelId}`));
+        const local = source.servers.find((server) => server.id === mapping.id);
+        const owner = plan.users.find((user) => user.discordId === local.discord_id);
+        if (canonical(actual?.uuid) !== canonical(mapping.uuid) || Number(actual?.owner_id || actual?.user) !== owner?.panelId ||
+            Number(actual?.node_id || actual?.node) !== mapping.nodeId || Number(actual?.egg_id || actual?.egg) !== mapping.eggId) {
+          throw new Error(`Panel server ${mapping.panelId} changed after preflight.`);
+        }
       }
-      if (mapping.update) {
-        await panelRequest(plan.config, 'PATCH', endpoint, mapping.desired);
-        actual = attrs(await panelRequest(plan.config, 'GET', endpoint));
+      if (!mysql) {
+        await ensureColumns(database, 'users', {
+          panel_username: "TEXT NOT NULL DEFAULT ''",
+          panel_managed_externally: 'INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))',
+        });
+        await database.exec("CREATE TABLE IF NOT EXISTS panel_binding (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL CHECK (provider IN ('pterodactyl', 'pelican')), panel_url TEXT NOT NULL)");
       }
-      if (mapping.desired && (String(actual?.external_id) !== mapping.discordId || canonical(actual?.username) !== canonical(mapping.desired.username) ||
-          canonical(actual?.email) !== canonical(mapping.desired.email) ||
-          (plan.config.provider === 'pelican' && actual?.is_managed_externally !== true))) {
-        throw new Error(`Panel did not retain the required identity fields for user ${mapping.panelId}. Local migration was rolled back.`);
+      for (const mapping of plan.users) {
+        await database.prepare('UPDATE users SET panel_id = ?, panel_username = ?, panel_managed_externally = ? WHERE discord_id = ?')
+          .run(mapping.panelId, mapping.actualUsername, mapping.actualManagedExternally, mapping.discordId);
       }
-      mapping.actualUsername = actual.username;
-      mapping.actualManagedExternally = actual.is_managed_externally === true ? 1 : 0;
-    }
-    // Verify ownership and UUID again before committing IDs from the read-only preflight.
-    for (const mapping of plan.servers) {
-      const actual = attrs(await panelRequest(plan.config, 'GET', `/servers/${mapping.panelId}`));
-      const local = source.servers.find((server) => server.id === mapping.id);
-      const owner = plan.users.find((user) => user.discordId === local.discord_id);
-      if (canonical(actual?.uuid) !== canonical(mapping.uuid) || Number(actual?.owner_id || actual?.user) !== owner?.panelId ||
-          Number(actual?.node_id || actual?.node) !== mapping.nodeId || Number(actual?.egg_id || actual?.egg) !== mapping.eggId) {
-        throw new Error(`Panel server ${mapping.panelId} changed after preflight.`);
+      for (const mapping of plan.servers) {
+        await database.prepare('UPDATE server_records SET ptero_server_id = ?, uuid = ?, identifier = ?, node_id = ?, egg_id = ? WHERE id = ?')
+          .run(mapping.panelId, mapping.uuid, mapping.identifier, mapping.nodeId, mapping.eggId, mapping.id);
       }
-    }
-    if (!mysql) {
-      ensureColumns(database, 'users', {
-        panel_username: "TEXT NOT NULL DEFAULT ''",
-        panel_managed_externally: 'INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))',
-      });
-      database.exec("CREATE TABLE IF NOT EXISTS panel_binding (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL CHECK (provider IN ('pterodactyl', 'pelican')), panel_url TEXT NOT NULL)");
-    }
-    for (const mapping of plan.users) {
-      database.prepare('UPDATE users SET panel_id = ?, panel_username = ?, panel_managed_externally = ? WHERE discord_id = ?')
-        .run(mapping.panelId, mapping.actualUsername, mapping.actualManagedExternally, mapping.discordId);
-    }
-    for (const mapping of plan.servers) {
-      database.prepare('UPDATE server_records SET ptero_server_id = ?, uuid = ?, identifier = ?, node_id = ?, egg_id = ? WHERE id = ?')
-        .run(mapping.panelId, mapping.uuid, mapping.identifier, mapping.nodeId, mapping.eggId, mapping.id);
-    }
-    database.prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET provider = excluded.provider, panel_url = excluded.panel_url')
-      .run(plan.config.provider, plan.config.panelUrl);
-    if (plan.catalogChanged) {
-      // Old numeric catalog IDs may mean something else on the new panel.
-      database.exec('DELETE FROM nodes; DELETE FROM egg;');
-      const present = tableNames(database);
-      if (present.has('panel_credentials')) database.exec('DELETE FROM panel_credentials');
-      if (present.has('sessions')) database.exec('DELETE FROM sessions');
-    }
-    database.exec('COMMIT');
-    transaction = false;
-  } catch (error) {
-    if (transaction) database.exec('ROLLBACK');
-    throw error;
-  } finally { database.close(); }
+      await database.prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET provider = excluded.provider, panel_url = excluded.panel_url')
+        .run(plan.config.provider, plan.config.panelUrl);
+      if (plan.catalogChanged) {
+        // Old numeric catalog IDs may mean something else on the new panel.
+        await database.exec('DELETE FROM nodes; DELETE FROM egg;');
+        const present = await tableNames(database);
+        if (present.has('panel_credentials')) await database.exec('DELETE FROM panel_credentials');
+        if (present.has('sessions')) await database.exec('DELETE FROM sessions');
+      }
+    });
+  } finally { await database.close(); }
 }
 
 module.exports = { detectPanel, inspectPanelSetup, readSnapshot, buildPlan, prepareMigration, applyMigration };

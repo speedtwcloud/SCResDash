@@ -16,10 +16,16 @@ function db() {
   return database;
 }
 
+// Runs several statements or db functions as one transaction; see database/transaction.js.
+function atomic(action) {
+  return transaction(db(), action);
+}
+
+// SQLite closes at once; MySQL connections finish closing when the promise resolves.
 function close() {
   const connection = database;
   database = undefined;
-  connection?.close();
+  return connection ? connection.close() : Promise.resolve();
 }
 
 function nowIso() {
@@ -41,38 +47,38 @@ function normalizeHexColor(value) {
   return `#${normalized.toLowerCase()}`;
 }
 
-function init({ config = env.database, initialize = config.autoInit } = {}) {
-  close();
-  database = openDatabase(config, { create: initialize });
+async function init({ config = env.database, initialize = config.autoInit } = {}) {
+  await close();
+  database = await openDatabase(config, { create: initialize });
   try {
     const schema = schemaSql();
     const apiStore = require('./apiStore');
     if (!initialize) {
       const names = [...schema.matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((table) => table[1]);
-      assertTables(database, names);
+      await assertTables(database, names);
       // Logins use these columns, so an unmigrated database must fail at startup, not at sign-in.
-      const settings = columnNames(database, 'config');
-      if (!columnNames(database, 'users').has('discord_username') || !Object.values(LOGIN_RULE_COLUMNS).every((column) => settings.has(column))) {
+      const settings = await columnNames(database, 'config');
+      if (!(await columnNames(database, 'users')).has('discord_username') || !Object.values(LOGIN_RULE_COLUMNS).every((column) => settings.has(column))) {
         throw new Error('The Dash database schema is outdated. Run npm run db:init.');
       }
-      apiStore.init(database, false);
-      if (!db().prepare('SELECT id FROM config WHERE id = 1').get()) throw new Error('The Dash database has no site settings. Run npm run db:init.');
-      ensurePanelBinding(false);
+      await apiStore.init(database, false);
+      if (!await db().prepare('SELECT id FROM config WHERE id = 1').get()) throw new Error('The Dash database has no site settings. Run npm run db:init.');
+      await ensurePanelBinding(false);
       return;
     }
-    createSchema(database, schema);
-    apiStore.init(database);
-    migrateSchema();
-    seedDefaults();
-    migrateBrandingDefaults();
-    ensurePanelBinding();
-    pruneDeletedServerRecords();
-    pruneOrphanRedeemLogs();
-    pruneLogs();
-    prunePanelCredentials();
-    pruneExpiredSessions();
+    await createSchema(database, schema);
+    await apiStore.init(database);
+    await migrateSchema();
+    await seedDefaults();
+    await migrateBrandingDefaults();
+    await ensurePanelBinding();
+    await pruneDeletedServerRecords();
+    await pruneOrphanRedeemLogs();
+    await pruneLogs();
+    await prunePanelCredentials();
+    await pruneExpiredSessions();
   } catch (error) {
-    close();
+    await close().catch(() => {});
     throw error;
   }
 }
@@ -272,11 +278,11 @@ function schemaSql() {
   `;
 }
 
-function ensurePanelBinding(allowUpdate = true) {
+async function ensurePanelBinding(allowUpdate = true) {
   const provider = env.panelProvider;
   const panelUrl = env.activePanel.panelUrl || '';
-  const binding = db().prepare('SELECT provider, panel_url FROM panel_binding WHERE id = 1').get();
-  const linked = db().prepare(`SELECT
+  const binding = await db().prepare('SELECT provider, panel_url FROM panel_binding WHERE id = 1').get();
+  const linked = await db().prepare(`SELECT
     EXISTS(SELECT 1 FROM users WHERE panel_id IS NOT NULL) AS users,
     EXISTS(SELECT 1 FROM server_records WHERE ptero_server_id IS NOT NULL AND status != 'deleted') AS servers`).get();
   const hasLinkedRecords = Boolean(linked.users || linked.servers);
@@ -285,58 +291,58 @@ function ensurePanelBinding(allowUpdate = true) {
       throw new Error('Existing panel IDs belong to Pterodactyl. Migrate and verify them before selecting Pelican.');
     }
     if (!allowUpdate) throw new Error('Initialize the Dash panel binding with npm run db:init or npm run environment:panel.');
-    transaction(db(), () => {
-      if (provider === 'pelican') db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
-      db().prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?)').run(provider, panelUrl);
+    await transaction(db(), async () => {
+      if (provider === 'pelican') await db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
+      await db().prepare('INSERT INTO panel_binding (id, provider, panel_url) VALUES (1, ?, ?)').run(provider, panelUrl);
     });
     return;
   }
   if (binding.provider === provider && (binding.panel_url === panelUrl || !binding.panel_url || !panelUrl)) {
-    if (allowUpdate && !binding.panel_url && panelUrl) db().prepare('UPDATE panel_binding SET panel_url = ? WHERE id = 1').run(panelUrl);
+    if (allowUpdate && !binding.panel_url && panelUrl) await db().prepare('UPDATE panel_binding SET panel_url = ? WHERE id = 1').run(panelUrl);
     return;
   }
   if (hasLinkedRecords) {
     throw new Error('Panel provider or URL changed while linked panel IDs exist. Verify migration before reusing this database.');
   }
   if (!allowUpdate) throw new Error('Panel provider or URL changed. Run npm run environment:panel to verify the new settings.');
-  transaction(db(), () => {
-    db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
-    db().prepare('UPDATE panel_binding SET provider = ?, panel_url = ? WHERE id = 1').run(provider, panelUrl);
+  await transaction(db(), async () => {
+    await db().exec('UPDATE nodes SET is_active = 0; UPDATE egg SET is_active = 0;');
+    await db().prepare('UPDATE panel_binding SET provider = ?, panel_url = ? WHERE id = 1').run(provider, panelUrl);
   });
 }
 
-function ensureColumn(table, column, definition) {
-  ensureColumns(db(), table, { [column]: definition });
+async function ensureColumn(table, column, definition) {
+  await ensureColumns(db(), table, { [column]: definition });
 }
 
-function migrateSchema() {
-  ensureColumn('users', 'discord_username', "TEXT NOT NULL DEFAULT ''");
-  ensureColumn('users', 'panel_username', "TEXT NOT NULL DEFAULT ''");
-  ensureColumn('users', 'panel_managed_externally', 'INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))');
-  ensureColumn('nodes', 'display_name', "TEXT NOT NULL DEFAULT ''");
-  ensureColumn('nodes', 'priority', 'INTEGER NOT NULL DEFAULT 0');
-  ensureColumn('config', 'log_retention_days', 'INTEGER NOT NULL DEFAULT 90');
-  ensureColumn('config', 'panel_opacity', 'INTEGER NOT NULL DEFAULT 92');
-  ensureColumn('config', 'menu_opacity', 'INTEGER NOT NULL DEFAULT 98');
-  ensureColumn('config', 'background_blur', 'INTEGER NOT NULL DEFAULT 58');
-  ensureColumn('config', 'server_create_price_percent', 'INTEGER NOT NULL DEFAULT 0');
-  ensureColumn('config', 'panel_light_hex_color', "TEXT NOT NULL DEFAULT '#ffffff'");
-  ensureColumn('config', 'panel_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c1628'");
-  ensureColumn('config', 'sidebar_light_hex_color', "TEXT NOT NULL DEFAULT '#0a1020'");
-  ensureColumn('config', 'sidebar_deep_hex_color', "TEXT NOT NULL DEFAULT '#070d1a'");
-  ensureColumn('config', 'sidebar_banner', "TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-header-light.svg'");
-  ensureColumn('config', 'user_dock_light_hex_color', "TEXT NOT NULL DEFAULT '#10233d'");
-  ensureColumn('config', 'user_dock_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c2436'");
-  ensureColumn('config', 'user_dock_light_text_hex_color', "TEXT NOT NULL DEFAULT '#f4f8ff'");
-  ensureColumn('config', 'user_dock_deep_text_hex_color', "TEXT NOT NULL DEFAULT '#f4f8ff'");
-  for (const column of Object.values(LOGIN_RULE_COLUMNS)) ensureColumn('config', column, 'INTEGER');
-  ensureColumn('server_records', 'suspend_reason', "TEXT NOT NULL DEFAULT ''");
-  ensureColumn('server_records', 'suspend_expiry', "TEXT NOT NULL DEFAULT ''");
+async function migrateSchema() {
+  await ensureColumn('users', 'discord_username', "TEXT NOT NULL DEFAULT ''");
+  await ensureColumn('users', 'panel_username', "TEXT NOT NULL DEFAULT ''");
+  await ensureColumn('users', 'panel_managed_externally', 'INTEGER NOT NULL DEFAULT 0 CHECK (panel_managed_externally IN (0, 1))');
+  await ensureColumn('nodes', 'display_name', "TEXT NOT NULL DEFAULT ''");
+  await ensureColumn('nodes', 'priority', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('config', 'log_retention_days', 'INTEGER NOT NULL DEFAULT 90');
+  await ensureColumn('config', 'panel_opacity', 'INTEGER NOT NULL DEFAULT 92');
+  await ensureColumn('config', 'menu_opacity', 'INTEGER NOT NULL DEFAULT 98');
+  await ensureColumn('config', 'background_blur', 'INTEGER NOT NULL DEFAULT 58');
+  await ensureColumn('config', 'server_create_price_percent', 'INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn('config', 'panel_light_hex_color', "TEXT NOT NULL DEFAULT '#ffffff'");
+  await ensureColumn('config', 'panel_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c1628'");
+  await ensureColumn('config', 'sidebar_light_hex_color', "TEXT NOT NULL DEFAULT '#0a1020'");
+  await ensureColumn('config', 'sidebar_deep_hex_color', "TEXT NOT NULL DEFAULT '#070d1a'");
+  await ensureColumn('config', 'sidebar_banner', "TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-header-light.svg'");
+  await ensureColumn('config', 'user_dock_light_hex_color', "TEXT NOT NULL DEFAULT '#10233d'");
+  await ensureColumn('config', 'user_dock_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c2436'");
+  await ensureColumn('config', 'user_dock_light_text_hex_color', "TEXT NOT NULL DEFAULT '#f4f8ff'");
+  await ensureColumn('config', 'user_dock_deep_text_hex_color', "TEXT NOT NULL DEFAULT '#f4f8ff'");
+  for (const column of Object.values(LOGIN_RULE_COLUMNS)) await ensureColumn('config', column, 'INTEGER');
+  await ensureColumn('server_records', 'suspend_reason', "TEXT NOT NULL DEFAULT ''");
+  await ensureColumn('server_records', 'suspend_expiry', "TEXT NOT NULL DEFAULT ''");
 }
 
-function seedDefaults() {
+async function seedDefaults() {
   const config = env.branding;
-  db()
+  await db()
     .prepare(
       `INSERT OR IGNORE INTO config (
         id, name, default_language, light_hex_color, deep_hex_color,
@@ -359,7 +365,7 @@ function seedDefaults() {
       config.defaultMaxServer
     );
 
-  db()
+  await db()
     .prepare(
       `UPDATE config
        SET name = CASE WHEN name IN ('', 'NovaDash') THEN ? ELSE name END,
@@ -368,7 +374,7 @@ function seedDefaults() {
     )
     .run(config.name, nowIso());
 
-  db()
+  await db()
     .prepare(
       `INSERT OR IGNORE INTO egg (
         egg_id, egg_name, egg_nests, egg_description, docker_images,
@@ -393,7 +399,7 @@ function seedDefaults() {
       1024
     );
 
-  db()
+  await db()
     .prepare(
       `INSERT OR IGNORE INTO egg (
         egg_id, egg_name, egg_nests, egg_description, docker_images,
@@ -413,7 +419,7 @@ function seedDefaults() {
       512
     );
 
-  db()
+  await db()
     .prepare(
       `INSERT OR IGNORE INTO nodes (
         ptero_node_id, name, description, location, fqdn, scheme, max_ram, max_disk
@@ -421,7 +427,7 @@ function seedDefaults() {
     )
     .run(1, 'Default Node', '預設節點，正式上線前請在資料庫更新為實際節點。', String(env.activePanel.defaultLocationId || ''), 'node.example.com', 'https', 65536, 524288);
 
-  db()
+  await db()
     .prepare(
       `INSERT OR IGNORE INTO redeem_code (
         code, max_uses, used_count, type, prize_coin, created_at, is_active
@@ -443,15 +449,15 @@ function seedDefaults() {
      VALUES (?, ?, ?, ?)`
   );
   for (const [resource, price, unitAmount] of priceDefaults) {
-    priceInsert.run(resource, price, unitAmount, nowIso());
+    await priceInsert.run(resource, price, unitAmount, nowIso());
   }
 }
 
-function migrateBrandingDefaults() {
+async function migrateBrandingDefaults() {
   const name = 'current-branding-settings';
-  if (db().prepare('SELECT 1 FROM app_migration WHERE name = ?').get(name)) return;
-  transaction(db(), () => {
-    db().prepare(`UPDATE config SET
+  if (await db().prepare('SELECT 1 FROM app_migration WHERE name = ?').get(name)) return;
+  await transaction(db(), async () => {
+    await db().prepare(`UPDATE config SET
       ico = CASE WHEN ico IN (
         '', '/assets/favicon.svg', '/assets/brand/icon.png', '/assets/brand/speedcloud-logo.png'
       ) THEN '/assets/brand/speedcloud-avatar.svg' ELSE ico END,
@@ -472,33 +478,33 @@ function migrateBrandingDefaults() {
       user_dock_deep_hex_color = CASE WHEN user_dock_deep_hex_color = '#0c2436' THEN '#383e60' ELSE user_dock_deep_hex_color END,
       user_dock_light_text_hex_color = CASE WHEN user_dock_light_text_hex_color = '#f4f8ff' THEN '#444363' ELSE user_dock_light_text_hex_color END,
       updated_at = ? WHERE id = 1`).run(nowIso());
-    db().prepare('INSERT INTO app_migration (name, applied_at) VALUES (?, ?)').run(name, nowIso());
+    await db().prepare('INSERT INTO app_migration (name, applied_at) VALUES (?, ?)').run(name, nowIso());
   });
 }
 
-function getConfig() {
-  return db().prepare('SELECT * FROM config WHERE id = 1').get();
+async function getConfig() {
+  return await db().prepare('SELECT * FROM config WHERE id = 1').get();
 }
 
-function getLoginRules() {
-  const config = getConfig();
+async function getLoginRules() {
+  const config = await getConfig();
   return Object.fromEntries(Object.entries(LOGIN_RULE_COLUMNS)
     .map(([name, column]) => [name, config?.[column] === null || config?.[column] === undefined ? null : config[column] === 1]));
 }
 
 // Separate from updateConfig, so saving the dashboard settings can never change who may sign in.
 // `expected` is what the caller based the change on; anything else means someone saved in between.
-function saveLoginRules(values, { expected, actor, detail } = {}) {
-  return transaction(db(), () => {
+async function saveLoginRules(values, { expected, actor, detail } = {}) {
+  return await transaction(db(), async () => {
     const names = Object.keys(LOGIN_RULE_COLUMNS);
-    const stored = getLoginRules();
+    const stored = await getLoginRules();
     if (expected && names.some((name) => stored[name] !== expected[name])) {
       throw Object.assign(new Error('LOGIN_RULES_CHANGED'), { statusCode: 409 });
     }
-    db().prepare(`UPDATE config SET ${names.map((name) => `${LOGIN_RULE_COLUMNS[name]} = ?`).join(', ')}, updated_at = ? WHERE id = 1`)
+    await db().prepare(`UPDATE config SET ${names.map((name) => `${LOGIN_RULE_COLUMNS[name]} = ?`).join(', ')}, updated_at = ? WHERE id = 1`)
       .run(...names.map((name) => (typeof values[name] === 'boolean' ? Number(values[name]) : null)), nowIso());
-    if (actor) logUserAction(actor, 'admin_login_rules_update', detail);
-    return getLoginRules();
+    if (actor) await logUserAction(actor, 'admin_login_rules_update', detail);
+    return await getLoginRules();
   });
 }
 
@@ -547,100 +553,104 @@ const CONFIG_COLOR_COLUMNS = new Set([
   'user_dock_deep_text_hex_color',
 ]);
 
-function updateConfig(values) {
-  const current = getConfig();
-  const next = { ...current };
-  for (const [key, value] of Object.entries(values || {})) {
-    if (!CONFIG_COLUMNS.has(key)) continue;
-    if (key === 'panel_opacity') {
-      next[key] = Math.min(Math.max(toInt(value, 92), 0), 100);
-    } else if (key === 'menu_opacity') {
-      next[key] = Math.min(Math.max(toInt(value, 98), 0), 100);
-    } else if (key === 'background_blur') {
-      next[key] = Math.min(Math.max(toInt(value, 58), 0), 100);
-    } else if (key === 'server_create_price_percent') {
-      next[key] = Math.min(Math.max(toInt(value), 0), 100);
-    } else if (key.startsWith('default_') || key === 'log_retention_days') {
-      next[key] = Math.max(toInt(value), 0);
-    } else if (CONFIG_COLOR_COLUMNS.has(key)) {
-      const color = normalizeHexColor(value);
-      if (color) next[key] = color;
-    } else {
-      next[key] = String(value || '').trim();
+async function updateConfig(values) {
+  return await transaction(db(), async () => {
+    const current = await getConfig();
+    const next = { ...current };
+    for (const [key, value] of Object.entries(values || {})) {
+      if (!CONFIG_COLUMNS.has(key)) continue;
+      if (key === 'panel_opacity') {
+        next[key] = Math.min(Math.max(toInt(value, 92), 0), 100);
+      } else if (key === 'menu_opacity') {
+        next[key] = Math.min(Math.max(toInt(value, 98), 0), 100);
+      } else if (key === 'background_blur') {
+        next[key] = Math.min(Math.max(toInt(value, 58), 0), 100);
+      } else if (key === 'server_create_price_percent') {
+        next[key] = Math.min(Math.max(toInt(value), 0), 100);
+      } else if (key.startsWith('default_') || key === 'log_retention_days') {
+        next[key] = Math.max(toInt(value), 0);
+      } else if (CONFIG_COLOR_COLUMNS.has(key)) {
+        const color = normalizeHexColor(value);
+        if (color) next[key] = color;
+      } else {
+        next[key] = String(value || '').trim();
+      }
     }
-  }
-  db()
-    .prepare(
-      `UPDATE config SET
-        name = ?, ico = ?, banner = ?, sidebar_banner = ?, background = ?, default_language = ?,
-        light_hex_color = ?, deep_hex_color = ?, panel_light_hex_color = ?, panel_deep_hex_color = ?,
-        sidebar_light_hex_color = ?, sidebar_deep_hex_color = ?, user_dock_light_hex_color = ?,
-        user_dock_deep_hex_color = ?, user_dock_light_text_hex_color = ?, user_dock_deep_text_hex_color = ?,
-        default_coin = ?, default_cpu = ?,
-        default_ram = ?, default_disk = ?, default_databases = ?, default_backup = ?,
-        default_additional_port = ?, default_max_server = ?, log_retention_days = ?, panel_opacity = ?, menu_opacity = ?, background_blur = ?,
-        server_create_price_percent = ?, updated_at = ?
-       WHERE id = 1`
-    )
-    .run(
-      next.name,
-      next.ico,
-      next.banner,
-      next.sidebar_banner,
-      next.background,
-      next.default_language,
-      next.light_hex_color,
-      next.deep_hex_color,
-      next.panel_light_hex_color,
-      next.panel_deep_hex_color,
-      next.sidebar_light_hex_color,
-      next.sidebar_deep_hex_color,
-      next.user_dock_light_hex_color,
-      next.user_dock_deep_hex_color,
-      next.user_dock_light_text_hex_color,
-      next.user_dock_deep_text_hex_color,
-      toInt(next.default_coin),
-      toInt(next.default_cpu),
-      toInt(next.default_ram),
-      toInt(next.default_disk),
-      toInt(next.default_databases),
-      toInt(next.default_backup),
-      toInt(next.default_additional_port),
-      toInt(next.default_max_server),
-      toInt(next.log_retention_days, 90),
-      Math.min(Math.max(toInt(next.panel_opacity, 92), 0), 100),
-      Math.min(Math.max(toInt(next.menu_opacity, 98), 0), 100),
-      Math.min(Math.max(toInt(next.background_blur, 58), 0), 100),
-      Math.min(Math.max(toInt(next.server_create_price_percent), 0), 100),
-      nowIso()
-    );
-  pruneLogs(toInt(next.log_retention_days, 90));
-  return getConfig();
+    await db()
+      .prepare(
+        `UPDATE config SET
+          name = ?, ico = ?, banner = ?, sidebar_banner = ?, background = ?, default_language = ?,
+          light_hex_color = ?, deep_hex_color = ?, panel_light_hex_color = ?, panel_deep_hex_color = ?,
+          sidebar_light_hex_color = ?, sidebar_deep_hex_color = ?, user_dock_light_hex_color = ?,
+          user_dock_deep_hex_color = ?, user_dock_light_text_hex_color = ?, user_dock_deep_text_hex_color = ?,
+          default_coin = ?, default_cpu = ?,
+          default_ram = ?, default_disk = ?, default_databases = ?, default_backup = ?,
+          default_additional_port = ?, default_max_server = ?, log_retention_days = ?, panel_opacity = ?, menu_opacity = ?, background_blur = ?,
+          server_create_price_percent = ?, updated_at = ?
+         WHERE id = 1`
+      )
+      .run(
+        next.name,
+        next.ico,
+        next.banner,
+        next.sidebar_banner,
+        next.background,
+        next.default_language,
+        next.light_hex_color,
+        next.deep_hex_color,
+        next.panel_light_hex_color,
+        next.panel_deep_hex_color,
+        next.sidebar_light_hex_color,
+        next.sidebar_deep_hex_color,
+        next.user_dock_light_hex_color,
+        next.user_dock_deep_hex_color,
+        next.user_dock_light_text_hex_color,
+        next.user_dock_deep_text_hex_color,
+        toInt(next.default_coin),
+        toInt(next.default_cpu),
+        toInt(next.default_ram),
+        toInt(next.default_disk),
+        toInt(next.default_databases),
+        toInt(next.default_backup),
+        toInt(next.default_additional_port),
+        toInt(next.default_max_server),
+        toInt(next.log_retention_days, 90),
+        Math.min(Math.max(toInt(next.panel_opacity, 92), 0), 100),
+        Math.min(Math.max(toInt(next.menu_opacity, 98), 0), 100),
+        Math.min(Math.max(toInt(next.background_blur, 58), 0), 100),
+        Math.min(Math.max(toInt(next.server_create_price_percent), 0), 100),
+        nowIso()
+      );
+    await pruneLogs(toInt(next.log_retention_days, 90));
+    return await getConfig();
+  });
 }
 
-function getResourcePrices() {
-  const rows = db().prepare('SELECT * FROM resource_price ORDER BY resource ASC').all();
+async function getResourcePrices() {
+  const rows = await db().prepare('SELECT * FROM resource_price ORDER BY resource ASC').all();
   return Object.fromEntries(rows.map((row) => [row.resource, row]));
 }
 
-function updateResourcePrices(values) {
-  const allowed = new Set(['cpu', 'ram', 'disk', 'max_server', 'additional_port', 'backup', 'databases']);
-  const update = db().prepare('UPDATE resource_price SET price = ?, updated_at = ? WHERE resource = ?');
-  for (const [resource, value] of Object.entries(values || {})) {
-    if (!allowed.has(resource)) continue;
-    update.run(Math.max(toInt(value), 0), nowIso(), resource);
-  }
-  return getResourcePrices();
+async function updateResourcePrices(values) {
+  return await transaction(db(), async () => {
+    const allowed = new Set(['cpu', 'ram', 'disk', 'max_server', 'additional_port', 'backup', 'databases']);
+    const update = db().prepare('UPDATE resource_price SET price = ?, updated_at = ? WHERE resource = ?');
+    for (const [resource, value] of Object.entries(values || {})) {
+      if (!allowed.has(resource)) continue;
+      await update.run(Math.max(toInt(value), 0), nowIso(), resource);
+    }
+    return await getResourcePrices();
+  });
 }
 
-function findSessionByTokenHash(tokenHash) {
-  return db()
+async function findSessionByTokenHash(tokenHash) {
+  return await db()
     .prepare('SELECT * FROM sessions WHERE token_hash = ? AND expires_at > ?')
     .get(tokenHash, nowIso());
 }
 
-function createSession(session) {
-  db()
+async function createSession(session) {
+  await db()
     .prepare(
       `INSERT INTO sessions (id, token_hash, csrf_token, expires_at)
        VALUES (?, ?, ?, ?)`
@@ -648,253 +658,263 @@ function createSession(session) {
     .run(session.id, session.tokenHash, session.csrfToken, session.expiresAt);
 }
 
-function touchSession(id, expiresAt) {
-  db()
+async function touchSession(id, expiresAt) {
+  await db()
     .prepare('UPDATE sessions SET expires_at = ?, updated_at = ? WHERE id = ?')
     .run(expiresAt, nowIso(), id);
 }
 
 // Login replaces the token and CSRF secret so a token known before sign-in stops working.
-function rotateSession(id, values) {
-  db()
+async function rotateSession(id, values) {
+  await db()
     .prepare("UPDATE sessions SET token_hash = ?, csrf_token = ?, discord_id = ?, oauth_state = '', expires_at = ?, updated_at = ? WHERE id = ?")
     .run(values.tokenHash, values.csrfToken, values.discordId, values.expiresAt, nowIso(), id);
 }
 
-function pruneExpiredSessions(now = nowIso()) {
-  return db().prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now).changes;
+async function pruneExpiredSessions(now = nowIso()) {
+  return (await db().prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now)).changes;
 }
 
-function setSessionOAuthState(id, state) {
-  db()
+async function setSessionOAuthState(id, state) {
+  await db()
     .prepare('UPDATE sessions SET oauth_state = ?, updated_at = ? WHERE id = ?')
     .run(state || '', nowIso(), id);
 }
 
-function attachSessionUser(id, discordId) {
-  db()
+async function attachSessionUser(id, discordId) {
+  await db()
     .prepare("UPDATE sessions SET discord_id = ?, oauth_state = '', updated_at = ? WHERE id = ?")
     .run(discordId, nowIso(), id);
 }
 
-function clearSessionUser(id) {
-  db()
+async function clearSessionUser(id) {
+  await db()
     .prepare("UPDATE sessions SET discord_id = NULL, oauth_state = '', updated_at = ? WHERE id = ?")
     .run(nowIso(), id);
 }
 
-function deleteSessionByTokenHash(tokenHash) {
-  db().prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+async function deleteSessionByTokenHash(tokenHash) {
+  await db().prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
 }
 
-function getUser(discordId, forUpdate = false) {
+async function getUser(discordId, forUpdate = false) {
   if (!discordId) return null;
   const lock = forUpdate && db().dialect === 'mysql' ? ' FOR UPDATE' : '';
-  return db().prepare(`SELECT * FROM users WHERE discord_id = ?${lock}`).get(discordId);
+  return await db().prepare(`SELECT * FROM users WHERE discord_id = ?${lock}`).get(discordId);
 }
 
-function upsertUserFromDiscord(profile, flags = {}) {
-  const config = getConfig();
-  const existing = getUser(profile.discord_id);
-  // Profiles without a username (older callers) keep the stored one rather than erasing it.
-  const discordUsername = profile.discord_username === undefined
-    ? existing?.discord_username || ''
-    : String(profile.discord_username || '').trim().toLowerCase();
-  if (!existing) {
-    db()
-      .prepare(
-        `INSERT INTO users (
-          discord_id, discord_name, discord_username, email, avatar_url, in_dc_server, agree_terms,
-          coin, cpu, ram, disk, databases, backup, additional_port, max_server, language
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
-        profile.discord_id,
-        profile.discord_name,
-        discordUsername,
-        profile.email,
-        profile.avatar_url || '',
-        flags.inDiscord ? 1 : 0,
-        flags.agreeTerms ? 1 : 0,
-        config.default_coin,
-        config.default_cpu,
-        config.default_ram,
-        config.default_disk,
-        config.default_databases,
-        config.default_backup,
-        config.default_additional_port,
-        config.default_max_server,
-        config.default_language
-      );
-  } else {
-    db()
-      .prepare(
-        `UPDATE users
-         SET discord_name = ?, discord_username = ?, email = ?, avatar_url = ?, in_dc_server = ?,
-             agree_terms = ?, updated_at = ?
-         WHERE discord_id = ?`
-      )
-      .run(
-        profile.discord_name,
-        discordUsername,
-        profile.email,
-        profile.avatar_url || '',
-        flags.inDiscord ? 1 : 0,
-        flags.agreeTerms ? 1 : 0,
-        nowIso(),
-        profile.discord_id
-      );
-  }
-  return getUser(profile.discord_id);
+async function upsertUserFromDiscord(profile, flags = {}) {
+  return await transaction(db(), async () => {
+    const config = await getConfig();
+    const existing = await getUser(profile.discord_id);
+    // Profiles without a username (older callers) keep the stored one rather than erasing it.
+    const discordUsername = profile.discord_username === undefined
+      ? existing?.discord_username || ''
+      : String(profile.discord_username || '').trim().toLowerCase();
+    if (!existing) {
+      await db()
+        .prepare(
+          `INSERT INTO users (
+            discord_id, discord_name, discord_username, email, avatar_url, in_dc_server, agree_terms,
+            coin, cpu, ram, disk, databases, backup, additional_port, max_server, language
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        )
+        .run(
+          profile.discord_id,
+          profile.discord_name,
+          discordUsername,
+          profile.email,
+          profile.avatar_url || '',
+          flags.inDiscord ? 1 : 0,
+          flags.agreeTerms ? 1 : 0,
+          config.default_coin,
+          config.default_cpu,
+          config.default_ram,
+          config.default_disk,
+          config.default_databases,
+          config.default_backup,
+          config.default_additional_port,
+          config.default_max_server,
+          config.default_language
+        );
+    } else {
+      await db()
+        .prepare(
+          `UPDATE users
+           SET discord_name = ?, discord_username = ?, email = ?, avatar_url = ?, in_dc_server = ?,
+               agree_terms = ?, updated_at = ?
+           WHERE discord_id = ?`
+        )
+        .run(
+          profile.discord_name,
+          discordUsername,
+          profile.email,
+          profile.avatar_url || '',
+          flags.inDiscord ? 1 : 0,
+          flags.agreeTerms ? 1 : 0,
+          nowIso(),
+          profile.discord_id
+        );
+    }
+    return await getUser(profile.discord_id);
+  });
 }
 
-function updateUserPanelId(discordId, panelId) {
-  db()
+async function updateUserPanelId(discordId, panelId) {
+  await db()
     .prepare("UPDATE users SET panel_username = CASE WHEN panel_id = ? THEN panel_username ELSE '' END, panel_managed_externally = CASE WHEN panel_id = ? THEN panel_managed_externally ELSE 0 END, panel_id = ?, updated_at = ? WHERE discord_id = ?")
     .run(panelId, panelId, panelId, nowIso(), discordId);
 }
 
-function updateUserPanelAccount(discordId, panelUser) {
-  db()
+async function updateUserPanelAccount(discordId, panelUser) {
+  await db()
     .prepare('UPDATE users SET panel_id = ?, panel_username = ?, panel_managed_externally = ?, updated_at = ? WHERE discord_id = ?')
     .run(panelUser.id, panelUser.username || '', panelUser.is_managed_externally === true ? 1 : 0, nowIso(), discordId);
 }
 
-function prunePanelCredentials() {
-  db().prepare('DELETE FROM panel_credentials WHERE expires_at <= ?').run(nowIso());
+async function prunePanelCredentials() {
+  await db().prepare('DELETE FROM panel_credentials WHERE expires_at <= ?').run(nowIso());
 }
 
-function savePanelCredentials(discordId, credentials) {
-  prunePanelCredentials();
-  db().prepare(`INSERT INTO panel_credentials (discord_id, id, panel_id, encrypted_credentials, expires_at)
+async function savePanelCredentials(discordId, credentials) {
+  await prunePanelCredentials();
+  await db().prepare(`INSERT INTO panel_credentials (discord_id, id, panel_id, encrypted_credentials, expires_at)
     VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(discord_id) DO UPDATE SET id = excluded.id, panel_id = excluded.panel_id,
       encrypted_credentials = excluded.encrypted_credentials, expires_at = excluded.expires_at`)
     .run(discordId, credentials.id, credentials.panelId, credentials.encrypted, credentials.expiresAt);
 }
 
-function getPanelCredentials(discordId) {
-  prunePanelCredentials();
-  return db().prepare(`SELECT credentials.* FROM panel_credentials AS credentials
+async function getPanelCredentials(discordId) {
+  await prunePanelCredentials();
+  return await db().prepare(`SELECT credentials.* FROM panel_credentials AS credentials
     JOIN users ON users.discord_id = credentials.discord_id AND users.panel_id = credentials.panel_id
     WHERE credentials.discord_id = ?`).get(discordId) || null;
 }
 
-function deletePanelCredentials(discordId, id) {
+async function deletePanelCredentials(discordId, id) {
   if (id !== undefined) {
-    db().prepare('DELETE FROM panel_credentials WHERE discord_id = ? AND id = ?').run(discordId, id);
+    await db().prepare('DELETE FROM panel_credentials WHERE discord_id = ? AND id = ?').run(discordId, id);
   } else {
-    db().prepare('DELETE FROM panel_credentials WHERE discord_id = ?').run(discordId);
+    await db().prepare('DELETE FROM panel_credentials WHERE discord_id = ?').run(discordId);
   }
 }
 
-function updateUserLanguage(discordId, language) {
-  db()
+async function updateUserLanguage(discordId, language) {
+  await db()
     .prepare('UPDATE users SET language = ?, updated_at = ? WHERE discord_id = ?')
     .run(language, nowIso(), discordId);
 }
 
-function updateUserAdmin(discordId, admin) {
-  const user = getUser(discordId);
-  if (!user) return null;
-  db()
-    .prepare('UPDATE users SET admin = ?, updated_at = ? WHERE discord_id = ?')
-    .run(admin ? 1 : 0, nowIso(), discordId);
-  return getUser(discordId);
+async function updateUserAdmin(discordId, admin) {
+  return await transaction(db(), async () => {
+    const user = await getUser(discordId);
+    if (!user) return null;
+    await db()
+      .prepare('UPDATE users SET admin = ?, updated_at = ? WHERE discord_id = ?')
+      .run(admin ? 1 : 0, nowIso(), discordId);
+    return await getUser(discordId);
+  });
 }
 
-function listAdministrators() {
-  return db().prepare('SELECT discord_id, discord_name FROM users WHERE admin = 1 ORDER BY discord_name, discord_id').all();
+async function listAdministrators() {
+  return await db().prepare('SELECT discord_id, discord_name FROM users WHERE admin = 1 ORDER BY discord_name, discord_id').all();
 }
 
-function getAdminUserByIdentity(identity) {
+async function getAdminUserByIdentity(identity) {
   const value = String(identity || '').trim();
   if (!value) return null;
   if (value.startsWith('discord-')) {
-    return getUser(value.slice('discord-'.length));
+    return await getUser(value.slice('discord-'.length));
   }
   const panelId = toInt(value, NaN);
   if (Number.isFinite(panelId) && String(panelId) === value) {
-    const byPanel = db().prepare('SELECT * FROM users WHERE panel_id = ?').get(panelId);
+    const byPanel = await db().prepare('SELECT * FROM users WHERE panel_id = ?').get(panelId);
     if (byPanel) return byPanel;
   }
-  return getUser(value);
+  return await getUser(value);
 }
 
-function getUserByPanelId(panelId) {
+async function getUserByPanelId(panelId) {
   const id = toInt(panelId, NaN);
   if (!Number.isFinite(id)) return null;
-  return db().prepare('SELECT * FROM users WHERE panel_id = ?').get(id) || null;
+  return await db().prepare('SELECT * FROM users WHERE panel_id = ?').get(id) || null;
 }
 
-function getUserByDiscordName(name) {
+async function getUserByDiscordName(name) {
   const value = String(name || '').trim();
   if (!value) return null;
-  return db().prepare('SELECT * FROM users WHERE discord_name = ? COLLATE NOCASE ORDER BY updated_at DESC LIMIT 1').get(value) || null;
+  return await db().prepare('SELECT * FROM users WHERE discord_name = ? COLLATE NOCASE ORDER BY updated_at DESC LIMIT 1').get(value) || null;
 }
 
-function deleteSessionsForUser(discordId) {
-  db().prepare("UPDATE sessions SET discord_id = NULL, oauth_state = '', updated_at = ? WHERE discord_id = ?").run(nowIso(), discordId);
+async function deleteSessionsForUser(discordId) {
+  await db().prepare("UPDATE sessions SET discord_id = NULL, oauth_state = '', updated_at = ? WHERE discord_id = ?").run(nowIso(), discordId);
 }
 
-function updateUserResources(discordId, values) {
-  const user = getUser(discordId);
-  if (!user) return null;
-  const next = {
-    coin: Math.max(toInt(values.coin, user.coin), 0),
-    cpu: Math.max(toInt(values.cpu, user.cpu), 0),
-    ram: Math.max(toInt(values.ram, user.ram), 0),
-    disk: Math.max(toInt(values.disk, user.disk), 0),
-    databases: Math.max(toInt(values.databases, user.databases), 0),
-    backup: Math.max(toInt(values.backup, user.backup), 0),
-    additional_port: Math.max(toInt(values.additional_port, user.additional_port), 0),
-    max_server: Math.max(toInt(values.max_server, user.max_server), 0),
-  };
-  db()
-    .prepare(
-      `UPDATE users SET
-        coin = ?, cpu = ?, ram = ?, disk = ?, databases = ?, backup = ?,
-        additional_port = ?, max_server = ?, updated_at = ?
-       WHERE discord_id = ?`
-    )
-    .run(
-      next.coin,
-      next.cpu,
-      next.ram,
-      next.disk,
-      next.databases,
-      next.backup,
-      next.additional_port,
-      next.max_server,
-      nowIso(),
-      discordId
-    );
-  return getUser(discordId);
+async function updateUserResources(discordId, values) {
+  return await transaction(db(), async () => {
+    const user = await getUser(discordId, true);
+    if (!user) return null;
+    const next = {
+      coin: Math.max(toInt(values.coin, user.coin), 0),
+      cpu: Math.max(toInt(values.cpu, user.cpu), 0),
+      ram: Math.max(toInt(values.ram, user.ram), 0),
+      disk: Math.max(toInt(values.disk, user.disk), 0),
+      databases: Math.max(toInt(values.databases, user.databases), 0),
+      backup: Math.max(toInt(values.backup, user.backup), 0),
+      additional_port: Math.max(toInt(values.additional_port, user.additional_port), 0),
+      max_server: Math.max(toInt(values.max_server, user.max_server), 0),
+    };
+    await db()
+      .prepare(
+        `UPDATE users SET
+          coin = ?, cpu = ?, ram = ?, disk = ?, databases = ?, backup = ?,
+          additional_port = ?, max_server = ?, updated_at = ?
+         WHERE discord_id = ?`
+      )
+      .run(
+        next.coin,
+        next.cpu,
+        next.ram,
+        next.disk,
+        next.databases,
+        next.backup,
+        next.additional_port,
+        next.max_server,
+        nowIso(),
+        discordId
+      );
+    return await getUser(discordId);
+  });
 }
 
-function setUserBan(discordId, values) {
-  const user = getUser(discordId);
-  if (!user) return null;
-  const banned = values.ban ? 1 : 0;
-  db()
-    .prepare('UPDATE users SET ban = ?, ban_reason = ?, ban_expiry = ?, updated_at = ? WHERE discord_id = ?')
-    .run(
-      banned,
-      banned ? String(values.ban_reason || '未提供') : '',
-      banned ? String(values.ban_expiry || 'never') : '',
-      nowIso(),
-      discordId
-    );
-  if (banned) deleteSessionsForUser(discordId);
-  return getUser(discordId);
+async function setUserBan(discordId, values) {
+  return await transaction(db(), async () => {
+    const user = await getUser(discordId);
+    if (!user) return null;
+    const banned = values.ban ? 1 : 0;
+    await db()
+      .prepare('UPDATE users SET ban = ?, ban_reason = ?, ban_expiry = ?, updated_at = ? WHERE discord_id = ?')
+      .run(
+        banned,
+        banned ? String(values.ban_reason || '未提供') : '',
+        banned ? String(values.ban_expiry || 'never') : '',
+        nowIso(),
+        discordId
+      );
+    if (banned) await deleteSessionsForUser(discordId);
+    return await getUser(discordId);
+  });
 }
 
-function deleteUserAccount(discordId) {
-  const user = getUser(discordId);
-  if (!user) return false;
-  deleteSessionsForUser(discordId);
-  const result = db().prepare('DELETE FROM users WHERE discord_id = ?').run(discordId);
-  return result.changes > 0;
+async function deleteUserAccount(discordId) {
+  return await transaction(db(), async () => {
+    const user = await getUser(discordId);
+    if (!user) return false;
+    await deleteSessionsForUser(discordId);
+    const result = await db().prepare('DELETE FROM users WHERE discord_id = ?').run(discordId);
+    return result.changes > 0;
+  });
 }
 
 function isBanActive(user) {
@@ -903,12 +923,12 @@ function isBanActive(user) {
   return new Date(user.ban_expiry).getTime() > Date.now();
 }
 
-function listEggs() {
-  return db().prepare('SELECT * FROM egg WHERE is_active = 1 ORDER BY egg_nests ASC, egg_name ASC, egg_id ASC').all();
+async function listEggs() {
+  return await db().prepare('SELECT * FROM egg WHERE is_active = 1 ORDER BY egg_nests ASC, egg_name ASC, egg_id ASC').all();
 }
 
-function listAdminEggs() {
-  return db()
+async function listAdminEggs() {
+  return await db()
     .prepare(
       `SELECT e.*,
         (SELECT COUNT(*) FROM server_records sr WHERE sr.egg_id = e.egg_id AND sr.status != 'deleted') AS server_count
@@ -918,7 +938,7 @@ function listAdminEggs() {
     .all();
 }
 
-function upsertEggFromPanel(eggItem) {
+async function upsertEggFromPanel(eggItem) {
   const payload = {
     egg_id: toInt(eggItem.egg_id ?? eggItem.id),
     egg_name: String(eggItem.egg_name || eggItem.name || ''),
@@ -931,7 +951,7 @@ function upsertEggFromPanel(eggItem) {
     min_ram: toInt(eggItem.min_ram),
     min_disk: toInt(eggItem.min_disk),
   };
-  db()
+  await db()
     .prepare(
       `INSERT INTO egg (
         egg_id, egg_name, egg_nests, egg_description, docker_images, startup_command,
@@ -959,53 +979,57 @@ function upsertEggFromPanel(eggItem) {
       payload.min_disk,
       nowIso()
     );
-  return db().prepare('SELECT * FROM egg WHERE egg_id = ?').get(payload.egg_id);
+  return await db().prepare('SELECT * FROM egg WHERE egg_id = ?').get(payload.egg_id);
 }
 
-function updateAdminEgg(eggId, values) {
-  const existing = db().prepare('SELECT * FROM egg WHERE egg_id = ?').get(toInt(eggId));
-  if (!existing) return null;
-  db()
-    .prepare('UPDATE egg SET is_active = ?, min_cpu = ?, min_ram = ?, min_disk = ?, updated_at = ? WHERE egg_id = ?')
-    .run(
-      values.is_active ? 1 : 0,
-      Math.max(toInt(values.min_cpu, existing.min_cpu), 0),
-      Math.max(toInt(values.min_ram, existing.min_ram), 0),
-      Math.max(toInt(values.min_disk, existing.min_disk), 0),
-      nowIso(),
-      existing.egg_id
-    );
-  return db().prepare('SELECT * FROM egg WHERE egg_id = ?').get(existing.egg_id);
+async function updateAdminEgg(eggId, values) {
+  return await transaction(db(), async () => {
+    const existing = await db().prepare('SELECT * FROM egg WHERE egg_id = ?').get(toInt(eggId));
+    if (!existing) return null;
+    await db()
+      .prepare('UPDATE egg SET is_active = ?, min_cpu = ?, min_ram = ?, min_disk = ?, updated_at = ? WHERE egg_id = ?')
+      .run(
+        values.is_active ? 1 : 0,
+        Math.max(toInt(values.min_cpu, existing.min_cpu), 0),
+        Math.max(toInt(values.min_ram, existing.min_ram), 0),
+        Math.max(toInt(values.min_disk, existing.min_disk), 0),
+        nowIso(),
+        existing.egg_id
+      );
+    return await db().prepare('SELECT * FROM egg WHERE egg_id = ?').get(existing.egg_id);
+  });
 }
 
-function deleteAdminEgg(eggId) {
-  const id = toInt(eggId);
-  const usage = db()
-    .prepare("SELECT COUNT(*) AS count FROM server_records WHERE egg_id = ? AND status != 'deleted'")
-    .get(id);
-  if (toInt(usage?.count) > 0) {
-    const error = new Error('EGG_IN_USE');
-    error.statusCode = 409;
-    throw error;
-  }
-  const result = db().prepare('DELETE FROM egg WHERE egg_id = ?').run(id);
-  return result.changes > 0;
+async function deleteAdminEgg(eggId) {
+  return await transaction(db(), async () => {
+    const id = toInt(eggId);
+    const usage = await db()
+      .prepare("SELECT COUNT(*) AS count FROM server_records WHERE egg_id = ? AND status != 'deleted'")
+      .get(id);
+    if (toInt(usage?.count) > 0) {
+      const error = new Error('EGG_IN_USE');
+      error.statusCode = 409;
+      throw error;
+    }
+    const result = await db().prepare('DELETE FROM egg WHERE egg_id = ?').run(id);
+    return result.changes > 0;
+  });
 }
 
-function listNodes() {
-  return db().prepare('SELECT * FROM nodes WHERE is_active = 1 ORDER BY priority DESC, ptero_node_id ASC').all();
+async function listNodes() {
+  return await db().prepare('SELECT * FROM nodes WHERE is_active = 1 ORDER BY priority DESC, ptero_node_id ASC').all();
 }
 
-function getEgg(eggId) {
-  return db().prepare('SELECT * FROM egg WHERE egg_id = ? AND is_active = 1').get(toInt(eggId));
+async function getEgg(eggId) {
+  return await db().prepare('SELECT * FROM egg WHERE egg_id = ? AND is_active = 1').get(toInt(eggId));
 }
 
-function getNode(nodeId) {
-  return db().prepare('SELECT * FROM nodes WHERE ptero_node_id = ? AND is_active = 1').get(toInt(nodeId));
+async function getNode(nodeId) {
+  return await db().prepare('SELECT * FROM nodes WHERE ptero_node_id = ? AND is_active = 1').get(toInt(nodeId));
 }
 
-function listAdminNodes() {
-  return db()
+async function listAdminNodes() {
+  return await db()
     .prepare(
       `SELECT n.*,
         (SELECT COUNT(*) FROM server_records sr WHERE sr.node_id = n.ptero_node_id AND sr.status != 'deleted') AS server_count
@@ -1015,7 +1039,7 @@ function listAdminNodes() {
     .all();
 }
 
-function upsertNodeFromPanel(node) {
+async function upsertNodeFromPanel(node) {
   const payload = {
     ptero_node_id: toInt(node.ptero_node_id ?? node.id),
     name: String(node.name || ''),
@@ -1027,7 +1051,7 @@ function upsertNodeFromPanel(node) {
     max_ram: toInt(node.max_ram ?? node.memory),
     max_disk: toInt(node.max_disk ?? node.disk),
   };
-  db()
+  await db()
     .prepare(
       `INSERT INTO nodes (
         ptero_node_id, name, display_name, description, location, fqdn, scheme, max_ram, max_disk, updated_at
@@ -1055,40 +1079,44 @@ function upsertNodeFromPanel(node) {
       payload.max_disk,
       nowIso()
     );
-  return db().prepare('SELECT * FROM nodes WHERE ptero_node_id = ?').get(payload.ptero_node_id);
+  return await db().prepare('SELECT * FROM nodes WHERE ptero_node_id = ?').get(payload.ptero_node_id);
 }
 
-function updateAdminNode(nodeId, values) {
-  const existing = db().prepare('SELECT * FROM nodes WHERE ptero_node_id = ?').get(toInt(nodeId));
-  if (!existing) return null;
-  db()
-    .prepare('UPDATE nodes SET display_name = ?, is_active = ?, priority = ?, updated_at = ? WHERE ptero_node_id = ?')
-    .run(
-      String(values.display_name || existing.display_name || existing.name).trim(),
-      values.is_active ? 1 : 0,
-      toInt(values.priority),
-      nowIso(),
-      existing.ptero_node_id
-    );
-  return db().prepare('SELECT * FROM nodes WHERE ptero_node_id = ?').get(existing.ptero_node_id);
+async function updateAdminNode(nodeId, values) {
+  return await transaction(db(), async () => {
+    const existing = await db().prepare('SELECT * FROM nodes WHERE ptero_node_id = ?').get(toInt(nodeId));
+    if (!existing) return null;
+    await db()
+      .prepare('UPDATE nodes SET display_name = ?, is_active = ?, priority = ?, updated_at = ? WHERE ptero_node_id = ?')
+      .run(
+        String(values.display_name || existing.display_name || existing.name).trim(),
+        values.is_active ? 1 : 0,
+        toInt(values.priority),
+        nowIso(),
+        existing.ptero_node_id
+      );
+    return await db().prepare('SELECT * FROM nodes WHERE ptero_node_id = ?').get(existing.ptero_node_id);
+  });
 }
 
-function deleteAdminNode(nodeId) {
-  const id = toInt(nodeId);
-  const usage = db()
-    .prepare("SELECT COUNT(*) AS count FROM server_records WHERE node_id = ? AND status != 'deleted'")
-    .get(id);
-  if (toInt(usage?.count) > 0) {
-    const error = new Error('NODE_IN_USE');
-    error.statusCode = 409;
-    throw error;
-  }
-  const result = db().prepare('DELETE FROM nodes WHERE ptero_node_id = ?').run(id);
-  return result.changes > 0;
+async function deleteAdminNode(nodeId) {
+  return await transaction(db(), async () => {
+    const id = toInt(nodeId);
+    const usage = await db()
+      .prepare("SELECT COUNT(*) AS count FROM server_records WHERE node_id = ? AND status != 'deleted'")
+      .get(id);
+    if (toInt(usage?.count) > 0) {
+      const error = new Error('NODE_IN_USE');
+      error.statusCode = 409;
+      throw error;
+    }
+    const result = await db().prepare('DELETE FROM nodes WHERE ptero_node_id = ?').run(id);
+    return result.changes > 0;
+  });
 }
 
-function listServersForUser(discordId) {
-  return db()
+async function listServersForUser(discordId) {
+  return await db()
     .prepare(
       `SELECT sr.*, e.egg_name, e.egg_nests,
         COALESCE(NULLIF(n.display_name, ''), n.name) AS node_name
@@ -1101,8 +1129,8 @@ function listServersForUser(discordId) {
     .all(discordId);
 }
 
-function listAdminServers() {
-  return db()
+async function listAdminServers() {
+  return await db()
     .prepare(
       `SELECT sr.*, e.egg_name, n.name AS node_name,
         u.discord_name AS owner_name, u.email AS owner_email, u.panel_id AS owner_panel_id,
@@ -1117,13 +1145,13 @@ function listAdminServers() {
     .all();
 }
 
-function getServerForUser(discordId, serverId) {
-  return db()
+async function getServerForUser(discordId, serverId) {
+  return await db()
     .prepare("SELECT * FROM server_records WHERE id = ? AND discord_id = ? AND status != 'deleted'")
     .get(toInt(serverId), discordId);
 }
 
-function getServerByIdentityForUser(discordId, identity) {
+async function getServerByIdentityForUser(discordId, identity) {
   const value = String(identity || '').trim();
   if (!value) return null;
   const id = toInt(value, NaN);
@@ -1133,7 +1161,7 @@ function getServerByIdentityForUser(discordId, identity) {
     idClause = ' OR sr.id = ?';
     params.push(id);
   }
-  return db()
+  return await db()
     .prepare(
       `SELECT sr.*, e.egg_name, e.egg_nests,
         COALESCE(NULLIF(n.display_name, ''), n.name) AS node_name
@@ -1147,33 +1175,33 @@ function getServerByIdentityForUser(discordId, identity) {
     .get(...params);
 }
 
-function getAdminServer(serverId) {
-  return db()
+async function getAdminServer(serverId) {
+  return await db()
     .prepare("SELECT * FROM server_records WHERE id = ? AND status != 'deleted'")
     .get(toInt(serverId));
 }
 
-function getActiveServerByPteroId(pteroServerId) {
+async function getActiveServerByPteroId(pteroServerId) {
   const id = toInt(pteroServerId, NaN);
   if (!Number.isFinite(id)) return null;
-  return db()
+  return await db()
     .prepare("SELECT * FROM server_records WHERE ptero_server_id = ? AND status != 'deleted'")
     .get(id);
 }
 
-function listActivePteroServerIds() {
+async function listActivePteroServerIds() {
   return new Set(
-    db()
+    (await db()
       .prepare("SELECT ptero_server_id FROM server_records WHERE ptero_server_id IS NOT NULL AND status != 'deleted'")
-      .all()
+      .all())
       .map((row) => toInt(row.ptero_server_id))
       .filter((id) => id > 0)
   );
 }
 
-function createServerRecord(record) {
-  return transaction(db(), () => {
-    const result = db()
+async function createServerRecord(record) {
+  return await transaction(db(), async () => {
+    const result = await db()
       .prepare(
         `INSERT INTO server_records (
           discord_id, ptero_server_id, uuid, identifier, name, egg_id, node_id,
@@ -1198,36 +1226,36 @@ function createServerRecord(record) {
         record.suspended ? 1 : 0
       );
     if (record.suspend_reason || record.suspend_expiry) {
-      db()
+      await db()
         .prepare('UPDATE server_records SET suspend_reason = ?, suspend_expiry = ?, updated_at = ? WHERE id = ?')
         .run(String(record.suspend_reason || '').trim(), String(record.suspend_expiry || '').trim(), nowIso(), result.lastInsertRowid);
     }
-    return db().prepare('SELECT * FROM server_records WHERE id = ?').get(result.lastInsertRowid);
+    return await db().prepare('SELECT * FROM server_records WHERE id = ?').get(result.lastInsertRowid);
   });
 }
 
-function updateServerStatus(serverId, status, suspended = 0, suspendReason = '', suspendExpiry = '') {
-  db()
+async function updateServerStatus(serverId, status, suspended = 0, suspendReason = '', suspendExpiry = '') {
+  await db()
     .prepare('UPDATE server_records SET status = ?, suspended = ?, suspend_reason = ?, suspend_expiry = ?, updated_at = ? WHERE id = ?')
     .run(status, suspended ? 1 : 0, String(suspendReason || '').trim(), String(suspendExpiry || '').trim(), nowIso(), toInt(serverId));
 }
 
-function updateServerName(serverId, name) {
-  db()
+async function updateServerName(serverId, name) {
+  await db()
     .prepare('UPDATE server_records SET name = ?, updated_at = ? WHERE id = ?')
     .run(String(name || '').trim(), nowIso(), toInt(serverId));
-  return db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
+  return await db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
 }
 
-function updateServerEgg(serverId, eggId) {
-  db()
+async function updateServerEgg(serverId, eggId) {
+  await db()
     .prepare('UPDATE server_records SET egg_id = ?, updated_at = ? WHERE id = ?')
     .run(toInt(eggId), nowIso(), toInt(serverId));
-  return db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
+  return await db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
 }
 
-function replaceServerPanelIdentity(serverId, record) {
-  db()
+async function replaceServerPanelIdentity(serverId, record) {
+  await db()
     .prepare(
       `UPDATE server_records
        SET ptero_server_id = ?, uuid = ?, identifier = ?, name = ?, egg_id = ?, node_id = ?,
@@ -1253,11 +1281,11 @@ function replaceServerPanelIdentity(serverId, record) {
       nowIso(),
       toInt(serverId)
     );
-  return db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
+  return await db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
 }
 
-function updateServerResources(serverId, values) {
-  db()
+async function updateServerResources(serverId, values) {
+  await db()
     .prepare(
       `UPDATE server_records
        SET cpu = ?, ram = ?, disk = ?, databases = ?, backup = ?, additional_port = ?, updated_at = ?
@@ -1273,38 +1301,38 @@ function updateServerResources(serverId, values) {
       nowIso(),
       toInt(serverId)
     );
-  return db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
+  return await db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
 }
 
-function deleteServerRecord(serverId) {
-  return db()
+async function deleteServerRecord(serverId) {
+  return (await db()
     .prepare('DELETE FROM server_records WHERE id = ?')
-    .run(toInt(serverId)).changes || 0;
+    .run(toInt(serverId))).changes || 0;
 }
 
-function pruneDeletedServerRecords() {
-  return db().prepare("DELETE FROM server_records WHERE status = 'deleted'").run().changes || 0;
+async function pruneDeletedServerRecords() {
+  return (await db().prepare("DELETE FROM server_records WHERE status = 'deleted'").run()).changes || 0;
 }
 
-function markServerDeleted(serverId) {
-  return deleteServerRecord(serverId);
+async function markServerDeleted(serverId) {
+  return await deleteServerRecord(serverId);
 }
 
-function acceptPendingServer(serverId, status = 'running', suspended = 0) {
-  db()
+async function acceptPendingServer(serverId, status = 'running', suspended = 0) {
+  await db()
     .prepare(
       `UPDATE server_records
        SET status = ?, suspended = ?, suspend_reason = '', suspend_expiry = '', updated_at = ?
        WHERE id = ? AND status = 'pending_claim'`
     )
     .run(status, suspended ? 1 : 0, nowIso(), toInt(serverId));
-  return db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
+  return await db().prepare('SELECT * FROM server_records WHERE id = ?').get(toInt(serverId));
 }
 
-function getResourceUsage(discordId) {
-  const user = getUser(discordId);
+async function getResourceUsage(discordId) {
+  const user = await getUser(discordId);
   const used =
-    db()
+    await db()
       .prepare(
         `SELECT
           COUNT(*) AS server_count,
@@ -1355,24 +1383,24 @@ function getResourceUsage(discordId) {
   };
 }
 
-function logUserAction(discordId, operateType, detailed) {
-  db()
+async function logUserAction(discordId, operateType, detailed) {
+  await db()
     .prepare('INSERT INTO user_log (discord_id, operate_type, detailed, operate_at) VALUES (?, ?, ?, ?)')
     .run(discordId, operateType, detailed, nowIso());
-  pruneLogs();
+  await pruneLogs();
 }
 
-function pruneLogs(retentionDays = toInt(getConfig()?.log_retention_days, 90)) {
-  const days = toInt(retentionDays, 90);
+async function pruneLogs(retentionDays) {
+  const days = toInt(retentionDays === undefined ? toInt((await getConfig())?.log_retention_days, 90) : retentionDays, 90);
   if (days <= 0) return 0;
   const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-  return db().prepare('DELETE FROM user_log WHERE operate_at < ?').run(cutoff).changes || 0;
+  return (await db().prepare('DELETE FROM user_log WHERE operate_at < ?').run(cutoff)).changes || 0;
 }
 
-function pruneOrphanRedeemLogs() {
-  return db()
+async function pruneOrphanRedeemLogs() {
+  return (await db()
     .prepare('DELETE FROM redeem_log WHERE redeem_code NOT IN (SELECT code FROM redeem_code)')
-    .run().changes || 0;
+    .run()).changes || 0;
 }
 
 function logFilters(options = {}, { admin = false } = {}) {
@@ -1426,9 +1454,9 @@ function logFilters(options = {}, { admin = false } = {}) {
   };
 }
 
-function listUserLogs(discordId, options = {}) {
+async function listUserLogs(discordId, options = {}) {
   const filters = logFilters(options);
-  return db()
+  return await db()
     .prepare(
       `SELECT operate_type, detailed, operate_at
        FROM user_log
@@ -1445,17 +1473,17 @@ function likeContains(text) {
   return `%${String(text).toLowerCase().replace(/[!%_]/g, (match) => `!${match}`)}%`;
 }
 
-function adminPage(options, countSql, rowsSql, params) {
+async function adminPage(options, countSql, rowsSql, params) {
   const size = Math.min(Math.max(toInt(options.size, 10), 1), 100);
-  const total = Number(db().prepare(countSql).get(...params).total || 0);
+  const total = Number((await db().prepare(countSql).get(...params)).total || 0);
   const page = Math.min(Math.max(toInt(options.page, 1), 1), Math.max(1, Math.ceil(total / size)));
   // Both numbers are clamped integers. Inlining them avoids MySQL rejecting
   // LIMIT placeholders that mysql2 sends as DOUBLE.
-  const items = db().prepare(`${rowsSql} LIMIT ${size} OFFSET ${(page - 1) * size}`).all(...params);
+  const items = await db().prepare(`${rowsSql} LIMIT ${size} OFFSET ${(page - 1) * size}`).all(...params);
   return { items, total, page, size };
 }
 
-function listAdminUserPage(options = {}, now = nowIso()) {
+async function listAdminUserPage(options = {}, now = nowIso()) {
   const where = [];
   const params = [];
   const query = String(options.q || '').trim();
@@ -1475,14 +1503,14 @@ function listAdminUserPage(options = {}, now = nowIso()) {
   }
   const filter = where.length ? ` WHERE ${where.join(' AND ')}` : '';
   const order = { name: 'LOWER(discord_name) ASC, ', coins: 'coin DESC, ' }[options.order] || '';
-  return adminPage(options, `SELECT COUNT(*) AS total FROM users${filter}`,
+  return await adminPage(options, `SELECT COUNT(*) AS total FROM users${filter}`,
     `SELECT discord_id, discord_name, email, avatar_url, panel_id, admin, in_dc_server, agree_terms,
         ban, ban_reason, ban_expiry, coin, created_at, updated_at
        FROM users${filter}
        ORDER BY ${order}created_at DESC, discord_id ASC`, params);
 }
 
-function createRedeemCode(values) {
+async function createRedeemCode(values) {
   const code = String(values.code || '').trim().toUpperCase();
   if (!code) {
     const error = new Error('REDEEM_CODE_REQUIRED');
@@ -1508,7 +1536,7 @@ function createRedeemCode(values) {
   };
 
   try {
-    db()
+    await db()
       .prepare(
         `INSERT INTO redeem_code (
           code, max_uses, used_count, type, valid_from, valid_until,
@@ -1540,31 +1568,33 @@ function createRedeemCode(values) {
     }
     throw error;
   }
-  return db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(payload.code);
+  return await db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(payload.code);
 }
 
-function setRedeemCodeActive(code, active) {
-  const normalized = String(code || '').trim().toUpperCase();
-  const existing = db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized);
-  if (!existing) return null;
-  db().prepare('UPDATE redeem_code SET is_active = ? WHERE code = ?').run(active ? 1 : 0, normalized);
-  return db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized);
+async function setRedeemCodeActive(code, active) {
+  return await transaction(db(), async () => {
+    const normalized = String(code || '').trim().toUpperCase();
+    const existing = await db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized);
+    if (!existing) return null;
+    await db().prepare('UPDATE redeem_code SET is_active = ? WHERE code = ?').run(active ? 1 : 0, normalized);
+    return await db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized);
+  });
 }
 
 /** 更新兌換碼的類型、上限、期間與獎勵；代碼、已兌換次數與啟用狀態不變。找不到時回傳 null。 */
-function updateRedeemCode(code, values) {
+async function updateRedeemCode(code, values) {
   const normalized = String(code || '').trim().toUpperCase();
   const type = values.type === 'reusable' ? 'reusable' : 'single';
   const maxUses = type === 'reusable' ? Math.max(toInt(values.max_uses, 1), 0) : 1;
-  return transaction(db(), () => {
-    const existing = db().prepare('SELECT used_count FROM redeem_code WHERE code = ?').get(normalized);
+  return await transaction(db(), async () => {
+    const existing = await db().prepare('SELECT used_count FROM redeem_code WHERE code = ?').get(normalized);
     if (existing && maxUses > 0 && maxUses < toInt(existing.used_count)) {
       const error = new Error('REDEEM_CODE_LIMIT_BELOW_USED');
       error.statusCode = 400;
       throw error;
     }
     if (existing) {
-      db()
+      await db()
         .prepare(
           `UPDATE redeem_code SET
             max_uses = ?, type = ?, valid_from = ?, valid_until = ?,
@@ -1581,22 +1611,22 @@ function updateRedeemCode(code, values) {
           normalized
         );
     }
-    return existing ? db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized) : null;
+    return existing ? await db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized) : null;
   });
 }
 
-function deleteRedeemCode(code) {
+async function deleteRedeemCode(code) {
   const normalized = String(code || '').trim().toUpperCase();
-  return transaction(db(), () => {
-    const result = db().prepare('DELETE FROM redeem_code WHERE code = ?').run(normalized);
+  return await transaction(db(), async () => {
+    const result = await db().prepare('DELETE FROM redeem_code WHERE code = ?').run(normalized);
     if (result.changes > 0) {
-      db().prepare('DELETE FROM redeem_log WHERE redeem_code = ?').run(normalized);
+      await db().prepare('DELETE FROM redeem_log WHERE redeem_code = ?').run(normalized);
     }
     return result.changes > 0;
   });
 }
 
-function listAdminRedeemCodePage(options = {}, now = nowIso()) {
+async function listAdminRedeemCodePage(options = {}, now = nowIso()) {
   const where = [];
   const params = [];
   const query = String(options.q || '').trim();
@@ -1625,13 +1655,13 @@ function listAdminRedeemCodePage(options = {}, now = nowIso()) {
     params.push(...statuses[options.status][1]);
   }
   const filter = where.length ? ` WHERE ${where.join(' AND ')}` : '';
-  return adminPage(options, `SELECT COUNT(*) AS total FROM redeem_code${filter}`,
+  return await adminPage(options, `SELECT COUNT(*) AS total FROM redeem_code${filter}`,
     `SELECT * FROM redeem_code${filter} ORDER BY created_at DESC, code ASC`, params);
 }
 
-function listAdminLogs(options = {}) {
+async function listAdminLogs(options = {}) {
   const filters = logFilters(options, { admin: true });
-  return db()
+  return await db()
     .prepare(
       `SELECT l.*, u.discord_name, u.email, u.panel_id
        FROM user_log l
@@ -1643,7 +1673,7 @@ function listAdminLogs(options = {}) {
     .all(...filters.params, filters.limit);
 }
 
-function redeemCodeForUser(discordId, rawCode) {
+async function redeemCodeForUser(discordId, rawCode) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) {
     const error = new Error('REDEEM_CODE_REQUIRED');
@@ -1651,8 +1681,8 @@ function redeemCodeForUser(discordId, rawCode) {
     throw error;
   }
 
-  return transaction(db(), () => {
-    const item = db().prepare('SELECT * FROM redeem_code WHERE code = ? AND is_active = 1').get(code);
+  return await transaction(db(), async () => {
+    const item = await db().prepare('SELECT * FROM redeem_code WHERE code = ? AND is_active = 1').get(code);
     if (!item) {
       const error = new Error('REDEEM_CODE_NOT_FOUND');
       error.statusCode = 404;
@@ -1671,7 +1701,7 @@ function redeemCodeForUser(discordId, rawCode) {
       throw error;
     }
 
-    const alreadyUsed = db()
+    const alreadyUsed = await db()
       .prepare('SELECT id FROM redeem_log WHERE discord_id = ? AND redeem_code = ?')
       .get(discordId, code);
     if (alreadyUsed) {
@@ -1691,9 +1721,9 @@ function redeemCodeForUser(discordId, rawCode) {
       throw error;
     }
 
-    db().prepare('INSERT INTO redeem_log (discord_id, redeem_code, redeem_at) VALUES (?, ?, ?)').run(discordId, code, nowIso());
-    db().prepare('UPDATE redeem_code SET used_count = used_count + 1 WHERE code = ?').run(code);
-    db()
+    await db().prepare('INSERT INTO redeem_log (discord_id, redeem_code, redeem_at) VALUES (?, ?, ?)').run(discordId, code, nowIso());
+    await db().prepare('UPDATE redeem_code SET used_count = used_count + 1 WHERE code = ?').run(code);
+    await db()
       .prepare(
         `UPDATE users SET
           coin = coin + ?,
@@ -1719,7 +1749,7 @@ function redeemCodeForUser(discordId, rawCode) {
         nowIso(),
         discordId
       );
-    logUserAction(discordId, 'redeem', `使用兌換碼 ${code}`);
+    await logUserAction(discordId, 'redeem', `使用兌換碼 ${code}`);
     return {
       code,
       prizes: {
@@ -1746,28 +1776,28 @@ const RESOURCE_COLUMNS = new Set([
   'max_server',
 ]);
 
-function upgradeResource(discordId, column, amount, price) {
+async function upgradeResource(discordId, column, amount, price) {
   if (!RESOURCE_COLUMNS.has(column)) {
     const error = new Error('RESOURCE_UNSUPPORTED');
     error.statusCode = 400;
     throw error;
   }
-  return transaction(db(), () => {
-    const user = getUser(discordId, true);
+  return await transaction(db(), async () => {
+    const user = await getUser(discordId, true);
     if (!user || user.coin < price) {
       const error = new Error('NOT_ENOUGH_COINS');
       error.statusCode = 409;
       throw error;
     }
-    db()
+    await db()
       .prepare(`UPDATE users SET coin = coin - ?, ${column} = ${column} + ?, updated_at = ? WHERE discord_id = ?`)
       .run(price, amount, nowIso(), discordId);
-    logUserAction(discordId, 'resource_upgrade', `花費 ${price} 代幣擴充 ${column} +${amount}`);
-    return getUser(discordId);
+    await logUserAction(discordId, 'resource_upgrade', `花費 ${price} 代幣擴充 ${column} +${amount}`);
+    return await getUser(discordId);
   });
 }
 
-function upgradeResources(discordId, changes, price) {
+async function upgradeResources(discordId, changes, price) {
   const entries = Object.entries(changes || {})
     .map(([column, amount]) => [column, toInt(amount)])
     .filter(([, amount]) => amount > 0);
@@ -1784,8 +1814,8 @@ function upgradeResources(discordId, changes, price) {
     }
   }
 
-  return transaction(db(), () => {
-    const user = getUser(discordId, true);
+  return await transaction(db(), async () => {
+    const user = await getUser(discordId, true);
     if (!user || user.coin < price) {
       const error = new Error('NOT_ENOUGH_COINS');
       error.statusCode = 409;
@@ -1793,50 +1823,50 @@ function upgradeResources(discordId, changes, price) {
     }
     const assignments = entries.map(([column]) => `${column} = ${column} + ?`).join(', ');
     const values = entries.map(([, amount]) => amount);
-    db()
+    await db()
       .prepare(`UPDATE users SET coin = coin - ?, ${assignments}, updated_at = ? WHERE discord_id = ?`)
       .run(price, ...values, nowIso(), discordId);
     const detail = entries.map(([column, amount]) => `${column} +${amount}`).join('、');
-    logUserAction(discordId, 'resource_upgrade', `花費 ${price} 代幣擴充 ${detail}`);
-    return getUser(discordId);
+    await logUserAction(discordId, 'resource_upgrade', `花費 ${price} 代幣擴充 ${detail}`);
+    return await getUser(discordId);
   });
 }
 
-function chargeUserCoins(discordId, price) {
+async function chargeUserCoins(discordId, price) {
   const amount = Math.max(toInt(price), 0);
-  if (!amount) return getUser(discordId);
-  return transaction(db(), () => {
-    const user = getUser(discordId, true);
+  if (!amount) return await getUser(discordId);
+  return await transaction(db(), async () => {
+    const user = await getUser(discordId, true);
     if (!user || toInt(user.coin) < amount) {
       const error = new Error('NOT_ENOUGH_COINS');
       error.statusCode = 409;
       throw error;
     }
-    db()
+    await db()
       .prepare('UPDATE users SET coin = coin - ?, updated_at = ? WHERE discord_id = ?')
       .run(amount, nowIso(), discordId);
-    return getUser(discordId);
+    return await getUser(discordId);
   });
 }
 
-function refundUserCoins(discordId, price) {
+async function refundUserCoins(discordId, price) {
   const amount = Math.max(toInt(price), 0);
-  if (!amount) return getUser(discordId);
-  db()
+  if (!amount) return await getUser(discordId);
+  await db()
     .prepare('UPDATE users SET coin = coin + ?, updated_at = ? WHERE discord_id = ?')
     .run(amount, nowIso(), discordId);
-  return getUser(discordId);
+  return await getUser(discordId);
 }
 
-function adjustUserCoins(discordId, amount, reason = 'Dash API') {
+async function adjustUserCoins(discordId, amount, reason = 'Dash API') {
   const delta = amount;
   if (!Number.isSafeInteger(delta) || delta === 0) {
     const error = new Error('COIN_AMOUNT_REQUIRED');
     error.statusCode = 400;
     throw error;
   }
-  return transaction(db(), () => {
-    const user = getUser(discordId, true);
+  return await transaction(db(), async () => {
+    const user = await getUser(discordId, true);
     if (!user) {
       const error = new Error('USER_NOT_FOUND');
       error.statusCode = 404;
@@ -1851,36 +1881,37 @@ function adjustUserCoins(discordId, amount, reason = 'Dash API') {
       error.statusCode = 409;
       throw error;
     }
-    db()
+    await db()
       .prepare('UPDATE users SET coin = ?, updated_at = ? WHERE discord_id = ?')
       .run(nextCoin, nowIso(), discordId);
     const signedAmount = delta > 0 ? `+${delta}` : String(delta);
-    logUserAction(discordId, 'api_coin_adjust', `API 調整代幣 ${signedAmount}：${String(reason || 'Dash API').slice(0, 180)}`);
-    return getUser(discordId);
+    await logUserAction(discordId, 'api_coin_adjust', `API 調整代幣 ${signedAmount}：${String(reason || 'Dash API').slice(0, 180)}`);
+    return await getUser(discordId);
   });
 }
 
-function dashboardStats() {
+async function dashboardStats() {
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
   const todayDate = todayStart.toISOString().slice(0, 10);
   return {
-    users: toInt(db().prepare('SELECT COUNT(*) AS count FROM users').get().count),
-    usersToday: toInt(db().prepare('SELECT COUNT(*) AS count FROM users WHERE created_at >= ?').get(todayDate).count),
-    servers: toInt(db().prepare("SELECT COUNT(*) AS count FROM server_records WHERE status != 'deleted'").get().count),
+    users: toInt((await db().prepare('SELECT COUNT(*) AS count FROM users').get()).count),
+    usersToday: toInt((await db().prepare('SELECT COUNT(*) AS count FROM users WHERE created_at >= ?').get(todayDate)).count),
+    servers: toInt((await db().prepare("SELECT COUNT(*) AS count FROM server_records WHERE status != 'deleted'").get()).count),
     serversToday: toInt(
-      db()
+      (await db()
         .prepare("SELECT COUNT(*) AS count FROM server_records WHERE status != 'deleted' AND created_at >= ?")
-        .get(todayDate).count
+        .get(todayDate)).count
     ),
-    activeRedeemCodes: toInt(db().prepare('SELECT COUNT(*) AS count FROM redeem_code WHERE is_active = 1').get().count),
-    logs: toInt(db().prepare('SELECT COUNT(*) AS count FROM user_log').get().count),
-    activeNodes: toInt(db().prepare('SELECT COUNT(*) AS count FROM nodes WHERE is_active = 1').get().count),
-    activeEggs: toInt(db().prepare('SELECT COUNT(*) AS count FROM egg WHERE is_active = 1').get().count),
+    activeRedeemCodes: toInt((await db().prepare('SELECT COUNT(*) AS count FROM redeem_code WHERE is_active = 1').get()).count),
+    logs: toInt((await db().prepare('SELECT COUNT(*) AS count FROM user_log').get()).count),
+    activeNodes: toInt((await db().prepare('SELECT COUNT(*) AS count FROM nodes WHERE is_active = 1').get()).count),
+    activeEggs: toInt((await db().prepare('SELECT COUNT(*) AS count FROM egg WHERE is_active = 1').get()).count),
   };
 }
 
 module.exports = {
+  atomic,
   close,
   acceptPendingServer,
   adjustUserCoins,

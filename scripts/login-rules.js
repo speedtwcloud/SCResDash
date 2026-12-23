@@ -16,24 +16,24 @@ Changes apply to the next sign-in. A running Dash does not need a restart, but i
 using the .env values from when it started.`);
 }
 
-function main(args = process.argv.slice(2)) {
+async function main(args = process.argv.slice(2)) {
   const [action = 'status', ...extra] = args;
   if (['--help', '-h'].includes(action)) return usage();
   if (extra.length || (action !== 'status' && !Object.hasOwn(changes, action))) throw new Error('Invalid command. Use --help to see the available commands.');
   try {
-    db.init({ initialize: false });
-    loginSettings.logRules();
+    await db.init({ initialize: false });
+    await loginSettings.logRules();
     if (action === 'status') return;
-    db.saveLoginRules(changes[action]);
+    await db.saveLoginRules(changes[action]);
     console.log('Saved. From the next sign-in:');
-    loginSettings.logRules();
+    await loginSettings.logRules();
   } finally {
-    db.close();
+    await db.close();
   }
 }
 
 if (require.main === module) {
-  try { main(); } catch (error) { console.error(error.message); process.exitCode = 1; }
+  main().catch((error) => { console.error(error.message); process.exitCode = 1; });
 }
 
 module.exports = { main };
