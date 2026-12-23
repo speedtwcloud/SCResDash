@@ -5,7 +5,7 @@ description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳
 tags: [authentication, discord, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T11:38:16.698Z
+    at: 2026-12-23T10:32:43.544Z
 sources:
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
@@ -35,6 +35,8 @@ sources:
     resource: repo://src/services/pterodactyl.js
   - id: openwiki-source-dfc22266e92bac2ec793eb2e
     resource: repo://tests/discord.test.js
+  - id: openwiki-source-3b302ee6628ea5b3ef28f0b1
+    resource: repo://tests/logout.test.js
   - id: openwiki-source-d1eebe3dab1883dac31296c9
     resource: repo://tests/panel-identity.test.js
   - id: openwiki-source-1225e75baf43a14232997634
@@ -43,7 +45,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
-generated: { by: "claude-code", at: "2026-12-22T11:38:16.698Z" }
+generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -72,7 +74,7 @@ Discord 的成員查詢回 404 時，`fetchGuildMember()` 讀取錯誤碼區分�
 
 成功登入時 `loginSession` 同時換發 session token 與 CSRF token，登入前的值隨即失效。同一次回應只保留最後一個 session cookie。讀取 session 時按需清理過期資料，每個程序至多每小時嘗試一次。cookie 值解碼失敗時略過該項。相關測試在 `tests/session.test.js`。
 
-瀏覽器 API 的非 GET／HEAD／OPTIONS 請求必須帶與 session 相符的 `x-csrf-token`，否則回 419 `CSRF_TOKEN_INVALID`。Logout 刪除 session 並清除 cookie。`SESSION_SECRET` 改變會改變 token hash，既有 session 因而無法匹配；這個秘密也用來衍生待確認面板憑證的加密金鑰。
+瀏覽器 API 的非 GET／HEAD／OPTIONS 請求必須帶與 session 相符的 `x-csrf-token`，否則回 419 `CSRF_TOKEN_INVALID`。登出使用 `POST /auth/logout`，同樣需要這個 token，成功後刪除 session 並清除 cookie。session 已不存在時回成功但保留 cookie。`GET /auth/logout` 只轉到 `/dashboard`，其他網站無法用連結或表單讓使用者登出，測試在 `tests/logout.test.js`。`SESSION_SECRET` 改變會改變 token hash，既有 session 因而無法匹配；這個秘密也用來衍生待確認面板憑證的加密金鑰。
 
 對外 [Dash API v1](../integrations/dash-api.md) 不使用這組 cookie／CSRF，而使用獨立 API key。
 

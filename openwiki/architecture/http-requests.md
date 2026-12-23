@@ -5,7 +5,7 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-23T10:32:43.544Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
@@ -27,6 +27,8 @@ sources:
     resource: repo://src/services/update/index.js
   - id: openwiki-source-829536112e42d19b07f82616
     resource: repo://tests/error-codes.test.js
+  - id: openwiki-source-3b302ee6628ea5b3ef28f0b1
+    resource: repo://tests/logout.test.js
   - id: openwiki-source-022922ba0b838cec72a2269e
     resource: repo://tests/rate-limit.test.js
   - id: openwiki-source-84396117c15451b81bf3e3fe
@@ -35,7 +37,7 @@ sources:
     resource: repo://tests/session.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-22T11:38:16.698Z" }
+generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -49,7 +51,7 @@ Dash 只有一個 HTTP handler：`src/server.js` 的 `router`。它依路徑把�
 通過閘門後的分派順序：
 
 1. `/api/*` 交給 `handleApi`（下一節）。
-2. `GET /auth/discord`、`/auth/discord/callback`、`/auth/logout` 處理登入與登出。
+2. `GET /auth/discord` 與 `/auth/discord/callback` 處理登入。`POST /auth/logout` 登出，須帶與 session 相符的 `x-csrf-token`，否則回 419 `CSRF_TOKEN_INVALID`。session 已不存在時回 200，但不清除 cookie，因為跨站 POST 不帶 cookie，看起來也是這樣。`GET /auth/logout` 不登出，只轉址到 `/dashboard`。
 3. 其他非 `GET`／`HEAD` 方法回 405 `METHOD_NOT_ALLOWED`。
 4. `/_dash-theme/`、`/_dash-language/` 由外掛服務提供主題資產與語言包。
 5. `/index.html` 與找不到檔案的路徑輸出 SPA 首頁；`public/` 下存在的檔案以靜態檔回應；`/` 轉址到 `/dashboard`。
