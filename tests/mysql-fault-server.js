@@ -1,6 +1,6 @@
 // A minimal MySQL server for mysql-reconnect.test.js. It answers every statement with one
-// fixed result and hangs up exactly where a test asks it to. It runs in its own thread
-// because the Dash side waits synchronously.
+// fixed result and hangs up exactly where a test asks it to. It runs in its own thread, so
+// the test can control it with messages while Dash talks to it.
 const net = require('node:net');
 const { parentPort } = require('node:worker_threads');
 
