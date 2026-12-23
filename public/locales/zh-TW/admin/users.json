@@ -30,7 +30,7 @@
   "admin.users.guild": "社群",
   "admin.users.joined": "已加入",
   "admin.users.language": "語言",
-  "admin.users.leaveConfirm": "離開此頁會捨棄尚未儲存的配額變更。",
+  "admin.users.leaveConfirm": "離開此頁會捨棄尚未儲存的變更。",
   "admin.users.name": "名稱",
   "admin.users.noServers": "該用戶還沒有任何伺服器。",
   "admin.users.notAgreed": "未同意",

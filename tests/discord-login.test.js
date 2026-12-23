@@ -7,6 +7,7 @@ const path = require('node:path');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const { once } = require('node:events');
+const { spawnSync } = require('node:child_process');
 const { databaseFixture } = require('./database-fixture');
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-discord-login-test-'));
@@ -26,6 +27,7 @@ const GUILD = '111';
 const ROLE = '222';
 const BOT_TOKEN = 'bot-token-value';
 const BOT_USER = '901';
+const ADMIN = '280000000000000002';
 const FULL = { guildId: GUILD, termsRoleId: ROLE, botToken: BOT_TOKEN };
 const unconfigured = { ...env.discord };
 const nativeFetch = globalThis.fetch;
@@ -61,6 +63,7 @@ before(async () => {
     if (endpoint === 'GET /applications/@me') return discordReply('application');
     if (endpoint === `GET /guilds/${GUILD}`) return discordReply('guild');
     if (endpoint === `GET /guilds/${GUILD}/members/${BOT_USER}`) return discordReply('bot');
+    if (endpoint === `GET /guilds/${GUILD}/members/${ADMIN}`) return discordReply('admin');
     throw new Error(`Unexpected Discord request: ${endpoint}`);
   };
   const createServer = http.createServer;
@@ -81,6 +84,7 @@ beforeEach(() => {
   answers = {};
   Object.assign(env.discord, unconfigured);
   discordCheck.reset();
+  db.saveLoginRules({});
 });
 
 after(async () => {
@@ -322,8 +326,11 @@ async function signedIn(id, { admin = false } = {}) {
   const { cookie } = await start();
   const session = inspectSession(cookie);
   db.attachSessionUser(session.id, id);
-  return async (pathname, { method = 'GET', csrf = session.csrf_token } = {}) => {
-    const response = await nativeFetch(`${base}${pathname}`, { method, headers: { Cookie: cookie, ...(csrf ? { 'X-CSRF-Token': csrf } : {}) } });
+  return async (pathname, { method = 'GET', csrf = session.csrf_token, body } = {}) => {
+    const response = await nativeFetch(`${base}${pathname}`, {
+      method, headers: { Cookie: cookie, ...(csrf ? { 'X-CSRF-Token': csrf } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
     const text = await response.text();
     for (const secret of [BOT_TOKEN, 'oauth-client-secret']) assert.ok(!text.includes(secret), 'Responses must not contain secrets');
     return { status: response.status, body: JSON.parse(text) };
@@ -344,13 +351,15 @@ test('the Discord page explains the rules, and only an administrator can read or
   assert.equal(visitor.status, 401);
   const asMember = await signedIn('280000000000000001');
   for (const method of ['GET', 'POST']) assert.equal((await asMember(CHECK, { method })).status, 403);
-  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  const asAdmin = await signedIn(ADMIN, { admin: true });
   assert.equal((await asAdmin(CHECK, { method: 'POST', csrf: '' })).status, 419);
   assert.deepEqual(calls, []);
 
   const { body } = await asAdmin('/api/admin/settings/discord');
   assert.deepEqual(calls, [], 'The page itself never waits for Discord');
   assert.deepEqual(body.rules, {
+    stored: { requireGuild: null, autoJoin: null, requireRole: null },
+    fallback: { requireGuild: true, autoJoin: false, requireRole: true },
     requireGuild: { enabled: true, source: 'auto', variable: 'DISCORD_REQUIRE_GUILD' },
     autoJoin: { enabled: false, source: 'env', variable: 'DISCORD_AUTO_JOIN' },
     requireRole: { enabled: true, source: 'auto', variable: 'DISCORD_REQUIRE_ROLE' },
@@ -358,12 +367,12 @@ test('the Discord page explains the rules, and only an administrator can read or
   });
   env.discord.requireRole = 'maybe';
   const broken = (await asAdmin('/api/admin/settings/discord')).body.rules;
-  assert.deepEqual([broken.blocked, broken.errors], [true, [{ code: 'SWITCH_INVALID', setting: 'requireRole' }]]);
+  assert.deepEqual([broken.blocked, broken.errors], [true, [{ code: 'SWITCH_INVALID', setting: 'requireRole', variable: 'DISCORD_REQUIRE_ROLE' }]]);
   assert.deepEqual(summary(await asAdmin(CHECK)), { state: 'blocked', items: [] });
 });
 
 test('the Discord check covers only what the rules need', async () => {
-  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  const asAdmin = await signedIn(ADMIN, { admin: true });
   for (const [switches, items] of [
     [{}, ['token:ok', 'application:ok', 'guild:ok', 'role:ok', 'invite:ok']],
     [{ autoJoin: 'false' }, ['token:ok', 'guild:ok', 'role:ok']],
@@ -383,7 +392,7 @@ test('the Discord check covers only what the rules need', async () => {
 });
 
 test('the Discord check tells setup problems from Discord being unreachable', async () => {
-  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  const asAdmin = await signedIn(ADMIN, { admin: true });
   const limited = () => json(429, { message: 'You are being rate limited.', retry_after: 30, global: false });
   for (const [name, replies, state, items] of [
     ['invalid token', { application: () => json(401, {}), guild: () => json(401, {}) }, 'problem', ['token:token_invalid', 'application:skipped', 'guild:skipped', 'role:skipped', 'invite:skipped']],
@@ -409,7 +418,7 @@ test('the Discord check tells setup problems from Discord being unreachable', as
 });
 
 test('the Discord check is shared, kept briefly, repeated on request and waits out a rate limit', async () => {
-  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  const asAdmin = await signedIn(ADMIN, { admin: true });
   Object.assign(env.discord, FULL);
   answers = { ...working(), guild: () => new Promise((resolve) => { setTimeout(() => resolve(guild()), 100); }) };
   calls = [];
@@ -439,7 +448,7 @@ test('the Discord check is shared, kept briefly, repeated on request and waits o
 });
 
 test('the user list and external API say when a flag was never checked, without changing the flags', async () => {
-  const asAdmin = await signedIn('280000000000000002', { admin: true });
+  const asAdmin = await signedIn(ADMIN, { admin: true });
   const key = apiKeys.createKey({ name: 'Requirements', scopes: ['users:read'] }, '280000000000000002');
   for (const [settings, requirements] of [
     [{}, { in_dc_server: false, agree_terms: false }],
@@ -456,4 +465,258 @@ test('the user list and external API say when a flag was never checked, without 
     assert.deepEqual(Object.keys(user).sort(), Object.keys(schema).sort());
     assert.deepEqual(Object.keys(user.requirements), Object.keys(schema.requirements.properties));
   }
+});
+
+const RULES = '/api/admin/settings/discord/rules';
+const triple = (requireGuild, autoJoin, requireRole) => ({ requireGuild, autoJoin, requireRole });
+const ALL = triple(true, true, true);
+const NONE = triple(false, false, false);
+const FOLLOW = triple(null, null, null);
+const ruleLogs = () => db.listAdminLogs({ limit: 500 }).filter((entry) => entry.operate_type === 'admin_login_rules_update');
+
+test('only an administrator with a CSRF token can change the rules, and only through their own route', async () => {
+  Object.assign(env.discord, FULL);
+  const body = { rules: NONE, stored: FOLLOW, confirmed: ['open'] };
+  const visitor = await nativeFetch(`${base}${RULES}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  assert.ok([401, 419].includes(visitor.status));
+  const asMember = await signedIn('280000000000000001');
+  assert.equal((await asMember(RULES, { method: 'POST', body })).status, 403);
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  assert.equal((await asAdmin(RULES, { method: 'POST', csrf: '', body })).status, 419);
+
+  // The dashboard settings are saved as a whole and must not touch who may sign in.
+  const { body: { config } } = await asAdmin('/api/admin/settings/dashboard');
+  const columns = { login_require_guild: 0, login_auto_join: 0, login_require_role: 0 };
+  assert.equal((await asAdmin('/api/admin/settings/dashboard', { method: 'POST', body: { config: { ...config, ...columns, ...NONE } } })).status, 200);
+  assert.deepEqual(db.getLoginRules(), FOLLOW);
+  // And the other way round: rules survive a dashboard save.
+  db.saveLoginRules(ALL);
+  await asAdmin('/api/admin/settings/dashboard', { method: 'POST', body: { config } });
+  assert.deepEqual(db.getLoginRules(), ALL);
+  assert.deepEqual(ruleLogs(), []);
+});
+
+test('malformed or contradictory rules are refused without asking Discord', async () => {
+  Object.assign(env.discord, FULL);
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  calls = [];
+  for (const body of [
+    {}, { rules: ALL }, { rules: ALL, stored: {} }, { rules: {}, stored: FOLLOW }, { rules: 'off', stored: FOLLOW },
+    { rules: triple(1, 1, 1), stored: FOLLOW }, { rules: triple('true', true, true), stored: FOLLOW }, { rules: triple(null, true, true), stored: FOLLOW },
+    { rules: triple(false, false, true), stored: FOLLOW, confirmed: ['open'] }, { rules: triple(false, true, false), stored: FOLLOW, confirmed: ['open'] },
+  ]) {
+    const { status, body: { error } } = await asAdmin(RULES, { method: 'POST', body });
+    assert.deepEqual([status, error], [400, 'LOGIN_RULES_INVALID'], JSON.stringify(body));
+  }
+  assert.deepEqual([db.getLoginRules(), calls, ruleLogs()], [FOLLOW, [], []]);
+});
+
+test('saved rules win over .env at once, and the log names the old and new values', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  Object.assign(env.discord, FULL, { requireRole: 'false' });
+  answers = { ...working(), admin: () => member(ROLE) };
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  const { status, body } = await asAdmin(RULES, { method: 'POST', body: { rules: triple(true, false, true), stored: FOLLOW } });
+  assert.equal(status, 200);
+  assert.deepEqual(body.rules.requireRole, { enabled: true, source: 'saved', variable: 'DISCORD_REQUIRE_ROLE' });
+  assert.deepEqual(body.rules.stored, triple(true, false, true));
+  assert.deepEqual(ruleLogs().map((entry) => [entry.discord_id, entry.detailed]), [[ADMIN, '更新登入規則：必須加入社群 開啟（自動推算） → 開啟（後台設定）；自動加入社群 開啟（自動推算） → 關閉（後台設定）；必須有條款身分組 關閉（.env 設定） → 開啟（後台設定）']]);
+
+  calls = [];
+  answers = { member: unknownMember };
+  assert.deepEqual(outcome(await login(t)), { where: '/auth/login', error: 'guild_required', flags: [0, 0], bot: ['GET'] });
+  answers = { member: () => member() };
+  assert.equal((await login(t)).error, 'terms');
+
+  // Back to .env.
+  answers = { ...working(), admin: () => member() };
+  assert.equal((await asAdmin(RULES, { method: 'POST', body: { rules: null, stored: triple(true, false, true) } })).status, 200);
+  assert.deepEqual(db.getLoginRules(), FOLLOW);
+  answers = { member: () => member() };
+  assert.equal((await login(t)).error, null);
+  assert.match(ruleLogs()[0].detailed + ruleLogs()[1].detailed, /必須有條款身分組 開啟（後台設定） → 關閉（.env 設定）/);
+  // Saving what is already there changes nothing and is not logged again.
+  assert.equal((await asAdmin(RULES, { method: 'POST', body: { rules: null, stored: FOLLOW } })).status, 200);
+  assert.equal(ruleLogs().length, 2);
+});
+
+test('switching a check on needs Discord to confirm it now; nothing is saved otherwise', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  const before = ruleLogs().length;
+  const attempt = async (rules, extra = {}) => {
+    const { status, body } = await asAdmin(RULES, { method: 'POST', body: { rules, stored: db.getLoginRules(), confirmed: ['open', 'self_role', 'self_guild'], ...extra } });
+    return { status, error: body.error, params: body.params };
+  };
+  // Settings that are missing are named before Discord is asked.
+  for (const [settings, errors] of [[{}, ['GUILD_ID_MISSING', 'BOT_TOKEN_MISSING', 'ROLE_ID_MISSING']], [{ guildId: GUILD, botToken: BOT_TOKEN }, ['ROLE_ID_MISSING']]]) {
+    Object.assign(env.discord, unconfigured, settings);
+    calls = [];
+    const refused = await attempt(ALL);
+    assert.deepEqual([refused.status, refused.error, refused.params.errors.map(({ code }) => code)], [409, 'LOGIN_RULES_INCOMPLETE', errors]);
+    assert.deepEqual(calls, []);
+  }
+
+  Object.assign(env.discord, unconfigured, FULL, { requireGuild: 'false' });
+  answers = { ...working(), admin: () => member(ROLE) };
+  // A good answer from a moment ago is not enough.
+  await discordCheck.check(require('../src/services/loginSettings').current(ALL));
+  answers.guild = () => json(404, { code: 10004 });
+  let refused = await attempt(ALL);
+  assert.deepEqual([refused.status, refused.error], [409, 'LOGIN_RULES_CHECK_FAILED']);
+  assert.equal(refused.params.check.items.find(({ key }) => key === 'guild').reason, 'bot_not_in_guild');
+  answers.guild = timeout;
+  refused = await attempt(ALL);
+  assert.deepEqual([refused.status, refused.error], [409, 'LOGIN_RULES_CHECK_UNAVAILABLE']);
+  // The rules are fine, but whether this administrator meets them is unknown.
+  answers = { ...working(), admin: () => json(500) };
+  assert.equal((await attempt(ALL)).error, 'LOGIN_RULES_CHECK_UNAVAILABLE');
+  assert.deepEqual([db.getLoginRules(), ruleLogs().length], [FOLLOW, before]);
+
+  answers = { ...working(), admin: () => member(ROLE) };
+  assert.equal((await attempt(ALL)).status, 200);
+  assert.deepEqual(db.getLoginRules(), ALL);
+});
+
+test('checks can always be switched off, however broken the bot is', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  for (const broken of [() => json(401, {}), timeout, () => json(404, { code: 10004 }), () => json(429, { retry_after: 60 })]) {
+    Object.assign(env.discord, unconfigured, FULL);
+    answers = { application: broken, guild: broken, bot: broken, admin: broken };
+    for (const next of [triple(true, false, true), triple(true, false, false), NONE]) {
+      const { status, body } = await asAdmin(RULES, { method: 'POST', body: { rules: next, stored: db.getLoginRules(), confirmed: ['open', 'self_unknown'] } });
+      assert.equal(status, 200, JSON.stringify([next, body]));
+    }
+    db.saveLoginRules({});
+  }
+  // Also when the settings themselves are what stops everyone.
+  Object.assign(env.discord, unconfigured, { requireGuild: 'treu', requireRole: 'true' });
+  assert.equal((await start()).location, '/auth/login?auth_error=login_rules_invalid');
+  assert.equal((await asAdmin(RULES, { method: 'POST', body: { rules: NONE, stored: FOLLOW, confirmed: ['open'] } })).status, 200);
+  assert.equal((await login(t)).error, null);
+  // Going back to rules that refuse everyone is not accepted.
+  const back = await asAdmin(RULES, { method: 'POST', body: { rules: null, stored: NONE } });
+  assert.deepEqual([back.status, back.body.error], [409, 'LOGIN_RULES_INCOMPLETE']);
+  assert.deepEqual(db.getLoginRules(), NONE);
+});
+
+test('a switch that could not be read counts as new, and saving names what is wrong in .env', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  const post = (rules, extra = {}) => asAdmin(RULES, { method: 'POST', body: { rules, stored: db.getLoginRules(), ...extra } });
+  for (const broken of ['requireGuild', 'autoJoin', 'requireRole']) {
+    Object.assign(env.discord, unconfigured, FULL, { [broken]: 'ture' });
+    answers = { ...working(), guild: () => json(404, { code: 10004 }), admin: unknownMember };
+    const refused = await post(ALL);
+    assert.deepEqual([refused.status, refused.body.error], [409, 'LOGIN_RULES_CHECK_FAILED'], broken);
+    // The page and the refusal both name the variable.
+    const variable = { requireGuild: 'DISCORD_REQUIRE_GUILD', autoJoin: 'DISCORD_AUTO_JOIN', requireRole: 'DISCORD_REQUIRE_ROLE' }[broken];
+    const problem = { code: 'SWITCH_INVALID', setting: broken, variable };
+    assert.deepEqual((await asAdmin('/api/admin/settings/discord')).body.rules.errors, [problem]);
+    db.saveLoginRules(ALL);
+    const back = await post(null);
+    assert.deepEqual([back.body.error, back.body.params], ['LOGIN_RULES_INCOMPLETE', { errors: [problem] }]);
+    db.saveLoginRules({});
+  }
+  // Saving rules that still refuse everyone is not reported as a success, even when nothing changes.
+  Object.assign(env.discord, unconfigured, { guildId: GUILD });
+  db.saveLoginRules(triple(true, true, false));
+  const same = await post(triple(true, true, false));
+  assert.deepEqual([same.status, same.body.error], [409, 'LOGIN_RULES_INCOMPLETE']);
+});
+
+test('switching automatic join off while Discord is silent warns the administrator but still saves', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  Object.assign(env.discord, FULL);
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  const off = triple(true, false, true);
+  answers = { ...working(), admin: timeout };
+  const asked = await asAdmin(RULES, { method: 'POST', body: { rules: off, stored: FOLLOW } });
+  assert.deepEqual([asked.body.error, asked.body.params], ['LOGIN_RULES_CONFIRM_REQUIRED', { confirm: ['self_unknown'] }]);
+  assert.deepEqual(db.getLoginRules(), FOLLOW);
+  assert.equal((await asAdmin(RULES, { method: 'POST', body: { rules: off, stored: FOLLOW, confirmed: ['self_unknown'] } })).status, 200);
+  // Relaxing the role check alone adds no such risk.
+  assert.equal((await asAdmin(RULES, { method: 'POST', body: { rules: triple(true, false, false), stored: off } })).status, 200);
+});
+
+test('risky changes need the matching confirmation first', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  for (const [name, saved, rules, admin, confirm] of [
+    ['opening the site', ALL, NONE, undefined, ['open']],
+    ['administrator without the role', NONE, ALL, () => member('999'), ['self_role']],
+    // Dash would add them to the server, but not give them the role.
+    ['administrator outside the server', NONE, ALL, unknownMember, ['self_role']],
+    ['administrator outside the server without automatic join', NONE, triple(true, false, true), unknownMember, ['self_guild']],
+    ['administrator who would be added automatically', NONE, triple(true, true, false), unknownMember, []],
+    ['administrator who meets the rules', NONE, ALL, () => member(ROLE), []],
+    ['automatic join off while outside the server', triple(true, true, false), triple(true, false, false), unknownMember, ['self_guild']],
+  ]) {
+    Object.assign(env.discord, unconfigured, FULL);
+    db.saveLoginRules(saved);
+    answers = { ...working(), ...(admin ? { admin } : {}) };
+    const body = { rules, stored: saved };
+    if (confirm.length) {
+      for (const confirmed of [undefined, [], ['something'], 'open']) {
+        const asked = await asAdmin(RULES, { method: 'POST', body: { ...body, confirmed } });
+        assert.deepEqual([asked.status, asked.body.error, asked.body.params], [409, 'LOGIN_RULES_CONFIRM_REQUIRED', { confirm }], name);
+      }
+      assert.deepEqual(db.getLoginRules(), saved, name);
+    }
+    assert.equal((await asAdmin(RULES, { method: 'POST', body: { ...body, confirmed: confirm } })).status, 200, name);
+    assert.deepEqual(db.getLoginRules(), rules, name);
+  }
+});
+
+test('a change based on rules someone else has replaced is refused, even while Discord is being asked', async (t) => {
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  Object.assign(env.discord, FULL);
+  const asAdmin = await signedIn(ADMIN, { admin: true });
+  db.saveLoginRules(NONE);
+  answers = working();
+  const stale = await asAdmin(RULES, { method: 'POST', body: { rules: ALL, stored: FOLLOW } });
+  assert.deepEqual([stale.status, stale.body.error], [409, 'LOGIN_RULES_CHANGED']);
+
+  const before = ruleLogs().length;
+  answers = { ...working(), admin: () => { db.saveLoginRules(triple(true, false, false)); return member(ROLE); } };
+  const overtaken = await asAdmin(RULES, { method: 'POST', body: { rules: ALL, stored: NONE } });
+  assert.deepEqual([overtaken.status, overtaken.body.error], [409, 'LOGIN_RULES_CHANGED']);
+  assert.deepEqual([db.getLoginRules(), ruleLogs().length], [triple(true, false, false), before]);
+});
+
+test('the host command opens a locked site for the running Dash without a restart', async (t) => {
+  const run = (...args) => {
+    const result = spawnSync(process.execPath, ['--no-warnings', 'scripts/login-rules.js', ...args], {
+      cwd: path.join(__dirname, '..'), encoding: 'utf8', windowsHide: true,
+      env: { ...process.env, DISCORD_GUILD_ID: GUILD, DISCORD_BOT_TOKEN: BOT_TOKEN, DISCORD_TERMS_ROLE_ID: ROLE },
+    });
+    assert.ok(!`${result.stdout}${result.stderr}`.includes(BOT_TOKEN));
+    return { status: result.status, output: `${result.stdout}${result.stderr}` };
+  };
+  Object.assign(env.discord, FULL);
+  answers = { member: () => json(401, {}) };
+  assert.equal((await login(t)).error, 'discord_check_failed');
+  const shown = run();
+  assert.equal(shown.status, 0, shown.output);
+  assert.match(shown.output, /server membership on \(automatic\), automatic join on \(automatic\), terms role on \(automatic\)/);
+  assert.deepEqual(db.getLoginRules(), FOLLOW);
+
+  const opened = run('open');
+  assert.equal(opened.status, 0, opened.output);
+  assert.match(opened.output, /server membership off \(saved in the admin console\)[\s\S]*any Discord account can sign in/);
+  assert.equal((await login(t)).error, null);
+  assert.equal(run('env').status, 0);
+  assert.deepEqual(db.getLoginRules(), FOLLOW);
+  assert.equal((await login(t)).error, 'discord_check_failed');
+  for (const args of [['close'], ['open', 'now'], ['toString']]) assert.equal(run(...args).status, 1);
+  assert.match(run('--help').output, /npm run login:rules:open/);
+  assert.deepEqual(db.getLoginRules(), FOLLOW);
 });

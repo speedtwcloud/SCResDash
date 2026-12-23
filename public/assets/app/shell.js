@@ -8,6 +8,7 @@ import { closeEggPickers } from './member.js';
 import { adminCollections, selectAdminTab } from './admin-common.js';
 import { adminNodeDrafts } from './admin-catalog.js';
 import { syncAdminResourceForm, currentAdminEditForm, adminFormEdits, syncAdminDashboardForm } from './admin-users.js';
+import { syncLoginRulesForm } from './admin-login-rules.js';
 import { syncColorInput } from './events.js';
 import { theme, renderThemeView, mountTheme, unmountTheme } from './theme.js';
 
@@ -320,12 +321,14 @@ export function setShellContent(content, showResources) {
   if (draft && nextEdit?.dataset.path === originalPath) {
     for (const [name, value] of Object.entries(draft)) {
       const field = nextEdit.elements.namedItem(name);
-      field.value = value;
+      if (field.type === 'checkbox') field.checked = value;
+      else field.value = value;
       syncColorInput(field);
     }
     if (nextEdit.id === 'admin-user-resources-form') syncAdminResourceForm(nextEdit);
   }
   if (nextEdit?.id === 'admin-dashboard-settings-form') syncAdminDashboardForm(nextEdit);
+  if (nextEdit?.id === 'admin-login-rules-form') syncLoginRulesForm(nextEdit);
   const activeCollections = new Set([...root.querySelectorAll('[data-admin-collection]')].map(el => el.dataset.adminCollection));
   for (const id of adminCollections.keys()) {
     if (!activeCollections.has(id)) adminCollections.delete(id);

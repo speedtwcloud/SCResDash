@@ -75,6 +75,16 @@ npm run admin:list
 npm run admin:status -- <discord_id>
 ```
 
+Discord Bot 失效而無法登入時，可從主機查看規則、關閉全部登入檢查，或恢復沿用 `.env`。詳見 [登入規則](docs/setup/configuration.md#無法登入時從主機處理)。
+
+If a broken Discord bot keeps everyone out, use these on the host to show the sign-in rules, switch every check off, or follow `.env` again. No restart is needed.
+
+```powershell
+npm run login:rules
+npm run login:rules:open
+npm run login:rules:env
+```
+
 ## 語言包 / Language Packs
 
 語言檔位於 `public/locales/<language-code>/`：

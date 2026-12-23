@@ -57,6 +57,7 @@ curl --retry 5 --retry-connrefused -sS -I http://127.0.0.1:3000/
 | 即時查看日誌 | `sudo journalctl -fu dash.service` |
 | 停機備份或遷移 | `sudo systemctl stop dash.service` |
 | 維護結束後啟動 | `sudo systemctl start dash.service` |
+| 所有人都無法登入 | 見 [從主機處理登入規則](configuration.md#無法登入時從主機處理) |
 
 修改 `dash.service` 後，先執行 `sudo systemctl daemon-reload` 再重啟。若服務啟動失敗，從日誌確認資料庫是否已初始化、執行帳號是否能讀取 `.env` 和寫入資料庫，以及埠是否已被占用。可用 `sudo ss -ltnp 'sport = :3000'` 查詢監聽程序。
 

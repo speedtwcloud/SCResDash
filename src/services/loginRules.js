@@ -15,10 +15,13 @@ function parseSwitch(raw) {
   return { value: null, invalid: true };
 }
 
-function resolveRules({ guildId = '', botToken = '', termsRoleId = '', ...raw } = {}) {
-  const guild = parseSwitch(raw.requireGuild);
-  const join = parseSwitch(raw.autoJoin);
-  const role = parseSwitch(raw.requireRole);
+// `saved` holds what an administrator stored for each switch: true or false, which wins over
+// the environment, or null to follow it.
+function resolveRules({ guildId = '', botToken = '', termsRoleId = '', saved = {}, ...raw } = {}) {
+  const read = (name) => (typeof saved[name] === 'boolean' ? { value: saved[name], invalid: false, saved: true } : parseSwitch(raw[name]));
+  const guild = read('requireGuild');
+  const join = read('autoJoin');
+  const role = read('requireRole');
   const ready = Boolean(guildId && botToken);
   const errors = [];
   const warnings = [];
@@ -43,7 +46,7 @@ function resolveRules({ guildId = '', botToken = '', termsRoleId = '', ...raw } 
   if (join.value === true && !requireGuild) warnings.push({ code: 'AUTO_JOIN_IGNORED' });
   if (!requireGuild && guild.value === null && (guildId || botToken || termsRoleId)) warnings.push({ code: 'SETTINGS_INCOMPLETE' });
 
-  const source = ({ value, invalid }) => (value !== null || invalid ? 'env' : 'auto');
+  const source = ({ value, invalid, saved: stored }) => (stored ? 'saved' : value !== null || invalid ? 'env' : 'auto');
   return {
     requireGuild, autoJoin, requireRole,
     guildId, roleId: termsRoleId,

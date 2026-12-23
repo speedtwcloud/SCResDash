@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const sources = ['src/api.js', 'src/db.js', 'src/lib/http.js'];
+const sources = ['src/api.js', 'src/db.js', 'src/lib/http.js', 'src/services/loginSettings.js'];
 
 // Codes the browser UI never shows as a message: sign-in redirects, routes that do not
 // exist, values the UI always sends, codes only the external API reaches, and plugin
@@ -28,7 +28,7 @@ test('browser API errors are codes, and every code the UI can show has a message
   for (const file of sources) {
     const source = read(file);
     assert.doesNotMatch(source, /new Error\(['`][^'`]*[\u4e00-\u9fff]/u, `${file} throws a sentence instead of a code`);
-    for (const match of source.matchAll(/new Error\('([A-Z][A-Z0-9_]+)'\)|error: '([A-Z][A-Z0-9_]+)'/g)) codes.add(match[1] || match[2]);
+    for (const match of source.matchAll(/new Error\('([A-Z][A-Z0-9_]+)'\)|error: '([A-Z][A-Z0-9_]+)'|'(LOGIN_RULES_[A-Z_]+)'/g)) codes.add(match[1] || match[2] || match[3]);
   }
   assert.ok(codes.size > 40);
   for (const lang of ['zh-TW', 'en-US']) {
@@ -52,6 +52,7 @@ test('every sign-in rule problem, check result and refusal is explained in each 
     ...reasons.map(reason => `admin.discord.check.reason.${reason}`),
     ...codes('src/services/discordCheck.js', /add\('(\w+)'/g).map(item => `admin.discord.check.item.${item}`),
     ...['guild_required', ...refusals].map(reason => `login.error.${reason}.title`),
+    ...codes('src/services/loginSettings.js', /'(open|self_[a-z]+)'/g).map(item => `admin.discord.rules.confirm.${item}`),
   ];
   assert.ok(pushed('errors').length === 5 && pushed('warnings').length === 2 && reasons.length === 10 && refusals.includes('login_rules_invalid'));
   for (const lang of ['zh-TW', 'en-US']) {

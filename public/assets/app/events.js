@@ -29,6 +29,7 @@ import {
   showAdminCodeDialog,
 } from './admin-dialogs.js';
 import { theme } from './theme.js';
+import { saveLoginRules, syncLoginRulesForm } from './admin-login-rules.js';
 
 export let dashboardSettingsSaving = false;
 
@@ -422,6 +423,7 @@ const clickActions = [
     }
   }],
   ['[data-discord-check]', () => hydrateDiscordCheck({ fresh: true })],
+  ['[data-login-rules-restore]', control => saveLoginRules(control.form, { restore: true })],
   ['[data-sync-nodes]', async (syncNodes) => {
     syncNodes.disabled = true;
     try {
@@ -661,6 +663,11 @@ export async function handleSubmit(event) {
     await saveAdminResources(event.target);
     return;
   }
+  if (event.target.id === 'admin-login-rules-form') {
+    event.preventDefault();
+    await saveLoginRules(event.target);
+    return;
+  }
   if (event.target.matches('.admin-dialog-form')) {
     event.preventDefault();
     getSwal()?.clickConfirm();
@@ -858,6 +865,8 @@ export function handleInput(event) {
     updateAdminCollection(event.target, view => { view.query = event.target.value; view.page = 1; });
     return;
   }
+  const rules = event.target.closest('#admin-login-rules-form');
+  if (rules) { syncLoginRulesForm(rules); return; }
   const edit = event.target.closest('#admin-user-resources-form');
   if (edit) {
     edit.querySelector('[data-admin-edit-error]').hidden = true;

@@ -10,6 +10,7 @@ import {
   adminHead, adminStatus, adminRouteGroup, adminOption, adminBack, badge, adminTable, adminIconAction,
   adminCollection, adminTabs, adminKeyValues, adminPanel, adminCopy,
 } from './admin-common.js';
+import { adminLoginRules } from './admin-login-rules.js';
 import { render } from './router.js';
 import { adminFormDialog } from './admin-dialogs.js';
 
@@ -42,32 +43,6 @@ export async function adminPterodactylPage() {
 
 function configuredLabel(value) {
   return badge(value, t('admin.discord.configured'), t('admin.discord.missing'));
-}
-
-const loginRuleSwitches = ['requireGuild', 'autoJoin', 'requireRole'];
-
-// What decides who may sign in, where each answer comes from and what to fix.
-function adminLoginRules(rules) {
-  const variables = Object.fromEntries(loginRuleSwitches.map(name => [name, rules[name].variable]));
-  const problems = (items, group) => items.map(({ code, setting }) =>
-    `<li>${escapeHtml(t(`admin.discord.rules.${group}.${code}`, { variable: variables[setting] || '' }))}</li>`).join('');
-  const rows = loginRuleSwitches.map((name) => {
-    const { enabled, source, variable } = rules[name];
-    const unreadable = rules.errors.some(({ code, setting }) => code === 'SWITCH_INVALID' && setting === name);
-    const status = unreadable ? adminStatus(t('admin.discord.rules.unreadable'), 'danger')
-      : badge(enabled, t('admin.discord.rules.on'), t('admin.discord.rules.off'));
-    return [t(`admin.discord.rules.${name}`), `${status}<span class="table-note">${escapeHtml(t(`admin.discord.rules.source.${source}`, { variable }))}</span>`];
-  });
-  const warnings = `${problems(rules.warnings, 'warning')}${!rules.blocked && !rules.requireGuild.enabled ? `<li>${escapeHtml(t('admin.discord.rules.openRisk'))}</li>` : ''}`;
-  return adminPanel(t('admin.discord.rules.title'), `
-    ${rules.blocked ? `<div class="admin-notice" data-tone="danger" role="alert">
-      <strong>${icon('alert')}${escapeHtml(t('admin.discord.rules.blockedTitle'))}</strong>
-      <ul>${problems(rules.errors, 'error')}</ul>
-      <p>${escapeHtml(t('admin.discord.rules.blockedHelp'))}</p>
-    </div>` : ''}
-    ${adminKeyValues(rows)}
-    ${warnings ? `<div class="admin-notice" role="note"><strong>${icon('alert')}${escapeHtml(t('admin.discord.rules.warningTitle'))}</strong><ul>${warnings}</ul></div>` : ''}
-    <p class="admin-form-note muted">${escapeHtml(t('admin.discord.rules.timing'))}</p>`, 'shield');
 }
 
 const discordCheckTones = { ok: 'success', fail: 'danger', unknown: 'warning', skipped: 'neutral' };

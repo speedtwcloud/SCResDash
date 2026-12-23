@@ -59,6 +59,19 @@ test('explicit switches override the automatic rules, and an impossible request 
   }
 });
 
+test('rules saved in the admin console win over the environment, one by one', () => {
+  for (const [settings, saved, on, from, errors = []] of [
+    [FULL, { requireGuild: false, autoJoin: false, requireRole: false }, '000', 'saved saved saved'],
+    [{ ...FULL, requireGuild: 'false' }, { requireGuild: true, autoJoin: false, requireRole: true }, '101', 'saved saved saved'],
+    // A typo in .env no longer matters once the switch is saved.
+    [{ ...FULL, requireGuild: '?', requireRole: '?' }, { requireGuild: true, autoJoin: true, requireRole: false }, '110', 'saved saved saved'],
+    [{ ...FULL, requireRole: 'false' }, { requireGuild: null, autoJoin: false, requireRole: null }, '100', 'auto saved env'],
+    [FULL, { requireGuild: null, autoJoin: null, requireRole: null }, '111', 'auto auto auto'],
+    // The values these rules rely on still come from .env.
+    [{ guildId: '111' }, { requireGuild: true, autoJoin: true, requireRole: false }, '110', 'saved saved saved', ['BOT_TOKEN_MISSING']],
+  ]) assert.deepEqual(rules({ ...settings, saved }), { on, from, errors, warnings: [] }, JSON.stringify([settings, saved]));
+});
+
 test('the decision gives one reason and the flags to store', () => {
   const inside = { roles: ['222'] };
   const outside = null;

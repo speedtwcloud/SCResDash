@@ -30,7 +30,7 @@
   "admin.users.guild": "Community",
   "admin.users.joined": "Joined",
   "admin.users.language": "Language",
-  "admin.users.leaveConfirm": "Leaving this page discards your unsaved resource changes.",
+  "admin.users.leaveConfirm": "Leaving this page discards your unsaved changes.",
   "admin.users.name": "Name",
   "admin.users.noServers": "This user does not have any servers yet.",
   "admin.users.notAgreed": "Not accepted",

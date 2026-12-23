@@ -4313,7 +4313,9 @@ body:has(.main.admin-console)::after {
 .admin-console .admin-key-values .table-icon-button { width: 32px; padding: 0; }
 .admin-console .admin-key-values dd .table-note { margin: 0; font-weight: 400; line-height: 1.5; }
 .admin-console .admin-section :is(.admin-key-values, .admin-notice) + .admin-form-note { margin-block: 12px 0; }
-.admin-console .admin-section > .admin-form-note { font-size: .85rem; line-height: 1.5; }
+.admin-console .admin-section > .admin-form-note,
+#admin-login-rules-form > .admin-form-note { font-size: .85rem; line-height: 1.5; }
+#admin-login-rules-form > .admin-form-note { margin-block: 12px 0; }
 .admin-console .admin-detail-grid .admin-section.panel > .admin-key-values { grid-template-columns: minmax(0, 1fr); }
 .admin-console .admin-identity .table-note { margin-block-start: 2px; }
 .admin-console :is(.admin-toolbar, .plugin-page-controls) > label:not(.plugin-search) {
@@ -4403,7 +4405,7 @@ body:has(.main.admin-console)::after {
   border-block-start: 1px solid var(--admin-border);
   padding: 12px 16px;
 }
-#admin-user-resources-form .admin-form-actions { padding: 12px 0 0; margin-block-start: 12px; }
+:is(#admin-user-resources-form, #admin-login-rules-form) .admin-form-actions { padding: 12px 0 0; margin-block-start: 12px; }
 .admin-console .admin-form-actions [role="status"] { margin-inline-end: auto; font-size: .8rem; }
 .admin-console .admin-settings-save {
   position: sticky;
@@ -4629,6 +4631,46 @@ body:has(.main.admin-console)::after {
   background: color-mix(in srgb, var(--notice) 7%, transparent);
 }
 .admin-console .admin-notice { margin-block: 12px; }
+.admin-console .admin-notice[hidden] { display: none; }
+.admin-console .admin-switch { display: flex; align-items: center; gap: 8px 12px; padding-block: 10px; cursor: pointer; }
+.admin-console .admin-switch + .admin-switch { border-block-start: 1px solid var(--admin-border); }
+.admin-console .admin-switch:first-child { padding-block-start: 0; }
+.admin-console .admin-switch:has(input:disabled) { cursor: not-allowed; }
+.admin-console .admin-switch-text { display: grid; flex: 1 1 auto; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.admin-console .admin-switch-text strong { font-size: .9rem; font-weight: 600; }
+.admin-console .admin-switch-text small { margin: 0; color: var(--admin-muted); font-size: .8rem; font-weight: 400; line-height: 1.5; }
+.admin-console .admin-switch-text small[data-tone="danger"] { color: var(--admin-danger); }
+.admin-console .admin-switch input[role="switch"] {
+  position: relative;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 24px;
+  min-height: 24px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  border: 1px solid var(--admin-muted);
+  border-radius: 12px;
+  background: transparent;
+  cursor: inherit;
+}
+.admin-console .admin-switch input[role="switch"]::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--admin-muted);
+}
+.admin-console .admin-switch input[role="switch"]:checked { border-color: var(--admin-primary); background: var(--admin-primary); }
+.admin-console .admin-switch input[role="switch"]:checked::before { inset-inline-start: 19px; background: #fff; }
+.admin-console .admin-switch input[role="switch"]:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
+.admin-console .admin-switch input[role="switch"]:disabled { opacity: .5; }
+.admin-modal .admin-dialog-list { margin: 8px 0 0; padding-inline-start: 1.2rem; font-size: .875rem; line-height: 1.7; text-align: start; }
+.admin-console .admin-login-rules-saved { margin-block-start: 12px; font-size: .85rem; }
+.admin-console .admin-login-rules-saved p { flex: 1 1 12rem; }
 .admin-console .admin-notice[data-tone="danger"] { --notice: var(--admin-danger); }
 .admin-console .admin-notice p { margin: 0; font-size: .85rem; line-height: 1.5; }
 .admin-console :is(.admin-update-blocked, .admin-notice) strong { display: flex; align-items: center; gap: 6px; font-weight: 600; }
