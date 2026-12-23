@@ -3,7 +3,7 @@
 ## 已實作
 
 - Prepared statements：避免 SQL injection。
-- CSRF token：保護登入後的 POST/DELETE 類操作。
+- CSRF token：保護登入後的 POST/DELETE 類操作，包含登出。`GET /auth/logout` 不會登出，其他網站無法讓使用者被登出。
 - OAuth state：避免 OAuth callback 被偽造。
 - HttpOnly session cookie：降低前端腳本讀取 session token 的風險。
 - 登入成功時換發 session token 與 CSRF token，登入前的 token 立即失效，避免 session fixation。

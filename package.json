@@ -44,7 +44,8 @@
     "login:rules:env": "node --disable-warning=ExperimentalWarning scripts/login-rules.js env",
     "release:keygen": "node scripts/release-key.js keygen",
     "release:sign": "node scripts/release-key.js sign",
-    "release:verify": "node scripts/release-key.js verify"
+    "release:verify": "node scripts/release-key.js verify",
+    "release:check-install": "node scripts/check-fresh-install.js"
   },
   "scresdash": {
     "updateProtocol": 1
