@@ -19,6 +19,8 @@
 - `src/services/update/`：一鍵更新。`github.js` 讀取 Release，`signature.js` 驗證 Ed25519 簽章，`tarball.js` 安全解壓，`index.js` 負責檢查、備份、切換、試啟動、重啟與還原。流程見 [一鍵更新](UPDATES.md)。
 - `public/assets/app.js`：前端入口，以 `<script type="module">` 載入，在所有模組載入後建立主題並呼叫 `start()`。
 - `public/assets/app/`：前端的原生 ES 模組，不需建置。`core.js` 放共用狀態與根節點，`i18n.js`、`messages.js` 負責翻譯與錯誤訊息，`api.js` 負責 API 呼叫與站內導覽，`shell.js` 是殼層，`member.js` 是使用者頁面，`admin-*.js` 是後台各區，`router.js` 有路由表與 `render()`，`events.js` 處理整頁事件，`startup.js` 是啟動流程，`theme.js` 載入主題並提供主題用的 `ui` 介面。模組間的函式不再掛在 `window`；主題與外掛只能使用 `ui` 提供的部分。
+- `public/assets/app/html.js`：產生 HTML 的 `html` 標記樣板。插入的值一律跳脫，`html` 樣板與 `raw()` 的結果原樣插入，陣列直接串接，`null`、`undefined`、`false` 不輸出。結果是 `SafeHtml`，放進 `innerHTML`、樣板字串或 `join()` 時會變成標記字串，所以還在組字串的模組可以直接使用。後台共用元件（`admin-common.js`）、兌換碼、紀錄、節點與 Egg 頁已改用它；說明為 markup 的參數（操作按鈕、表格儲存格、工具列等）原樣插入，其餘文字參數會跳脫。`raw()` 只用於程式自己產生的標記，不要包住使用者、伺服器或面板給的文字。主題拿到的 `ui.icon`、`ui.pageHead` 與 `renderPage`、`renderShell` 的內容仍是字串。
+- 型別檢查：`npm run typecheck` 以 TypeScript 依根目錄的 `tsconfig.json` 檢查前端模組，不產生任何檔案。檔案第一行寫 `// @ts-check` 才納入檢查，型別用 JSDoc 描述；未標型別的參數視為 `any`。改寫或新增模組時，順手加上 `// @ts-check` 並補齊 JSDoc，讓檢查範圍逐步擴大。
 
 ## 安全基線
 

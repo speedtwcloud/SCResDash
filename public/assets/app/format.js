@@ -1,3 +1,4 @@
+// @ts-check
 // Number, date and greeting formatting.
 
 import { state, escapeHtml } from './core.js';

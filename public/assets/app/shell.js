@@ -1,6 +1,7 @@
 // The page shell: sign-in, sidebar, resource strip, page heads, feedback and loading states.
 
 import { root, state, icon, escapeHtml } from './core.js';
+import { html, raw } from './html.js';
 import { t } from './i18n.js';
 import { dialog } from './dialogs.js';
 import { number, formatMib, percent } from './format.js';
@@ -336,15 +337,19 @@ export function setShellContent(content, showResources) {
   mountTheme(page);
 }
 
+/**
+ * @param {string} title @param {string} subtitle @param {import('./html.js').Markup} [actions]
+ * @param {import('./html.js').Markup} [context] markup shown above the title
+ */
 export function pageHead(title, subtitle, actions = '', context = t(location.pathname.startsWith('/admin') ? 'community.adminSpace' : 'community.yourSpace')) {
-  return `
+  return html`
     <header class="page-head">
       <div>
-        <span class="page-context">${context}</span>
-        <h1 class="page-title">${escapeHtml(title)}</h1>
-        <p class="page-subtitle">${escapeHtml(subtitle)}</p>
+        <span class="page-context">${raw(context)}</span>
+        <h1 class="page-title">${title}</h1>
+        <p class="page-subtitle">${subtitle}</p>
       </div>
-      ${actions}
+      ${raw(actions)}
     </header>
   `;
 }
@@ -368,12 +373,16 @@ export function friendlyEmpty(title, detail, action = '', { kind = 'empty', clas
 }
 
 // Admin feedback stays compact: a status-toned icon, the message and any retry beside it.
+/**
+ * @param {string} kind @param {string} message
+ * @param {{ title?: string, action?: import('./html.js').Markup, className?: string }} [options]
+ */
 export function adminFeedback(kind, message, { title = '', action = '', className = '' } = {}) {
   const classes = ['admin-table-empty', 'admin-feedback', `admin-feedback-${kind}`, className].filter(Boolean).join(' ');
-  const role = kind === 'error' || kind === 'offline' ? ' role="alert"' : '';
-  return `<div class="${classes}"${role}>
+  const role = kind === 'error' || kind === 'offline' ? html` role="alert"` : '';
+  return html`<div class="${classes}"${role}>
     <span class="admin-feedback-icon" aria-hidden="true">${icon(feedbackIcons[kind] || 'inbox')}</span>
-    <span class="admin-feedback-copy">${title ? `<strong>${escapeHtml(title)}</strong>` : ''}<span>${escapeHtml(message)}</span></span>${action}
+    <span class="admin-feedback-copy">${title && html`<strong>${title}</strong>`}<span>${message}</span></span>${raw(action)}
   </div>`;
 }
 

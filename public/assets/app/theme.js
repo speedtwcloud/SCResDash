@@ -1,6 +1,7 @@
 // Theme loading, the interface handed to themes, and recovery when a theme fails.
 
 import { root, state, navItems, icon, escapeHtml } from './core.js';
+import { SafeHtml } from './html.js';
 import { t } from './i18n.js';
 import { clampPercent, brandImage, refreshBrandImages, communityLink, applyDashboardConfig } from './branding.js';
 import { navigate } from './api.js';
@@ -12,10 +13,11 @@ export let theme;
 let defaultTheme;
 
 // The interface handed to themes. Built once every module has loaded.
+// Themes get markup as plain strings, as before html`` templates existed.
 const themeContext = () => Object.freeze({
-  root, state, t, icon, escapeHtml, clampPercent, brandImage, refreshBrandImages, communityLink, navItems,
+  root, state, t, icon: (name) => String(icon(name)), escapeHtml, clampPercent, brandImage, refreshBrandImages, communityLink, navItems,
   avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading,
-  formatShortDate, pageHead, logList, navigate, syncShellState,
+  formatShortDate, pageHead: (title, subtitle, actions, context) => String(pageHead(title, subtitle, actions, context)), logList, navigate, syncShellState,
 });
 
 function recoverTheme(error) {
@@ -48,7 +50,8 @@ export function loadTheme() {
   theme = createTheme(context);
 }
 
-export function renderThemeView(name, ...args) {
+export function renderThemeView(name, ...values) {
+  const args = values.map(value => value instanceof SafeHtml ? String(value) : value);
   try {
     const html = theme[name](...args);
     if (typeof html !== 'string' || !html.trim()) throw new Error('Theme returned no markup for ' + name);

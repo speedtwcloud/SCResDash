@@ -1,0 +1,20 @@
+{
+  // Type checking for the browser modules. A module opts in with `// @ts-check` on its first line and
+  // describes its types with JSDoc; nothing is compiled. Run with `npm run typecheck`.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": true,
+    // Untyped parameters stay `any` until a module documents them, and caught errors keep their usual use.
+    "noImplicitAny": false,
+    "useUnknownInCatchVariables": false,
+    "target": "es2024",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "types": [],
+    "skipLibCheck": true
+  },
+  "include": ["public/assets/app/**/*.js"]
+}

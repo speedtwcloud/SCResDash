@@ -259,6 +259,7 @@ export async function showCreatedApiKey(data) {
 }
 
 
+/** @param {string} name @param {unknown} value @param {string} [type] @param {import('./html.js').Markup} [attrs] markup */
 export function input(name, value, type = 'text', attrs = '') {
   return `<input name="${escapeHtml(name)}" type="${escapeHtml(type)}" value="${escapeHtml(value ?? '')}" ${attrs} />`;
 }
