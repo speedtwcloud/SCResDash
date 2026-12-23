@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T12:16:52.126Z
+    at: 2026-12-23T10:32:43.544Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -45,6 +45,10 @@ sources:
     resource: repo://src/api.js
   - id: openwiki-source-534427e8935d18e07931c3de
     resource: repo://src/database/config.js
+  - id: openwiki-source-97a7b1196a1edadedfdd6ac0
+    resource: repo://src/database/mysql.js
+  - id: openwiki-source-0b6506d91b0a444c7eddf95b
+    resource: repo://src/database/mysqlWorker.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
     resource: repo://src/env.js
   - id: openwiki-source-a4f5cf3b968431b367b0ab3f
@@ -61,7 +65,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-22T11:38:16.698Z" }
+generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -109,7 +113,7 @@ npm --silent run environment:setup
 
 從選單設定網站、Discord、連結、Dash API、系統更新、資料庫或初始預設值，也可直接執行各分類指令。`npm run environment:database` 會詢問資料庫類型與是否初始化。全新資料庫確認初始化，已有資料則略過。接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
 
-常用驗證是 `npm run check`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前三項。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
+常用驗證是 `npm run check`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前三項，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
 
 ## 理解系統的三個邊界
 
@@ -126,6 +130,7 @@ npm --silent run environment:setup
 | `src/server.js`、`src/env.js` | 啟動、認證路由、HTTP 分派、目前工作目錄與執行設定 |
 | `src/api.js`、`src/lib/router.js`、`src/lib/rateLimit.js` | 瀏覽器 API 的路由表、會員與管理員權限、限流與穩定錯誤代碼 |
 | `src/db.js`、`src/database/transaction.js` | 配額、兌換碼、後台清單的伺服器端分頁與巢狀交易 |
+| `src/database/mysql.js`、`mysqlWorker.js` | MySQL 連線、斷線後的重連規則，以及交易中斷線的處理 |
 | `src/services/update/`、`scripts/release-key.js` | `dash.tar.gz` 來源與驗證、信任公鑰、備份、切換、試啟動與重啟 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
 | `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；兩者都以 Discord 使用者名稱（discord_username）為 username，撞名時加 Discord ID 末 4 碼，Pelican 另標外部管理，Pterodactyl 的 last_name 存 Discord ID |

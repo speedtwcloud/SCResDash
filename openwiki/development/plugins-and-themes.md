@@ -5,12 +5,14 @@ description: 從管理員控制台管理功能外掛、主題和語言包。說�
 tags: [plugins, themes, locales, recovery, admin]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-23T10:32:43.544Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
   - id: openwiki-source-2de5970ab1841f0fb3a5a4a6
     resource: repo://public/assets/app/admin-plugins.js
+  - id: openwiki-source-28438147ed6cbfc26ce25ba9
+    resource: repo://public/assets/app/events.js
   - id: openwiki-source-ac0df4681c932e9fc2083ae6
     resource: repo://scripts/plugin-check.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
@@ -25,7 +27,7 @@ sources:
     resource: repo://tests/api.test.js
   - id: openwiki-source-d7c1a75850f60c19e44908ba
     resource: repo://tests/plugins.test.js
-generated: { by: "claude-code", at: "2026-12-22T11:38:16.698Z" }
+generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 ---
 
 # 外掛套件、主題與救援
@@ -94,6 +96,8 @@ generated: { by: "claude-code", at: "2026-12-22T11:38:16.698Z" }
 ## 修改與驗證
 
 套件格式、主題工廠的函式與殼層契約見[套件格式 v1](../../docs/PLUGINS.md#套件格式-v1)。修改驗證規則時同步更新 `docs/PLUGINS.md`、`plugin:check` 的欄位提示與範例。
+
+主題的登出須用按鈕，例如 `<button type="button" data-logout>`，由 Dash 送出帶 CSRF token 的 POST。舊主題的 `/auth/logout` 連結在頁面內點擊仍可登出，直接開啟該網址只會回到儀表板。
 
 | 測試 | 涵蓋內容 |
 | --- | --- |
