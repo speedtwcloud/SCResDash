@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-23T11:00:16.354Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -51,6 +51,8 @@ sources:
     resource: repo://scripts/env-settings.js
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
     resource: repo://scripts/init-db.js
+  - id: openwiki-source-7f7b1767e4719cfb32cfe14c
+    resource: repo://scripts/login-rules.js
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
@@ -71,6 +73,8 @@ sources:
     resource: repo://src/db.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
     resource: repo://src/env.js
+  - id: openwiki-source-106b62dbf8cb52e43bf39181
+    resource: repo://src/services/loginSettings.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
   - id: openwiki-source-49ff2e787456dd5b300f7ecf
@@ -97,7 +101,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -117,6 +121,8 @@ npm --silent run environment:setup
 
 也可直接執行 `environment:app`、`environment:discord`、`environment:links`、`environment:api`、`environment:update`、`environment:database` 或 `environment:defaults`。留空保留目前值，`-` 可清除可選欄位，在 Session 金鑰提示則會產生新金鑰。機密欄位隱藏輸入。設定需在最後確認後才儲存，每次只更新所選類別。
 
+`environment:discord` 的最後三題是登入規則：是否要求加入社群、是否自動加入社群、是否要求條款身分組。答 `y` 或 `n` 會固定開關，`-` 恢復由社群 ID、Bot Token 與身分組 ID 推算。後台儲存的規則優先於這三項。判斷方式見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)，操作說明見[設定指南](../../docs/setup/configuration.md#登入規則)。
+
 `npm run environment:init` 在 `.env` 不存在時套用範例值並產生固定的隨機 Session 金鑰。明確傳入 `--force` 會整份重設。程序環境值優先於 `.env`，真實密鑰與資料庫不應加入 Git 或 Wiki。
 
 本機測試可使用 development 模式。正式環境須明確設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開 HTTPS `APP_URL`、固定長隨機 `SESSION_SECRET`、Discord OAuth，並用 `npm run environment:panel` 精靈設定面板的 Application API URL／key。公開網址本身不會設定反向代理；production cookie 使用 Secure，需要正確的 HTTPS 入口。
@@ -133,13 +139,25 @@ MySQL 和 Dash 在同一台主機時，systemd 服務檔在 `After=` 加上 `mys
 
 ## 啟動後確認
 
-啟動訊息會列出站點與 provider、port、模式、APP_URL、資料庫種類、OAuth 設定與背景面板連線測試。核對模式與網址後，仍需以瀏覽器驗證登入、管理員連線測試、節點與 Egg 同步及主要功能。npm 顯示的套件名稱／版本來自 `package.json`；動態站點名稱在 `[Dash] Service:` 行。
+啟動訊息會列出站點與 provider、port、模式、APP_URL、資料庫種類、OAuth 設定、登入規則與來源（`Sign-in rules`），以及背景執行的 Discord 設定檢查與面板連線測試。核對模式、網址與登入規則後，仍需以瀏覽器驗證登入、管理員連線測試、節點與 Egg 同步及主要功能。npm 顯示的套件名稱／版本來自 `package.json`；動態站點名稱在 `[Dash] Service:` 行。
 
 會員操作依 Discord ID 限流，詳見 [HTTP 請求與限流](../architecture/http-requests.md)。部署時另依[安全規劃](../../docs/SECURITY.md)檢查反向代理及來源流量。
 
 ## 管理員命令
 
 使用 `npm --silent run admin` 開啟 **Dash Admin**，可新增、移除、列出管理員或查詢使用者權限。輸入無效的 Discord ID，可在原提示重試，留空則回到選單。權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。
+
+## 無法登入時的主機指令
+
+登入規則對管理員同樣有效。Bot 失效等情況讓所有人都無法登入時，在 Dash 目錄以執行服務的帳號使用以下指令，SQLite 與 MySQL 都適用。
+
+| 指令 | 作用 |
+| --- | --- |
+| `npm run login:rules` | 顯示目前的規則與來源 |
+| `npm run login:rules:open` | 關閉全部檢查，任何 Discord 帳號都能登入，修好後應盡快重新開啟 |
+| `npm run login:rules:env` | 清除後台儲存的值，恢復沿用 `.env` |
+
+`scripts/login-rules.js` 直接寫入資料庫，執行中的 Dash 在下次登入就採用，不需重新啟動。它讀取的是檔案目前的 `.env`，執行中的 Dash 用的是啟動時的內容，所以修改 `.env` 後仍要重新啟動。主機指令不寫入面板日誌，變更前後的規則顯示在終端機。
 
 ## 檢查與測試
 
@@ -161,6 +179,10 @@ git diff --check
 | 測試 | 主要保護的行為 |
 | --- | --- |
 | `api.test.js` | 外掛安裝與啟用、主題救援、語言包、API key、scopes、HTTP 邊界、限流、重試、rollback、OpenAPI |
+| `login-rules.test.js` | 登入規則的純判斷：自動推算、明確開關、後台儲存值優先、無法執行的組合、拒絕原因與儲存的旗標 |
+| `discord-login.test.js` | 以模擬的 Discord 走完登入：三個開關、要求的 scope、自動加入、規則無法執行、Discord 檢查與快取、後台儲存的權限與確認、主機指令 |
+| `login-rules-upgrade.test.js` | 舊資料庫缺少規則欄位時拒絕啟動，`db:init` 補上空欄位並保留設定 |
+| `discord.test.js` | Bot API 的成員查詢、錯誤分類、錯誤訊息不含 token、OAuth scope |
 | `panel-login.test.js` | 首次與回訪登入、憑證交付與重設、root 管理員的唯讀綁定和帳號提醒、兩種面板的 Discord 使用者名稱與撞名後綴、孤立伺服器擁有者比對 |
 | `panel-identity.test.js` | 面板 username 候選與備用名稱、保留既有名稱、更新判斷、root 管理員建議、Discord 使用者名稱正規化 |
 | `panel-provider.test.js` | Pelican 帳號／撞名備用名稱／Egg／allocation／build payload |
@@ -226,6 +248,8 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
 目前版本為 0.7.0。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../docs/RELEASE.md#發布者流程)從標籤打包。部署封包排除開發工具設定、docs 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)。發布時附上 `dash.tar.gz` 及 `dash.tar.gz.sig`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
+
+手動更新到加入登入規則的版本時，MySQL 站與 `DATABASE_AUTO_INIT=false` 的 SQLite 站要在啟動新版前執行 `npm run db:init`，否則啟動會因 schema 過舊而停止。一鍵更新會自動執行。還原到不支援後台登入規則的版本時，舊版只讀 `.env`，要先確認其中的登入設定符合需要。
 
 更新前停止服務，備份 `.env`、使用中的資料庫與[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 

@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-23T11:00:16.354Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -55,6 +55,8 @@ sources:
     resource: repo://src/server.js
   - id: openwiki-source-9cfa8805bc3e9cdef8d5d035
     resource: repo://src/services/auth.js
+  - id: openwiki-source-106b62dbf8cb52e43bf39181
+    resource: repo://src/services/loginSettings.js
   - id: openwiki-source-6ae08db54919e432c4129074
     resource: repo://src/services/panelIdentity.js
   - id: openwiki-source-2760d247b2a62964d14f9fe7
@@ -65,7 +67,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -82,6 +84,8 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 | 路由表、會員限流、錯誤代碼、壓縮與快取 | [HTTP 請求管線](architecture/http-requests.md) |
 | 後台系統更新、封包簽章、試啟動與還原 | [一鍵更新與發版簽章](operations/one-click-update.md) |
 | OAuth、社群／條款、session、首次面板密碼 | [登入與面板帳號](workflows/identity-and-panel-accounts.md) |
+| 誰能登入：三個開關、後台修改、Discord 設定檢查 | [登入規則](workflows/identity-and-panel-accounts.md#登入規則) |
+| 所有人都無法登入 | [無法登入時的主機指令](operations/setup-testing-and-wiki.md#無法登入時的主機指令) |
 | 建立伺服器、配額、代幣、換 Egg、歸戶繼承 | [伺服器與資源流程](workflows/servers-and-resources.md) |
 | Pterodactyl／Pelican payload、Egg、node、allocation | [託管面板整合](integrations/hosting-panels.md) |
 | 外部服務呼叫、API key、scopes、重試與限流 | [Dash API v1](integrations/dash-api.md) |
@@ -121,7 +125,7 @@ npm --silent run environment:setup
 
 **Dash 資料與託管面板分開。** Dash 的資料庫保存 Discord 使用者、配額、代幣、目錄、伺服器歸屬與日誌。面板管理真正帳號與伺服器；本地紀錄與上游 HTTP 操作不是跨系統原子交易。正常啟動不會自動遷移既有面板 ID；完成託管面板遷移後，可用 `npm run environment:panel` 互動輸入目標並預檢，確認已停止 Dash 後最後回答 yes，工具會備份並核對 Discord 身分及伺服器 UUID／owner 再重綁及更新共用 .env 欄位；`--dry-run` 只檢查，詳見 [面板遷移指南](../docs/PANEL-MIGRATION.md)。
 
-**已設定與已可用分開。** 缺少所選面板 URL 或 key 時，部分流程使用 mock mode，只建立本地紀錄。OAuth、APP_URL 或面板欄位存在不代表外部可登入或所有權限可用；背景面板測試失敗不會阻擋 HTTP 監聽。
+**已設定與已可用分開。** 缺少所選面板 URL 或 key 時，部分流程使用 mock mode，只建立本地紀錄。OAuth、APP_URL 或面板欄位存在不代表外部可登入或所有權限可用；背景的 Discord 設定檢查與面板測試失敗不會阻擋 HTTP 監聽。登入規則要求的檢查無法執行時，HTTP 仍會啟動，但所有人都無法登入。
 
 ## 關鍵實作位置
 
@@ -133,6 +137,7 @@ npm --silent run environment:setup
 | `src/database/mysql.js`、`mysqlWorker.js` | MySQL 連線、斷線後的重連規則，以及交易中斷線的處理 |
 | `src/services/update/`、`scripts/release-key.js` | `dash.tar.gz` 來源與驗證、信任公鑰、備份、切換、試啟動與重啟 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
+| `src/services/loginRules.js`、`loginSettings.js`、`discordCheck.js`、`scripts/login-rules.js` | 登入規則的判斷、後台儲存、Discord 設定檢查與主機救援；帳號狀態的定義也在 `loginRules.js`，`db.listAdminUserPage()` 以 SQL 重複同一條件 |
 | `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；兩者都以 Discord 使用者名稱（discord_username）為 username，撞名時加 Discord ID 末 4 碼，Pelican 另標外部管理，Pterodactyl 的 last_name 存 Discord ID |
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |

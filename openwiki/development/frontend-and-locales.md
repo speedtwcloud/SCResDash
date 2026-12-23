@@ -5,7 +5,7 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-23T11:05:52.940Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -23,6 +23,8 @@ sources:
     resource: repo://public/assets/app/admin-codes.js
   - id: openwiki-source-b70f33ce1ae5185b6173874f
     resource: repo://public/assets/app/admin-common.js
+  - id: openwiki-source-fdac3351e1304ae79019688c
+    resource: repo://public/assets/app/admin-login-rules.js
   - id: openwiki-source-2de5970ab1841f0fb3a5a4a6
     resource: repo://public/assets/app/admin-plugins.js
   - id: openwiki-source-b3b8b9744cc88c7459d913c3
@@ -71,7 +73,7 @@ sources:
     resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+generated: { by: "claude-code", at: "2026-12-23T11:05:52.940Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -95,13 +97,14 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 | `dialogs.js` | SweetAlert2 包裝、通知，以及登入後的面板帳號提示。 |
 | `member.js` | 會員頁：儀表板、建立伺服器、資源、兌換、伺服器詳情與日誌。 |
 | `admin-common.js` | 後台共用元件：頁首與麵包屑、分組入口列、表格、列操作、可搜尋列表與頁籤。 |
-| `admin-*.js` | 各後台頁：用戶、伺服器、代碼與日誌、面板目錄、設定、外掛、系統更新、後台對話框。 |
+| `admin-login-rules.js` | Discord 設定頁的登入規則表單：開關連動、儲存檢查結果與後果確認。 |
+| 其他 `admin-*.js` | 各後台頁：用戶、伺服器、代碼與日誌、面板目錄、設定、外掛、系統更新、後台對話框。 |
 
 模組之間直接互相 import。新增頁面時，在對應的頁面模組寫頁面函式，在 `router.js` 加一筆路由，需要點擊行為時在 `events.js` 的動作表加一列，新增文字則同步兩種語言。
 
 ## 路由與渲染
 
-`pageRoutes` 集中列出所有頁面。每筆以 `path` 比對完整路徑，或以 `prefix` 比對開頭；`page` 產生內容，`resources` 在旁邊保留資源列，`parent` 是後台麵包屑的上一層，`loading` 取代預設載入畫面，`after` 在頁面上屏後執行（例如儀表板載入伺服器狀態）。`legacyPagePaths` 把舊的 `/admin/settings/pterodactyl*` 網址改寫為 `/admin/settings/panel`、`/panel/nodes` 與 `/panel/eggs`。
+`pageRoutes` 集中列出所有頁面。每筆以 `path` 比對完整路徑，或以 `prefix` 比對開頭；`page` 產生內容，`resources` 在旁邊保留資源列，`parent` 是後台麵包屑的上一層，`loading` 取代預設載入畫面，`after` 在頁面上屏後執行（例如儀表板載入伺服器狀態、Discord 設定頁載入 Bot 檢查結果）。`legacyPagePaths` 把舊的 `/admin/settings/pterodactyl*` 網址改寫為 `/admin/settings/panel`、`/panel/nodes` 與 `/panel/eggs`。
 
 `render()` 以遞增的 `renderId` 丟棄過時的渲染。流程依序是：需要時取得 bootstrap，未登入時改到 `/auth/login`，改寫舊網址，找不到路由時改到 `/dashboard`。等待內容時，後台頁顯示後台載入狀態，會員頁沿用目前殼層或顯示會員載入狀態。非管理員開啟 `/admin` 路徑時，`pageContent()` 直接回傳鎖定頁。頁面拋錯時依區域顯示後台或會員的錯誤回饋與重試按鈕；`AUTH_REQUIRED` 不另外顯示錯誤，因為 `api()` 已切回登入頁。
 
@@ -113,7 +116,7 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 
 `clickActions` 是有順序的動作表。陣列項目 `[selector, handler]` 依序比對被點擊元素或其祖先，第一個符合的處理器執行後就結束這次點擊。純函式項目會對每次點擊執行，用來關閉點在外面的選單，之後繼續比對下一項。新增按鈕時，加上專屬的 `data-*` 屬性並在表中插入對應位置；較具體的選擇器要排在較寬的之前。表單提交則由 `handleSubmit()` 依表單 `id` 或 class 分派。
 
-後台編輯表單有未儲存的變更時，`beforeunload` 會請瀏覽器確認離開，瀏覽器返回會先詢問並在取消時回到原頁，`navigate()` 換頁前也會呼叫 `confirmAdminEdits()`。
+後台編輯表單有未儲存的變更時，`beforeunload` 會請瀏覽器確認離開，瀏覽器返回會先詢問並在取消時回到原頁，`navigate()` 換頁前也會呼叫 `confirmAdminEdits()`。這套處理涵蓋用戶資源、站點外觀與資源、Discord 登入規則三個表單，由 `admin-users.js` 的 `currentAdminEditForm()` 與 `adminFormEdits()` 判斷；新增同類表單時要加進這兩個函式，並在 `startup.js` 的 `reset` 監聽處理捨棄。
 
 登出由 `[data-logout]` 的動作處理：先以 `confirmAdminEdits()` 確認未儲存的變更，再送出 `POST /auth/logout`，成功後前往 `/auth/login`。伺服器回 `CSRF_TOKEN_INVALID` 時（例如在另一個分頁登出再登入）會更新 bootstrap 並重試一次；仍失敗或連不上伺服器時顯示提示，保留登入狀態。舊主題的 `a[href="/auth/logout"]` 在頁面內點擊也走同一個動作。
 
@@ -133,6 +136,8 @@ SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶�
 控制台首頁（營運與系統兩組）、系統設定（外部整合與站點設定兩組）、`/admin/settings/dashboard-management` 與面板設定都用 `adminRouteGroup` 與 `adminOption` 顯示分組入口列。每組是一個帶標題的 `<nav>`，共用外框，目的地以細線分隔，整列連結使用相同的圖示位置、文案層級、箭頭及 `:focus-visible` 樣式。兩組並排顯示，控制台容器寬度在 560px 以下時改成單欄，依閱讀順序堆疊。
 
 系統設定的外部整合組連到面板、API 與 Discord，站點設定組連到站點外觀與資源設定、外掛與系統更新。`/admin/settings/dashboard` 的表單分成外觀、資源預設、價格與日誌四個頁籤，切換頁籤時保留輸入，並以 `data-dirty` 與無障礙標籤標示修改過的頁籤。修改後才顯示捨棄與儲存，儲存時把所有頁籤的 `config.*` 與 `prices.*` 欄位一次送到 `/api/admin/settings/dashboard`。若無效欄位位於隱藏的頁籤，送出時會先切到那個頁籤。窄版使用鍵盤走到被黏底動作列遮擋的欄位時，會把欄位移到可視範圍。
+
+`/admin/settings/discord` 先顯示登入規則與遮罩後的設定，頁面上屏後才由 `hydrateDiscordCheck()` 補上 Bot 檢查結果，Discord 變慢時仍能看到規則。規則表單（`#admin-login-rules-form`）關閉「要求加入社群」時，會一併關閉並鎖住另外兩個開關，重新開啟後恢復原本的選擇。儲存時送出畫面讀到的原值；後端回 `LOGIN_RULES_CONFIRM_REQUIRED` 時，前端列出影響項目，管理員確認後才重送。規則已被其他人改過時重新載入目前的值並說明原因。規則會擋住所有人時，沒有修改也能按儲存，把畫面上的值存成明確的設定。
 
 例如會員在 `/logs` 回顧本人的操作列表，管理員在 `/admin/logs` 用執行者篩選和分頁表格查核紀錄。共用功能變動時，分別以會員和管理員在桌機、手機重走任務，與同區同類頁對照。[操作指南](../../docs/ai/guide.md)提供這兩條路徑的擷取命令。[工作流程與驗收表](../../docs/ai/workflow.md)說明如何比對截圖、檢查互動及判斷是否需要獨立審查。經確認的長期偏好記在 [DESIGN.md](../../DESIGN.md#設計記憶) 的對應規範。
 
@@ -157,9 +162,11 @@ SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶�
 
 `refreshBootstrap()` 以 `no-store` 取得 `/api/bootstrap`，內容包含可公開的站點設定、目前使用者、資源、語言清單、價格與 session 的 CSRF token。初始面板密碼不在這份資料中，必須由另外的本人專用 endpoint 取得。載入目前語言後，會在背景預先載入其他可用語言。
 
-共用 `api()` helper 在需要時設定 JSON content type，對 GET、HEAD、OPTIONS 以外的方法加入 bootstrap 中的 `x-csrf-token`，GET 使用 `no-store`。收到 401 時清空前端使用者狀態、切回登入頁並拋出 `AUTH_REQUIRED`。其他失敗經 `localizeApiMessage()` 轉譯後拋出，錯誤物件另附後端的 `code` 與 `field`，交由頁面或對話框處理。連線中斷時統一拋出翻譯過的網路錯誤，不顯示各瀏覽器不同的原始訊息。
+共用 `api()` helper 在需要時設定 JSON content type，對 GET、HEAD、OPTIONS 以外的方法加入 bootstrap 中的 `x-csrf-token`，GET 使用 `no-store`。收到 401 時清空前端使用者狀態、切回登入頁並拋出 `AUTH_REQUIRED`。其他失敗經 `localizeApiMessage()` 轉譯後拋出，錯誤物件另附後端的 `code`、`field` 與 `params`，交由頁面或對話框處理。連線中斷時統一拋出翻譯過的網路錯誤，不顯示各瀏覽器不同的原始訊息。
 
 `navigate()` 以 History API 更新網址後呼叫 `render()`，瀏覽器返回／前進則由 `popstate` 處理。目前網址帶 `theme=default` 時，換頁會保留這個參數。開啟另一個後台頁時，畫面捲回頂端，焦點移到 `.main.admin-console`。
+
+登入失敗時，後端把原因放在登入頁網址的 `auth_error`，`shell.js` 以 `login.error.<原因>` 的標題與說明顯示對話框。`guild_required` 表示網站要求加入社群而 Dash 不會代為加入，對話框提供社群邀請與重新登入的按鈕。沒有設定邀請連結或條款頻道時不顯示對應按鈕，文案也改用不提邀請的版本。原因與規則的對應見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)。
 
 Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，前端移除該參數並讀取本人面板帳號的建議值。回應抵達後會再確認帳號和路徑都沒有改變；有差異才顯示可關閉的雙語對話框，提供面板連結和可複製的建議值。重新整理儀表板時不會再次彈出。
 
