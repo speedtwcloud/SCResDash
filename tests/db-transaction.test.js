@@ -113,7 +113,7 @@ test('a failed rollback does not hide the error that stopped the transaction', (
   // After a lost MySQL connection the transaction is already gone: no savepoint rollback is sent.
   statements.length = 0;
   connection.inTransaction = true;
-  assert.throws(() => transaction(connection, () => { connection.inTransaction = false; throw failure; }), (error) => error === failure);
+  assert.throws(() => transaction(connection, () => { connection.transactionLost = true; throw failure; }), (error) => error === failure);
   assert.equal(statements.length, 1);
   assert.match(statements[0], /^SAVEPOINT dash_savepoint_\d+$/);
 });

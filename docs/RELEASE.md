@@ -147,15 +147,22 @@ npm start
 2. 更新 `package.json`、`package-lock.json`、版本說明與 README 內的 OpenWiki 版本連結。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。
 3. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/vX.Y.Z/` 後，從標籤執行 `git archive --format=tar.gz -o dist/vX.Y.Z/dash.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、維護設定、AI 指令與 OpenWiki。
 4. 檢查封包包含 `.env.example`、執行檔案及附有 GitHub 文件連結的 README，並排除 `.env`、資料庫、私密金鑰與開發專用檔案。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
-5. 在自己的電腦用發布金鑰簽署封包，再用目前 checkout 信任的公鑰檢查簽章。版本取自封包根目錄的 `package.json`，須與 `--version` 一致。指令會在封包旁產生 `dash.tar.gz.sig`。若標籤的前一個提交還有沒寫進 wiki 的變更，簽署時會顯示警告但不阻擋，因為這時標籤可能已經建立，而封包本來就不含 wiki；依第 1 步補上 wiki 即可，不必重做版本。
+5. 確認該版提交在 GitHub Actions 的「全新 MySQL 8 安裝」通過，再於有 Docker 的 Linux 主機對實際封包執行一次。簽署前必須通過。
+
+   ```sh
+   npm run release:check-install -- --archive dist/vX.Y.Z/dash.tar.gz
+   ```
+
+   檢查會啟動全新的 `mysql:8.4` 容器，照[安裝文件](setup/configuration.md#mysql)建立帳號、初始化並啟動 Dash，再重開 MySQL 確認自動恢復，結束後刪除容器與暫存檔。MySQL 會記住登入過的帳號，沿用舊帳號測不出第一次連線的問題，v0.7.0 就是這樣漏掉的，所以不能用現有的測試站代替。
+6. 在自己的電腦用發布金鑰簽署封包，再用目前 checkout 信任的公鑰檢查簽章。版本取自封包根目錄的 `package.json`，須與 `--version` 一致。指令會在封包旁產生 `dash.tar.gz.sig`。若標籤的前一個提交還有沒寫進 wiki 的變更，簽署時會顯示警告但不阻擋，因為這時標籤可能已經建立，而封包本來就不含 wiki；依第 1 步補上 wiki 即可，不必重做版本。
 
    ```sh
    npm run release:sign -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z --key ~/.scresdash/scresdash-release.key
    npm run release:verify -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z
    ```
 
-6. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz` 與 `dash.tar.gz.sig` 兩個檔案，不要改名。用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
-7. 在一個測試站從上一版按 **系統設定 → 系統更新** 更新，確認進度跑完、版本號正確，再公告新版本。
+7. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz` 與 `dash.tar.gz.sig` 兩個檔案，不要改名。用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
+8. 在一個測試站從上一版按 **系統設定 → 系統更新** 更新，確認進度跑完、版本號正確，再公告新版本。
 
 只建立正式 Release。草稿、預先發布和不符合 `vX.Y.Z` 的標籤不會出現在一鍵更新。
 

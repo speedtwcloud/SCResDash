@@ -37,3 +37,21 @@ jobs:
 
       - name: 檢查 Markdown 本機連結
         run: npm run check:docs
+
+  fresh-install:
+    name: 全新 MySQL 8 安裝
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 取得原始碼
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 設定 Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: 照文件安裝並重開 MySQL
+        run: npm run release:check-install

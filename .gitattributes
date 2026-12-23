@@ -12,6 +12,7 @@
 /GEMINI.md export-ignore
 /docs export-ignore
 /openwiki export-ignore
+/scripts/check-fresh-install.js export-ignore
 /scripts/setup-openwiki.js export-ignore
 /scripts/wiki-status.js export-ignore
 /tests/wiki-status.test.js export-ignore
