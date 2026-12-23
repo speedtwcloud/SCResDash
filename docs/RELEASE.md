@@ -10,7 +10,7 @@ v0.7.0 的更新器無法辨識新格式，即使重新安裝同版也一樣。v
 
 ## 目前版本 `v0.8.0`
 
-本版把 Pelican 與 Pterodactyl 的面板帳號名稱改為 Discord 使用者名稱，撞名時加上 Discord ID 末 4 碼，Pterodactyl 的 last_name 改存 Discord ID。已連結的使用者下次登入時面板帳號會改名，密碼不變，建議更新前先通知使用者。本版新增 `users.discord_username` 欄位。本版也修正 v0.7.0 連本機 MySQL 8 時因 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` 無法啟動的問題，以及 Bot 不在 Discord 社群時登入誤報「無法自動加入 Discord」的問題。從 v0.7.0 或更早版本升級時，請先[手動更新](#後續版本更新)至 v0.8.0，之後即可使用[一鍵更新](UPDATES.md)。使用 MySQL 或停用自動初始化的 SQLite 站點須在啟動前執行 `npm run db:init`，否則 Dash 會拒絕啟動。本版沒有新增依賴。詳情見 [v0.8.0 說明](releases/v0.8.0.md) 與 [v0.8.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.8.0)。
+本版把 Pelican 與 Pterodactyl 的面板帳號名稱改為 Discord 使用者名稱，撞名時加上 Discord ID 末 4 碼，Pterodactyl 的 last_name 改存 Discord ID。已連結的使用者下次登入時面板帳號會改名，密碼不變，建議更新前先通知使用者。本版新增 `users.discord_username` 欄位。本版也修正 v0.7.0 連本機 MySQL 8 時因 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` 無法啟動的問題，以及 Bot 不在 Discord 社群時登入誤報「無法自動加入 Discord」的問題。MySQL 重開後 Dash 會自動重新連線，登出改用 POST。MySQL 和 Dash 在同一台主機時，請把 `dash.service` 的 `Requires=mysql.service` 改成 `Wants=mysql.service`。從 v0.7.0 或更早版本升級時，請先[手動更新](#後續版本更新)至 v0.8.0，之後即可使用[一鍵更新](UPDATES.md)。使用 MySQL 或停用自動初始化的 SQLite 站點須在啟動前執行 `npm run db:init`，否則 Dash 會拒絕啟動。本版沒有新增依賴。詳情見 [v0.8.0 說明](releases/v0.8.0.md) 與 [v0.8.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.8.0)。
 
 ## 歷史版本 `v0.7.0`
 
