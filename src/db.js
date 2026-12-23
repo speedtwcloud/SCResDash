@@ -806,15 +806,12 @@ async function updateUserLanguage(discordId, language) {
     .run(language, nowIso(), discordId);
 }
 
+// The new value does not depend on what was read, so no transaction is needed.
 async function updateUserAdmin(discordId, admin) {
-  return await transaction(db(), async () => {
-    const user = await getUser(discordId);
-    if (!user) return null;
-    await db()
-      .prepare('UPDATE users SET admin = ?, updated_at = ? WHERE discord_id = ?')
-      .run(admin ? 1 : 0, nowIso(), discordId);
-    return await getUser(discordId);
-  });
+  const result = await db()
+    .prepare('UPDATE users SET admin = ?, updated_at = ? WHERE discord_id = ?')
+    .run(admin ? 1 : 0, nowIso(), discordId);
+  return result.changes ? await getUser(discordId) || null : null;
 }
 
 async function listAdministrators() {
@@ -1572,13 +1569,10 @@ async function createRedeemCode(values) {
 }
 
 async function setRedeemCodeActive(code, active) {
-  return await transaction(db(), async () => {
-    const normalized = String(code || '').trim().toUpperCase();
-    const existing = await db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized);
-    if (!existing) return null;
-    await db().prepare('UPDATE redeem_code SET is_active = ? WHERE code = ?').run(active ? 1 : 0, normalized);
-    return await db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized);
-  });
+  const normalized = String(code || '').trim().toUpperCase();
+  const result = await db().prepare('UPDATE redeem_code SET is_active = ? WHERE code = ?').run(active ? 1 : 0, normalized);
+  if (!result.changes) return null;
+  return await db().prepare('SELECT * FROM redeem_code WHERE code = ?').get(normalized) || null;
 }
 
 /** 更新兌換碼的類型、上限、期間與獎勵；代碼、已兌換次數與啟用狀態不變。找不到時回傳 null。 */
