@@ -12,6 +12,13 @@ const INSERT = 'INSERT INTO sessions (id) VALUES (?)';
 const SELECT = 'SELECT value FROM config WHERE id = ?';
 let server;
 let connection;
+let port;
+
+// These tests follow one connection; the last one also opens a pool.
+const config = (size) => databaseConfig({
+  DATABASE_DRIVER: 'mysql', MYSQL_HOST: '127.0.0.1', MYSQL_PORT: String(port), MYSQL_DATABASE: 'dash', MYSQL_USER: 'dash',
+  MYSQL_POOL_SIZE: String(size),
+});
 
 async function tell(action, value) {
   server.postMessage({ action, value });
@@ -25,10 +32,8 @@ async function received() {
 
 before(async () => {
   server = new Worker(path.join(__dirname, 'mysql-fault-server.js'));
-  const [{ port }] = await once(server, 'message');
-  connection = await openDatabase(databaseConfig({
-    DATABASE_DRIVER: 'mysql', MYSQL_HOST: '127.0.0.1', MYSQL_PORT: String(port), MYSQL_DATABASE: 'dash', MYSQL_USER: 'dash',
-  }));
+  [{ port }] = await once(server, 'message');
+  connection = await openDatabase(config(1));
 });
 
 beforeEach(async () => {
@@ -37,7 +42,7 @@ beforeEach(async () => {
 });
 
 after(async () => {
-  connection?.close();
+  await connection?.close();
   if (server) {
     await tell('stop');
     await server.terminate();
@@ -119,4 +124,34 @@ test('losing the connection at the end reports only what is uncertain', async ()
   await tell('hangUpOn', 'RELEASE_LOCK');
   assert.equal(await transaction(connection, async () => (await connection.prepare(INSERT).run('b')).changes), 1);
   assert.equal((await received()).filter((sql) => sql === INSERT).length, 1);
+});
+
+test('a read waits for an open transaction on one connection, and goes ahead with a pool', async () => {
+  for (const size of [1, 2]) {
+    const pooled = await openDatabase(config(size));
+    try {
+      let begun;
+      let release;
+      const started = new Promise((resolve) => { begun = resolve; });
+      const gate = new Promise((resolve) => { release = resolve; });
+      const open = transaction(pooled, async () => {
+        await pooled.prepare(INSERT).run('a');
+        begun();
+        await gate;
+      });
+      await started;
+      let read = false;
+      const reading = pooled.prepare(SELECT).get(1).then(() => { read = true; });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.equal(read, size > 1, `pool size ${size}`);
+      release();
+      await Promise.all([open, reading]);
+      const statements = await tell('received');
+      const owner = (sql) => statements.find((entry) => entry.sql === sql).connection;
+      if (size > 1) assert.notEqual(owner(SELECT), owner(INSERT));
+      else assert.equal(owner(SELECT), owner(INSERT));
+    } finally {
+      await pooled.close();
+    }
+  }
 });

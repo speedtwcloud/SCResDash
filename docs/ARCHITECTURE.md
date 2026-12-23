@@ -28,7 +28,7 @@
 - API key 管理位於 `/api/admin/api-keys`，需要有效管理員 session 與寫入 CSRF；外部 key 無法管理其他 key。
 - v1 寫入需要 `Idempotency-Key`，業務變更、活動日誌與重試紀錄在同一資料庫交易提交，重試保留 24 小時。
 
-資料層的函式都回傳 Promise，呼叫時要 `await`。SQLite 使用 `node:sqlite`，一次執行一個查詢或一筆交易；MySQL 由 mysql2 在主執行緒非同步執行，等待資料庫時仍可處理其他請求。寫入交易統一使用 `src/database/transaction.js`，在 `src/db.js` 之外組合多個資料函式時用 `db.atomic()`：最外層在讀取前先取得寫入鎖（SQLite 的 `BEGIN IMMEDIATE`、MySQL 的 Dash advisory lock），同一程序的交易依序執行。交易以 AsyncLocalStorage 追蹤，動作中 `await` 之後的查詢仍在同一筆交易內；內層呼叫改用 savepoint，所以需要交易的資料函式可以在 API 交易中呼叫，失敗時一起回復。先讀取再依結果寫回的步驟必須放在交易內，否則兩個請求可能在 `await` 之間交錯而互相覆蓋。交易內不要呼叫外部服務，交易結束前其他寫入都要等待。
+資料層的函式都回傳 Promise，呼叫時要 `await`。SQLite 使用 `node:sqlite`，一次執行一個查詢或一筆交易；MySQL 由 mysql2 在主執行緒非同步執行，等待資料庫時仍可處理其他請求；連線池最多 `MYSQL_POOL_SIZE` 條（預設 10），交易以外的查詢取用任一條空閒連線，不必等交易結束。寫入交易統一使用 `src/database/transaction.js`，在 `src/db.js` 之外組合多個資料函式時用 `db.atomic()`：最外層在讀取前先取得寫入鎖（SQLite 的 `BEGIN IMMEDIATE`、MySQL 的 Dash advisory lock），同一程序的交易依序執行。交易以 AsyncLocalStorage 追蹤，動作中 `await` 之後的查詢仍在同一筆交易內；內層呼叫改用 savepoint，所以需要交易的資料函式可以在 API 交易中呼叫，失敗時一起回復。先讀取再依結果寫回的步驟必須放在交易內，否則兩個請求可能在 `await` 之間交錯而互相覆蓋。交易內不要呼叫外部服務，交易結束前其他寫入都要等待。
 - 每把 key 有獨立的 scopes、到期日與每分鐘限流；驗證不信任 proxy 的來源 IP 標頭。設定與遷移請見 [api.md](api.md)。
 - OAuth state 存在 session，callback 會驗證。
 - 所選面板的 Application API key 只放在後端 `.env`，不送到前端。

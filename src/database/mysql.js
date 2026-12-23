@@ -188,7 +188,9 @@ class MysqlSession {
   }
 }
 
-// Lends out up to config.poolSize connections, opened when first needed.
+// Lends out up to config.poolSize connections (MYSQL_POOL_SIZE), opened when first needed.
+// A statement outside a transaction takes any free connection, so reads do not wait for a
+// transaction to finish. The first connection is opened at startup.
 class MysqlDriver {
   dialect = 'mysql';
 
