@@ -3,7 +3,7 @@ const { mysqlConnectionOptions } = require('./mysqlOptions');
 
 const { config, readOnly, create, port, signal } = workerData;
 let connection;
-let connectionError;
+let lost = false;
 
 async function openConnection() {
   const { createConnection, escapeId } = require('mysql2/promise');
@@ -18,7 +18,10 @@ async function openConnection() {
     } finally { await bootstrap.end(); }
     connection = await createConnection({ ...options, database: config.database });
   }
-  connection.on('error', (error) => { connectionError = error; });
+  // Whichever comes first: 'end' when the server just hangs up, 'error' when it sends a
+  // farewell packet before (after wait_timeout).
+  connection.on('error', () => { lost = true; });
+  connection.on('end', () => { lost = true; });
   await connection.query('SET SESSION innodb_lock_wait_timeout = 5');
   await connection.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
   if (readOnly) await connection.query('SET SESSION TRANSACTION READ ONLY');
@@ -30,15 +33,17 @@ port.on('message', async ({ operation, sql, params }) => {
     if (operation === 'open') {
       await openConnection();
     } else if (operation === 'close') {
-      if (!connectionError) await connection.end();
+      if (!lost) await connection.end();
     } else {
-      if (connectionError) throw Object.assign(new Error('Connection lost.'), { code: 'PROTOCOL_CONNECTION_LOST' });
+      if (lost) throw Object.assign(new Error('Connection lost.'), { code: 'PROTOCOL_CONNECTION_LOST', unsent: true });
       const [rows] = await connection[operation](sql, params);
       response = { rows };
     }
   } catch (error) {
-    const code = operation !== 'open' && (connectionError || error.fatal) ? 'PROTOCOL_CONNECTION_LOST' : error.code;
-    response = { error: { code: code || 'DATABASE_ERROR',
+    // mysql2 refuses a command with this message once it has closed the connection itself.
+    const unsent = error.unsent || / closed state$/.test(error.message);
+    const code = operation !== 'open' && (lost || error.fatal) ? 'PROTOCOL_CONNECTION_LOST' : error.code;
+    response = { error: { code: code || 'DATABASE_ERROR', unsent,
       ...(error.code === 'ER_PARSE_ERROR' || error.code === 'ER_BAD_FIELD_ERROR' ? { detail: error.sqlMessage } : {}) } };
   }
   port.postMessage(response || {});

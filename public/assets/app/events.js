@@ -19,7 +19,7 @@ import { showAdminApiKeyCreate, showCreatedApiKey, normalizeHexColor, syncRangeI
 import { adminNodeDrafts, setNodeInputsPending, syncNodeDraft } from './admin-catalog.js';
 import { showAdminOrphanServers } from './admin-servers.js';
 import {
-  syncAdminResourceForm, adminEditForm, adminFormEdits, syncAdminDashboardForm, confirmAdminEdits,
+  syncAdminResourceForm, adminEditForm, currentAdminEditForm, adminFormEdits, syncAdminDashboardForm, confirmAdminEdits,
   saveAdminResources,
 } from './admin-users.js';
 import { adminCodeRecords } from './admin-codes.js';
@@ -31,6 +31,18 @@ import {
 import { theme } from './theme.js';
 
 export let dashboardSettingsSaving = false;
+
+async function signOut() {
+  const request = () => api('/auth/logout', { method: 'POST' });
+  try {
+    await request();
+  } catch (error) {
+    // Signing in again in another tab replaces the token this page holds.
+    if (error.code !== 'CSRF_TOKEN_INVALID') throw error;
+    await refreshBootstrap();
+    await request();
+  }
+}
 
 // What a click does. Entries are tried in order: the first selector that matches the
 // clicked element or one of its ancestors runs its handler with that element, and the
@@ -278,6 +290,20 @@ const clickActions = [
       if (popover) popover.inert = true;
     }
   },
+  // Themes written before sign-out became a POST still link to /auth/logout.
+  ['[data-logout], a[href="/auth/logout"]', async (control, event) => {
+    event.preventDefault();
+    if (control.disabled || !await confirmAdminEdits()) return;
+    control.disabled = true;
+    try {
+      await signOut();
+      currentAdminEditForm()?.reset();
+      location.assign('/auth/login');
+    } catch (error) {
+      control.disabled = false;
+      notify(error.message, 'error');
+    }
+  }],
   ['[data-theme-toggle]', () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('dash.theme', state.theme);

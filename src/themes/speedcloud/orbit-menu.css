@@ -133,26 +133,26 @@
   position: absolute; inset: 0; padding: 0; display: block; opacity: 1; transform: none;
   pointer-events: none; transition: none;
 }
-.orbit-user .dock-actions > button, .orbit-user .dock-actions > a, .orbit-user .language-control {
+.orbit-user .dock-actions > button, .orbit-user .language-control {
   position: absolute; right: 0; bottom: 0; width: 76px; height: 76px; margin: 0;
   opacity: 0; visibility: hidden; transform: translate(0, 0) scale(.35); pointer-events: none;
   transition: transform 480ms cubic-bezier(.18,.85,.2,1), opacity 200ms ease, visibility 0s linear 220ms;
 }
-.orbit-user .dock-actions > button, .orbit-user .dock-actions > a, .orbit-user .language-trigger {
+.orbit-user .dock-actions > button, .orbit-user .language-trigger {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
   padding: 10px 5px; width: 76px; height: 76px; min-height: 76px; border-radius: 50%;
   border: 1px solid var(--line-strong); background: var(--surface-solid); color: var(--club-ink);
   box-shadow: 0 6px 20px #7285b51a; font-size: .62rem; line-height: 1.25; text-align: center;
 }
-.orbit-user .dock-actions > a.danger { color: var(--danger); border-color: var(--line); }
+.orbit-user .dock-actions > .danger { color: var(--danger); border-color: var(--line); }
 .orbit-user .dock-actions .icon { width: 22px; height: 22px; }
 .orbit-user .language-trigger > span:not(.icon) { white-space: normal; }
-.orbit-user.expanded .dock-actions > button, .orbit-user.expanded .dock-actions > a, .orbit-user.expanded .language-control {
+.orbit-user.expanded .dock-actions > button, .orbit-user.expanded .language-control {
   visibility: visible; opacity: 1; pointer-events: auto; transition-delay: 0s;
 }
 .orbit-user.expanded .dock-actions > button { transform: translate(-183px, 0) scale(1); }
 .orbit-user.expanded .language-control { transform: translate(-130px, -130px) scale(1); transition-delay: 35ms; }
-.orbit-user.expanded .dock-actions > a { transform: translate(0, -183px) scale(1); transition-delay: 65ms; }
+.orbit-user.expanded .dock-actions > [data-logout] { transform: translate(0, -183px) scale(1); transition-delay: 65ms; }
 .orbit-user .language-popover {
   position: absolute; left: auto; right: -90px; bottom: 91px; top: auto; width: 205px;
   background: var(--surface-solid); border: 1px solid var(--line); color: var(--text); box-shadow: var(--shadow);
@@ -168,7 +168,7 @@
   .orbit-user .avatar, .orbit-user .avatar-fallback { width: 46px; height: 46px; }
   .orbit-user.expanded .dock-actions > button { transform: translate(-173px,0) scale(1); }
   .orbit-user.expanded .language-control { transform: translate(-122px,-122px) scale(1); }
-  .orbit-user.expanded .dock-actions > a { transform: translate(0,-173px) scale(1); }
+  .orbit-user.expanded .dock-actions > [data-logout] { transform: translate(0,-173px) scale(1); }
 }
 @media (max-height: 380px) {
   .orbit-user .language-popover { bottom: -65px; right: -80px; }
@@ -216,14 +216,14 @@
     box-shadow: var(--shadow);
   }
   .mobile-topbar .orbit-user.expanded .dock-actions { display: grid; pointer-events: auto; }
-  .mobile-topbar .orbit-user .dock-actions > :is(button, a, .language-control) {
+  .mobile-topbar .orbit-user .dock-actions > :is(button, .language-control) {
     position: static;
     width: 100%;
     height: auto;
     transform: none;
     transition: none;
   }
-  .mobile-topbar .orbit-user :is(.dock-actions > button, .dock-actions > a, .language-trigger) {
+  .mobile-topbar .orbit-user :is(.dock-actions > button, .language-trigger) {
     flex-direction: row;
     justify-content: flex-start;
     gap: 8px;
@@ -238,7 +238,7 @@
     font-size: .875rem;
     text-align: start;
   }
-  .mobile-topbar .orbit-user :is(.dock-actions > button, .dock-actions > a, .language-trigger):hover { background: var(--club-sky); }
+  .mobile-topbar .orbit-user :is(.dock-actions > button, .language-trigger):hover { background: var(--club-sky); }
   .mobile-topbar .orbit-user .dock-actions > .danger { color: var(--danger); }
   .mobile-topbar .orbit-user .dock-actions .icon { width: 16px; height: 16px; flex-shrink: 0; }
   .mobile-topbar .orbit-user .language-popover {
