@@ -43,6 +43,28 @@ npm --silent run environment:discord
 
 需要自動加入社群或檢查成員資格時，使用同一個 Application 的 Bot。從 Developer Portal 的 **Bot** 頁取得 Token，透過 **Installation** 的伺服器安裝連結將 Bot 邀請到目標 Discord 伺服器。自動加入成員需要 Bot 在該伺服器具備 **建立邀請**（Create Invite）權限。回到精靈填入 **Discord server ID** 和 **Bot token**，有條款身分組時再填 **Terms role ID**。條款身分組須由社群端流程授予，Dash 會檢查成員是否已有該身分組。只使用 Discord 登入時，這三個欄位可留空。 [Discord 加入伺服器成員 API](https://docs.discord.com/developers/resources/guild#add-guild-member)
 
+### 登入規則
+
+精靈最後三題決定誰可以登入。答 `y` 或 `n` 會固定開啟或關閉，輸入 `-` 恢復自動判斷。
+
+| `.env` 設定 | 開啟時 | 留空時（自動判斷） |
+| --- | --- | --- |
+| `DISCORD_REQUIRE_GUILD` | 必須是社群成員才能登入 | 社群 ID 和 Bot Token 都有填就開啟 |
+| `DISCORD_AUTO_JOIN` | 登入時幫使用者加入社群 | 要求加入社群時開啟 |
+| `DISCORD_REQUIRE_ROLE` | 必須有條款身分組才能登入 | 社群 ID、Bot Token 和身分組 ID 都有填就開啟 |
+
+三項都留空時，行為與沒有這些設定的舊版相同。開啟身分組檢查時，也會要求加入社群。
+
+- **不要求加入社群時，任何 Discord 帳號都能登入並領取預設資源，容易被開小帳重複領取。** 若要這樣設定，請先在後台調低新使用者的預設資源。
+- **規則變嚴只在下次登入生效。** 已登入的使用者可以繼續使用。登入效期 14 天，使用期間會自動延長。
+- **管理員也受同樣的規則限制。** Bot 失效時管理員同樣無法登入，請在主機修改 `.env` 後重新啟動 Dash。
+- **要求的檢查無法執行時，所有人都不能登入。** 例如開啟 `DISCORD_REQUIRE_GUILD` 卻沒有填 Bot Token、開啟身分組檢查卻關閉社群檢查，或填了無法辨識的值。啟動日誌與後台會寫出原因，訪客只看到請管理員處理的訊息。
+- 關閉自動加入後，還沒加入的使用者會看到邀請連結（`DISCORD_INVITE_URL`），加入後再回來登入。
+
+重新啟動後，日誌的 `Sign-in rules` 會列出生效的規則和來源。後台的 **系統設定 → Discord 設定** 也會顯示規則，並檢查 Bot Token、Bot 是否在社群內、身分組是否存在、是否有建立邀請權限，以及 Bot 與 OAuth 是否為同一個 Application。檢查結果會區分設定錯誤與 Discord 暫時無法連線。
+
+`DISCORD_INVITE_URL` 和 `DISCORD_TERMS_CHANNEL_URL` 可用 `npm --silent run environment:links` 設定。留空或仍是舊版範例網址時，登入提示不會顯示對應的按鈕。
+
 ## 選擇資料庫
 
 要自訂初始品牌、語言或新使用者預設資源，可在第一次初始化資料庫前執行 `npm --silent run environment:defaults`。初始化後的站點設定請在 Dash 後台調整。
@@ -126,7 +148,7 @@ npm --silent run environment:panel
 
 完成 [系統服務](service.md) 與 [網頁伺服器配置](webserver.md) 後，按順序驗收。
 
-1. 用瀏覽器開啟公開的 HTTPS 網址並完成 Discord 登入。若有設定社群與條款，使用符合資格的帳號。
+1. 用瀏覽器開啟公開的 HTTPS 網址並完成 Discord 登入。若登入規則要求社群或條款身分組，使用符合資格的帳號。
 2. 在主機開啟管理員選單，選 **Add admin**，輸入該使用者的 Discord ID。
 
    ```bash

@@ -10,6 +10,9 @@ const apiStore = require('./apiStore');
 const pterodactyl = require('./services/pterodactyl');
 const panelAccounts = require('./services/panelAccounts');
 const plugins = require('./services/plugins');
+const discordCheck = require('./services/discordCheck');
+const { accountState } = require('./services/loginRules');
+const loginSettings = require('./services/loginSettings');
 const { updater } = require('./services/update');
 const { readBytes, readJson, sendJson } = require('./lib/http');
 
@@ -193,16 +196,17 @@ function serializeUser(user) {
   };
 }
 
+const userState = (user) => accountState(user, db.isBanActive(user));
+
 function adminUserStatus(user) {
-  if (db.isBanActive(user)) {
+  const { key, missingGuild, missingTerms } = userState(user);
+  if (key === 'banned') {
     return {
       key: 'banned',
       label: '停權中',
       detail: `停權至 ${user.ban_expiry || 'never'}，原因：${user.ban_reason || '未提供'}`,
     };
   }
-  const missingGuild = user.in_dc_server !== 1;
-  const missingTerms = user.agree_terms !== 1;
   if (missingGuild && missingTerms) {
     return { key: 'incomplete', label: '未完成註冊流程', detail: '未加入社群和同意條款' };
   }
@@ -230,6 +234,7 @@ function serializeAdminUser(user) {
 function serializeAdminUserDetail(user) {
   return {
     user: serializeAdminUser(user),
+    requirements: loginSettings.requirements(),
     resources: db.getResourceUsage(user.discord_id),
     servers: db.listServersForUser(user.discord_id),
   };
@@ -1198,6 +1203,7 @@ function adminDiscordPayload() {
       botToken: configuredSecret(env.discord.botToken),
       configured: Boolean(env.discord.guildId && env.discord.botToken),
     },
+    rules: loginSettings.adminRules(),
   };
 }
 
@@ -1429,6 +1435,13 @@ const adminRoutes = createRouter([
   ['GET', '/api/admin/settings/discord', async ({ res }) => {
     sendJson(res, 200, adminDiscordPayload());
   }],
+  // Separate from the settings above, which must show even while Discord is slow or down.
+  ['GET', '/api/admin/settings/discord/check', async ({ res }) => {
+    sendJson(res, 200, { check: await discordCheck.check(loginSettings.current()) });
+  }],
+  ['POST', '/api/admin/settings/discord/check', async ({ res }) => {
+    sendJson(res, 200, { check: await discordCheck.check(loginSettings.current(), { fresh: true }) });
+  }],
   ['GET', '/api/admin/settings/api', async ({ res }) => {
     sendJson(res, 200, externalApi.settings());
   }],
@@ -1491,7 +1504,7 @@ const adminRoutes = createRouter([
   }],
   ['GET', '/api/admin/users', async ({ res, url }) => {
     const { items, ...page } = db.listAdminUserPage(adminListOptions(url));
-    sendJson(res, 200, { users: items.map(serializeAdminUser), ...page });
+    sendJson(res, 200, { users: items.map(serializeAdminUser), requirements: loginSettings.requirements(), ...page });
   }],
   ['GET', '/api/admin/users/:identity', async ({ res, params }) => {
     const target = requireAdminTarget(params.identity);
@@ -1610,7 +1623,7 @@ async function handleAdminApi(req, res, url, user) {
 
 // Panel account details need a member who may use the panel at all.
 function rejectPanelAccess(res, user) {
-  if (!db.isBanActive(user) && user.in_dc_server && user.agree_terms) return false;
+  if (userState(user).key === 'normal') return false;
   sendJson(res, 403, { error: 'AUTH_REQUIRED' });
   return true;
 }

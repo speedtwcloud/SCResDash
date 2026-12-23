@@ -24,7 +24,8 @@
 - 設定 `ALLOW_DEV_LOGIN=false`，並確認 Discord OAuth 與所選面板的 Application API URL／key 已填妥，避免使用本機 mock mode。
 - 使用固定且足夠長度的 `SESSION_SECRET`；若未設定，每次啟動會產生新值，使現有 session 與尚未確認的初始面板登入資料失效。
 - 在反向代理層對真實 client IP 限流；程式內的會員限流只以使用者區分。反向代理後方的外部 API 驗證失敗桶會共用代理來源。
-- Discord Bot 權限最小化，只授權檢查 guild member/role 所需權限。
+- 確認 [登入規則](setup/configuration.md#登入規則)。不要求加入社群時，任何 Discord 帳號都能登入並領取預設資源，容易被開小帳重複領取。規則變嚴只在下次登入生效，登入效期 14 天，使用期間會自動延長。
+- Discord Bot 權限最小化。檢查成員與身分組不需要額外權限，自動加入社群需要建立邀請權限。
 - Pterodactyl／Pelican Application API key 使用最小可行權限，並定期輪換。
 
 ## 後期防濫用方向

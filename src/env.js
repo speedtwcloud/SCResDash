@@ -23,6 +23,14 @@ function number(value, fallback) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+// Installs made from an older .env.example still carry its made-up Discord links. They lead
+// nowhere, so they count as not set.
+function discordLink(value) {
+  const url = String(value || '').trim();
+  const example = /^https?:\/\/(?:discord\.gg\/example|(?:\w+\.)?discord(?:app)?\.com\/(?:invite\/example|channels\/0+\/0+))\/?$/i;
+  return url && !example.test(url) ? url : '#';
+}
+
 function cleanUrl(value) {
   return String(value || '').replace(/\/+$/, '');
 }
@@ -75,11 +83,11 @@ const env = {
   links: {
     official: process.env.OFFICIAL_SITE_URL || '#',
     panel: activePanel.panelUrl || '#',
-    discord: process.env.DISCORD_INVITE_URL || '#',
+    discord: discordLink(process.env.DISCORD_INVITE_URL),
     docs: process.env.DOCS_URL || '#',
     terms: process.env.TERMS_URL || '#',
     privacy: process.env.PRIVACY_URL || '#',
-    discordTermsChannel: process.env.DISCORD_TERMS_CHANNEL_URL || '#',
+    discordTermsChannel: discordLink(process.env.DISCORD_TERMS_CHANNEL_URL),
   },
   discord: {
     clientId: process.env.DISCORD_CLIENT_ID || '',
@@ -90,6 +98,10 @@ const env = {
     guildId: process.env.DISCORD_GUILD_ID || '',
     termsRoleId: process.env.DISCORD_TERMS_ROLE_ID || '',
     botToken: process.env.DISCORD_BOT_TOKEN || '',
+    // Sign-in rules as written; services/loginRules.js reads them. Empty means automatic.
+    requireGuild: process.env.DISCORD_REQUIRE_GUILD || '',
+    autoJoin: process.env.DISCORD_AUTO_JOIN || '',
+    requireRole: process.env.DISCORD_REQUIRE_ROLE || '',
   },
   api: {
     enabled: bool(process.env.DASH_API_ENABLED, true),

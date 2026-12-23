@@ -85,10 +85,14 @@ curl "$DASH_URL/api/v1/status" \
 
 | Endpoint | 回傳內容 |
 | --- | --- |
-| `GET /users/{discord_id}` | `user`: `discord_id`（字串）、`discord_name`、`avatar_url`、`coin`（Dash 代幣餘額）、`status.key`（`normal`／`incomplete`／`banned`）、`flags`（`in_dc_server`、`agree_terms`、`banned`，皆為布林值）、`created_at`、`updated_at`。 |
+| `GET /users/{discord_id}` | `user`: `discord_id`（字串）、`discord_name`、`avatar_url`、`coin`（Dash 代幣餘額）、`status.key`（`normal`／`incomplete`／`banned`）、`flags`（`in_dc_server`、`agree_terms`、`banned`，皆為布林值）、`requirements`（`in_dc_server`、`agree_terms`，皆為布林值，見表後說明）、`created_at`、`updated_at`。 |
 | `GET /users/{discord_id}/resources` | `resources.total`、`resources.used`、`resources.remaining`；欄位與計算方式見下表。 |
 | `GET /users/{discord_id}/servers` | `servers` 陣列；每筆含 `id`（Dash 本機紀錄 ID）、`identifier`（Panel 伺服器識別碼）、`name`、`status`（本機紀錄狀態）、`suspended`（布林值）、`cpu`、`ram`、`disk`、`databases`、`backup`、`additional_port`、`created_at`、`updated_at`。未刪除的紀錄皆會列出，包含 `pending_claim`。 |
 | `GET /catalog` | `nodes`：`id`（Panel 節點 ID）、`name`、`location`；`eggs`：`id`（Panel Egg ID）、`name`、`description`；兩者只列啟用中的項目。`prices` 是以資源名稱為 key 的物件，每筆含 `resource`、`price`（Dash 代幣）、`unit_amount`（下表所列資源單位的數量）、`updated_at`。價格可能由管理員調整，請以回應值為準。 |
+
+`flags.in_dc_server` 和 `flags.agree_terms` 是使用者上次登入時的檢查結果。網站不要求的檢查不會真的執行，`flags` 仍記為 `true`。`requirements` 的同名欄位表示網站目前是否要求該項檢查，`false` 時請勿把 `flags` 的 `true` 當成使用者已加入社群或已同意條款。
+
+`flags.in_dc_server` and `flags.agree_terms` come from the user's last sign-in and are `true` when the site does not require that check. The matching field in `requirements` tells whether the site currently requires it. When it is `false`, a `true` flag does not show that the user joined the server or accepted the terms.
 
 | 資源欄位 | 單位 | `total`／`used`／`remaining` 的意義 |
 | --- | --- | --- |

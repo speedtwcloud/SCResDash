@@ -14,7 +14,7 @@ import { adminPage, adminLockedPage, adminSettingsPage } from './admin-common.js
 import { adminUpdatePage } from './admin-update.js';
 import { dashboardManagementPage, pluginPageLayout, pluginsPage } from './admin-plugins.js';
 import {
-  adminPterodactylPage, adminDiscordSettingsPage, adminApiSettingsPage, adminDashboardSettingsPage,
+  adminPterodactylPage, adminDiscordSettingsPage, hydrateDiscordCheck, adminApiSettingsPage, adminDashboardSettingsPage,
 } from './admin-settings.js';
 import { adminNodesPage, adminNestsPage } from './admin-catalog.js';
 import { adminServersPage } from './admin-servers.js';
@@ -46,7 +46,7 @@ const pageRoutes = [
   { path: '/admin/settings/panel/nodes', page: adminNodesPage, parent: panelParent },
   { path: '/admin/settings/panel/eggs', page: adminNestsPage, parent: panelParent },
   { path: '/admin/settings/api', page: adminApiSettingsPage, parent: settingsParent },
-  { path: '/admin/settings/discord', page: adminDiscordSettingsPage, parent: settingsParent },
+  { path: '/admin/settings/discord', page: adminDiscordSettingsPage, parent: settingsParent, after: () => hydrateDiscordCheck() },
   { path: '/admin/settings/dashboard', page: adminDashboardSettingsPage, parent: settingsParent },
   { path: '/admin/settings/dashboard-management', page: dashboardManagementPage, parent: settingsParent },
   { path: '/admin/settings/plugins', page: pluginsPage, parent: settingsParent, loading: () => pluginPageLayout(loadingState('admin')) },

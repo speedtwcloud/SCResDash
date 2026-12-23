@@ -6,7 +6,10 @@
 - `src/lib/http.js`、`src/lib/assets.js`：靜態檔依 `Accept-Encoding` 回傳 Brotli 或 gzip，附 ETag 並支援 304。首頁輸出時把 `/assets/`、`/vendor/` 網址的 `?v=` 換成內容雜湊，版本相符的網址快取一年；`app/i18n.js` 的版本同時涵蓋 `public/locales/`。首頁另寫入 import map 與 `modulepreload`，把 `public/assets/app/` 每個模組對應到附雜湊的網址，模組之間照常用相對路徑匯入；這段內嵌的 import map 由當次回應的 CSP 以 SHA-256 雜湊放行。`index.html` 與 `src/server.js` 插入的網址不寫 `?v=`，由伺服器補上；只有前端自行建立的網址（例如主題回復時載入的 `default-theme.css`）沒有雜湊，會在一小時內重新驗證。
 - `src/db.js`：共用 schema、migration、初始資料與資料存取函式。`src/database/` 提供 SQLite 與 MySQL 連線及 SQL 差異處理。
 - `src/services/auth.js`：Session、CSRF、登入狀態。
-- `src/services/discord.js`：Discord OAuth2 與 guild/role 檢查。
+- `src/services/discord.js`：Discord OAuth2 與 Bot API 請求。Bot 請求失敗時丟出帶有 `kind` 的錯誤，訊息不含 token。
+- `src/services/loginRules.js`：登入規則的判斷，不讀環境變數、資料庫或網路。`resolveRules` 由設定推算規則、來源、錯誤與警告，`decide` 依規則和 Discord 查詢結果決定放行或拒絕，`accountState` 是帳號狀態的共用定義。
+- `src/services/loginSettings.js`：這個站點目前生效的規則、日誌文字，以及後台與外部 API 顯示的內容。
+- `src/services/discordCheck.js`：檢查目前規則需要的 Discord 設定。啟動時在背景執行，後台可重新執行。
 - `src/api.js`：瀏覽器用的 `/api/*`。會員與管理員各有一張路由表，格式見 `src/lib/router.js`；新增 endpoint 時在表中加一列，`:id(\d+)` 這類片段可限制網址格式。錯誤一律回傳代碼（例如 `{ "error": "SERVER_NOT_FOUND" }`），需要的細節放在 `params`；前端在 `apiErrorKeys` 把代碼對應到語言包，新代碼要同時補上中英文訊息，`tests/error-codes.test.js` 會檢查。
 - `src/externalApi.js`：通用 `/api/v1/*` endpoint、JSON 驗證、CORS、重試與錯誤處理。
 - `src/services/apiKeys.js`：API key 產生、雜湊驗證、scopes、期限與管理員資格檢查。
@@ -29,6 +32,15 @@ MySQL 連線在 Worker 中以 mysql2 執行，資料層沿用同步 API。Dash �
 - 每把 key 有獨立的 scopes、到期日與每分鐘限流；驗證不信任 proxy 的來源 IP 標頭。設定與遷移請見 [api.md](api.md)。
 - OAuth state 存在 session，callback 會驗證。
 - 所選面板的 Application API key 只放在後端 `.env`，不送到前端。
+
+## 登入規則
+
+三個設定 `DISCORD_REQUIRE_GUILD`、`DISCORD_AUTO_JOIN`、`DISCORD_REQUIRE_ROLE` 決定誰能登入，留空時由社群 ID、Bot Token 與身分組 ID 推算，用法見 [登入規則](setup/configuration.md#登入規則)。
+
+- 要求的檢查無法執行時，規則標為 `blocked`，登入開始與 OAuth callback 各擋一次，管理員沒有例外。訪客得到 `login_rules_invalid`，原因只寫在日誌與後台。
+- 不要求加入社群時不呼叫 Bot API。`guilds.join` 只在自動加入生效時要求。自動加入關閉而使用者不在社群時，錯誤碼是 `guild_required`。
+- `users.in_dc_server` 與 `agree_terms` 是上次登入的結果。站點不要求的檢查記為 `1`，後台與 `/api/v1` 以 `requirements` 標示這個站點是否要求該項檢查。登入後不會重新檢查，所以規則變嚴在下次登入生效。
+- 後台先顯示規則，再由 `GET /api/admin/settings/discord/check` 補上檢查結果；`POST` 會重新檢查。單次請求逾時 5 秒，結果保留 60 秒，暫時失敗保留 15 秒，同時的請求共用一次檢查，被 Discord 限流時等到期限才再送出。
 
 ## 面板同步策略
 

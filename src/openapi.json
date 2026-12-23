@@ -2146,6 +2146,22 @@
             "required": [],
             "additionalProperties": false
           },
+          "requirements": {
+            "type": "object",
+            "description": "Whether this site currently requires each check at sign-in. When false, the flag of the same name is recorded as true without asking Discord.",
+            "properties": {
+              "in_dc_server": {
+                "type": "boolean",
+                "description": "Membership of the site's Discord server is required."
+              },
+              "agree_terms": {
+                "type": "boolean",
+                "description": "The site's Discord terms role is required."
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
           "created_at": {
             "type": "string",
             "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."

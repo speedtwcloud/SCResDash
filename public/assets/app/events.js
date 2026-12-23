@@ -15,7 +15,7 @@ import {
 import { updateAdminCollection, selectAdminTab } from './admin-common.js';
 import { refreshUpdatePage, startAdminUpdate } from './admin-update.js';
 import { pluginText, pluginView, showPluginDetails, updatePlugin } from './admin-plugins.js';
-import { showAdminApiKeyCreate, showCreatedApiKey, normalizeHexColor, syncRangeInput } from './admin-settings.js';
+import { showAdminApiKeyCreate, showCreatedApiKey, normalizeHexColor, syncRangeInput, hydrateDiscordCheck } from './admin-settings.js';
 import { adminNodeDrafts, setNodeInputsPending, syncNodeDraft } from './admin-catalog.js';
 import { showAdminOrphanServers } from './admin-servers.js';
 import {
@@ -421,6 +421,7 @@ const clickActions = [
       pteroTest.disabled = false;
     }
   }],
+  ['[data-discord-check]', () => hydrateDiscordCheck({ fresh: true })],
   ['[data-sync-nodes]', async (syncNodes) => {
     syncNodes.disabled = true;
     try {

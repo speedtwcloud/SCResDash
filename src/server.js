@@ -4,6 +4,9 @@ const env = require('./env');
 const db = require('./db');
 const auth = require('./services/auth');
 const discord = require('./services/discord');
+const discordCheck = require('./services/discordCheck');
+const loginRules = require('./services/loginRules');
+const loginSettings = require('./services/loginSettings');
 const pterodactyl = require('./services/pterodactyl');
 const panelAccounts = require('./services/panelAccounts');
 const { rootAdminProfileSuggestions } = require('./services/panelIdentity');
@@ -69,32 +72,17 @@ function devProfile() {
   };
 }
 
-async function completeLogin(profile, flags, session, res, options = {}) {
-  let user = db.upsertUserFromDiscord(profile, flags);
+async function completeLogin(profile, rules, member, session, res, options = {}) {
+  const known = db.getUser(profile.discord_id);
+  const decision = loginRules.decide(rules, { member, banned: Boolean(known && db.isBanActive(known)) });
+  let user = db.upsertUserFromDiscord(profile, decision.flags);
   let reviewPanelProfile = false;
 
-  if (db.isBanActive(user)) {
+  if (!decision.allowed) {
     auth.clearSessionUser(session);
-    redirectAuthError(
-      res,
-      'banned',
-      {
-        reason: user.ban_reason || '未提供',
-        expiry: user.ban_expiry || 'never',
-      }
-    );
-    return;
-  }
-
-  if (!flags.inDiscord) {
-    auth.clearSessionUser(session);
-    redirectAuthError(res, 'not_in_discord');
-    return;
-  }
-
-  if (!flags.agreeTerms) {
-    auth.clearSessionUser(session);
-    redirectAuthError(res, 'terms');
+    redirectAuthError(res, decision.reason, decision.reason === 'banned'
+      ? { reason: user.ban_reason || '未提供', expiry: user.ban_expiry || 'never' }
+      : {});
     return;
   }
 
@@ -116,6 +104,14 @@ async function completeLogin(profile, flags, session, res, options = {}) {
   redirect(res, reviewPanelProfile ? '/dashboard?review-panel-profile=1' : '/dashboard');
 }
 
+// A check that was asked for but cannot run refuses everyone, administrators included.
+function refuseBlockedRules(rules, res) {
+  if (!rules.blocked) return false;
+  loginSettings.logBlocked(rules);
+  redirectAuthError(res, 'login_rules_invalid');
+  return true;
+}
+
 async function handleAuthStart(req, res) {
   const session = auth.getOrCreateSession(req, res);
   if (session.discord_id && db.getUser(session.discord_id)) {
@@ -123,20 +119,22 @@ async function handleAuthStart(req, res) {
     return;
   }
 
+  const rules = loginSettings.current();
+  if (refuseBlockedRules(rules, res)) return;
+
   if (!discord.isConfigured()) {
     if (!env.allowDevLogin || env.isProduction) {
       redirectAuthError(res, 'oauth_not_configured');
       return;
     }
-    await completeLogin(devProfile(), { inDiscord: true, agreeTerms: true }, session, res, {
-      skipPanelSync: true,
-    });
+    // Development sign-in never asks Discord, so no membership rule applies to it.
+    await completeLogin(devProfile(), loginRules.resolveRules(), null, session, res, { skipPanelSync: true });
     return;
   }
 
   const state = auth.randomToken(24);
   auth.setOAuthState(session, state);
-  redirect(res, discord.authorizationUrl(state));
+  redirect(res, discord.authorizationUrl(state, rules));
 }
 
 async function handleAuthCallback(req, res, url) {
@@ -153,6 +151,10 @@ async function handleAuthCallback(req, res, url) {
     redirectAuthError(res, 'oauth_state');
     return;
   }
+
+  // The rules may have changed since this sign-in started.
+  const rules = loginSettings.current();
+  if (refuseBlockedRules(rules, res)) return;
 
   let token;
   try {
@@ -172,19 +174,21 @@ async function handleAuthCallback(req, res, url) {
     return;
   }
 
-  let flags;
-  try {
-    flags = await discord.fetchGuildMember(profile.discord_id);
-  } catch (error) {
-    console.error('Discord guild member check failed:', error);
-    redirectAuthError(res, 'discord_check_failed');
-    return;
+  let member = null;
+  if (rules.requireGuild) {
+    try {
+      member = await discord.fetchGuildMember(profile.discord_id);
+    } catch (error) {
+      console.error('Discord guild member check failed:', error);
+      redirectAuthError(res, 'discord_check_failed');
+      return;
+    }
   }
 
-  if (flags.checked && !flags.inDiscord) {
+  if (rules.autoJoin && !member) {
     try {
       await discord.addGuildMember(profile.discord_id, token.access_token);
-      flags = await discord.fetchGuildMember(profile.discord_id);
+      member = await discord.fetchGuildMember(profile.discord_id);
     } catch (error) {
       console.error('Discord guild auto-join failed:', error);
       redirectAuthError(res, 'discord_join_failed');
@@ -192,7 +196,7 @@ async function handleAuthCallback(req, res, url) {
     }
   }
 
-  await completeLogin(profile, flags, session, res);
+  await completeLogin(profile, rules, member, session, res);
 }
 
 // Only a page of this site can send the CSRF header, so another site cannot sign anyone out.
@@ -316,6 +320,14 @@ if (trialNonce) {
     console.warn('[Dash] WARNING: Discord OAuth is not configured; sign-in is unavailable.');
   } else {
     console.warn('[Dash] WARNING: Discord OAuth is not configured; development login is enabled.');
+  }
+  const rules = loginSettings.current();
+  loginSettings.logRules(rules);
+  if (rules.requireGuild && !rules.blocked) {
+    console.log('[Dash] Discord: checking the sign-in setup...');
+    void discordCheck.check(rules).then(discordCheck.logResult).catch(() => {
+      console.warn('[Dash] WARNING: The Discord sign-in setup could not be checked.');
+    });
   }
   if (pterodactyl.isConfigured()) {
     console.log(`[Dash] Panel: checking ${provider} Application API...`);
