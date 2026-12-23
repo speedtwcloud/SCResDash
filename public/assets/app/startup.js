@@ -2,7 +2,7 @@
 
 import { root, state, escapeHtml } from './core.js';
 import { translated } from './i18n.js';
-import { showRootAdminProfileReview, showInitialPanelCredentials, notify } from './dialogs.js';
+import { showRootAdminProfileReview, showInitialPanelCredentials, notify, preloadSwal } from './dialogs.js';
 import { applyTheme } from './branding.js';
 import { refreshBootstrap } from './api.js';
 import { syncShellState, handleKeydown, feedbackKind } from './shell.js';
@@ -22,6 +22,7 @@ export async function start() {
   applyTheme();
   await refreshBootstrap();
   await render();
+  preloadSwal();
   document.addEventListener('click', handleClick);
   document.addEventListener('toggle', (event) => {
     if (event.target.matches?.('.admin-update-log')) updateView.logOpen = event.target.open;

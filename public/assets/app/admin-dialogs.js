@@ -2,7 +2,7 @@
 
 import { icon, escapeHtml } from './core.js';
 import { t } from './i18n.js';
-import { getSwal, dialog, confirmDialog, notify } from './dialogs.js';
+import { waitForSwal, dialog, confirmDialog, notify } from './dialogs.js';
 import { refreshBootstrap, api } from './api.js';
 import { number, formatMib } from './format.js';
 import { adminTable } from './admin-common.js';
@@ -44,7 +44,7 @@ export async function showAdminUserServers(identity) {
 }
 
 export async function adminFormDialog({ title, html, formId, action, submit, size = 'form', icon: symbol, setup }) {
-  const swal = getSwal();
+  const swal = await waitForSwal();
   if (!swal) {
     notify(t('status.error'), 'error');
     return { isConfirmed: false };
