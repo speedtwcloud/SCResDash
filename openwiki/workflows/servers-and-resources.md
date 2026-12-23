@@ -5,7 +5,7 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-23T10:32:43.544Z
 sources:
   - id: openwiki-source-62e74ab0fe461f562af2532d
     resource: repo://public/assets/app/admin-servers.js
@@ -27,7 +27,9 @@ sources:
     resource: repo://tests/admin-lists.test.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
-generated: { by: "claude-code", at: "2026-12-22T04:46:03.376Z" }
+  - id: openwiki-source-74bf1786e945a3ac230b5eda
+    resource: repo://tests/mysql-reconnect.test.js
+generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -93,7 +95,7 @@ Suspend／unsuspend／reinstall／delete 先驗證紀錄歸屬再執行上游動
 
 兌換碼先 trim 並轉大寫，以 `BEGIN IMMEDIATE` 檢查啟用、有效期間、同一使用者是否已兌換、single／最大使用次數。成功後在同一交易加入 redeem log、增加 used_count、發放代幣／配額並記錄活動，失敗 rollback。管理員可管理代碼與使用者配額、價格及日誌。
 
-共用的 `src/database/transaction.js` 要求同步操作。最外層在 SQLite 先取得寫入鎖，MySQL 透過具名鎖序列化交易。巢狀呼叫使用 savepoint，可單獨回退內層修改。
+共用的 `src/database/transaction.js` 要求同步操作。最外層在 SQLite 先取得寫入鎖，MySQL 透過具名鎖序列化交易。巢狀呼叫使用 savepoint，可單獨回退內層修改。MySQL 在交易中斷線時整筆失敗，不會在新連線上接著寫入，見[執行架構與資料所有權](../architecture/runtime-and-data.md#交易)。
 
 後台使用者與兌換碼清單在伺服器端搜尋、篩選及分頁，回傳頁面與符合條件的總筆數。`POST /api/admin/codes/:code/update` 可調整獎勵、有效期間、類型及上限，保留原代碼、啟用狀態和使用紀錄。單次碼上限為 1，重複碼上限 0 表示不限次數。有限上限低於既有使用次數會回 400 `REDEEM_CODE_LIMIT_BELOW_USED`。
 

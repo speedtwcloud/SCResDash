@@ -45,6 +45,8 @@ Windows 預設使用已安裝的 Edge，其餘平台預設 Chrome；可加 `--br
 npm run ui:audit -- --route /admin/settings/api --viewport 390x844 --click "#api-tab-keys" --click "[data-admin-api-key-create]" --wait-for "#admin-api-key-form"
 ```
 
+使用擁有者的 Chrome（例如 Claude in Chrome 或電腦操作）完成工作後，依[瀏覽器收尾](../../AGENTS.md#瀏覽器收尾)刪除自己建立的分頁群組。
+
 ## 模型、模式與用量
 
 | 場景 | 建議 |

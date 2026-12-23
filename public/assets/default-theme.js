@@ -53,7 +53,7 @@
                 <button class="language-trigger" type="button" data-language-menu aria-expanded="${state.languageMenuOpen}">${icon('globe')}<span>${escapeHtml(language?.name || state.lang)}</span></button>
                 <div class="language-popover" ${state.languageMenuOpen ? '' : 'inert'}>${state.bootstrap.languages.map(item => `<button type="button" data-language-option="${escapeHtml(item.code)}" ${item.code === state.lang ? 'aria-current="true"' : ''}>${escapeHtml(item.name)}</button>`).join('')}</div>
               </div>
-              <a class="button" href="/auth/logout">${icon('external')}${t('shell.logout')}</a>
+              <button type="button" data-logout>${icon('external')}${t('shell.logout')}</button>
             </div>
           </section>
         </div>`;

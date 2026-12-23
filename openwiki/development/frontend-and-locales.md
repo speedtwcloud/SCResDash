@@ -5,7 +5,7 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-23T10:32:43.544Z
 sources:
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
@@ -71,7 +71,7 @@ sources:
     resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "claude-code", at: "2026-12-22T04:46:03.376Z" }
+generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -114,6 +114,8 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 `clickActions` 是有順序的動作表。陣列項目 `[selector, handler]` 依序比對被點擊元素或其祖先，第一個符合的處理器執行後就結束這次點擊。純函式項目會對每次點擊執行，用來關閉點在外面的選單，之後繼續比對下一項。新增按鈕時，加上專屬的 `data-*` 屬性並在表中插入對應位置；較具體的選擇器要排在較寬的之前。表單提交則由 `handleSubmit()` 依表單 `id` 或 class 分派。
 
 後台編輯表單有未儲存的變更時，`beforeunload` 會請瀏覽器確認離開，瀏覽器返回會先詢問並在取消時回到原頁，`navigate()` 換頁前也會呼叫 `confirmAdminEdits()`。
+
+登出由 `[data-logout]` 的動作處理：先以 `confirmAdminEdits()` 確認未儲存的變更，再送出 `POST /auth/logout`，成功後前往 `/auth/login`。伺服器回 `CSRF_TOKEN_INVALID` 時（例如在另一個分頁登出再登入）會更新 bootstrap 並重試一次；仍失敗或連不上伺服器時顯示提示，保留登入狀態。舊主題的 `a[href="/auth/logout"]` 在頁面內點擊也走同一個動作。
 
 ## 使用者區域與管理員控制台
 

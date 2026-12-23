@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-22T04:46:03.376Z
+    at: 2026-12-23T10:32:43.544Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -35,6 +35,8 @@ sources:
     resource: repo://docs/setup/configuration.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
     resource: repo://docs/setup/getting-started.md
+  - id: openwiki-source-294dd460d15d4f4fe0854c42
+    resource: repo://docs/setup/service.md
   - id: openwiki-source-11a39bc1cdf560b87538312c
     resource: repo://docs/UPDATES.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
@@ -43,6 +45,8 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-eeabb994a9e37125840ebd0f
     resource: repo://scripts/check-doc-links.js
+  - id: openwiki-source-8abc54b754a64e48c47e4b45
+    resource: repo://scripts/check-fresh-install.js
   - id: openwiki-source-722e8927e01bfcd59d531b8a
     resource: repo://scripts/env-settings.js
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
@@ -71,6 +75,10 @@ sources:
     resource: repo://tests/api.test.js
   - id: openwiki-source-49ff2e787456dd5b300f7ecf
     resource: repo://tests/database-fixture.js
+  - id: openwiki-source-3b302ee6628ea5b3ef28f0b1
+    resource: repo://tests/logout.test.js
+  - id: openwiki-source-74bf1786e945a3ac230b5eda
+    resource: repo://tests/mysql-reconnect.test.js
   - id: openwiki-source-2ef2e325f77fe92fae6c9de4
     resource: repo://tests/mysql.test.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
@@ -89,7 +97,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-22T04:46:03.376Z" }
+generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -119,6 +127,8 @@ npm --silent run environment:setup
 
 MySQL 主機是 `localhost`、`127.0.0.0/8` 或 `::1` 且未開 TLS 時，Dash 會允許向 MySQL 取得驗證公鑰，因此本機 MySQL 8 在首次登入與 MySQL 重啟後都能連線，不必自備憑證。遠端連線必須使用 TLS；遠端未開 TLS 時出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，請依 [MySQL 設定](../../docs/setup/configuration.md#mysql) 啟用 TLS 並核對主機名稱與憑證。所有 MySQL 連線選項都由 `src/database/mysqlOptions.js` 產生，只有 `mysqlWorker` 載入 mysql2，測試 fixture 也使用同一組選項。
 
+MySQL 和 Dash 在同一台主機時，systemd 服務檔在 `After=` 加上 `mysql.service`，並加一行 `Wants=mysql.service`。不要用 `Requires=`，否則 MySQL 套件更新時會連 Dash 一起停止，而且不會自動恢復。MySQL 重開後，Dash 在下一個請求[自動重連](../architecture/runtime-and-data.md#mysql-斷線後的重連)。設定見[系統服務](../../docs/setup/service.md)。
+
 預設 SQLite 路徑是 `data/dash.sqlite`。舊有 SQLite 設定缺少 `DATABASE_AUTO_INIT` 時沿用自動初始化。完整步驟見 [建置指南](../../docs/SETUP.md)。
 
 ## 啟動後確認
@@ -146,7 +156,7 @@ git diff --check
 
 [貢獻指南](../../CONTRIBUTING.md)要求從 `main` 開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面四項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
 
-`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 執行 `npm ci`、`npm run check`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。基本 CI 使用測試內建的隔離 SQLite；MySQL、真實 Discord／託管面板與視覺驗收不在其中，需依影響另行記錄。
+`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 執行 `npm ci`、`npm run check`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。這些測試使用內建的隔離 SQLite。另一個工作「全新 MySQL 8 安裝」執行下述的安裝檢查。完整的 MySQL 測試、真實 Discord／託管面板與視覺驗收不在 CI 中，需依影響另行記錄。
 
 | 測試 | 主要保護的行為 |
 | --- | --- |
@@ -160,9 +170,22 @@ git diff --check
 | `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
 | `update.test.js` | 封包、簽章、試啟動、維護及回退 |
+| `logout.test.js` | 登出需要 POST 與 CSRF token、GET 不登出、跨站 POST 不清除 cookie |
+| `mysql-reconnect.test.js` | MySQL 斷線後哪些指令會重做一次、寫入不重送、交易整筆失敗 |
 | `wiki-status.test.js` | 變更基準、忽略規則、跨 worktree 中斷偵測、未提交 Wiki 的提示與發版檢查 |
 
 相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離 MySQL 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
+
+### 全新 MySQL 8 安裝檢查
+
+`npm run release:check-install` 執行 `scripts/check-fresh-install.js`，確認新站照文件裝得起來。MySQL 8 會記住登入過的帳號並略過部分驗證，沿用舊帳號測不出第一次連線的問題，所以每次都用全新的 `mysql:8.4` 容器與帳號。
+
+1. 從目前的 `HEAD` 打包，也可用 `--ref <標籤或提交>` 或 `--archive <dash.tar.gz>` 指定，再執行 `npm ci --omit=dev`。
+2. 執行 `docs/setup/configuration.md` 裡的 MySQL 建立指令。文件的指令改變時檢查會失敗，提醒同步調整腳本。
+3. 寫入站點自己的 `.env`、執行 `db:init` 並啟動 Dash。
+4. 重開 MySQL 兩次，確認重開後的第一個寫入與第一個讀取都成功，且原本的 session 仍在。
+
+只支援 Linux，需要 Docker、Git、tar 與 npm。結束、失敗或被中斷時都會刪除容器與暫存目錄，不碰現有的 `.env`、資料庫與服務。
 
 ## AI 開發工作流與視覺驗收
 
@@ -170,6 +193,7 @@ git diff --check
 
 - **L1、L2** 由主代理處理局部或一般任務。**L3** 遇到實質設計取捨時請 `ui_designer` 分析，複雜介面完成後由 `ui_reviewer` 獨立檢查。**L4** 分階段委派與驗收。跨模組資料或權限異動可請 `code_reviewer` 檢查。主代理負責整合，分工限一層、同時最多兩位協作者。缺少角色工具時依相同標準自審並註明限制。
 - **設計與驗收** 分別使用 `scresdash-design`、`scresdash-visual-review`。前者處理設計取捨與已確認的長期偏好，後者檢查實際渲染、互動和回歸。兩個 Skill 和三個角色隨 Git 提供。設定、用量與排錯見[操作指南](../../docs/ai/guide.md)，歷史實測與限制見[建置驗收紀錄](../../docs/ai/validation.md)。
+- **瀏覽器收尾** 用擁有者的瀏覽器完成工作後，agent 在回報前刪除自己建立的分頁群組，不動擁有者或其他 agent 的分頁。無法刪除或確認時，在回報列出群組名稱，見 [AGENTS.md](../../AGENTS.md#瀏覽器收尾)。
 - **交接檔** 根目錄的 `HANDOFF.md` 是本機交接檔，由 `.gitignore` 與 `.openwikiignore` 排除，不提交也不是 Wiki 來源。依 [AGENTS.md](../../AGENTS.md#交接檔)，agent 在日常任務中忽略它，只在擁有者明確要求交接時讀取或撰寫；內容與 Git、原始碼或當次指示不符時以後者為準。
 
 ### 隔離預覽與截圖
@@ -201,7 +225,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
-目前版本為 0.7.0。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../docs/RELEASE.md#發布者流程)從標籤打包。部署封包排除開發工具設定、docs 與 Wiki。發布時附上 `dash.tar.gz` 及 `dash.tar.gz.sig`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
+目前版本為 0.7.0。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../docs/RELEASE.md#發布者流程)從標籤打包。部署封包排除開發工具設定、docs 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)。發布時附上 `dash.tar.gz` 及 `dash.tar.gz.sig`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
 
 更新前停止服務，備份 `.env`、使用中的資料庫與[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 

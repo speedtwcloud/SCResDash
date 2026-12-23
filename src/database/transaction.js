@@ -28,7 +28,7 @@ function transaction(connection, action) {
       return result;
     } catch (error) {
       // A lost MySQL connection has already discarded the whole transaction.
-      if (inTransaction(connection)) connection.exec(`ROLLBACK TO SAVEPOINT ${name}; RELEASE SAVEPOINT ${name}`);
+      if (inTransaction(connection) && !connection.transactionLost) connection.exec(`ROLLBACK TO SAVEPOINT ${name}; RELEASE SAVEPOINT ${name}`);
       throw error;
     }
   }
