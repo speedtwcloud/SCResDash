@@ -1,6 +1,18 @@
+// @ts-check
 // Shared page state, the app root, icons and HTML escaping.
 
-export const root = document.getElementById('app');
+import { escapeHtml, raw } from './html.js';
+
+export { escapeHtml };
+
+export const root = /** @type {HTMLElement} */ (document.getElementById('app'));
+
+/**
+ * State shared by every module. Server data keeps its JSON shape, and modules may add their own keys.
+ * @type {{ bootstrap: any, locale: Record<string, string>, lang: string, theme: string, sidebarOpen: boolean,
+ *   userDockOpen: boolean, languageMenuOpen: boolean, catalog: any, lastAuthDialogKey: string,
+ *   localePrefetchDone: boolean, renderId: number, [key: string]: any }}
+ */
 export const state = {
   bootstrap: null,
   locale: {},
@@ -15,6 +27,7 @@ export const state = {
   renderId: 0,
 };
 
+/** @type {Record<string, string>} */
 const icons = {
   globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>',
   close: '<svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>',
@@ -29,7 +42,6 @@ const icons = {
   pencil: '<svg viewBox="0 0 24 24"><path d="m14 6 4 4M4 20l4.5-1L20 7.5a2.8 2.8 0 0 0-4-4L4.5 15z"/></svg>',
   copy: '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
   arrowUp: '<svg viewBox="0 0 24 24"><path d="M12 20V4m0 0-6 6m6-6 6 6"/></svg>',
-  download: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-5-5m5 5 5-5M5 20h14"/></svg>',
   info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-9v.5"/></svg>',
   save: '<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>',
   gift: '<svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8m16 0H4m16 0v-2a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2m8-4v12M12 8H8.5A2.5 2.5 0 1 1 11 5.5zm0 0h3.5A2.5 2.5 0 1 0 13 5.5z"/></svg>',
@@ -70,15 +82,7 @@ export const navItems = [
   { path: '/logs', labelKey: 'nav.logs', icon: 'history' },
 ];
 
+/** @param {string} name @returns {import('./html.js').SafeHtml} */
 export function icon(name) {
-  return `<span class="icon" aria-hidden="true">${icons[name] || ''}</span>`;
-}
-
-export function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#039;');
+  return raw(`<span class="icon" aria-hidden="true">${icons[name] || ''}</span>`);
 }

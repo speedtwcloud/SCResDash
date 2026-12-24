@@ -24,12 +24,13 @@ npm run ui:preview -- --role admin --port 0
 
 ```sh
 npm run check
+npm run typecheck
 npm test
 npm run check:docs
 git diff --check
 ```
 
-GitHub Actions 會在開往 `main` 的 PR 與 `main` 推送後，用 Node.js 24 執行 `npm ci`、既有檢查與測試，以及 Markdown 本機檔案連結檢查。測試使用隔離的 SQLite，另有一項工作會照安裝文件在全新的 MySQL 8 上安裝一次（`npm run release:check-install`）；完整的 MySQL 測試、真實外部服務和視覺驗收依影響另行記錄。
+GitHub Actions 會在開往 `main` 的 PR 與 `main` 推送後，用 Node.js 24 執行 `npm ci`、既有檢查、前端型別檢查與測試，以及 Markdown 本機檔案連結檢查。測試使用隔離的 SQLite，另有一項工作會照安裝文件在全新的 MySQL 8 上安裝一次（`npm run release:check-install`）；完整的 MySQL 測試、真實外部服務和視覺驗收依影響另行記錄。
 
 ## 送出 Pull Request
 

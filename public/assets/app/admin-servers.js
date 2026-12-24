@@ -1,3 +1,4 @@
+// @ts-check
 // Admin server list, orphan servers and the admin log filters.
 
 import { icon, escapeHtml } from './core.js';

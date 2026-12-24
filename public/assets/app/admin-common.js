@@ -1,6 +1,11 @@
+// @ts-check
 // Admin console building blocks: heads, tables, row actions, searchable lists and tabs.
+//
+// Built with html``: text parameters are escaped. Parameters documented as markup (actions,
+// cells, links, content, toolbars) are inserted as they are, so pass html`` results there.
 
-import { icon, escapeHtml } from './core.js';
+import { icon } from './core.js';
+import { html, raw } from './html.js';
 import { t } from './i18n.js';
 import { localizedStatusInfo } from './messages.js';
 import { notify } from './dialogs.js';
@@ -11,34 +16,35 @@ import { adminUpdateNotice } from './admin-update.js';
 import { pluginText } from './admin-plugins.js';
 import { findPageRoute } from './router.js';
 
+/** @typedef {import('./html.js').Markup} Markup */
+
 export async function adminPage() {
   const data = await api('/api/admin');
-  return `
+  return html`
       ${adminHead(t('admin.title'), t('admin.subtitle'))}
-      ${adminUpdateNotice(data.update)}
+      ${raw(adminUpdateNotice(data.update))}
       <section class="admin-metrics">
         ${data.cards
           .map(
             (card) => {
               const unit = t(`admin.metrics.${card.id}.unit`);
-              return `
+              return html`
               <article class="admin-metric panel">
                 <span>${t(`admin.metrics.${card.id}.label`)}</span>
-                <strong>${number(card.value)} ${escapeHtml(unit)}</strong>
+                <strong>${number(card.value)} ${unit}</strong>
                 <small>${t('admin.metrics.today', { count: number(card.today), unit })}</small>
               </article>
             `;
             }
-          )
-          .join('')}
+          )}
       </section>
       <div class="admin-route-groups">
-        ${adminRouteGroup('admin.ui.operations', `
+        ${adminRouteGroup('admin.ui.operations', html`
           ${adminOption('/admin/servers', t('admin.options.servers.title'), t('admin.options.servers.description'), 'server')}
           ${adminOption('/admin/users', t('admin.options.users.title'), t('admin.options.users.description'), 'user')}
           ${adminOption('/admin/codes', t('admin.options.codes.title'), t('admin.options.codes.description'), 'gift')}
         `)}
-        ${adminRouteGroup('admin.ui.system', `
+        ${adminRouteGroup('admin.ui.system', html`
           ${adminOption('/admin/settings', t('admin.options.settings.title'), t('admin.options.settings.description'), 'settings')}
           ${adminOption('/admin/logs', t('admin.options.logs.title'), t('admin.options.logs.description'), 'history')}
         `)}
@@ -47,50 +53,53 @@ export async function adminPage() {
 }
 
 export function adminLockedPage() {
-  return `
+  return html`
     ${pageHead(t('admin.title'), t('admin.subtitle'))}
     <div class="admin-table-panel">${adminFeedback('locked', t('admin.locked'))}</div>
   `;
 }
 
 export function adminBreadcrumb(path = location.pathname) {
-  if (path === '/admin') return escapeHtml(t('community.adminSpace'));
+  if (path === '/admin') return html`${t('community.adminSpace')}`;
   const parts = [];
   for (let current = path; current !== '/admin';) {
     const [url, label] = findPageRoute(current)?.parent || ['/admin', 'community.adminSpace'];
-    parts.unshift(`<a href="${url}" data-nav="${url}">${escapeHtml(t(label))}</a>`);
+    parts.unshift(html`<a href="${url}" data-nav="${url}">${t(label)}</a>`);
     current = url;
   }
-  return `<span class="admin-breadcrumb" role="navigation" aria-label="${escapeHtml(t('admin.ui.breadcrumb'))}">${parts.join('<span aria-hidden="true">/</span>')}</span>`;
+  return html`<span class="admin-breadcrumb" role="navigation" aria-label="${t('admin.ui.breadcrumb')}">${parts.map((part, index) => index ? [html`<span aria-hidden="true">/</span>`, part] : part)}</span>`;
 }
 
+/** @param {string} title @param {string} subtitle @param {Markup} [actions] */
 export function adminHead(title, subtitle, actions = '') {
   return pageHead(title, subtitle, actions, adminBreadcrumb());
 }
 
+/** @param {string} parent @param {Markup} action */
 export function adminPageActions(parent, action) {
-  return `<div class="admin-actions inline">${adminBack(parent)}${action}</div>`;
+  return html`<div class="admin-actions inline">${adminBack(parent)}${raw(action)}</div>`;
 }
 
 export function adminStatus(label, tone = 'neutral', detail = '') {
-  return `<span class="admin-status" data-tone="${tone}"${detail ? ` title="${escapeHtml(detail)}"` : ''}>${escapeHtml(label)}</span>`;
+  return html`<span class="admin-status" data-tone="${tone}"${detail && html` title="${detail}"`}>${label}</span>`;
 }
 
+/** @param {string} labelKey @param {Markup} links */
 export function adminRouteGroup(labelKey, links) {
-  const label = escapeHtml(t(labelKey));
-  return `<nav class="admin-route-group" aria-label="${label}">
+  const label = t(labelKey);
+  return html`<nav class="admin-route-group" aria-label="${label}">
     <h2>${label}</h2>
-    ${links}
+    ${raw(links)}
   </nav>`;
 }
 
 export function adminOption(path, title, detail, iconName) {
-  return `
+  return html`
     <a class="admin-route-link" href="${path}" data-nav="${path}">
       ${icon(iconName)}
       <span>
-        <strong>${escapeHtml(title)}</strong>
-        <small>${escapeHtml(detail)}</small>
+        <strong>${title}</strong>
+        <small>${detail}</small>
       </span>
       ${icon('arrowRight')}
     </a>
@@ -98,7 +107,7 @@ export function adminOption(path, title, detail, iconName) {
 }
 
 export function adminBack(path = '/admin') {
-  return `<button class="button ghost" type="button" data-nav="${path}">${t('common.back')}</button>`;
+  return html`<button class="button ghost" type="button" data-nav="${path}">${t('common.back')}</button>`;
 }
 
 export function badge(value, goodText = t('common.enabled'), badText = t('common.disabled')) {
@@ -111,58 +120,77 @@ export function statusBadge(status) {
   return adminStatus(info.label, tone[info.key], info.detailText);
 }
 
+/**
+ * @template T
+ * @param {string} title
+ * @param {string[]} columns locale keys of the column headings
+ * @param {T[]} items
+ * @param {(item: T) => Markup[]} cellsFor
+ * @param {{ empty?: string, actions?: boolean, rowAttributes?: (item: T) => Markup, kind?: string, numeric?: number[] }} [options]
+ */
 export function adminTable(title, columns, items, cellsFor, { empty = t('common.none'), actions = false, rowAttributes, kind = '', numeric = [] } = {}) {
   if (!items.length) return adminFeedback('empty', empty);
-  const labels = columns.map((key) => escapeHtml(t(key)));
-  const cellClass = (index) => actions && index === labels.length - 1 ? ' class="admin-table-actions"' : numeric.includes(index) ? ' class="admin-numeric"' : '';
-  return `
-    <table class="admin-data-table" data-kind="${kind}" role="table" aria-label="${escapeHtml(title)}">
+  const labels = columns.map((key) => t(key));
+  const cellClass = (index) => actions && index === labels.length - 1 ? html` class="admin-table-actions"` : numeric.includes(index) ? html` class="admin-numeric"` : '';
+  // Cells and row attributes are markup.
+  return html`
+    <table class="admin-data-table" data-kind="${kind}" role="table" aria-label="${title}">
       <thead role="rowgroup"><tr role="row">
-        ${labels.map((label, index) => `<th scope="col" role="columnheader"${cellClass(index)}>${label}</th>`).join('')}
+        ${labels.map((label, index) => html`<th scope="col" role="columnheader"${cellClass(index)}>${label}</th>`)}
       </tr></thead>
       <tbody role="rowgroup">
-        ${items.map((item) => `<tr role="row" ${rowAttributes?.(item) || ''}>
+        ${items.map((item) => html`<tr role="row" ${raw(rowAttributes?.(item) || '')}>
           ${cellsFor(item).map((cell, index) => index === 0
-            ? `<th scope="row" role="rowheader">${cell}</th>`
-            : `<td role="cell"${cellClass(index)}><span class="admin-cell-label" aria-hidden="true">${labels[index]}</span>${cell}</td>`).join('')}
-        </tr>`).join('')}
+            ? html`<th scope="row" role="rowheader">${raw(cell)}</th>`
+            : html`<td role="cell"${cellClass(index)}><span class="admin-cell-label" aria-hidden="true">${labels[index]}</span>${raw(cell)}</td>`)}
+        </tr>`)}
       </tbody>
     </table>
   `;
 }
 
+/** @param {Array<[string, Markup]>} values locale keys and markup */
 export function adminTableDetails(values) {
-  return `<dl class="admin-cell-details">${values.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+  return html`<dl class="admin-cell-details">${values.map(([label, value]) => html`<div><dt>${t(label)}</dt><dd>${raw(value)}</dd></div>`)}</dl>`;
 }
 
 /**
  * 資料列操作的圖示鍵；提示文字與無障礙名稱寫出動作及對象。
  * danger 用於刪除、撤銷等破壞性操作；hint 取代提示文字，用來說明按鈕為何不可用。
+ * @param {string} iconName @param {string} label @param {string} name @param {Markup} [attributes]
+ * @param {{ danger?: boolean, hint?: string }} [options]
  */
 export function adminIconAction(iconName, label, name, attributes = '', { danger = false, hint = '' } = {}) {
-  const accessible = escapeHtml(name ? t('admin.ui.actionFor', { action: label, name }) : label);
-  return `<button type="button" class="table-icon-button${danger ? ' danger' : ''}" title="${escapeHtml(hint || label)}" aria-label="${accessible}" ${attributes}>${icon(iconName)}</button>`;
+  const accessible = name ? t('admin.ui.actionFor', { action: label, name }) : label;
+  // `attributes` is markup, such as html`data-code="${code}"`.
+  return html`<button type="button" class="table-icon-button${danger && ' danger'}" title="${hint || label}" aria-label="${accessible}" ${raw(attributes)}>${icon(iconName)}</button>`;
 }
 
-/** 刪除仍被伺服器使用的節點或 Egg 時停用按鈕，並在提示寫出原因。 */
+/**
+ * 刪除仍被伺服器使用的節點或 Egg 時停用按鈕，並在提示寫出原因。
+ * @param {string} label @param {string} name @param {Markup} attributes @param {number} linkedCount
+ */
 export function adminDeleteAction(label, name, attributes, linkedCount) {
   const linked = linkedCount > 0;
-  return adminIconAction('trash', label, name, `${attributes}${linked ? ' disabled' : ''}`,
+  return adminIconAction('trash', label, name, html`${raw(attributes)}${linked && ' disabled'}`,
     { danger: true, hint: linked ? t('admin.ui.resourceLinked') : '' });
 }
 
 /** 連到外部頁面的列操作，外觀與 adminIconAction 相同。 */
 export function adminIconLink(iconName, label, name, href) {
-  const accessible = escapeHtml(name ? t('admin.ui.actionFor', { action: label, name }) : label);
-  return `<a class="button table-icon-button" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(label)}" aria-label="${accessible}">${icon(iconName)}</a>`;
+  const accessible = name ? t('admin.ui.actionFor', { action: label, name }) : label;
+  return html`<a class="button table-icon-button" href="${href}" target="_blank" rel="noopener noreferrer" title="${label}" aria-label="${accessible}">${icon(iconName)}</a>`;
 }
 
-/** 列操作選單。傳入資料列名稱時，螢幕閱讀器會聽到是哪一列的選單。 */
+/**
+ * 列操作選單。傳入資料列名稱時，螢幕閱讀器會聽到是哪一列的選單。
+ * @param {Markup} actions @param {string} [name]
+ */
 export function adminMore(actions, name = '') {
-  const label = escapeHtml(name ? t('admin.plugins.moreFor', { name }) : t('admin.plugins.more'));
-  return `<details class="admin-more">
+  const label = name ? t('admin.plugins.moreFor', { name }) : t('admin.plugins.more');
+  return html`<details class="admin-more">
     <summary title="${label}" aria-label="${label}">${icon('more')}</summary>
-    <div class="admin-more-actions">${actions}</div>
+    <div class="admin-more-actions">${raw(actions)}</div>
   </details>`;
 }
 
@@ -187,11 +215,25 @@ export function adminListQuery(view) {
 }
 
 function adminSelect(label, name, options, selected) {
-  return `<label>${escapeHtml(label)} <select data-admin-filter="${name}">${options.map(([key, text]) => `<option value="${escapeHtml(key)}" ${key === selected ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></label>`;
+  return html`<label>${label} <select data-admin-filter="${name}">${options.map(([key, text]) => html`<option value="${key}" ${key === selected && 'selected'}>${text}</option>`)}</select></label>`;
 }
+
+/**
+ * @typedef {[name: string, label: string, values: Array<[string, string]>, match?: (item: any, value: string) => boolean]} AdminFilter
+ * @typedef {{ query: string, filters: Record<string, string>, order: string, page: number, size: number }} AdminListView
+ * @typedef {{ items: any[], total: number, page: number }} AdminListPage
+ */
 
 // `remote` loads one page from the server for the current view; without it the
 // collection searches, filters and pages `records` in the browser.
+/**
+ * @param {string} key
+ * @param {any[]} records
+ * @param {(rows: any[]) => Markup} table
+ * @param {{ searchable?: ((item: any) => unknown[]) | boolean, filters?: AdminFilter[], orders?: Array<[string, string, (a: any, b: any) => number]>,
+ *   toolbar?: Markup, limited?: boolean, empty?: string, extraFilters?: string[], remote?: ((view: AdminListView) => Promise<AdminListPage>) | null,
+ *   total?: number }} [options]
+ */
 export function adminCollection(key, records, table, { searchable, filters = [], orders = [], toolbar = '', limited = false, empty, extraFilters = [], remote = null, total = 0 } = {}) {
   const view = adminListView(key);
   for (const [name, , values] of filters) {
@@ -201,16 +243,18 @@ export function adminCollection(key, records, table, { searchable, filters = [],
   const config = { records, table, view, searchable, filters, orders, limited, empty, extraFilters, remote, total, ticket: 0 };
   adminCollections.set(id, config);
   const controls = searchable || filters.length || orders.length;
+  /** @param {AdminFilter} filter */
   const filterControl = ([name, label, values]) => adminSelect(label, name, [['', t('admin.plugins.all')], ...values], view.filters[name] || '');
   const orderControl = orders.length ? adminSelect(t('admin.plugins.sort'), 'order', [['', t('admin.ui.defaultOrder')], ...orders.map(([key, label]) => [key, label])], view.order) : '';
-  return `<div data-admin-collection="${id}">
-    ${controls ? `<div class="plugin-toolbar admin-toolbar">
-      ${searchable ? `<label class="plugin-search">${icon('search')}<span class="sr-only">${t('admin.ui.search')}</span><input type="search" data-admin-query placeholder="${escapeHtml(t('admin.ui.search'))}" value="${escapeHtml(view.query)}" /></label>` : ''}
-      ${filters.filter(([name]) => !extraFilters.includes(name)).map(filterControl).join('')}
-      ${extraFilters.length ? `<details class="admin-filter-disclosure"><summary>${t('admin.ui.moreFilters')}<span data-admin-extra-count>${adminExtraFilterCount(config)}</span>${icon('chevron')}</summary>
-        <div class="admin-filter-options">${filters.filter(([name]) => extraFilters.includes(name)).map(filterControl).join('')}${orderControl}</div>
+  // `toolbar` is markup.
+  return html`<div data-admin-collection="${id}">
+    ${controls ? html`<div class="plugin-toolbar admin-toolbar">
+      ${searchable && html`<label class="plugin-search">${icon('search')}<span class="sr-only">${t('admin.ui.search')}</span><input type="search" data-admin-query placeholder="${t('admin.ui.search')}" value="${view.query}" /></label>`}
+      ${filters.filter(([name]) => !extraFilters.includes(name)).map(filterControl)}
+      ${extraFilters.length ? html`<details class="admin-filter-disclosure"><summary>${t('admin.ui.moreFilters')}<span data-admin-extra-count>${adminExtraFilterCount(config)}</span>${icon('chevron')}</summary>
+        <div class="admin-filter-options">${filters.filter(([name]) => extraFilters.includes(name)).map(filterControl)}${orderControl}</div>
       </details>` : orderControl}
-      ${toolbar}</div>` : toolbar}
+      ${raw(toolbar)}</div>` : raw(toolbar)}
     <div data-admin-results>${adminCollectionResults(config)}</div>
   </div>`;
 }
@@ -230,7 +274,7 @@ function adminCollectionResults({ records, table, view, searchable, filters, ord
     filtered = Boolean(view.query.trim() || Object.values(view.filters).some(Boolean));
   } else {
     const query = view.query.trim().toLocaleLowerCase();
-    const items = records.filter((item) => (!query || !searchable || searchable(item).some((value) =>
+    const items = records.filter((item) => (!query || typeof searchable !== 'function' || searchable(item).some((value) =>
       String(value ?? '').toLocaleLowerCase().includes(query))) && filters.every(([key, , , match]) =>
       !view.filters[key] || match(item, view.filters[key])));
     const compare = orders.find(([key]) => key === view.order)?.[2];
@@ -242,15 +286,16 @@ function adminCollectionResults({ records, table, view, searchable, filters, ord
   }
   const pages = Math.max(1, Math.ceil(total / view.size));
   const start = (view.page - 1) * view.size;
-  return `${visible.length ? table(visible) : filtered ? adminFeedback('search', t('admin.ui.noResults')) : adminFeedback('empty', empty || t('common.none'))}
+  // `table` returns markup.
+  return html`${visible.length ? raw(table(visible)) : filtered ? adminFeedback('search', t('admin.ui.noResults')) : adminFeedback('empty', empty || t('common.none'))}
     <footer class="plugin-pagination">
-      <span role="status" tabindex="-1" data-admin-range>${escapeHtml(t(limited ? 'admin.ui.loadedRange' : 'admin.ui.range', {
+      <span role="status" tabindex="-1" data-admin-range>${t(limited ? 'admin.ui.loadedRange' : 'admin.ui.range', {
         first: number(visible.length ? start + 1 : 0), last: number(start + visible.length), total: number(total),
-      }))}</span>
+      })}</span>
       <div class="plugin-page-controls">
         ${adminSelect(t('admin.plugins.pageSize'), 'size', [10, 25, 50, 100].map(size => [String(size), number(size)]), String(view.size))}
-        <button class="ghost" type="button" data-admin-page="-1" ${view.page === 1 ? 'disabled' : ''}>${pluginText('previous')}</button>
-        <button class="ghost" type="button" data-admin-page="1" ${view.page === pages ? 'disabled' : ''}>${pluginText('next')}</button>
+        <button class="ghost" type="button" data-admin-page="-1" ${view.page === 1 && 'disabled'}>${pluginText('previous')}</button>
+        <button class="ghost" type="button" data-admin-page="1" ${view.page === pages && 'disabled'}>${pluginText('next')}</button>
       </div>
     </footer>`;
 }
@@ -298,13 +343,15 @@ function loadAdminCollection(container, config, focus, delay) {
   }, delay);
 }
 
+/** @param {string} id @param {Array<[string, string, Markup]>} entries */
 export function adminTabs(id, entries) {
   const active = entries.some(([key]) => key === adminTabPreferences.get(id)) ? adminTabPreferences.get(id) : entries[0][0];
-  return `<div class="admin-tab-set" data-admin-tabs="${id}">
-    <div class="plugin-categories" role="tablist" aria-label="${escapeHtml(t('admin.ui.sections'))}">
-      ${entries.map(([key, label]) => `<button class="admin-tab" id="${id}-tab-${key}" role="tab" aria-controls="${id}-panel-${key}" type="button" data-admin-tab="${key}" aria-selected="${active === key}" ${active === key ? '' : 'tabindex="-1"'}>${escapeHtml(label)}</button>`).join('')}
+  // Each entry is [key, label, panel markup].
+  return html`<div class="admin-tab-set" data-admin-tabs="${id}">
+    <div class="plugin-categories" role="tablist" aria-label="${t('admin.ui.sections')}">
+      ${entries.map(([key, label]) => html`<button class="admin-tab" id="${id}-tab-${key}" role="tab" aria-controls="${id}-panel-${key}" type="button" data-admin-tab="${key}" aria-selected="${String(active === key)}" ${active !== key && html`tabindex="-1"`}>${label}</button>`)}
     </div>
-    ${entries.map(([key, , html]) => `<section id="${id}-panel-${key}" role="tabpanel" aria-labelledby="${id}-tab-${key}" data-admin-tab-panel="${key}" ${active === key ? '' : 'hidden'}>${html}</section>`).join('')}
+    ${entries.map(([key, , panel]) => html`<section id="${id}-panel-${key}" role="tabpanel" aria-labelledby="${id}-tab-${key}" data-admin-tab-panel="${key}" ${active !== key && 'hidden'}>${raw(panel)}</section>`)}
   </div>`;
 }
 
@@ -322,28 +369,31 @@ export function selectAdminTab(button, focus = false) {
   if (focus) button.focus();
 }
 
+/** @param {Array<[string, Markup]>} entries */
 export function adminKeyValues(entries) {
-  return `<dl class="info-list compact admin-key-values">${entries.map(([label, value]) =>
-    `<div><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+  // Values are markup.
+  return html`<dl class="info-list compact admin-key-values">${entries.map(([label, value]) =>
+    html`<div><dt>${label}</dt><dd>${raw(value)}</dd></div>`)}</dl>`;
 }
 
+/** @param {string} title @param {Markup} content @param {string} [iconName] */
 export function adminPanel(title, content, iconName = '') {
-  return `<section class="admin-section panel"><h2 class="admin-section-title">${iconName ? icon(iconName) : ''}${escapeHtml(title)}</h2>${content}</section>`;
+  return html`<section class="admin-section panel"><h2 class="admin-section-title">${iconName && icon(iconName)}${title}</h2>${raw(content)}</section>`;
 }
 
 export function adminLongText(value, title) {
-  return `<button class="admin-expand-text" type="button" data-admin-text="${escapeHtml(value)}" data-admin-text-title="${escapeHtml(title)}">${escapeHtml(value)}</button>`;
+  return html`<button class="admin-expand-text" type="button" data-admin-text="${value}" data-admin-text-title="${title}">${value}</button>`;
 }
 
 export function adminCopy(value, label = t('admin.ui.copy')) {
-  return `<button class="ghost table-icon-button" type="button" data-admin-copy="${escapeHtml(value)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${icon('copy')}</button>`;
+  return html`<button class="ghost table-icon-button" type="button" data-admin-copy="${value}" title="${label}" aria-label="${label}">${icon('copy')}</button>`;
 }
 
 export async function adminSettingsPage() {
-  return `
+  return html`
     ${adminHead(t('admin.settings.title'), t('admin.settings.subtitle'), adminBack())}
     <div class="admin-route-groups">
-      ${adminRouteGroup('admin.settings.integrations', `
+      ${adminRouteGroup('admin.settings.integrations', html`
         ${adminOption('/admin/settings/panel', t('admin.settings.pterodactyl.title'), t('admin.settings.pterodactyl.description'), 'server')}
         ${adminOption('/admin/settings/api', t('admin.api.title'), t('admin.api.subtitle'), 'link')}
         ${adminOption('/admin/settings/discord', t('admin.settings.discord.title'), t('admin.settings.discord.description'), 'discord')}
@@ -354,7 +404,7 @@ export async function adminSettingsPage() {
 }
 
 export function adminSiteSettingsGroup() {
-  return adminRouteGroup('admin.settings.site', `
+  return adminRouteGroup('admin.settings.site', html`
     ${adminOption('/admin/settings/dashboard', t('admin.settings.dashboard.title'), t('admin.settings.dashboard.description'), 'settings')}
     ${adminOption('/admin/settings/plugins', t('admin.plugins.title'), t('admin.plugins.subtitle'), 'gift')}
     ${adminOption('/admin/settings/update', t('admin.update.title'), t('admin.update.optionDescription'), 'download')}

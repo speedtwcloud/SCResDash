@@ -1,3 +1,4 @@
+// @ts-check
 // Text for API errors, server status details and log entries.
 
 import { state, escapeHtml } from './core.js';
