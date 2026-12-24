@@ -5,8 +5,10 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T11:05:52.940Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-ca9eabc24825e6ff0edc2967
@@ -19,6 +21,8 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-4f36985a3b2374df173c3ae4
     resource: repo://public/assets/app.js
+  - id: openwiki-source-6c3393206526ae104fd7e47a
+    resource: repo://public/assets/app/admin-catalog.js
   - id: openwiki-source-dee4962315892b84c3da99b0
     resource: repo://public/assets/app/admin-codes.js
   - id: openwiki-source-b70f33ce1ae5185b6173874f
@@ -27,6 +31,8 @@ sources:
     resource: repo://public/assets/app/admin-login-rules.js
   - id: openwiki-source-2de5970ab1841f0fb3a5a4a6
     resource: repo://public/assets/app/admin-plugins.js
+  - id: openwiki-source-62e74ab0fe461f562af2532d
+    resource: repo://public/assets/app/admin-servers.js
   - id: openwiki-source-b3b8b9744cc88c7459d913c3
     resource: repo://public/assets/app/admin-settings.js
   - id: openwiki-source-261e33991f4372711fb98924
@@ -35,10 +41,14 @@ sources:
     resource: repo://public/assets/app/admin-users.js
   - id: openwiki-source-21baae8c8525552d570d9c90
     resource: repo://public/assets/app/api.js
+  - id: openwiki-source-d682d6a17abafaab694f92f7
+    resource: repo://public/assets/app/core.js
   - id: openwiki-source-44d1da6768925a08d72ec023
     resource: repo://public/assets/app/dialogs.js
   - id: openwiki-source-28438147ed6cbfc26ce25ba9
     resource: repo://public/assets/app/events.js
+  - id: openwiki-source-f6b7f13cd8d8ef8acddb40ab
+    resource: repo://public/assets/app/html.js
   - id: openwiki-source-a870c58e1801b9cd617308de
     resource: repo://public/assets/app/i18n.js
   - id: openwiki-source-295bf0caa3ebc85735b0f842
@@ -73,12 +83,18 @@ sources:
     resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "claude-code", at: "2026-12-23T11:05:52.940Z" }
+  - id: openwiki-source-a94a36156bbc3f372dde56f7
+    resource: repo://tests/html-template.test.js
+  - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
+    resource: repo://tests/static-assets.test.js
+  - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
+    resource: repo://tsconfig.json
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # 前端、分區設計與多語言開發
 
-Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，插入站點主題的品牌、樣式、腳本與載入畫面，並放入前端模組的 import map 與 `modulepreload`。共用層載入 SweetAlert2、`brand.js`、`default-theme.js`，最後以 `<script type="module">` 載入 `/assets/app.js`。資產網址的 `?v=` 由伺服器依內容雜湊自動產生，不要手動修改版本 query，詳見 [HTTP 請求](../architecture/http-requests.md#靜態資產與首頁)。
+Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只做型別檢查，不產生檔案。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，插入站點主題的品牌、樣式、腳本與載入畫面，並放入前端模組的 import map 與 `modulepreload`。共用層載入 `brand.js`、`default-theme.js`，最後以 `<script type="module">` 載入 `/assets/app.js`。SweetAlert2 不在第一次繪製的路徑上，見[對話框與 SweetAlert2](#對話框與-sweetalert2)。資產網址的 `?v=` 由伺服器依內容雜湊自動產生，不要手動修改版本 query，詳見 [HTTP 請求](../architecture/http-requests.md#靜態資產與首頁)。
 
 ## 模組分工
 
@@ -86,7 +102,8 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 
 | 模組 | 負責內容 |
 | --- | --- |
-| `core.js` | 共用 `state`、`#app` 根節點、圖示、`escapeHtml()` 與會員導覽項目。 |
+| `core.js` | 共用 `state`、`#app` 根節點、圖示（`icon()` 回傳 `SafeHtml`）、`escapeHtml()` 與會員導覽項目。 |
+| `html.js` | 會自動跳脫插入值的 `html` 樣板、`raw()` 與 `SafeHtml`，見[組合 HTML](#組合-html)。 |
 | `api.js` | `refreshBootstrap()`、共用 `api()` helper 與 `navigate()`。 |
 | `router.js` | 頁面路由表 `pageRoutes`、舊網址改寫與 `render()`。 |
 | `startup.js` | `start()` 註冊文件層級事件、`popstate`、離頁確認，以及登入後提示。 |
@@ -94,13 +111,27 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 | `shell.js` | `setShellContent()`、頁首、資源列、載入與錯誤回饋元件。 |
 | `theme.js` | 載入站點主題、交給主題的 `ui` 介面、主題失敗時的復原。 |
 | `i18n.js`、`messages.js` | 語言包載入與 `t()`；後端錯誤代碼與狀態文字的翻譯。 |
-| `dialogs.js` | SweetAlert2 包裝、通知，以及登入後的面板帳號提示。 |
+| `dialogs.js` | SweetAlert2 的延後載入與包裝、通知，以及登入後的面板帳號提示。 |
 | `member.js` | 會員頁：儀表板、建立伺服器、資源、兌換、伺服器詳情與日誌。 |
 | `admin-common.js` | 後台共用元件：頁首與麵包屑、分組入口列、表格、列操作、可搜尋列表與頁籤。 |
 | `admin-login-rules.js` | Discord 設定頁的登入規則表單：開關連動、儲存檢查結果與後果確認。 |
 | 其他 `admin-*.js` | 各後台頁：用戶、伺服器、代碼與日誌、面板目錄、設定、外掛、系統更新、後台對話框。 |
 
 模組之間直接互相 import。新增頁面時，在對應的頁面模組寫頁面函式，在 `router.js` 加一筆路由，需要點擊行為時在 `events.js` 的動作表加一列，新增文字則同步兩種語言。
+
+## 組合 HTML
+
+頁面以字串組成 HTML 後交給 `innerHTML`。`public/assets/app/html.js` 提供 `html` 樣板標籤，避免忘記跳脫：
+
+- `` html`<p>${text}</p>` `` 會跳脫每個插入的值（`&`、`<`、`>`、引號），使用者、伺服器或面板給的文字無法加入標記。屬性值仍要放在引號內；外部來的網址另外檢查。
+- 另一個 `html` 樣板的結果與 `raw()` 標記過的內容原樣插入，陣列會串接，`null`、`undefined` 與 `false` 不輸出（`0` 會輸出），所以 ``${ready && html`...`}`` 可以直接寫。`raw()` 只用在圖示或尚未改寫、已確定安全的標記，不要包外部文字。
+- 結果是 `SafeHtml`，放到需要字串的地方（`innerHTML`、一般樣板字串、`+`、`join`）時會變成它的標記，所以還在組字串的程式可以直接使用。
+
+目前 `admin-common.js`、`admin-codes.js`、`admin-catalog.js` 與 `shell.js` 的 `pageHead`、`adminFeedback` 用 `html` 樣板；其他模組仍以 `escapeHtml()` 組字串，可以逐步改寫。`admin-common.js` 的輔助函式會跳脫文字參數，JSDoc 標成 markup 的參數（actions、cells、links、content、toolbar）原樣插入，請傳 `html` 結果。交給主題的 `ui.icon` 與 `ui.pageHead` 仍回傳字串，`renderThemeView()` 也會先把 `SafeHtml` 參數轉成字串，外部主題不受影響。`tests/html-template.test.js` 驗證跳脫、原樣插入、空值與字串轉換。
+
+## 型別檢查
+
+`npm run typecheck` 以 TypeScript（devDependency）依根目錄的 `tsconfig.json` 檢查 `public/assets/app/`，不輸出檔案。`checkJs` 關閉，只有第一行寫 `// @ts-check` 的模組會被檢查，型別以 JSDoc 描述；未標註的參數維持 `any`。目前加入的是 `html.js`、`core.js`、`format.js`、`messages.js`、`admin-common.js`、`admin-codes.js`、`admin-catalog.js` 與 `admin-servers.js`。CI 在 `npm run check` 之後執行這一步。改寫一個模組時可順便加上 `// @ts-check` 並補 JSDoc。
 
 ## 路由與渲染
 
@@ -112,13 +143,24 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 
 ## 事件處理
 
-`start()` 在第一次渲染後，對 `document` 一次性註冊 click、submit、change、input、keydown、focusin、invalid 與 reset 監聽，頁面重新渲染時不需重新綁定。
+`start()` 在第一次渲染後呼叫 `preloadSwal()`，再對 `document` 一次性註冊 click、submit、change、input、keydown、focusin、invalid 與 reset 監聽，頁面重新渲染時不需重新綁定。
 
 `clickActions` 是有順序的動作表。陣列項目 `[selector, handler]` 依序比對被點擊元素或其祖先，第一個符合的處理器執行後就結束這次點擊。純函式項目會對每次點擊執行，用來關閉點在外面的選單，之後繼續比對下一項。新增按鈕時，加上專屬的 `data-*` 屬性並在表中插入對應位置；較具體的選擇器要排在較寬的之前。表單提交則由 `handleSubmit()` 依表單 `id` 或 class 分派。
 
 後台編輯表單有未儲存的變更時，`beforeunload` 會請瀏覽器確認離開，瀏覽器返回會先詢問並在取消時回到原頁，`navigate()` 換頁前也會呼叫 `confirmAdminEdits()`。這套處理涵蓋用戶資源、站點外觀與資源、Discord 登入規則三個表單，由 `admin-users.js` 的 `currentAdminEditForm()` 與 `adminFormEdits()` 判斷；新增同類表單時要加進這兩個函式，並在 `startup.js` 的 `reset` 監聽處理捨棄。
 
 登出由 `[data-logout]` 的動作處理：先以 `confirmAdminEdits()` 確認未儲存的變更，再送出 `POST /auth/logout`，成功後前往 `/auth/login`。伺服器回 `CSRF_TOKEN_INVALID` 時（例如在另一個分頁登出再登入）會更新 bootstrap 並重試一次；仍失敗或連不上伺服器時顯示提示，保留登入狀態。舊主題的 `a[href="/auth/logout"]` 在頁面內點擊也走同一個動作。
+
+## 對話框與 SweetAlert2
+
+畫頁面不需要 SweetAlert2。它的 CSS 與 JS 放在 `public/index.html` 的 `<template id="dash-dialog-assets">` 裡，網址同樣由伺服器補上內容雜湊；template 的內容是惰性的，瀏覽器不會在第一次繪製前下載或執行。`dialogs.js` 依下列時機插入它們：
+
+- **閒置預載**：`start()` 第一次渲染後呼叫 `preloadSwal()`，在瀏覽器閒置時（`requestIdleCallback`，最多等 4 秒；不支援時 1.5 秒後）載入。
+- **點擊保底**：第一次按下指標、觸控或按鍵時立即載入，不必等閒置。
+- **開啟時等待**：`dialog()`、`confirmDialog()` 與其他會開對話框的程式先 `await waitForSwal()`。尚未載入完時等最多 8 秒，期間 `<html>` 加上 `dialog-loading`，游標顯示忙碌；仍載不到時改用瀏覽器的 `confirm`／`alert`。`notify()` 只等 1.5 秒，之後改用頁面上的簡易通知。
+- 載入失敗會移除失敗的元素，下一次呼叫重新嘗試。只在對話框已開啟時執行的程式（例如 `didOpen` 內）可以直接用 `getSwal()`。
+
+新增會開對話框的程式時經過 `dialog()`、`confirmDialog()` 或 `notify()`，不要直接讀 `window.Swal`。`tests/static-assets.test.js` 檢查 SweetAlert2 的網址只出現在這個 template 內，且帶有內容雜湊。
 
 ## 使用者區域與管理員控制台
 
@@ -211,6 +253,6 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 ## 延伸與驗證邊界
 
-新增完整功能通常需一起調整 `src/api.js` 的資料合約與權限檢查、`router.js` 的路由、頁面模組、`events.js` 的動作，以及兩種語言。`npm run check` 驗證語法與部分語言合約；`npm test` 中的 `tests/static-assets.test.js` 檢查每個模組都有內容雜湊網址、被預載且符合 CSP。這些檢查不會開啟瀏覽器，也不會證明手機版、鍵盤操作或 live Discord 登入可用。
+新增完整功能通常需一起調整 `src/api.js` 的資料合約與權限檢查、`router.js` 的路由、頁面模組、`events.js` 的動作，以及兩種語言。`npm run check` 驗證語法與部分語言合約；`npm run typecheck` 只檢查加了 `// @ts-check` 的模組；`npm test` 中的 `tests/static-assets.test.js` 檢查每個模組都有內容雜湊網址、被預載且符合 CSP。這些檢查不會開啟瀏覽器，也不會證明手機版、鍵盤操作或 live Discord 登入可用。
 
 相關主題：[專案導覽](../quickstart.md)、[HTTP 請求](../architecture/http-requests.md)、[登入流程](../workflows/identity-and-panel-accounts.md)、[維護與測試](../operations/setup-testing-and-wiki.md)。

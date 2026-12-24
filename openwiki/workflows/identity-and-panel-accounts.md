@@ -5,7 +5,7 @@ description: 從登入規則的三個開關、Discord OAuth 與社群條款檢�
 tags: [authentication, discord, login-rules, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T11:00:16.354Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
@@ -55,7 +55,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
-generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # Discord 登入與面板帳號生命週期

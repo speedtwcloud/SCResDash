@@ -5,7 +5,7 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T11:00:16.354Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -23,6 +23,8 @@ sources:
     resource: repo://src/apiStore.js
   - id: openwiki-source-534427e8935d18e07931c3de
     resource: repo://src/database/config.js
+  - id: openwiki-source-bc54553407bd9d41598f97b4
+    resource: repo://src/database/connection.js
   - id: openwiki-source-3372f4cca7446a2de20486a0
     resource: repo://src/database/index.js
   - id: openwiki-source-97a7b1196a1edadedfdd6ac0
@@ -31,8 +33,8 @@ sources:
     resource: repo://src/database/mysqlOptions.js
   - id: openwiki-source-585a02a9fb1097260e0ed8e6
     resource: repo://src/database/mysqlSql.js
-  - id: openwiki-source-0b6506d91b0a444c7eddf95b
-    resource: repo://src/database/mysqlWorker.js
+  - id: openwiki-source-8588d51e4e5d96b32658f041
+    resource: repo://src/database/sqlite.js
   - id: openwiki-source-630f8e24a95d034aa6413e98
     resource: repo://src/database/transaction.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
@@ -63,7 +65,7 @@ sources:
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # 執行架構與資料所有權
@@ -74,7 +76,7 @@ Dash 是 Node.js CommonJS 服務，後端使用內建 HTTP、檔案系統與加�
 
 ## 啟動順序
 
-`npm start` 執行 `src/server.js`，載入設定與各服務後先呼叫 `db.init()`。資料層依 `DATABASE_DRIVER` 選擇 SQLite 或 MySQL，再依 `DATABASE_AUTO_INIT` 初始化或檢查既有 schema 和面板綁定。資料庫檢查通過後才建立 HTTP listener。
+`npm start` 執行 `src/server.js`。模組載入時就建立 HTTP server 物件，但 `start()` 先等待 `db.init()` 完成才開始監聽。資料層依 `DATABASE_DRIVER` 選擇 SQLite 或 MySQL，再依 `DATABASE_AUTO_INIT` 初始化或檢查既有 schema 和面板綁定。資料庫打不開或檢查失敗時，程序印出錯誤並以代碼 1 結束，不會在沒有資料庫的情況下監聽。
 
 請求進來後，`router` 先套用一鍵更新的維護閘門，再依序分派 `/api/*`、Discord 登入與登出路由、外掛的 `/_dash-theme/` 與 `/_dash-language/` 資產、`public/` 靜態檔，最後由 `sendIndex` 輸出套入主題的 SPA 首頁。
 
@@ -113,31 +115,40 @@ HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、�
 
 ## 資料庫初始化
 
-SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 由 mysql2 Worker 持有連線並以共用 schema 建立 InnoDB 資料表。連線選項統一由 `src/database/mysqlOptions.js` 產生：未開 TLS 時，只有 `localhost`、`127.0.0.0/8` 或 `::1` 會允許向 MySQL 取得驗證公鑰，讓 MySQL 8 的 `caching_sha2_password` 在首次登入與 MySQL 重啟後仍能連線；遠端主機須使用 TLS。資料層沿用同步 API，MySQL 每次往返的延遲會影響同一個 Dash 程序。
+SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 在同一個程序裡用 mysql2 的 Promise API 連線，並以共用 schema 建立 InnoDB 資料表；第一條連線在啟動時建立，位址或密碼錯誤會在啟動時就回報。連線選項統一由 `src/database/mysqlOptions.js` 產生：未開 TLS 時，只有 `localhost`、`127.0.0.0/8` 或 `::1` 會允許向 MySQL 取得驗證公鑰，讓 MySQL 8 的 `caching_sha2_password` 在首次登入與 MySQL 重啟後仍能連線；遠端主機須使用 TLS。資料層的 API 全部回傳 Promise，等待 MySQL 回應時不會擋住同一程序的其他請求，見[資料層 API 與交易](#資料層-api-與交易)。
 
 `DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、登入需要的欄位（`users.discord_username` 與 `config` 的三個登入規則欄位）、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。缺少這些欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 站與停用自動初始化的 SQLite 站手動升級時要自行執行，一鍵更新會自動執行。新增的登入規則欄位是空的，升級後規則不變。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
 
 ### MySQL 斷線後的重連
 
-MySQL 重開或閒置逾時（`wait_timeout`）會切斷連線。`src/database/mysql.js` 在下一個指令換新連線，最多重做一次，而且只重做不會重複寫入的指令：
+MySQL 重開或閒置逾時（`wait_timeout`）會切斷連線。連線池裡每條連線各自處理：`src/database/mysql.js` 在該連線的下一個指令換新連線，最多重做一次，而且只重做不會重複寫入的指令：
 
-- worker 已知斷線，指令沒有送出。
+- 連線已收到 MySQL 的 `end` 或 `error` 事件，指令沒有送出。
 - 交易外的純 `SELECT`，不含 `FOR UPDATE`、`FOR SHARE` 與具名鎖函式。
 - 交易開始前的 `GET_LOCK` 與 `START TRANSACTION`，兩步一起重來。
 
-其他可能已經執行的寫入只回報 `PROTOCOL_CONNECTION_LOST`，不會重送。建立新連線失敗時直接回報，因此 MySQL 還沒恢復的期間請求仍會失敗，恢復後的下一個請求才會重連。
+其他可能已經執行的寫入只回報 `PROTOCOL_CONNECTION_LOST`，不會重送；交易進行中也不換連線。建立新連線失敗時直接回報，因此 MySQL 還沒恢復的期間請求仍會失敗，恢復後的下一個請求才會重連。每個指令最多等 MySQL 15 秒，逾時回報 `PROTOCOL_SEQUENCE_TIMEOUT` 並關閉那條連線。回報給呼叫端的錯誤只保留錯誤代碼（語法錯誤另附 MySQL 的訊息），不含 SQL 與參數。
 
-## 交易
+## 資料層 API 與交易
 
-所有需要交易的寫入都經過 `src/database/transaction.js` 的 `transaction(connection, action)`，`db.js` 與 `apiStore.js` 共用同一份實作：
+`src/database/connection.js` 的 `Database` 是 SQLite 與 MySQL 共用的介面。`prepare(sql)` 的 `get`、`all`、`run`，以及 `exec`、`transaction`、`close` 都回傳 Promise，呼叫端一律要 `await`。`exec` 拒絕 `BEGIN`、`START TRANSACTION`、`COMMIT` 與 `ROLLBACK`，交易只能經過 `transaction()`。
 
-- **最外層**先取得寫入鎖再執行 action：SQLite 送出 `BEGIN IMMEDIATE`；MySQL 連線把同一句轉成以資料庫名稱雜湊命名的 `GET_LOCK`（最多等 5 秒，拿不到就報忙碌）加 `START TRANSACTION`，提交或回復後釋放鎖，讓多個 Dash 程序的讀取、修改、寫入不會交錯。
+驅動把連線借給一個指令或一筆交易：
+
+- **SQLite** 只有一條連線（`src/database/sqlite.js`），`node:sqlite` 在本機檔案上同步執行，每次只借給一個指令或一筆交易。交易開著時，交易外的指令會排隊等它結束。
+- **MySQL** 有連線池（`MYSQL_POOL_SIZE`，預設 10，範圍 1–100），連線在需要時才建立。交易外的指令拿任一空閒連線，所以讀取不必等進行中的交易；池大小設 1 時就像 SQLite，讀取會等交易結束。
+- 等不到連線，或交易等不到寫入順序超過 15 秒，回報 `DATABASE_BUSY`，避免一筆卡住的交易拖住所有請求。
+
+需要交易的寫入經過 `src/database/transaction.js` 的 `transaction(connection, action)`，或 `db.js` 匯出的 `db.atomic(action)`；`db.js` 與 `apiStore.js` 共用同一份實作：
+
+- **最外層**先在程序內排隊取得寫入順序（先到先做），再借一條連線並取得資料庫的寫入鎖，然後才執行 action：SQLite 送出 `BEGIN IMMEDIATE`；MySQL 以資料庫名稱雜湊命名的 `GET_LOCK`（最多等 5 秒，拿不到就報忙碌）加 `START TRANSACTION`，提交或回復後釋放鎖，讓多個 Dash 程序的讀取、修改、寫入不會交錯。
+- **action 可以是 async 函式**。交易透過 `AsyncLocalStorage` 追蹤，action 裡呼叫的指令就算在 `await` 之後，也會送到同一條連線、留在同一筆交易。交易持有寫入鎖直到結束，所以不要在交易內等待面板或其他網路請求。
 - **巢狀呼叫**改用 `SAVEPOINT`，失敗時只回到該 savepoint 再往外拋。因此兌換碼、配額、代幣等資料函式可以直接在 Dash API 的交易內呼叫，外層失敗時一起回復。
-- **action 必須是同步函式**。傳回 Promise 會被拒絕並回復；不能在交易內等待面板或其他網路請求。
+- **先讀後寫的資料函式**（例如儲存站點設定與價格、Discord 登入更新使用者、調整配額、停權、刪除帳號、修改節點與 Egg）自己包在交易裡，讀到的值在寫入前不會被別人改掉。API 需要把幾個資料函式與日誌合成一步時用 `db.atomic`，例如儲存儀表板設定與調整使用者資源。
 - 回復本身失敗時，回報的仍是讓交易停止的原始錯誤；MySQL 連線中斷後不再送出 savepoint 回復。
 - **MySQL 在交易中斷線**時整筆交易失敗。`transactionLost` 為真時拒絕後續所有指令，`COMMIT` 也會丟出錯誤，所以 action 就算吞掉第一個錯誤，後面的寫入也不會在新連線上單獨生效。`COMMIT` 已確認後釋放鎖失敗不算錯誤，連線會關閉，由 MySQL 釋放鎖。
 
-`apiStore.js` 和網站業務共用連線，所以 `/api/v1` 寫入的業務資料、活動日誌與重試紀錄在同一交易提交或回復。
+`apiStore.js` 和網站業務共用同一個 `Database`，所以 `/api/v1` 寫入的業務資料、活動日誌與重試紀錄在同一交易提交或回復。
 
 一般伺服器操作分開處理面板請求與本地資料。以建立伺服器為例，Dash 會驗證配額、依價格扣款、呼叫面板，再寫入本地紀錄；失敗時嘗試退款。這不是跨系統原子交易，不能推論遠端成功後本地失敗會自動刪除遠端資源。排查時需對照兩邊實際狀態，見[伺服器與資源流程](../workflows/servers-and-resources.md)。
 
@@ -147,10 +158,10 @@ MySQL 重開或閒置逾時（`wait_timeout`）會切斷連線。`src/database/m
 
 `npm run environment:panel` 會偵測面板類型，預檢帳號與伺服器，最後詢問是否套用。`--dry-run` 僅預檢，無人值守須指定 `--non-interactive`，再加 `--apply` 才寫入。
 
-預檢以 Discord external ID 或無衝突的舊 UID 帳號／信箱核對身分，以完整 UUID 與擁有者核對伺服器。帳號名稱沿用登入規則：已知 Discord 使用者名稱者改用該名稱，名稱被其他面板帳號佔用時改用備用名稱；不知道使用者名稱者保留目前名稱。兩位使用者需要同一名稱，或名稱與備用名稱都被佔用時，預檢停止。停止所有 Dash 程序後才套用。工具備份 `.env` 和資料庫，在本地交易內重新核對快照與遠端資料，更新 ID 與綁定。切換綁定時清空舊節點、Egg、sessions 與待確認憑證，保留代幣、配額和密碼。最後才替換 `.env` 的面板欄位。若中途失敗，本地回滾無法撤銷已完成的遠端更新，請保持停機並依[面板遷移指南](../../docs/PANEL-MIGRATION.md)核對後重試或還原。
+預檢以 Discord external ID 或無衝突的舊 UID 帳號／信箱核對身分，以完整 UUID 與擁有者核對伺服器。帳號名稱沿用登入規則：已知 Discord 使用者名稱者改用該名稱，名稱被其他面板帳號佔用時改用備用名稱；不知道使用者名稱者保留目前名稱。兩位使用者需要同一名稱，或名稱與備用名稱都被佔用時，預檢停止。停止所有 Dash 程序後才套用。工具備份 `.env` 和資料庫（SQLite 以 `node:sqlite` 的備份功能複製，MySQL 在交易內匯出），在本地交易內重新核對快照與遠端資料，更新 ID 與綁定。切換綁定時清空舊節點、Egg、sessions 與待確認憑證，保留代幣、配額和密碼。最後才替換 `.env` 的面板欄位。若中途失敗，本地回滾無法撤銷已完成的遠端更新，請保持停機並依[面板遷移指南](../../docs/PANEL-MIGRATION.md)核對後重試或還原。
 
 ## 修改與驗證入口
 
-修改資料欄位時一起檢查 schema、migration、seed、序列化及對外合約。新增需要交易的資料函式時使用共用 helper，不要自行送 `BEGIN`；`tests/db-transaction.test.js` 涵蓋提交、回復、savepoint、寫入鎖、拒絕非同步 action，以及 Dash 寫入在 API 交易內一起回復。變更 API 交易應查看 `tests/api.test.js` 的 rollback、重複請求與持久化情境；變更綁定保護應查看 `tests/panel-binding.test.js`。這些測試以 SQLite 執行。`tests/mysql-reconnect.test.js` 用 `tests/mysql-fault-server.js` 這個最小的模擬 MySQL 伺服器，在指定的指令斷線，驗證哪些指令會重做、哪些不會，預設的 `npm test` 就會執行。`tests/login-rules-upgrade.test.js` 驗證缺少登入規則欄位的舊資料庫會拒絕啟動，執行初始化後補上空欄位並保留原設定。`tests/mysql.test.js` 只有在設定 `DASH_TEST_MYSQL=1` 並提供真實 MySQL 時才會連線驗證初始化與遷移前備份還原，預設的 `npm test` 會略過；MySQL advisory lock 在多程序下的並行行為沒有自動測試。
+修改資料欄位時一起檢查 schema、migration、seed、序列化及對外合約。新增先讀後寫的資料函式時包進共用的 `transaction`，不要自行送 `BEGIN`（`exec` 也會拒絕）；`tests/db-transaction.test.js` 涵蓋提交、回復、savepoint、同一程序的交易輪流執行且交易外指令等待開著的交易、`await` 之後仍在同一交易、寫入鎖先於 action 取得、`BEGIN` 等語句只能經過 `transaction()`、回復失敗不蓋掉原始錯誤，以及 Dash 寫入在 API 交易內一起回復。變更 API 交易應查看 `tests/api.test.js` 的 rollback、重複請求與持久化情境；變更綁定保護應查看 `tests/panel-binding.test.js`。這些測試以 SQLite 執行。`tests/mysql-reconnect.test.js` 用 `tests/mysql-fault-server.js` 這個最小的模擬 MySQL 伺服器，在指定的指令斷線，驗證哪些指令會重做、哪些不會，以及池大小為 1 時讀取等待交易、大於 1 時改用另一條連線，預設的 `npm test` 就會執行。`tests/login-rules-upgrade.test.js` 驗證缺少登入規則欄位的舊資料庫會拒絕啟動，執行初始化後補上空欄位並保留原設定。`tests/mysql.test.js` 只有在設定 `DASH_TEST_MYSQL=1` 並提供真實 MySQL 時才會連線驗證初始化與遷移前備份還原，預設的 `npm test` 會略過；MySQL advisory lock 在多程序下的並行行為沒有自動測試。
 
 相關主題：[HTTP 請求管線](http-requests.md)、[Dash API](../integrations/dash-api.md)、[面板整合](../integrations/hosting-panels.md)、[一鍵更新](../operations/one-click-update.md)、[安裝與維護](../operations/setup-testing-and-wiki.md)。

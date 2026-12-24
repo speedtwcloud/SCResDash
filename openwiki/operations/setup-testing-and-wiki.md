@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T11:00:16.354Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -65,10 +65,12 @@ sources:
     resource: repo://scripts/user-admin.js
   - id: openwiki-source-ab1052d5b60bdecf8f39a7f7
     resource: repo://scripts/wiki-status.js
+  - id: openwiki-source-534427e8935d18e07931c3de
+    resource: repo://src/database/config.js
+  - id: openwiki-source-97a7b1196a1edadedfdd6ac0
+    resource: repo://src/database/mysql.js
   - id: openwiki-source-a0ac16a1228fd1b4c7a81139
     resource: repo://src/database/mysqlOptions.js
-  - id: openwiki-source-0b6506d91b0a444c7eddf95b
-    resource: repo://src/database/mysqlWorker.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
@@ -101,12 +103,12 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
 
-Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有前端編譯步驟。開發環境用 `npm ci` 安裝完整相依。正式部署可用 `npm ci --omit=dev`，保留 mysql2 等執行相依，略過 marked、OpenWiki 與 Playwright Core 這些文件與驗收工具。
+Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接提供 `public/` 的靜態前端，沒有前端編譯步驟。開發環境用 `npm ci` 安裝完整相依。正式部署可用 `npm ci --omit=dev`，保留 mysql2 等執行相依，略過 marked、OpenWiki、Playwright Core 與 TypeScript 這些文件、驗收與型別檢查工具。
 
 ## 安裝與環境設定
 
@@ -129,9 +131,11 @@ npm --silent run environment:setup
 
 `SESSION_SECRET` 缺省時每次啟動會隨機生成，影響 session 驗證與待確認面板憑證解密。面板 URL 或 key 不完整時，服務可能使用 mock mode；「HTTP 能啟動」不是正式面板可用的證明。
 
-`npm run environment:database` 可選 SQLite 或 MySQL。前者詢問檔案路徑，後者詢問主機、埠、資料庫、使用者、隱藏的密碼與 TLS。最後預設略過初始化，只儲存 `.env`。搬遷或匯入好了就選否，Dash 下次啟動會檢查既有 schema 與面板綁定。明確選是會執行 `db:init`，亦可日後獨立執行。
+`npm run environment:database` 可選 SQLite 或 MySQL。前者詢問檔案路徑，後者詢問主機、埠、資料庫、使用者、隱藏的密碼、TLS 與連線數（`MYSQL_POOL_SIZE`，預設 10，範圍 1–100）。最後預設略過初始化，只儲存 `.env`。搬遷或匯入好了就選否，Dash 下次啟動會檢查既有 schema 與面板綁定。明確選是會執行 `db:init`，亦可日後獨立執行。
 
-MySQL 主機是 `localhost`、`127.0.0.0/8` 或 `::1` 且未開 TLS 時，Dash 會允許向 MySQL 取得驗證公鑰，因此本機 MySQL 8 在首次登入與 MySQL 重啟後都能連線，不必自備憑證。遠端連線必須使用 TLS；遠端未開 TLS 時出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，請依 [MySQL 設定](../../docs/setup/configuration.md#mysql) 啟用 TLS 並核對主機名稱與憑證。所有 MySQL 連線選項都由 `src/database/mysqlOptions.js` 產生，只有 `mysqlWorker` 載入 mysql2，測試 fixture 也使用同一組選項。
+MySQL 主機是 `localhost`、`127.0.0.0/8` 或 `::1` 且未開 TLS 時，Dash 會允許向 MySQL 取得驗證公鑰，因此本機 MySQL 8 在首次登入與 MySQL 重啟後都能連線，不必自備憑證。遠端連線必須使用 TLS；遠端未開 TLS 時出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，請依 [MySQL 設定](../../docs/setup/configuration.md#mysql) 啟用 TLS 並核對主機名稱與憑證。所有 MySQL 連線選項都由 `src/database/mysqlOptions.js` 產生，Dash 程序內由 `src/database/mysql.js` 以 mysql2 的 Promise API 連線，測試 fixture 也使用同一組選項。
+
+Dash 最多同時開 `MYSQL_POOL_SIZE` 條 MySQL 連線，讀取可以同時進行，寫入交易仍依序執行。MySQL 的 `max_connections` 較小或多個服務共用同一台 MySQL 時，可調低這個值，見[資料層 API 與交易](../architecture/runtime-and-data.md#資料層-api-與交易)。
 
 MySQL 和 Dash 在同一台主機時，systemd 服務檔在 `After=` 加上 `mysql.service`，並加一行 `Wants=mysql.service`。不要用 `Requires=`，否則 MySQL 套件更新時會連 Dash 一起停止，而且不會自動恢復。MySQL 重開後，Dash 在下一個請求[自動重連](../architecture/runtime-and-data.md#mysql-斷線後的重連)。設定見[系統服務](../../docs/setup/service.md)。
 
@@ -163,18 +167,19 @@ MySQL 和 Dash 在同一台主機時，systemd 服務檔在 `After=` 加上 `mys
 
 ```sh
 npm run check
+npm run typecheck
 npm test
 npm run check:docs
 git diff --check
 ```
 
-`check` 驗證 JS、JSON 與兩個內建語言包的合約。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在。帶 scheme 的網址、以 `/` 開頭的路徑、純錨點與查詢字串不在檢查範圍，因此它不驗證外部網址或標題錨點。有缺失時列出檔案與連結並以非零結束碼結束。
+`check` 驗證 JS、JSON 與兩個內建語言包的合約。`typecheck` 以 TypeScript 檢查第一行有 `// @ts-check` 的前端模組，不輸出檔案，見[型別檢查](../development/frontend-and-locales.md#型別檢查)。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在。帶 scheme 的網址、以 `/` 開頭的路徑、純錨點與查詢字串不在檢查範圍，因此它不驗證外部網址或標題錨點。有缺失時列出檔案與連結並以非零結束碼結束。
 
 ### 貢獻流程與 CI
 
-[貢獻指南](../../CONTRIBUTING.md)要求從 `main` 開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面四項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
+[貢獻指南](../../CONTRIBUTING.md)要求從 `main` 開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面五項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
 
-`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 執行 `npm ci`、`npm run check`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。這些測試使用內建的隔離 SQLite。另一個工作「全新 MySQL 8 安裝」執行下述的安裝檢查。完整的 MySQL 測試、真實 Discord／託管面板與視覺驗收不在 CI 中，需依影響另行記錄。
+`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 依序執行 `npm ci`、`npm run check`、`npm run typecheck`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。這些測試使用內建的隔離 SQLite。另一個工作「全新 MySQL 8 安裝」執行下述的安裝檢查。完整的 MySQL 測試、真實 Discord／託管面板與視覺驗收不在 CI 中，需依影響另行記錄。
 
 | 測試 | 主要保護的行為 |
 | --- | --- |
@@ -193,7 +198,9 @@ git diff --check
 | `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留 |
 | `update.test.js` | 封包、簽章、試啟動、維護及回退 |
 | `logout.test.js` | 登出需要 POST 與 CSRF token、GET 不登出、跨站 POST 不清除 cookie |
-| `mysql-reconnect.test.js` | MySQL 斷線後哪些指令會重做一次、寫入不重送、交易整筆失敗 |
+| `db-transaction.test.js` | 交易提交與回復、savepoint、交易輪流執行、`await` 後仍在同一交易、只能經 `transaction()` 開始或結束交易 |
+| `mysql-reconnect.test.js` | MySQL 斷線後哪些指令會重做一次、寫入不重送、交易整筆失敗，以及連線池讓讀取不必等交易 |
+| `html-template.test.js` | 前端 `html` 樣板的跳脫、原樣插入、空值與字串轉換 |
 | `wiki-status.test.js` | 變更基準、忽略規則、跨 worktree 中斷偵測、未提交 Wiki 的提示與發版檢查 |
 
 相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離 MySQL 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。

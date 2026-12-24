@@ -5,7 +5,7 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-62e74ab0fe461f562af2532d
     resource: repo://public/assets/app/admin-servers.js
@@ -17,6 +17,8 @@ sources:
     resource: repo://src/api.js
   - id: openwiki-source-97a7b1196a1edadedfdd6ac0
     resource: repo://src/database/mysql.js
+  - id: openwiki-source-8588d51e4e5d96b32658f041
+    resource: repo://src/database/sqlite.js
   - id: openwiki-source-630f8e24a95d034aa6413e98
     resource: repo://src/database/transaction.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
@@ -29,7 +31,7 @@ sources:
     resource: repo://tests/api.test.js
   - id: openwiki-source-74bf1786e945a3ac230b5eda
     resource: repo://tests/mysql-reconnect.test.js
-generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -54,7 +56,7 @@ RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配�
 
 管理員從 `/admin/users` 進入 `/admin/users/{identity}`，由頁首的名稱、Discord ID 和狀態核對目標，接著編輯帳戶的**配額總額**和**代幣餘額**。其他帳號資料可展開查看，資源欄旁列出已分配量與單位。表單僅提交實際改動的欄位。若歷史總額低於已分配量，未修改該欄時仍能調整其他欄位，修改後須符合最低用量。
 
-`POST /api/admin/users/{identity}/resources` 需要有效管理員 session 與 CSRF。後端依目標使用者目前的用量檢查下限，伺服器總額對照 `used.server_count`。送入的配額低於已用量時回傳 409。成功後回傳更新的資料並記錄管理操作。驗收時在[隔離預覽](../operations/setup-testing-and-wiki.md#隔離預覽與截圖)檢查重設、未儲存離頁提醒與儲存失敗後的輸入。
+`POST /api/admin/users/{identity}/resources` 需要有效管理員 session 與 CSRF。後端依目標使用者目前的用量檢查下限，伺服器總額對照 `used.server_count`。送入的配額低於已用量時回傳 409。檢查、寫入與管理日誌包在同一個 `db.atomic()` 交易裡，期間建立的伺服器不會讓用量超過新配額。成功後回傳更新的資料並記錄管理操作。驗收時在[隔離預覽](../operations/setup-testing-and-wiki.md#隔離預覽與截圖)檢查重設、未儲存離頁提醒與儲存失敗後的輸入。
 
 ## 建立伺服器
 
@@ -93,9 +95,9 @@ Suspend／unsuspend／reinstall／delete 先驗證紀錄歸屬再執行上游動
 
 `POST /api/resources/upgrade` 可以選擇內建方案，或使用後端 quote 的多項資源變更。資料庫流程驗證允許的資源與代幣，在本地交易扣款、增加帳戶配額並寫日誌；它不會直接替現有遠端伺服器擴大 build。
 
-兌換碼先 trim 並轉大寫，以 `BEGIN IMMEDIATE` 檢查啟用、有效期間、同一使用者是否已兌換、single／最大使用次數。成功後在同一交易加入 redeem log、增加 used_count、發放代幣／配額並記錄活動，失敗 rollback。管理員可管理代碼與使用者配額、價格及日誌。
+兌換碼先 trim 並轉大寫，在一筆寫入交易內檢查啟用、有效期間、同一使用者是否已兌換、single／最大使用次數。成功後在同一交易加入 redeem log、增加 used_count、發放代幣／配額並記錄活動，失敗 rollback。管理員可管理代碼與使用者配額、價格及日誌。
 
-共用的 `src/database/transaction.js` 要求同步操作。最外層在 SQLite 先取得寫入鎖，MySQL 透過具名鎖序列化交易。巢狀呼叫使用 savepoint，可單獨回退內層修改。MySQL 在交易中斷線時整筆失敗，不會在新連線上接著寫入，見[執行架構與資料所有權](../architecture/runtime-and-data.md#交易)。
+這些先讀後寫的資料函式都經過共用的 `src/database/transaction.js`。action 是 async 函式，`await` 之後的指令仍在同一交易；同一程序的交易依序執行。最外層在 SQLite 以 `BEGIN IMMEDIATE` 先取得寫入鎖，MySQL 以具名鎖加 `START TRANSACTION` 序列化不同程序的交易。巢狀呼叫使用 savepoint，可單獨回退內層修改。MySQL 在交易中斷線時整筆失敗，不會在新連線上接著寫入，見[資料層 API 與交易](../architecture/runtime-and-data.md#資料層-api-與交易)。不要在交易內等待面板請求，交易會一直持有寫入鎖。
 
 後台使用者與兌換碼清單在伺服器端搜尋、篩選及分頁，回傳頁面與符合條件的總筆數。`POST /api/admin/codes/:code/update` 可調整獎勵、有效期間、類型及上限，保留原代碼、啟用狀態和使用紀錄。單次碼上限為 1，重複碼上限 0 表示不限次數。有限上限低於既有使用次數會回 400 `REDEEM_CODE_LIMIT_BELOW_USED`。
 

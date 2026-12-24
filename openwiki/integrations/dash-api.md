@@ -5,19 +5,21 @@ description: Dash API v1 的金鑰、scopes、驗證順序、持久化限流、�
 tags: [api, authentication, scopes, idempotency, rate-limiting]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T11:00:16.354Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-25d6cfb900dcbe8fcfd5dabe
     resource: repo://src/apiStore.js
+  - id: openwiki-source-bc54553407bd9d41598f97b4
+    resource: repo://src/database/connection.js
   - id: openwiki-source-bd45bf780d40f5407cf7e841
     resource: repo://src/externalApi.js
   - id: openwiki-source-b24d56f76a6e141fa06dfd86
     resource: repo://src/services/apiKeys.js
   - id: openwiki-source-106b62dbf8cb52e43bf39181
     resource: repo://src/services/loginSettings.js
-generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # Dash 對外 API 與金鑰授權
@@ -70,7 +72,7 @@ CORS 只回應同站或已設定的 origin，preflight 有 method 與 header 白
 
 POST 必須有 8–128 字元、符合允許格式的 `Idempotency-Key`，以及最多 64 KiB 的 JSON object。上傳讀完後會再驗證 key，避免上傳期間已撤銷或過期的權限繼續執行。
 
-系統由 method、path 與穩定排序的 JSON 計算 fingerprint。以 key ID 加 Idempotency-Key 查找 24 小時內的 receipt：相同內容回傳既有結果並加 `Idempotency-Replayed: true`，不同內容回 409。沒有 receipt 時，業務寫入、receipt 與成功稽核在同一個資料庫交易中提交；失敗則回復，不留下成功 receipt。`apiStore.transaction()` 使用 `src/database/transaction.js` 的共用交易 helper，外層已在交易中時改用 savepoint，見[交易](../architecture/runtime-and-data.md#交易)。
+系統由 method、path 與穩定排序的 JSON 計算 fingerprint。以 key ID 加 Idempotency-Key 查找 24 小時內的 receipt：相同內容回傳既有結果並加 `Idempotency-Replayed: true`，不同內容回 409。沒有 receipt 時，業務寫入、receipt 與成功稽核在同一個資料庫交易中提交；失敗則回復，不留下成功 receipt。`apiStore.transaction()` 使用 `src/database/transaction.js` 的共用交易 helper，外層已在交易中時改用 savepoint；action 是 async 函式，`await` 之後的指令仍在同一筆交易，見[資料層 API 與交易](../architecture/runtime-and-data.md#資料層-api-與交易)。
 
 代幣調整只接受非零安全整數並限制單次幅度；不可藉數字字串或溢位繞過。重試仍需有效 key，並會經過限流。
 

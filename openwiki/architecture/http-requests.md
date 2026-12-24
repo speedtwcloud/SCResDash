@@ -5,10 +5,12 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T11:00:16.354Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
+  - id: openwiki-source-d85db9feecf57beff619c54b
+    resource: repo://public/index.html
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-161fed8a20ea72861b968438
@@ -39,7 +41,7 @@ sources:
     resource: repo://tests/session.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -123,6 +125,7 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 
 - **版本與快取**：版本是檔案 SHA-256 的前 12 碼。`/assets/app/i18n.js` 的版本同時涵蓋 `public/locales/` 下所有檔案，因為它用自己的版本組語言檔網址。網址的 `?v=` 等於目前版本時回 `public, max-age=31536000, immutable`，否則回 `public, max-age=3600` 讓瀏覽器重新驗證。前端自行組出、沒有雜湊的網址（例如主題回復時載入的 `default-theme.css`）走後者。
 - **ES 模組**：`public/assets/app/` 每個 `.js` 都在 import map 中對應到帶雜湊的網址，模組之間仍用相對路徑匯入。一個頁面因此不會混用兩個版本的模組，新增模組也不必手寫版本字串。
+- **對話框資產**：SweetAlert2 的 `sweetalert2.min.css` 與 `sweetalert2.min.js` 放在首頁的 `<template id="dash-dialog-assets">` 裡，網址同樣補上版本，但瀏覽器不會在第一次繪製前下載或執行它們；前端在頁面畫好後的閒置時間或第一次需要對話框時才插入，見[前端與多語言開發](../development/frontend-and-locales.md)。
 - **檔案回應**：檔案依大小與修改時間快取（單檔 4 MiB 以下、最多 256 個），以內容雜湊產生弱 ETag，`If-None-Match` 相符回 304。1 KiB 以上的 HTML、CSS、JS、JSON、SVG、文字檔依 `Accept-Encoding` 優先回 Brotli，其次 gzip，壓縮結果依編碼快取並帶 `Vary: Accept-Encoding`；圖片與小檔原樣送出。
 - **路徑安全**：無法解碼的路徑回 400，解析後跑出 `public/` 的路徑回 403；目錄或不存在的檔案交回 SPA fallback。
 - **安全標頭**：所有回應都帶 `nosniff`、`Referrer-Policy`、`Permissions-Policy` 與預設 CSP（只允許同源腳本、`frame-ancestors 'none'`，圖片另允許 Discord CDN）。

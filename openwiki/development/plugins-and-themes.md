@@ -5,7 +5,7 @@ description: 從管理員控制台管理功能外掛、主題和語言包。說�
 tags: [plugins, themes, locales, recovery, admin]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -13,6 +13,10 @@ sources:
     resource: repo://public/assets/app/admin-plugins.js
   - id: openwiki-source-28438147ed6cbfc26ce25ba9
     resource: repo://public/assets/app/events.js
+  - id: openwiki-source-09668f81f7c9f6b9883f0f84
+    resource: repo://public/assets/app/startup.js
+  - id: openwiki-source-fc7c8e1a33355a124f21712f
+    resource: repo://public/assets/app/theme.js
   - id: openwiki-source-ac0df4681c932e9fc2083ae6
     resource: repo://scripts/plugin-check.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
@@ -27,7 +31,7 @@ sources:
     resource: repo://tests/api.test.js
   - id: openwiki-source-d7c1a75850f60c19e44908ba
     resource: repo://tests/plugins.test.js
-generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # 外掛套件、主題與救援
@@ -85,7 +89,7 @@ generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
 
 - `/api/bootstrap` 的 `pluginCards` 與 `languages` 來自 `publicExtensions()`，只包含已啟用且相容的套件。已啟用的語言包由 `/_dash-language/<id>/<version>/<code>.json` 提供給前端，缺少的鍵沿用英文。啟用語言包前會檢查是否與其他已啟用的語言包同碼，衝突時回傳 `PLUGIN_LANGUAGE_CONFLICT`。
 - `sendIndex` 依站點主題產生 SPA 的 HTML，插入品牌、樣式及主題入口。主題資產使用 `/_dash-theme/<id>/<version>/…`，只提供 manifest 列出的 `styles`、`script`，以及 `assets/` 下非 JS、CSS 的檔案，回應帶一小時快取並以 ETag 重新驗證。主題設定 `baseStyles`，或是沒有 `script` 的純 CSS 主題時，頁面會先載入 `/assets/default-theme.css`。
-- 腳本主題以 `window.SCResDashTheme = function (ui) { … }` 登錄工廠。Dash 在所有前端模組載入後，把凍結的 `ui` 物件傳入，主題回傳的繪製函式與 hooks 合併到基本版面。Dash 的函式不在 `window` 上，主題只能使用 `ui` 提供的部分；`ui` 的內容與復原方式見 [前端與多語言](frontend-and-locales.md#站點品牌與主題)。頁面操作仍沿用核心路由、表單與 API。使用者的明暗選擇是個人偏好。
+- 腳本主題以 `window.SCResDashTheme = function (ui) { … }` 登錄工廠。Dash 在所有前端模組載入後，把凍結的 `ui` 物件傳入，主題回傳的繪製函式與 hooks 合併到基本版面。Dash 的函式不在 `window` 上，主題只能使用 `ui` 提供的部分，其中產生標記的函式（例如 `icon`、`pageHead`）回傳一般字串。SweetAlert2 在頁面畫好後才載入，主題初始化時 `window.Swal` 可能還不存在。`ui` 的內容與復原方式見 [前端與多語言](frontend-and-locales.md#站點品牌與主題)。頁面操作仍沿用核心路由、表單與 API。使用者的明暗選擇是個人偏好。
 
 ## 判斷現在在哪一種版面
 

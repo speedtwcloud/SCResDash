@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T11:00:16.354Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -35,6 +35,12 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-4f36985a3b2374df173c3ae4
     resource: repo://public/assets/app.js
+  - id: openwiki-source-f6b7f13cd8d8ef8acddb40ab
+    resource: repo://public/assets/app/html.js
+  - id: openwiki-source-09668f81f7c9f6b9883f0f84
+    resource: repo://public/assets/app/startup.js
+  - id: openwiki-source-d85db9feecf57beff619c54b
+    resource: repo://public/index.html
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
@@ -45,10 +51,10 @@ sources:
     resource: repo://src/api.js
   - id: openwiki-source-534427e8935d18e07931c3de
     resource: repo://src/database/config.js
+  - id: openwiki-source-bc54553407bd9d41598f97b4
+    resource: repo://src/database/connection.js
   - id: openwiki-source-97a7b1196a1edadedfdd6ac0
     resource: repo://src/database/mysql.js
-  - id: openwiki-source-0b6506d91b0a444c7eddf95b
-    resource: repo://src/database/mysqlWorker.js
   - id: openwiki-source-ab2cc0d1888358637d0587a5
     resource: repo://src/env.js
   - id: openwiki-source-a4f5cf3b968431b367b0ab3f
@@ -67,7 +73,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
+generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -106,7 +112,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 部署封包 `dash.tar.gz` 直接展開程式檔案。新站請先建立 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。
 
-SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki 和 Playwright Core 分別用於 Markdown 連結檢查、文件維護與瀏覽器驗收，均為開發相依套件。
+SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki、Playwright Core 和 TypeScript 分別用於 Markdown 連結檢查、文件維護、瀏覽器驗收與前端型別檢查，均為開發相依套件。
 
 初次開發在專案根目錄準備工具與設定：
 
@@ -117,7 +123,7 @@ npm --silent run environment:setup
 
 從選單設定網站、Discord、連結、Dash API、系統更新、資料庫或初始預設值，也可直接執行各分類指令。`npm run environment:database` 會詢問資料庫類型與是否初始化。全新資料庫確認初始化，已有資料則略過。接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
 
-常用驗證是 `npm run check`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前三項，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
+常用驗證是 `npm run check`、`npm run typecheck`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前四項，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
 
 ## 理解系統的三個邊界
 
@@ -133,15 +139,15 @@ npm --silent run environment:setup
 | --- | --- |
 | `src/server.js`、`src/env.js` | 啟動、認證路由、HTTP 分派、目前工作目錄與執行設定 |
 | `src/api.js`、`src/lib/router.js`、`src/lib/rateLimit.js` | 瀏覽器 API 的路由表、會員與管理員權限、限流與穩定錯誤代碼 |
-| `src/db.js`、`src/database/transaction.js` | 配額、兌換碼、後台清單的伺服器端分頁與巢狀交易 |
-| `src/database/mysql.js`、`mysqlWorker.js` | MySQL 連線、斷線後的重連規則，以及交易中斷線的處理 |
+| `src/db.js`、`src/database/transaction.js` | 配額、兌換碼、後台清單的伺服器端分頁與巢狀交易；資料層 API 全部回傳 Promise，先讀後寫的函式包在交易裡 |
+| `src/database/connection.js`、`sqlite.js`、`mysql.js` | 兩種資料庫共用的非同步介面與交易排隊、SQLite 單一連線、MySQL 連線池（`MYSQL_POOL_SIZE`）、斷線後的重連規則，以及交易中斷線的處理 |
 | `src/services/update/`、`scripts/release-key.js` | `dash.tar.gz` 來源與驗證、信任公鑰、備份、切換、試啟動與重啟 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
 | `src/services/loginRules.js`、`loginSettings.js`、`discordCheck.js`、`scripts/login-rules.js` | 登入規則的判斷、後台儲存、Discord 設定檢查與主機救援；帳號狀態的定義也在 `loginRules.js`，`db.listAdminUserPage()` 以 SQL 重複同一條件 |
 | `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；兩者都以 Discord 使用者名稱（discord_username）為 username，撞名時加 Discord ID 末 4 碼，Pelican 另標外部管理，Pterodactyl 的 last_name 存 Discord ID |
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
-| `public/assets/app.js`、`public/assets/app/`、`public/locales/` | 原生 ES 模組入口載入主題並啟動應用，頁面、操作和多語言各有獨立模組 |
+| `public/assets/app.js`、`public/assets/app/`、`public/locales/` | 原生 ES 模組入口載入主題並啟動應用，頁面、操作和多語言各有獨立模組；`html.js` 的 `html` 樣板自動跳脫插入值，SweetAlert2 在頁面畫好後才載入 |
 | `src/themes/speedcloud/`、`src/services/plugins.js`、`src/services/pluginManifest.js` | 內建主題、外掛狀態與資產載入 |
 | `tests/preview.js`、`tests/visual-review.js` | `npm run ui:preview` 啟動隔離預覽，`npm run ui:audit` 擷取畫面、無障礙快照與錯誤報告 |
 
