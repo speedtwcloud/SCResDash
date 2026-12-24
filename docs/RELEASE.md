@@ -2,7 +2,7 @@
 
 Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 的 `dash.tar.gz` 由該版 Git 標籤打包，根目錄直接包含 `package.json` 和程式檔案，不含站點自己的 `.env` 和資料庫。安裝與維護文件可在 GitHub 儲存庫查閱。
 
-此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
+儲存庫公開，下載不需要 GitHub 帳號或 token。
 
 新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。以下各版本章節依各自 Git 標籤內的指令撰寫。
 
@@ -87,7 +87,7 @@ npm start
    cd dash
    ```
 
-   Git 操作私人儲存庫也需要讀取權限。封包與 SHA-256 值見 [v0.1.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.1.0)。GitHub 自動提供的 Source code ZIP／tarball 是平台產生的檔案，不是另外上傳的安裝封包。Windows PowerShell 若無法執行 `npm`，以下命令可改用 `npm.cmd`。
+   封包與 SHA-256 值見 [v0.1.0 發布頁](https://github.com/speedtwcloud/SCResDash/releases/tag/v0.1.0)。GitHub 自動提供的 Source code ZIP／tarball 是平台產生的檔案，不是另外上傳的安裝封包。Windows PowerShell 若無法執行 `npm`，以下命令可改用 `npm.cmd`。
 3. 建立設定檔；`setup:env` 遇到既有 `.env` 會保留原檔：
 
    ```sh
@@ -190,5 +190,3 @@ npm run release:keygen
 - **撤銷金鑰**：發布一個從 `trust.json` 移除該項的版本，站點裝好後就不再信任舊金鑰。只有一把金鑰時，在同一個版本加入新的公鑰，最後一次用舊金鑰簽署。
 - **私鑰外洩**：立即依上一項撤銷並發布新版本，同時檢查誰能寫入儲存庫的 Release。攻擊者需要同時取得私鑰和 Release 上傳權限，才能讓站點接受更新。
 - **唯一的私鑰遺失**：站點無法自動改信任新的金鑰。新版本需請站長手動更新一次，或在 `.env` 的 `DASH_UPDATE_PUBLIC_KEYS` 加入新公鑰。建議至少保留兩位發布者的金鑰，或確實離線備份。
-
-- [ ] 儲存庫公開後，[開始與安裝](setup/getting-started.md)只保留 `curl` 下載方式。

@@ -7,7 +7,7 @@
 - 一台可執行 Node.js 24 以上的 Linux 主機，以及安裝套件和管理服務所需的權限。
 - 一個可管理 DNS 的 Dash 專用網域，例如 `dash.example.com`。請依選擇的 [HTTPS 入口](webserver.md#選擇-https-入口) 建立 DNS。
 - 一套可運作的 Pterodactyl 或 Pelican，含可用的 Wings 節點、Egg 和未使用的 Allocation。準備可建立 Application API Key 的面板管理員帳號。
-- Discord Developer Portal 帳號，以及可讀取 Dash 私人 GitHub 儲存庫的帳號。
+- Discord Developer Portal 帳號。
 
 網頁伺服器會將流量轉送至同一台主機上的 `127.0.0.1:3000`。Dash 主機需要連到 Discord 和託管面板的 HTTPS API。選用遠端 MySQL 時，也要允許 Dash 主機連到該資料庫。
 
@@ -72,69 +72,33 @@ sudo useradd --system --user-group \
 
 ## 取得 Dash 並安裝依賴
 
-### 使用 curl 下載最新版
-
-在 Bash 執行下方指令。它會查詢 [GitHub 最新正式版本](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)，下載對應的部署封包，並在 SHA-256 驗證通過後存為 `dash.tar.gz`。請準備可讀取 Dash 私人儲存庫的 GitHub token。細粒度 token 需要授予該儲存庫 `Contents: Read`。 [GitHub Release 資產文件](https://docs.github.com/en/rest/releases/assets#get-a-release-asset)
+以 `dash` 帳號下載最新正式版本，核對 SHA-256 後解壓到 `/var/www/scresdash`，再安裝正式環境依賴。任何一步失敗都會停止，不會繼續解壓。目錄裡已有 Dash 時也會停止，既有站點請改依 [版本安裝與更新](../RELEASE.md#後續版本更新) 或 [一鍵更新](../UPDATES.md) 更新。
 
 ```bash
-(
-  set -e -o pipefail
-  read -rsp 'GitHub token: ' DASH_GITHUB_TOKEN
-  printf '\n'
-  DASH_RELEASES_API='https://api.github.com/repos/speedtwcloud/SCResDash/releases'
+sudo -u dash -H bash -c '
+  set -e
+  cd /var/www/scresdash
+  if [ -e package.json ]; then echo "這裡已經有 Dash，請改用更新流程。" >&2; exit 1; fi
 
-  # 取得最新版的部署封包及 SHA-256
-  DASH_ASSET_INFO=$(
-    printf 'Authorization: Bearer %s\n' "$DASH_GITHUB_TOKEN" |
-      curl -fsS -H @- -H 'Accept: application/vnd.github+json' "$DASH_RELEASES_API/latest" |
-      node -e '
-        const release = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-        const asset = release.assets.find(item => item.name === "dash.tar.gz");
-        const sha256 = /^sha256:([0-9a-f]{64})$/i.exec(asset?.digest ?? "");
-        if (!Number.isSafeInteger(asset?.id) || !sha256) {
-          console.error("The latest Dash release is missing its deployment archive or SHA-256.");
-          process.exit(1);
-        }
-        console.log(asset.id, sha256[1], release.tag_name);
-      '
-  )
-  read -r DASH_ASSET_ID DASH_SHA256 DASH_RELEASE_TAG <<< "$DASH_ASSET_INFO"
+  # 下載最新版的部署封包與 SHA-256 摘要檔
+  url=https://github.com/speedtwcloud/SCResDash/releases/latest/download
+  curl -fLO "$url/dash.tar.gz"
+  curl -fLO "$url/dash.tar.gz.sha256"
 
-  # 下載並驗證，成功後才存成安裝封包
-  printf 'Downloading Dash %s\n' "$DASH_RELEASE_TAG"
-  DASH_DOWNLOAD=$(mktemp ./dash.tar.gz.XXXXXX)
-  trap 'rm -f -- "$DASH_DOWNLOAD"' EXIT
-  printf 'Authorization: Bearer %s\n' "$DASH_GITHUB_TOKEN" |
-    curl -fL -H @- -H 'Accept: application/octet-stream' \
-      -o "$DASH_DOWNLOAD" "$DASH_RELEASES_API/assets/$DASH_ASSET_ID"
-  printf '%s  %s\n' "$DASH_SHA256" "$DASH_DOWNLOAD" | sha256sum -c -
-  mv -- "$DASH_DOWNLOAD" dash.tar.gz
-)
+  # 核對通過後才解壓，並安裝依賴
+  sha256sum -c dash.tar.gz.sha256
+  tar -xzf dash.tar.gz
+  rm dash.tar.gz dash.tar.gz.sha256
+  npm ci --omit=dev
+'
 ```
 
-### 從瀏覽器下載
-
-登入 GitHub，從 [最新版發布頁](https://github.com/speedtwcloud/SCResDash/releases/latest)下載部署封包 `dash.tar.gz`，再執行 `sha256sum dash.tar.gz` 核對該版公布的 SHA-256。
-
-### 從 Git 取得封包
-
-使用有儲存庫讀取權限的帳號，輸入發布頁上顯示的 Git 標籤。
+核對時應看到 `dash.tar.gz: OK`。如果只有最後的依賴安裝失敗，排除網路問題後重跑這一步：
 
 ```bash
-read -rp 'Release tag: ' DASH_RELEASE_TAG
-git clone --branch "$DASH_RELEASE_TAG" --depth 1 https://github.com/speedtwcloud/SCResDash.git dash-source &&
-  git -C dash-source archive --format=tar.gz -o "$PWD/dash.tar.gz" "$DASH_RELEASE_TAG"
-```
-
-### 解壓並安裝依賴
-
-封包根目錄直接放置程式檔案，請勿直接解壓到 `/var/www`。既有站點可沿用 `/var/www/dash`，服務設定也請保留原路徑。
-
-全新安裝時，確認 `/var/www/scresdash` 裡只有前一步建立的 `data/`，再解壓封包並安裝正式環境依賴。npm 快取會存放在 `dash` 帳號的家目錄。
-
-```bash
-sudo -u dash tar -xzf - -C /var/www/scresdash < dash.tar.gz
 sudo -u dash -H bash -c 'cd /var/www/scresdash && npm ci --omit=dev'
 ```
+
+摘要檔用來確認下載完整。要另外確認發布者身分，可在自己的電腦 clone 儲存庫，下載同一版的 `dash.tar.gz` 與 `dash.tar.gz.sig` 放在同一個資料夾，再執行 `npm run release:verify -- <封包路徑>`。
 
 繼續 [Dash 設定](configuration.md)。
