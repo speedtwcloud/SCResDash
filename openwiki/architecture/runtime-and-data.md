@@ -5,7 +5,7 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-23T11:00:16.354Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -53,6 +53,8 @@ sources:
     resource: repo://src/services/update/index.js
   - id: openwiki-source-d9fd709f84f72c0ebc81d5c0
     resource: repo://tests/db-transaction.test.js
+  - id: openwiki-source-09cd73cada4e0c864c822c9a
+    resource: repo://tests/login-rules-upgrade.test.js
   - id: openwiki-source-81faee32573429824b548dff
     resource: repo://tests/mysql-fault-server.js
   - id: openwiki-source-74bf1786e945a3ac230b5eda
@@ -61,7 +63,7 @@ sources:
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
 ---
 
 # 執行架構與資料所有權
@@ -76,7 +78,7 @@ Dash 是 Node.js CommonJS 服務，後端使用內建 HTTP、檔案系統與加�
 
 請求進來後，`router` 先套用一鍵更新的維護閘門，再依序分派 `/api/*`、Discord 登入與登出路由、外掛的 `/_dash-theme/` 與 `/_dash-language/` 資產、`public/` 靜態檔，最後由 `sendIndex` 輸出套入主題的 SPA 首頁。
 
-HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、資料庫種類與 Discord 設定狀態。面板 Application API 連線測試在背景執行，失敗只輸出警告，不阻擋 HTTP listener。`APP_URL` 與 OAuth「已設定」都不表示外部使用者已能成功連線或登入。最後呼叫更新服務的 `finalizeBoot()`，把上一個程序留下的更新狀態收尾：
+HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、資料庫種類、Discord 設定狀態與生效的登入規則（`Sign-in rules`，含每項的來源）。需要 Bot 的規則會在背景檢查 Discord 設定，面板 Application API 連線測試也在背景執行，兩者失敗都只輸出警告，不阻擋 HTTP listener。`APP_URL` 與 OAuth「已設定」都不表示外部使用者已能成功連線或登入。最後呼叫更新服務的 `finalizeBoot()`，把上一個程序留下的更新狀態收尾：
 
 - 狀態是 `restarting` 且目前版本等於目標版本時記為成功，清掉暫存並只保留最近三次備份；版本不符時記為失敗。
 - 狀態仍是 `running` 時代表更新中途程序被停止。已經切換檔案就記為 `interrupted` 並在記錄提示到後台查看，否則記為失敗。
@@ -97,6 +99,7 @@ HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、�
 | --- | --- |
 | `.env` 與程序環境 | 密鑰、執行模式、公開網址、面板、資料庫連線與更新來源 |
 | `config`、資源價格 | 管理員儲存的站點顯示設定與定價；不是每次啟動都覆寫成 `.env` |
+| `config` 的 `login_require_guild`、`login_auto_join`、`login_require_role` | 後台儲存的登入規則，優先於 `.env` 的 `DISCORD_REQUIRE_GUILD`、`DISCORD_AUTO_JOIN`、`DISCORD_REQUIRE_ROLE`；`NULL` 表示沿用 `.env`。只由 `db.saveLoginRules()` 寫入，`updateConfig()` 不接受這三欄，見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則) |
 | 使用者與 sessions | Discord 身分、配額、代幣、權限、登入狀態與 CSRF；discord_username 保存登入時取得的 Discord 使用者名稱，panel_username／panel_managed_externally 保存最近面板同步結果 |
 | `nodes`、`egg` | 從面板同步後由 Dash 控制可用性的本地目錄 |
 | `server_records` | Dash 對伺服器的歸屬、配額計算、面板 ID 與狀態紀錄 |
@@ -112,7 +115,7 @@ HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、�
 
 SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 由 mysql2 Worker 持有連線並以共用 schema 建立 InnoDB 資料表。連線選項統一由 `src/database/mysqlOptions.js` 產生：未開 TLS 時，只有 `localhost`、`127.0.0.0/8` 或 `::1` 會允許向 MySQL 取得驗證公鑰，讓 MySQL 8 的 `caching_sha2_password` 在首次登入與 MySQL 重啟後仍能連線；遠端主機須使用 TLS。資料層沿用同步 API，MySQL 每次往返的延遲會影響同一個 Dash 程序。
 
-`DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、`users.discord_username` 欄位、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。登入會寫入 `discord_username`，所以缺少這個欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 手動升級需要自行執行，一鍵更新會自動執行。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
+`DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、登入需要的欄位（`users.discord_username` 與 `config` 的三個登入規則欄位）、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。缺少這些欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 站與停用自動初始化的 SQLite 站手動升級時要自行執行，一鍵更新會自動執行。新增的登入規則欄位是空的，升級後規則不變。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
 
 ### MySQL 斷線後的重連
 
@@ -148,6 +151,6 @@ MySQL 重開或閒置逾時（`wait_timeout`）會切斷連線。`src/database/m
 
 ## 修改與驗證入口
 
-修改資料欄位時一起檢查 schema、migration、seed、序列化及對外合約。新增需要交易的資料函式時使用共用 helper，不要自行送 `BEGIN`；`tests/db-transaction.test.js` 涵蓋提交、回復、savepoint、寫入鎖、拒絕非同步 action，以及 Dash 寫入在 API 交易內一起回復。變更 API 交易應查看 `tests/api.test.js` 的 rollback、重複請求與持久化情境；變更綁定保護應查看 `tests/panel-binding.test.js`。這些測試以 SQLite 執行。`tests/mysql-reconnect.test.js` 用 `tests/mysql-fault-server.js` 這個最小的模擬 MySQL 伺服器，在指定的指令斷線，驗證哪些指令會重做、哪些不會，預設的 `npm test` 就會執行。`tests/mysql.test.js` 只有在設定 `DASH_TEST_MYSQL=1` 並提供真實 MySQL 時才會連線驗證初始化與遷移前備份還原，預設的 `npm test` 會略過；MySQL advisory lock 在多程序下的並行行為沒有自動測試。
+修改資料欄位時一起檢查 schema、migration、seed、序列化及對外合約。新增需要交易的資料函式時使用共用 helper，不要自行送 `BEGIN`；`tests/db-transaction.test.js` 涵蓋提交、回復、savepoint、寫入鎖、拒絕非同步 action，以及 Dash 寫入在 API 交易內一起回復。變更 API 交易應查看 `tests/api.test.js` 的 rollback、重複請求與持久化情境；變更綁定保護應查看 `tests/panel-binding.test.js`。這些測試以 SQLite 執行。`tests/mysql-reconnect.test.js` 用 `tests/mysql-fault-server.js` 這個最小的模擬 MySQL 伺服器，在指定的指令斷線，驗證哪些指令會重做、哪些不會，預設的 `npm test` 就會執行。`tests/login-rules-upgrade.test.js` 驗證缺少登入規則欄位的舊資料庫會拒絕啟動，執行初始化後補上空欄位並保留原設定。`tests/mysql.test.js` 只有在設定 `DASH_TEST_MYSQL=1` 並提供真實 MySQL 時才會連線驗證初始化與遷移前備份還原，預設的 `npm test` 會略過；MySQL advisory lock 在多程序下的並行行為沒有自動測試。
 
 相關主題：[HTTP 請求管線](http-requests.md)、[Dash API](../integrations/dash-api.md)、[面板整合](../integrations/hosting-panels.md)、[一鍵更新](../operations/one-click-update.md)、[安裝與維護](../operations/setup-testing-and-wiki.md)。

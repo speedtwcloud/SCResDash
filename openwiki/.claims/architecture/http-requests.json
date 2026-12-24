@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b589939697de490fd03bed21dfcda0f84319c15eb885ca4d7e60e45684b62dd1",
+  "pageVersion": "sha256:47f7c3119879406f9c24ef264026493ca95b9a52afb76f5a6a77649574fbb1f1",
   "claims": [
     {
       "id": "claim_c74ea0a6ee8947ee9e9347d594084e34",
       "statement": "src/server.js 的 router 先套用一鍵更新的維護閘門，再依序分派 /api/*、Discord 登入與登出路由、拒絕其他非 GET/HEAD 方法（405 METHOD_NOT_ALLOWED）、外掛資產、靜態檔與 SPA 首頁，未攔截的例外交給 sendError。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L210-L269",
+          "resource": "repo://src/server.js#L214-L273",
           "version": "repo-lines-v1:sha256:3c7887e5138dc2e3a7969302eb3c54b6380539054b82170adbfc6a883586a54c:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNWRiMzFmYzVlYTcyMmEwNTg2ZDE0ODc1OGM4NjU3MDQ5MDU0ZjgzMWY4M2E2ZjgyYzEwYzlmZjFlNWI1YzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZmYjJkODc1NmUxODJiN2NkNTI4YjE2MmUwMTI2Y2JlZTUyYzFhMTk5NTQ4ZTI0OGJiNGRhNDg3N2Q4YWJiMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmMWNjZjVlYmJhNDRjMTBmNmMwODA3NGYyNzQ0ODBmMzExODM1ZTY0ODI2MTYzODMwZjQxNjZkMWFhMTdhZmQifQ"
         }
       ]
@@ -17,7 +17,7 @@
       "statement": "維護模式只放行 GET /api/admin/update；其他 API 回 503 {error: MAINTENANCE}、頁面回維護 HTML，皆帶 Retry-After: 30；非放行請求被計入進行中數量，更新在切換前最多等 15 秒讓它們結束。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L210-L217",
+          "resource": "repo://src/server.js#L214-L221",
           "version": "repo-lines-v1:sha256:7f6195d8355deae7ed136b2836db75dd5a7f475fdd8019aec1fa24529430c1f5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM1ZGIzMWZjNWVhNzIyYTA1ODZkMTQ4NzU4Yzg2NTcwNDkwNTRmODMxZjgzYTZmODJjMTBjOWZmMWU1YjVjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDkyN2RiNDczZWJiMTc1MTRlYWY2ZDZlMjc2OTYyYzRkOTk5NTIyOTY4MjhlM2NiYzlkMDhjMTUyN2MzODA0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmZiMmQ4NzU2ZTE4MmI3Y2Q1MjhiMTYyZTAxMjZjYmVlNTJjMWExOTk1NDhlMjQ4YmI0ZGE0ODc3ZDhhYmIyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTFiNjY2ZmJmZDAxNDVlN2Q0M2NjNzY0MGZjZTI5NGQ1NDJjYzVjMGNhNjUwODU1ZjczNDkzNGIxNTFjMzZhZCJ9"
         },
         {
@@ -31,7 +31,7 @@
       "statement": "handleApi 先把 /api/v1 交給 externalApi，其他 /api/v<數字> 回 404 API_VERSION_NOT_FOUND；之後建立 session、回應 GET /api/bootstrap、驗證 CSRF、要求登入者，再分流管理員路由表，或先做速率限制再比對會員路由表，找不到時回 404 API_NOT_FOUND。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1756-L1794",
+          "resource": "repo://src/api.js#L1773-L1811",
           "version": "repo-lines-v1:sha256:040a39a92178ca2f4e026bb7c8a5493cf30510373a34a17eed5c919d6dd69a67:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzA0ODY1NjE1ZGU5ZDQ4MGUxY2M1MWZlZWIyMzM0NGFkNjBjZTRjZjVjNzBmMmM1ZDUwYzUxYWExZmRjMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMTgzYjJiOTkyMTlkNTg1NTZiMTJiMzk0N2Q0ZjU2MTJlMDRjOTY5OTI2OGVjMjhmNDI0YzVkNDZkMDZjNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MzUyNjdhMGI2ZmEwMzRmNTY5YmI0ZTlmM2M3Mzk2N2I3MTlkMzEzMDUzYmYwYTAwZTJkNTdiMGM1YzkxMGIifQ"
         }
       ]
@@ -41,11 +41,11 @@
       "statement": "管理員 API 要求 admin = 1 且未停權，否則回 403 ADMIN_REQUIRED；表中沒有的路徑回 404 ADMIN_API_NOT_FOUND；管理員請求不經過會員速率限制。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1597-L1610",
+          "resource": "repo://src/api.js#L1614-L1627",
           "version": "repo-lines-v1:sha256:b465e3d622bf05d9650d90eef184e5b15f1371fde9f9c1e2ca0d4d31be82dcfb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZTc5NWJhZjA3NTAzYmNjYWUyY2VhYTk1MGVjOTUxYzM1MWEwNDNhZTM0NWFkMGJjYThlNzUwMmRiZmVmZTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMTgzYjJiOTkyMTlkNTg1NTZiMTJiMzk0N2Q0ZjU2MTJlMDRjOTY5OTI2OGVjMjhmNDI0YzVkNDZkMDZjNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxYTlkNWI2Njg0YmRjOTFjZTNhODkzMzU2N2MwOWQyMTA4ZTM1ZDNiMWI1NTA5MWEzY2Y4OGIyMzViYTAxZTgifQ"
         },
         {
-          "resource": "repo://src/api.js#L1776-L1780",
+          "resource": "repo://src/api.js#L1793-L1797",
           "version": "repo-lines-v1:sha256:c2193063da10f57352a479f05eb1621c05ad16d43ddbcd29948f2189581dafaa:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWZhNGI2YWIxZGM3NTExNjg2ODVlYTI5OGM4NGYyYjQzODg3N2E4ZjcwMWZlZjk4Mjg4NmQ3MGRjYWMyODFmNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDI4ZjBiNGRiZmMxYTc0Y2I1Yzg1MWZlMjViZDBlYTNiYTg3MjIwMTczNTdmOTliN2YyZGZmMGJhNjY3ZGE0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDkzZjA3NzcxOWVjZGM2OGY0MDM3OTNlNjBkZDA2YjM5MGVlMjNlNzJhMGFmMTRkYmRjYjBhYWEyZTA5ZTY0MCJ9"
         },
         {
@@ -83,7 +83,7 @@
       "statement": "會員速率限制規則為 write 每分鐘 60 次、redeem 每 10 分鐘 10 次、server.create 與 server.rebuild 各每 10 分鐘 5 次、panel.password 每 15 分鐘 3 次；讀取與 /quote 報價不計次，其餘寫入至少套用 write。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L679-L687",
+          "resource": "repo://src/api.js#L684-L692",
           "version": "repo-lines-v1:sha256:43eb16ac156ea558abf53b153bc0a41a758f4b5ee4f0681622ab6a2c581fc525:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjE3ZDZhMTM2YzQ4MmQ5ODM2OWJjNWI0MWUxY2E1MmE4MmE4ZjQxNjA0YmMxZTI1ODVmOWUwMzcyNWZkODI0NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDE1NjE1YjNkY2EyMmNjMzM0MmVhYWEzNGQwNjNkMTIxZWMzYWI2MWY4ODEzM2UxNDBiODhjZDQ2ZGRiZDUzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjdmOGUyODZlNTVkNzA2N2MzNjI3OTFmN2NjYzk4MGFiMGU5M2IwNmJjYzkxNDA0OTUzZGY2MjI4NmRkZDgyNiJ9"
         },
         {
@@ -101,7 +101,7 @@
       "statement": "rateLimit.consume 以滑動視窗計次，任一規則已滿時整個請求被拒且不消耗其他規則；被拒時回 429 RATE_LIMITED 與 retry_after，並設定相同秒數的 Retry-After 標頭。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L689-L695",
+          "resource": "repo://src/api.js#L694-L700",
           "version": "repo-lines-v1:sha256:f85c71ba417c2c1e5f4b6a35404e71977504ee394f8d5e8546c5b6d57c83bea6:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGRjNWQ1ZDA0MjdiNTJlNzNkMWUxYjI4M2VjOTk1NmZiNGExYjk1MDcxNGIxYTZiMWY3NGMxNzcyYzdjYmViZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzcyMGExMGY2N2ZjMzc1MjEzNGQyZThjOWE3NWIzNmU3MzZiYzIxNWVhMmIxOWJlNTk1YTkxYWJhM2ZjM2RkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTk5ZGRjNGMzYjVjY2I0YzhkMTZkZTEzMDc3N2M5ODhjN2IxNDVlNDlmZTMyMmY5YTk2ZmY0MDFkNDllNGIyMiJ9"
         },
         {
@@ -144,11 +144,11 @@
     },
     {
       "id": "claim_a5e901c9871a4b72bd5f4c2d24309dc3",
-      "statement": "tests/error-codes.test.js 要求 src/api.js、src/db.js、src/lib/http.js 不以中文句子建立錯誤，且介面可能顯示的錯誤代碼在 zh-TW 與 en-US 都能透過 apiErrorKeys 或 errors.api.<CODE> 找到訊息，PLUGIN_* 與少數不顯示的代碼除外。",
+      "statement": "tests/error-codes.test.js 要求 src/api.js、src/db.js、src/lib/http.js、src/services/loginSettings.js 不以中文句子建立錯誤，且介面可能顯示的錯誤代碼在 zh-TW 與 en-US 都能透過 apiErrorKeys 或 errors.api.<CODE> 找到訊息，PLUGIN_* 與少數不顯示的代碼除外。",
       "evidence": [
         {
-          "resource": "repo://tests/error-codes.test.js#L9-L40",
-          "version": "repo-lines-v1:sha256:027934148121060e3ab9b43ebffc42c977a325285ae420b2fbe9a3fb65bdba2d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MjlkMzU1MTY3NWViMGZkNjJkZGM0MTQzZjY0NTUxYWQxOThhMGRmMTQyOTgzZjdhMGYwNjNlYTA0YTI0MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzYzM2NmJiNDliOTg2OGRkZDZhYTY3MTRkMTVlYzdjMDE3MjE5NTdjOTUyMWQ2MjJkNGZhMGZjODQyOWQ5NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://tests/error-codes.test.js#L7-L40",
+          "version": "repo-lines-v1:sha256:e48aded7cf29fd14d06e5e578080c24bc2906a419de7cd6fba034bb647482837:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzYzRiODNkZThkMTZhMjlkNTg5ODUxNDBkNTkyMGEzYWQ3OWEwMDVlMzgyNjE1MGFjMzQ0ZmJjZWUyNmNhMDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhZjg3Y2M2ZTgzMWI3NGQ1NWMwMmI4MzBjZjc4ZmFjN2U2ZmUwYTg3ZGYwZWYyOTljNGY5NWEwZGVhMTU0YzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5YWFhMTI0MDQ3NDI2MjJjNzVkNTVkOTM2YjM0NGYyYzBjZjI4ODM4OWFlNzg1ZTFhMTg2MTAwNzA1Y2Y2MTUifQ"
         }
       ]
     },
@@ -167,7 +167,7 @@
       "statement": "系統更新路由捕捉帶 code 的錯誤，回應 {error: code}，訊息中「: 」之後的技術細節放在 detail。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1359-L1371",
+          "resource": "repo://src/api.js#L1365-L1377",
           "version": "repo-lines-v1:sha256:f19d85dabae2be3f24b516c5d33fdf66caa525a1cac55c84aff7dda7f728a506:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4ODI1M2U3MjNiZjA0ZDc1OWMzZWVjNGIwMzE0OTNlOGFlNWY0YWQzZDI2YTI0N2U4ZDA4YzlmYmM4MjUxZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1M2E0MjFmMGQyMGY2MWM4NmE2ODA0YWQ2N2QzOGRlMjM3NmFhOWI0NjQyZjAyYWU4NDlhZTU2Mjk5OTRiMWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ODUzZmZjNjliYmI3OTk3NjQzMDdjZWM3ODAxZWZkZTkyNzFmZmZkMGFhOTA2ZWE5NGE1MDIxYWFhMTU1YmQifQ"
         }
       ]
@@ -195,7 +195,7 @@
           "version": "repo-lines-v1:sha256:54c8393c3d2a7c3da26cefda4becae2cb909ccd996c978952eb14493cedcc9f8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZDNiYmQ3ODZlOWJiNTFkMDhmMDRmNGE2MjE2NTIxMWFhOTc1YjliYzgyN2ZjMzZjMTI4YzYwYmQ1ZTFiOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwMDAyYjUyNGM1ZWJiMzhmYWVlNTBkNDRiYmM4YTU3NTU2NDM3YTYwZDY4MjZlMGUzM2U4Y2MxNzg4ODhiZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0YzY5NGQyOGU3NzIwODFhMDg0ZWVkOGM5ZGJmNDA5ZDk5MjFlMWNiNmJjZGYzYjI4MDY5NDFjNmE4MDNjMDIifQ"
         },
         {
-          "resource": "repo://src/server.js#L26-L51",
+          "resource": "repo://src/server.js#L29-L54",
           "version": "repo-lines-v1:sha256:ec630784dc8c7f3967f4a20ea3bd0e09e36ce7a6d5225c89b218cebbf39f5398:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmZDI2NjI5NWQ1MjdlMDQwZjcyYzI0NTkzMTgyZDc0NGI3NWU0MjMyNTM0ZjVhMWE4ZjVkMmZjMDc4NGE4MDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0MjA4YTg0ZTFhNzZhNDU3YjM5NmM1OTQ5NWM4MDI2NDY1ZGI1MDBiYmM3MjE3NzJhNTc1NmVlYWMyOWM1MzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxNWQxOGM0YTAwODk4OTcwYjY3NzgyNTZhMDAxMDdlOWFmMTRhMWUzYzY4MjMwNTQ4NTZhODU4MzhmYzJlZDYifQ"
         },
         {
@@ -243,11 +243,11 @@
       "statement": "POST /auth/logout 要求與 session 相符的 x-csrf-token，不符時回 419 CSRF_TOKEN_INVALID；session 已不存在時回 200 且不清除 cookie；GET /auth/logout 不登出，只轉址到 /dashboard。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L198-L208",
+          "resource": "repo://src/server.js#L202-L212",
           "version": "repo-lines-v1:sha256:bcebf06dfdc62b0d3d31c0b045876780c9f4b1122840dac39c99dc5861b8b33f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ODk1MTMyNjYyMGI2OGZiNjBhYzBmM2ExMzBiOTRiYWJmMzlmNGYxODdmZWY1N2I3YWI5ZDkyN2Y3N2M3NjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMTI2N2Y2MWVlZDJkNTY4ZDM3MmE4NzE3MTljMjJhNDhmNTE3ZTEyNmNmYmM5Y2Q5MTkxYmRjNjQwMzkyOTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYzM2NWE2Y2IwM2YzOTljOTAyYTQ3NjIyYmRkOWFkZjNiYzI5OTU1N2U2Zjc4OWVhZTlhYjMxM2QxM2QzNzgifQ"
         },
         {
-          "resource": "repo://src/server.js#L235-L244",
+          "resource": "repo://src/server.js#L239-L248",
           "version": "repo-lines-v1:sha256:bd164a158d8ce5363d267612a80251afbc37df537baf172eb0ccbdb19fd8331e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZjQ0NWFhMjRjNWU0Y2U2NTg2MmYxZGNlOWU3ODEwNGJjNjlmMzdiMWMyN2FiZDcxYjAyOTg1ZmRjZTA1YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMjg4ZDQ0N2I0YjcxYTIzN2U4OTRiM2NhOTQ4OTgyNjRjYmQ0N2MzMDI0OTBiNWFlYWYyOWM1YjU4ZWRlYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwMDFiZjI3NGU4MzBhNzRlYjUxMDI3YmM4YTNiODA3ZWJlZDFkYTBiOWViY2UyNWU3Mjk4YmY1NjkxOTk3ZjcifQ"
         },
         {
@@ -255,10 +255,44 @@
           "version": "repo-lines-v1:sha256:16a83fc1b20ebe699d9ab9af3b7bea5941ca3d8636a6b956490e11db56696a41:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2YjgxMDhlZWRkNDI2OTVlYTZmMjJmYTQyOTQ3MWY0NTBmYWJkNmZmYWNmZmNmMDZmMmU5OWZmN2FiOTUyODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkNjNkNmQ1NTViNjFmYWJhYWVmOTQ0MGYxMjZjODYwOTBmNDhjMDE2MTJmMDE5MjA5YmZiOTYxMjZiYzQ0OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_8f66e26572a44caaaf3fef7b4250886b",
+      "statement": "tests/error-codes.test.js 要求登入規則的錯誤、警告、Discord 檢查項目與原因、登入拒絕原因及儲存前的確認項目在 zh-TW 與 en-US 都有說明文字。",
+      "evidence": [
+        {
+          "resource": "repo://tests/error-codes.test.js#L42-L62",
+          "version": "repo-lines-v1:sha256:e77db88271d55564699cf7ec8fccb75138d9a43e206ebf94682c4de7d04d5e03:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmOWNhYThjZWY2NzhjMWQ0YzBhMDc2M2ZiZjEzMTc4MThkZWMwMzVhY2Q0YWU5MDc2NWVhNjhhZGY2ZjM4NzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3NzhhOTU2ZmNmN2JjMmNhMGZjYWEwODhiNzA3MDMyMDMxNGU1MzQ3ZGU1ZGI1NzM1YzVjM2RhNzEwOGY2ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_555ccb8a00244c0d83c7d698c87103ae",
+      "statement": "後台的 Discord 規則讀取（GET /api/admin/settings/discord）與 Bot 檢查（GET／POST /api/admin/settings/discord/check）是分開的路由，POST check 會略過快取重新檢查；規則只由 POST /api/admin/settings/discord/rules 呼叫 loginSettings.save 修改。",
+      "evidence": [
+        {
+          "resource": "repo://src/api.js#L1435-L1448",
+          "version": "repo-lines-v1:sha256:111d726113da98e2927719b15e6d93ac50dd35da2256d207537c1d3fef5262d3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5Nzg2NDY0MDdhOTE5ZTNmMjVhNjdjOWZiZDE0ODc5MjcwODQ3MTdkZDIxYjVmOGRiNjU0YTQzNGU5OGYxNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTcyYTgyMGJhOThmNzZhNmU0NTIyODAzMjQ2MGI3NmE0ODJjMjQxMGI3MTU1YWNiNDA3ZDNmZjc5ZWY4OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkOTQ3NThlMDNjNTc2MzNmYTY5N2UyZThkMGY5ZTQ5ZTc1ZDFmZmY3ODFiOGE1ZjZkMDUyODZmNWI0MTQ4MjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYwNjRkMjIwMDZmZjRmM2VlMDJiZDQ1ZDQ1ZTY4YzQ3YjYyMGZmYThmYjA1ZDcyNTQ3OTY5YjRhOGEzZDNlMjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8d1f32a8192c425aa0a2b5f9e0272ade",
+      "statement": "rejectPanelAccess 以 userState 判斷，帳號狀態不是 normal 時回 403 AUTH_REQUIRED。",
+      "evidence": [
+        {
+          "resource": "repo://src/api.js#L1629-L1633",
+          "version": "repo-lines-v1:sha256:e8faac1a27aa3fcd89445fd863b2f5b5f1f9ba71be7297f1f070c45dcc8ddc1e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2I0MDExMDBkNzdiODNkYjYwZWY0NjZjOWEyNjkxMDY1MGQ2OGY2NGJlMTljYzVhZDgwZWU0ODQ4MjEwODgyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmY0MzY3MGQ0MjI3NjYyY2Q0OTlkMjRmNjQ0NDMwMGQ3YWQ1OGQ5ZDIxOGQ2MDExNDIwMzk3ODgyMjQwMmUwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDhiOGQ2ZGY5OTEwZDE2MjE5YzQ3MDI1ODY1MTcwOGNkMDZhZGNhOWIxZmUyZWMwYjBkZTNiMjA0NzdjYzE2NiJ9"
+        },
+        {
+          "resource": "repo://src/services/loginRules.js#L84-L89",
+          "version": "repo-lines-v1:sha256:0e6c44007319da37e09cf9eb85548450eb11205907a34a061672193a07e3867c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY2YmIxZTg2NTQzMjQwNTA1MDRkMjliNTEwZGQ2MzQ1NWJkYzI5MjliZDcxMmQ3ZWU5NzQ4M2Y3YWY5OTAyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDEyZDQ0Y2ZhMjFhMDE1MWE5N2YxZGRhNjczODhkMmQ5ZmQyNjJlZjU2N2IzNzMxYzA2M2JhN2U3YWZlNjQ1NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTgyOTY2NTIwZmJiYWVkM2Y0OTcwZDU0NTM1Mjk3MzE4OTVkMWE0OTc2NGE2ZTEwZWM2YWRkNGJhNmJkOWQ0MSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-23T10:32:43.544Z"
+    "at": "2026-12-23T11:00:16.354Z"
   }
 }

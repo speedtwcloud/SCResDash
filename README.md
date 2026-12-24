@@ -151,14 +151,14 @@ Run `npm run check` for JavaScript, JSON and locale parity, then `npm test` for 
 ## 開發注意事項 / Development Notes
 
 - 給使用者看的頁面說明要短、自然、直觀。除非是管理員頁面，否則不要使用太多實作名詞。
-- 對話框請使用 SweetAlert2。
+- 對話框請使用 SweetAlert2，並透過 `public/assets/app/dialogs.js` 的 `dialog()`、`confirmDialog()`、`notify()` 開啟。SweetAlert2 在頁面畫好後才載入，這些函式會先等它載完。
 - `.env` 必須保密，不要把 Discord secret、Bot token 或 Application API key 暴露到前端。
 - SQLite 與 MySQL 共用資料層。SQL 集中在資料層維護。
 - 刪除伺服器會移除本機 `server_records` 紀錄；操作日誌仍由 `log_retention_days` 控制保留天數。
 - `redeem_log` 不會被 `log_retention_days` 清理，因為它用來防止同一帳號重複兌換同一個代碼。
 
 - Keep user-facing subtitles short, natural, and clear. Avoid implementation-heavy terms unless the page is for admins.
-- Use SweetAlert2 for dialogs.
+- Use SweetAlert2 for dialogs, opened through `dialog()`, `confirmDialog()` and `notify()` in `public/assets/app/dialogs.js`. SweetAlert2 loads after the page is drawn, and these functions wait for it.
 - Keep `.env` private. Never expose Discord secrets, Bot tokens, or Application API keys to the browser.
 - SQLite and MySQL share the same data layer. Keep SQL in that layer.
 - Deleting a server removes its local `server_records` row; activity logs are still controlled by `log_retention_days`.

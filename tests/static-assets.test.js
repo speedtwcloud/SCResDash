@@ -106,7 +106,11 @@ test('the page gets content-hash asset versions and only matching versions are i
   const styleVersion = html.match(/\/assets\/styles\.css\?v=([A-Za-z0-9_-]+)"/)?.[1];
   assert.match(appVersion, /^[A-Za-z0-9_-]{12}$/);
   assert.equal(styleVersion, (await fileHash(path.resolve('public/assets/styles.css'))).slice(0, 12));
-  assert.match(html, /\/vendor\/sweetalert2\/sweetalert2\.all\.min\.js\?v=[A-Za-z0-9_-]{12}"/);
+  // SweetAlert2 waits in an inert template, so it never holds up the first paint.
+  const dialogAssets = html.match(/<template id="dash-dialog-assets">([\s\S]*?)<\/template>/)?.[1] || '';
+  assert.match(dialogAssets, /\/vendor\/sweetalert2\/sweetalert2\.min\.js\?v=[A-Za-z0-9_-]{12}"/);
+  assert.match(dialogAssets, /\/vendor\/sweetalert2\/sweetalert2\.min\.css\?v=[A-Za-z0-9_-]{12}"/);
+  assert.doesNotMatch(html.replace(dialogAssets, ''), /sweetalert2/);
   assert.doesNotMatch(html, /\?v=20\d{6}/, 'hand-written dates are replaced');
   const urls = [...html.matchAll(/(?:href|src)="(\/(?:assets|vendor)\/[^"]+)"/g)].map((match) => match[1]);
   assert.ok(urls.length >= 7);

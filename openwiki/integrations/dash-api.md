@@ -5,7 +5,7 @@ description: Dash API v1 的金鑰、scopes、驗證順序、持久化限流、�
 tags: [api, authentication, scopes, idempotency, rate-limiting]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-23T11:00:16.354Z
 sources:
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
@@ -15,7 +15,9 @@ sources:
     resource: repo://src/externalApi.js
   - id: openwiki-source-b24d56f76a6e141fa06dfd86
     resource: repo://src/services/apiKeys.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+  - id: openwiki-source-106b62dbf8cb52e43bf39181
+    resource: repo://src/services/loginSettings.js
+generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
 ---
 
 # Dash 對外 API 與金鑰授權
@@ -51,6 +53,8 @@ Token 包含隨機 ID 與 32-byte 隨機 secret。驗證會檢查格式、固定
 | 調整代幣 | `POST /users/{discord_id}/coins` | `coins:write` |
 | 建立兌換碼 | `POST /redeem-codes` | `redeem-codes:write` |
 | 寫入活動紀錄 | `POST /logs` | `logs:write` |
+
+`GET /users/{discord_id}` 的 `flags.in_dc_server` 與 `flags.agree_terms` 是使用者上次登入時的檢查結果。網站不要求的檢查不會執行，旗標仍記為 `true`。同名的 `requirements` 欄位表示網站目前是否要求該項檢查，值為 `false` 時不能把旗標當成使用者已加入社群或已同意條款。`status.key` 依旗標與停權狀態計算，與 Dash 介面共用 `accountState()`，見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)。
 
 沒有以對外 v1 建立面板伺服器或管理 API key 的 endpoint。使用者與伺服器回應採明確序列化，省略 email、上游敏感資料與 key secret。伺服器狀態來自 Dash 紀錄，不保證是當下的遠端狀態。
 

@@ -5,7 +5,7 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-23T11:00:16.354Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
@@ -23,6 +23,8 @@ sources:
     resource: repo://src/server.js
   - id: openwiki-source-9cfa8805bc3e9cdef8d5d035
     resource: repo://src/services/auth.js
+  - id: openwiki-source-ae0558ab9d5f1fd2521b9ed7
+    resource: repo://src/services/loginRules.js
   - id: openwiki-source-80dd8555eb88c281b08eb728
     resource: repo://src/services/update/index.js
   - id: openwiki-source-829536112e42d19b07f82616
@@ -37,7 +39,7 @@ sources:
     resource: repo://tests/session.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+generated: { by: "claude-code", at: "2026-12-23T11:00:16.354Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -73,7 +75,7 @@ Dash 只有一個 HTTP handler：`src/server.js` 的 `router`。它依路徑把�
 | 7 | 會員請求先檢查速率限制 | 429 `RATE_LIMITED` |
 | 8 | 會員路由表比對 | 404 `API_NOT_FOUND` |
 
-管理員請求在第 6 步就離開，不套用會員速率限制。讀取面板帳號建議與初始憑證的會員路由另外以 `rejectPanelAccess` 要求未停權、已在 Discord 社群且同意條款。
+管理員請求在第 6 步就離開，不套用會員速率限制。讀取面板帳號建議與初始憑證的會員路由另外以 `rejectPanelAccess` 要求帳號狀態為 `normal`，也就是未停權，而且上次登入記錄的社群與條款旗標都通過。站點不要求的檢查在登入時就記為通過，見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)。
 
 ## 路由表格式
 
@@ -82,6 +84,7 @@ Dash 只有一個 HTTP handler：`src/server.js` 的 `router`。它依路徑把�
 `src/api.js` 有兩張表：
 
 - `adminRoutes`：控制台統計、系統更新、外掛、站點與面板設定、API key、節點與 Egg、用戶、兌換碼、伺服器與日誌。用戶與兌換碼列表接受 `q`、`status`、`type`、`role`、`guild`、`terms`、`order`、`page`、`size`，由資料庫搜尋與分頁後回傳該頁與總數。
+  Discord 登入規則有獨立的路由：`GET /api/admin/settings/discord` 立即回傳規則與遮罩後的設定，不等 Discord；`GET`／`POST /api/admin/settings/discord/check` 回傳 Bot 檢查結果，`POST` 會重新檢查；只有 `POST /api/admin/settings/discord/rules` 能修改規則。
 - `memberRoutes`：個人資料、資源與報價、伺服器建立與操作、兌換碼、語言偏好、面板帳號提示與密碼重設、個人日誌。
 
 handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應表加一列；較具體的路徑要放在可能吃掉它的通用路徑前面。
@@ -112,7 +115,7 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 
 系統更新的路由另外包一層：更新服務的錯誤帶 `code`，訊息中 `: ` 後的技術細節放進 `detail`。
 
-前端 `public/assets/app/messages.js` 以 `apiErrorKeys` 或 `errors.api.<CODE>` 語言鍵翻譯代碼，`params` 與 `retry_after` 成為翻譯變數。`tests/error-codes.test.js` 掃描 `src/api.js`、`src/db.js` 與 `src/lib/http.js`：`new Error()` 不可放中文句子，每個介面可能顯示的代碼都要在 zh-TW 與 en-US 有訊息；登入轉址、不存在的路由、只有外部 API 會碰到的代碼與 `PLUGIN_*` 例外。`/api/v1` 有自己的錯誤格式，不受這套規則影響。
+前端 `public/assets/app/messages.js` 以 `apiErrorKeys` 或 `errors.api.<CODE>` 語言鍵翻譯代碼，`params` 與 `retry_after` 成為翻譯變數。`tests/error-codes.test.js` 掃描 `src/api.js`、`src/db.js`、`src/lib/http.js` 與 `src/services/loginSettings.js`：`new Error()` 不可放中文句子，每個介面可能顯示的代碼都要在 zh-TW 與 en-US 有訊息；登入轉址、不存在的路由、只有外部 API 會碰到的代碼與 `PLUGIN_*` 例外。同一檔案另外要求登入規則的每個錯誤、警告、Discord 檢查結果、拒絕原因與儲存前的確認項目在兩種語言都有說明。`/api/v1` 有自己的錯誤格式，不受這套規則影響。
 
 ## 靜態資產與首頁
 

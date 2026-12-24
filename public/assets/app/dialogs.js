@@ -1,4 +1,6 @@
 // SweetAlert2 dialogs, toasts and the panel account notices shown after sign-in.
+// Code that runs only while a dialog is open can use getSwal(); anything that opens one
+// goes through dialog(), notify() or waitForSwal(), which load SweetAlert2 first.
 
 import { state, icon, escapeHtml } from './core.js';
 import { t } from './i18n.js';
@@ -9,6 +11,83 @@ export function getSwal() {
   if (window.Sweetalert2 && typeof window.Sweetalert2.fire === 'function') return window.Sweetalert2;
   if (window.SweetAlert2 && typeof window.SweetAlert2.fire === 'function') return window.SweetAlert2;
   return null;
+}
+
+// SweetAlert2 is not needed to draw a page. Its script and styles wait in an inert
+// <template> whose URLs the server versions, and load once the browser is idle or at the
+// first key or pointer press. A dialog that opens sooner waits for them; a toast waits
+// briefly and then uses the simple fallback toast.
+const DIALOG_WAIT = 8000;
+const TOAST_WAIT = 1500;
+const assetLoads = new Map();
+let swalLoad = null;
+let waiting = 0;
+
+function loadAsset(url, create) {
+  if (!assetLoads.has(url)) {
+    assetLoads.set(url, new Promise((resolve, reject) => {
+      const element = create(url);
+      element.addEventListener('load', resolve, { once: true });
+      element.addEventListener('error', () => {
+        element.remove();
+        assetLoads.delete(url);
+        reject(new Error(`${url} did not load.`));
+      }, { once: true });
+      document.head.append(element);
+    }));
+  }
+  return assetLoads.get(url);
+}
+
+const stylesheet = (url) => Object.assign(document.createElement('link'), { rel: 'stylesheet', href: url });
+const script = (url) => Object.assign(document.createElement('script'), { src: url });
+
+// Resolves to SweetAlert2, or null when it cannot load; the next call tries again.
+export function loadSwal() {
+  const ready = getSwal();
+  if (ready) return Promise.resolve(ready);
+  if (!swalLoad) {
+    const assets = document.getElementById('dash-dialog-assets')?.content;
+    const styleUrl = assets?.querySelector('link')?.getAttribute('href');
+    const scriptUrl = assets?.querySelector('script')?.getAttribute('src');
+    swalLoad = styleUrl && scriptUrl
+      ? Promise.all([loadAsset(styleUrl, stylesheet), loadAsset(scriptUrl, script)]).then(getSwal, () => null)
+      : Promise.resolve(null);
+    swalLoad.then((swal) => { if (!swal) swalLoad = null; });
+  }
+  return swalLoad;
+}
+
+export function preloadSwal() {
+  const events = ['pointerdown', 'keydown', 'touchstart'];
+  const load = () => {
+    for (const name of events) window.removeEventListener(name, load, true);
+    loadSwal();
+  };
+  for (const name of events) window.addEventListener(name, load, { capture: true, passive: true });
+  if ('requestIdleCallback' in window) window.requestIdleCallback(load, { timeout: 4000 });
+  else setTimeout(load, 1500);
+}
+
+// The promise's value, or null when it takes longer than the limit.
+function within(promise, limit) {
+  let timer;
+  const late = new Promise((resolve) => { timer = setTimeout(resolve, limit, null); });
+  return Promise.race([promise, late]).finally(() => clearTimeout(timer));
+}
+
+// While a dialog waits for SweetAlert2 the pointer shows that the page is busy.
+export async function waitForSwal(limit = DIALOG_WAIT) {
+  const ready = getSwal();
+  if (ready) return ready;
+  waiting += 1;
+  document.documentElement.classList.add('dialog-loading');
+  try {
+    return await within(loadSwal(), limit);
+  } finally {
+    waiting -= 1;
+    if (!waiting) document.documentElement.classList.remove('dialog-loading');
+  }
 }
 
 function swalOptions(options) {
@@ -31,7 +110,7 @@ function swalOptions(options) {
 }
 
 export async function dialog(options) {
-  const swal = getSwal();
+  const swal = await waitForSwal();
   if (swal) {
     const config = swalOptions(options);
     if (/^\/admin(?:\/|$)/.test(location.pathname)) {
@@ -93,9 +172,10 @@ export async function showRootAdminProfileReview() {
       ${body}
     </li>`;
   const copyLabel = (copied) => `${icon(copied ? 'check' : 'copy')}<span>${escapeHtml(t(copied ? 'dashboard.copied' : 'dashboard.copy'))}</span>`;
+  const swal = await waitForSwal();
   await dialog({
     title: t('dashboard.rootAdminProfileTitle'),
-    ...(getSwal() ? {
+    ...(swal ? {
       html: `
         <p class="panel-review-lead"><span>${escapeHtml(t('dashboard.rootAdminProfileBody'))}</span> <span>${escapeHtml(t('dashboard.rootAdminProfileWhy'))}</span></p>
         <ol class="panel-review-steps">
@@ -156,7 +236,7 @@ export async function showInitialPanelCredentials() {
   if (!state.bootstrap?.user || location.pathname.startsWith('/auth/')) return;
   const { credentials } = await api('/api/panel/initial-credentials');
   if (!credentials) return;
-  const swal = getSwal();
+  const swal = await waitForSwal();
   const acknowledge = () => api('/api/panel/initial-credentials', {
     method: 'DELETE',
     body: JSON.stringify({ id: credentials.id }),
@@ -221,21 +301,28 @@ function fallbackToast(message, type = 'success') {
   setTimeout(() => item.remove(), 4200);
 }
 
+function swalToast(swal, message, type) {
+  swal.fire(
+    swalOptions({
+      toast: true,
+      position: 'top-end',
+      icon: type,
+      titleText: message,
+      showConfirmButton: false,
+      timer: 2600,
+      timerProgressBar: true,
+    })
+  );
+}
+
 export function notify(message, type = 'success') {
   const swal = getSwal();
   if (swal) {
-    swal.fire(
-      swalOptions({
-        toast: true,
-        position: 'top-end',
-        icon: type,
-        titleText: message,
-        showConfirmButton: false,
-        timer: 2600,
-        timerProgressBar: true,
-      })
-    );
+    swalToast(swal, message, type);
     return;
   }
-  fallbackToast(message, type);
+  within(loadSwal(), TOAST_WAIT).then((loaded) => {
+    if (loaded) swalToast(loaded, message, type);
+    else fallbackToast(message, type);
+  });
 }
