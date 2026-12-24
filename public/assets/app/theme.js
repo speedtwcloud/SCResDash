@@ -3,7 +3,7 @@
 import { root, state, navItems, icon, escapeHtml } from './core.js';
 import { SafeHtml } from './html.js';
 import { t } from './i18n.js';
-import { clampPercent, brandImage, refreshBrandImages, communityLink, applyDashboardConfig } from './branding.js';
+import { clampPercent, brandImage, brandLockup, refreshBrandImages, communityLink, applyDashboardConfig } from './branding.js';
 import { navigate } from './api.js';
 import { greeting, formatShortDate, number, avatar } from './format.js';
 import { resourceDefinitions, resourceCard, resourceStrip, syncShellState, pageHead } from './shell.js';
@@ -15,7 +15,7 @@ let defaultTheme;
 // The interface handed to themes. Built once every module has loaded.
 // Themes get markup as plain strings, as before html`` templates existed.
 const themeContext = () => Object.freeze({
-  root, state, t, icon: (name) => String(icon(name)), escapeHtml, clampPercent, brandImage, refreshBrandImages, communityLink, navItems,
+  root, state, t, icon: (name) => String(icon(name)), escapeHtml, clampPercent, brandImage, brandLockup, refreshBrandImages, communityLink, navItems,
   avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading,
   formatShortDate, pageHead: (title, subtitle, actions, context) => String(pageHead(title, subtitle, actions, context)), logList, navigate, syncShellState,
 });

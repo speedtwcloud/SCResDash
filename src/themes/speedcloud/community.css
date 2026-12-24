@@ -221,7 +221,9 @@ body.menu-open { overflow: hidden; }
 .discord-login > .icon:last-child { margin-left: auto; width: 18px; height: 18px; }
 .discord-login > .icon:first-child { width: 21px; height: 21px; margin-right: 4px; }
 .login-footer { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; padding: 18px 24px 29px; font-size: .71rem; color: var(--muted); text-align: center; }
-.login-footer .icon { width: 14px; height: 14px; }
+.login-footer span { min-width: 0; overflow-wrap: anywhere; }
+.login-footer a { color: inherit; text-decoration: none; }
+.login-footer a:hover, .login-footer a:focus-visible { text-decoration: underline; }
 
 /* Dashboard: welcome, resources, then the projects that matter. */
 .dashboard-page { gap: 26px; }

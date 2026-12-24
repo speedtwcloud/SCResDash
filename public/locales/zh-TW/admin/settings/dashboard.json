@@ -1,7 +1,7 @@
 {
   "admin.dashboardSettings.brand.background": "網站背景",
   "admin.dashboardSettings.brand.banner": "登入頁標誌",
-  "admin.dashboardSettings.brand.bannerHelp": "顯示於登入頁頂部。",
+  "admin.dashboardSettings.brand.bannerHelp": "顯示於登入頁頂部。未自訂圖片時，顯示網站圖示與站名。",
   "admin.dashboardSettings.brand.deepColor": "深色背景",
   "admin.dashboardSettings.brand.icon": "網站圖示",
   "admin.dashboardSettings.brand.iconHelp": "用於瀏覽器與選單圖示。",
@@ -9,7 +9,7 @@
   "admin.dashboardSettings.brand.lightColor": "淺色背景",
   "admin.dashboardSettings.brand.name": "組織名稱",
   "admin.dashboardSettings.brand.sidebarBanner": "頁首品牌圖",
-  "admin.dashboardSettings.brand.sidebarBannerHelp": "顯示於儀表板頁首；手機版會移到右上方。",
+  "admin.dashboardSettings.brand.sidebarBannerHelp": "顯示於儀表板頁首；手機版會移到右上方。未自訂圖片時，顯示網站圖示與站名。",
   "admin.dashboardSettings.brand.title": "外觀設定",
   "admin.dashboardSettings.colorPicker": "選擇顏色",
   "admin.dashboardSettings.appearance.backgroundBlur": "背景模糊度 (%)",
