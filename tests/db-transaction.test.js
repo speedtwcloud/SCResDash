@@ -4,9 +4,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { DatabaseSync } = require('node:sqlite');
 const { databaseFixture } = require('./database-fixture');
 const { transaction } = require('../src/database/transaction');
+const { Database } = require('../src/database/connection');
+const { openSqlite } = require('../src/database/sqlite');
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-transaction-test-'));
 const fixture = databaseFixture(path.join(directory, 'test.sqlite'));
@@ -24,111 +25,151 @@ let scratch;
 
 before(async () => {
   await fixture.setup();
-  db.init();
-  db.upsertUserFromDiscord({ discord_id: memberId, discord_name: 'Member', email: 'member@example.test', avatar_url: '' }, { inDiscord: true, agreeTerms: true });
-  scratch = new DatabaseSync(scratchPath);
-  scratch.exec('PRAGMA journal_mode = WAL; CREATE TABLE items (name TEXT NOT NULL)');
+  await db.init();
+  await db.upsertUserFromDiscord({ discord_id: memberId, discord_name: 'Member', email: 'member@example.test', avatar_url: '' }, { inDiscord: true, agreeTerms: true });
+  scratch = openSqlite({ path: scratchPath }, { create: true });
+  await scratch.exec('CREATE TABLE items (name TEXT NOT NULL)');
 });
 
 after(async () => {
-  scratch.close();
-  db.close();
+  await scratch.close();
+  await db.close();
   await fixture.cleanup();
   assert.ok(path.basename(directory).startsWith('dash-transaction-test-'));
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-const names = () => scratch.prepare('SELECT name FROM items ORDER BY rowid').all().map((row) => row.name);
+const names = async () => (await scratch.prepare('SELECT name FROM items ORDER BY rowid').all()).map((row) => row.name);
+const insert = (name) => scratch.prepare('INSERT INTO items (name) VALUES (?)').run(name);
+const tick = () => new Promise((resolve) => setImmediate(resolve));
 
-test('a transaction commits its writes and returns the action result', () => {
-  scratch.exec('DELETE FROM items');
-  const result = transaction(scratch, () => {
-    scratch.prepare('INSERT INTO items (name) VALUES (?)').run('kept');
+test('a transaction commits its writes and returns the action result', async () => {
+  await scratch.exec('DELETE FROM items');
+  const result = await transaction(scratch, async () => {
+    await insert('kept');
     return 'done';
   });
   assert.equal(result, 'done');
-  assert.deepEqual(names(), ['kept']);
-  assert.equal(scratch.isTransaction, false);
+  assert.deepEqual(await names(), ['kept']);
+  assert.equal(scratch.inTransaction, false);
 });
 
-test('a failed action rolls back and rethrows the same error', () => {
-  scratch.exec('DELETE FROM items');
+test('a failed action rolls back and rethrows the same error', async () => {
+  await scratch.exec('DELETE FROM items');
   const failure = new Error('stop');
-  assert.throws(() => transaction(scratch, () => {
-    scratch.prepare('INSERT INTO items (name) VALUES (?)').run('discarded');
+  await assert.rejects(transaction(scratch, async () => {
+    await insert('discarded');
+    await tick();
     throw failure;
   }), (error) => error === failure);
-  assert.deepEqual(names(), []);
-  assert.equal(scratch.isTransaction, false);
+  assert.deepEqual(await names(), []);
+  assert.equal(scratch.inTransaction, false);
 });
 
-test('a nested transaction becomes a savepoint inside the outer one', () => {
-  scratch.exec('DELETE FROM items');
-  transaction(scratch, () => {
-    scratch.prepare('INSERT INTO items (name) VALUES (?)').run('outer');
-    assert.throws(() => transaction(scratch, () => {
-      scratch.prepare('INSERT INTO items (name) VALUES (?)').run('inner');
+test('a nested transaction becomes a savepoint inside the outer one', async () => {
+  await scratch.exec('DELETE FROM items');
+  await transaction(scratch, async () => {
+    await insert('outer');
+    await assert.rejects(transaction(scratch, async () => {
+      await insert('inner');
       throw new Error('inner failed');
     }), /inner failed/);
-    transaction(scratch, () => scratch.prepare('INSERT INTO items (name) VALUES (?)').run('inner kept'));
+    await transaction(scratch, () => insert('inner kept'));
   });
-  assert.deepEqual(names(), ['outer', 'inner kept']);
+  assert.deepEqual(await names(), ['outer', 'inner kept']);
 });
 
-test('the outermost transaction takes the write lock before the action runs', () => {
-  const other = new DatabaseSync(scratchPath);
-  other.exec('PRAGMA busy_timeout = 0');
+test('transactions in one process take turns, and other statements wait for the open one', async () => {
+  await scratch.exec('DELETE FROM items');
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const first = transaction(scratch, async () => {
+    await insert('first');
+    await gate;
+    await insert('first again');
+  });
+  await tick();
+  // Started while the first transaction is open: neither may see or join its writes.
+  const second = transaction(scratch, () => insert('second'));
+  const outside = names();
+  await tick();
+  release();
+  await Promise.all([first, second]);
+  assert.deepEqual(await outside, ['first', 'first again']);
+  assert.deepEqual(await names(), ['first', 'first again', 'second']);
+});
+
+test('statements started inside a transaction keep using it after an await', async () => {
+  await scratch.exec('DELETE FROM items');
+  await assert.rejects(transaction(scratch, async () => {
+    await Promise.all(['a', 'b', 'c'].map(async (name) => {
+      await tick();
+      await insert(name);
+    }));
+    assert.equal((await names()).length, 3);
+    throw new Error('undo all');
+  }), /undo all/);
+  assert.deepEqual(await names(), []);
+});
+
+test('the outermost transaction takes the write lock before the action runs', async () => {
+  const other = openSqlite({ path: scratchPath });
+  await other.exec('PRAGMA busy_timeout = 0');
   try {
-    transaction(scratch, () => {
-      assert.throws(() => transaction(other, () => assert.fail('the second writer must wait')), /locked/);
+    await transaction(scratch, async () => {
+      await assert.rejects(transaction(other, () => assert.fail('the second writer must wait')), /locked/);
     });
   } finally {
-    other.close();
+    await other.close();
   }
 });
 
-test('an async action is refused and its writes are rolled back', () => {
-  scratch.exec('DELETE FROM items');
-  assert.throws(() => transaction(scratch, async () => {
-    scratch.prepare('INSERT INTO items (name) VALUES (?)').run('async');
-  }), /must be synchronous/);
-  assert.deepEqual(names(), []);
+test('BEGIN, COMMIT and ROLLBACK go through transaction() only', async () => {
+  for (const sql of ['BEGIN', 'BEGIN IMMEDIATE', 'START TRANSACTION', 'COMMIT', 'ROLLBACK']) {
+    await assert.rejects(scratch.exec(sql), /Use transaction\(\)/);
+  }
 });
 
-test('a failed rollback does not hide the error that stopped the transaction', () => {
+test('a failed rollback does not hide the error that stopped the transaction', async () => {
   const statements = [];
-  const connection = {
-    dialect: 'mysql',
-    inTransaction: false,
-    exec(sql) {
-      statements.push(sql);
-      if (sql === 'BEGIN IMMEDIATE') this.inTransaction = true;
-      if (sql === 'ROLLBACK') throw new Error('connection lost');
+  const session = {
+    transactionLost: false,
+    async begin() { statements.push('BEGIN'); },
+    async commit() { statements.push('COMMIT'); },
+    async rollback() {
+      statements.push('ROLLBACK');
+      throw new Error('connection lost');
     },
+    async execute(kind, sql) { statements.push(sql); },
   };
+  const connection = new Database({ dialect: 'mysql', withSession: (action) => action(session), close() {} });
   const failure = new Error('write failed');
-  assert.throws(() => transaction(connection, () => { throw failure; }), (error) => error === failure);
-  assert.deepEqual(statements, ['BEGIN IMMEDIATE', 'ROLLBACK']);
+  await assert.rejects(transaction(connection, async () => { throw failure; }), (error) => error === failure);
+  assert.deepEqual(statements, ['BEGIN', 'ROLLBACK']);
 
   // After a lost MySQL connection the transaction is already gone: no savepoint rollback is sent.
   statements.length = 0;
-  connection.inTransaction = true;
-  assert.throws(() => transaction(connection, () => { connection.transactionLost = true; throw failure; }), (error) => error === failure);
-  assert.equal(statements.length, 1);
-  assert.match(statements[0], /^SAVEPOINT dash_savepoint_\d+$/);
+  session.rollback = async () => { statements.push('ROLLBACK'); };
+  await assert.rejects(transaction(connection, async () => {
+    await transaction(connection, async () => { session.transactionLost = true; throw failure; });
+  }), (error) => error === failure);
+  assert.equal(statements.length, 3);
+  assert.equal(statements[0], 'BEGIN');
+  assert.match(statements[1], /^SAVEPOINT dash_savepoint_\d+$/);
+  assert.equal(statements[2], 'ROLLBACK');
 });
 
-test('dashboard writes can run inside an API transaction and roll back with it', () => {
-  db.createRedeemCode({ code: 'NESTED', type: 'reusable', max_uses: 0, prize_coin: 5 });
-  const coins = db.getUser(memberId).coin;
-  assert.throws(() => apiStore.transaction(() => {
-    db.redeemCodeForUser(memberId, 'NESTED');
-    db.updateRedeemCode('NESTED', { type: 'reusable', max_uses: 3 });
+test('dashboard writes can run inside an API transaction and roll back with it', async () => {
+  await db.createRedeemCode({ code: 'NESTED', type: 'reusable', max_uses: 0, prize_coin: 5 });
+  const coins = (await db.getUser(memberId)).coin;
+  await assert.rejects(apiStore.transaction(async () => {
+    await db.redeemCodeForUser(memberId, 'NESTED');
+    await db.updateRedeemCode('NESTED', { type: 'reusable', max_uses: 3 });
     throw new Error('receipt failed');
   }), /receipt failed/);
-  assert.equal(db.getUser(memberId).coin, coins);
-  assert.equal(db.listUserLogs(memberId).filter((log) => log.type === 'redeem').length, 0);
+  assert.equal((await db.getUser(memberId)).coin, coins);
+  assert.equal((await db.listUserLogs(memberId)).filter((log) => log.type === 'redeem').length, 0);
 
-  apiStore.transaction(() => db.redeemCodeForUser(memberId, 'NESTED'));
-  assert.equal(db.getUser(memberId).coin, coins + 5);
+  await apiStore.transaction(() => db.redeemCodeForUser(memberId, 'NESTED'));
+  assert.equal((await db.getUser(memberId)).coin, coins + 5);
 });

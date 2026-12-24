@@ -40,8 +40,8 @@ const RESOURCE_UPGRADE_ITEMS = [
   { resource: 'databases', label: '資料庫', unitLabel: '個', priceLabel: '每個', order: 7 },
 ];
 
-function pricedPlans() {
-  const prices = db.getResourcePrices();
+async function pricedPlans() {
+  const prices = await db.getResourcePrices();
   const priceFor = (resource, amount) => {
     const item = prices[resource];
     if (!item) return UPGRADE_PLANS.find((plan) => plan.resource === resource && plan.amount === amount)?.price || 0;
@@ -53,8 +53,8 @@ function pricedPlans() {
   }));
 }
 
-function resourcePriceList() {
-  const prices = db.getResourcePrices();
+async function resourcePriceList() {
+  const prices = await db.getResourcePrices();
   return RESOURCE_UPGRADE_ITEMS.map((item) => {
     const price = prices[item.resource] || {};
     return {
@@ -65,9 +65,9 @@ function resourcePriceList() {
   });
 }
 
-function resourceUpgradeQuote(body, user = null) {
+async function resourceUpgradeQuote(body, user = null) {
   const raw = body?.resources && typeof body.resources === 'object' ? body.resources : body || {};
-  const items = resourcePriceList()
+  const items = (await resourcePriceList())
     .map((item) => {
       const rawAmount = raw[item.resource];
       const amount = toInt(rawAmount);
@@ -101,8 +101,8 @@ function resourceUpgradeQuote(body, user = null) {
 
 const SERVER_CREATE_PRICE_RESOURCES = ['cpu', 'ram', 'disk', 'additional_port', 'backup', 'databases'];
 
-function serverCreateQuote(request, user = null) {
-  const config = db.getConfig();
+async function serverCreateQuote(request, user = null) {
+  const config = await db.getConfig();
   const percent = Math.min(Math.max(toInt(config.server_create_price_percent), 0), 100);
   const requested = {
     cpu: toInt(request.cpu),
@@ -112,7 +112,7 @@ function serverCreateQuote(request, user = null) {
     backup: toInt(request.backup),
     databases: toInt(request.databases),
   };
-  const priceItems = Object.fromEntries(resourcePriceList().map((item) => [item.resource, item]));
+  const priceItems = Object.fromEntries((await resourcePriceList()).map((item) => [item.resource, item]));
   const items = SERVER_CREATE_PRICE_RESOURCES.map((resource) => {
     const item = priceItems[resource];
     const amount = Math.max(toInt(requested[resource]), 0);
@@ -137,10 +137,10 @@ function serverCreateQuote(request, user = null) {
   };
 }
 
-function serverResourceUpdateQuote(server, request, user = null) {
-  const config = db.getConfig();
+async function serverResourceUpdateQuote(server, request, user = null) {
+  const config = await db.getConfig();
   const percent = Math.min(Math.max(toInt(config.server_create_price_percent), 0), 100);
-  const priceItems = Object.fromEntries(resourcePriceList().map((item) => [item.resource, item]));
+  const priceItems = Object.fromEntries((await resourcePriceList()).map((item) => [item.resource, item]));
   const items = SERVER_CREATE_PRICE_RESOURCES.map((resource) => {
     const item = priceItems[resource];
     const amount = Math.max(toInt(request[resource]) - toInt(server[resource]), 0);
@@ -231,12 +231,12 @@ function serializeAdminUser(user) {
   };
 }
 
-function serializeAdminUserDetail(user) {
+async function serializeAdminUserDetail(user) {
   return {
     user: serializeAdminUser(user),
-    requirements: loginSettings.requirements(),
-    resources: db.getResourceUsage(user.discord_id),
-    servers: db.listServersForUser(user.discord_id),
+    requirements: await loginSettings.requirements(),
+    resources: await db.getResourceUsage(user.discord_id),
+    servers: await db.listServersForUser(user.discord_id),
   };
 }
 
@@ -356,14 +356,14 @@ function serverRecordState(record, panelServer) {
   return { ...state, reason: '', expiry: '' };
 }
 
-function localNodeName(nodeId) {
+async function localNodeName(nodeId) {
   const id = Number(nodeId || 0);
   if (!id) return '';
-  const node = db.listAdminNodes().find((item) => Number(item.ptero_node_id) === id);
+  const node = (await db.listAdminNodes()).find((item) => Number(item.ptero_node_id) === id);
   return node?.display_name || node?.name || '';
 }
 
-function serializeAdminServer(record, panelServer) {
+async function serializeAdminServer(record, panelServer) {
   const state = serverRecordState(record, panelServer);
   return {
     id: record.id,
@@ -378,7 +378,7 @@ function serializeAdminServer(record, panelServer) {
     owner_panel_id: record.owner_panel_id || null,
     egg_name: record.egg_name || '',
     node_id: panelServer?.node_id || record.node_id,
-    node_name: panelServer?.node_name || record.node_name || localNodeName(panelServer?.node_id || record.node_id) || record.node_id || '-',
+    node_name: panelServer?.node_name || record.node_name || await localNodeName(panelServer?.node_id || record.node_id) || record.node_id || '-',
     cpu: panelServer?.limits?.cpu ?? record.cpu,
     ram: panelServer?.limits?.ram ?? record.ram,
     disk: panelServer?.limits?.disk ?? record.disk,
@@ -390,7 +390,7 @@ function serializeAdminServer(record, panelServer) {
   };
 }
 
-function serializeUserServer(record, panelServer, panelError = '') {
+async function serializeUserServer(record, panelServer, panelError = '') {
   let status = serverRecordState(record, panelServer);
   if (panelError) {
     status = {
@@ -412,7 +412,7 @@ function serializeUserServer(record, panelServer, panelError = '') {
     egg_name: record.egg_name || '',
     egg_nests: record.egg_nests || '',
     node_id: panelServer?.node_id || record.node_id,
-    node_name: panelServer?.node_name || record.node_name || localNodeName(panelServer?.node_id || record.node_id) || '-',
+    node_name: panelServer?.node_name || record.node_name || await localNodeName(panelServer?.node_id || record.node_id) || '-',
     cpu: panelServer?.limits?.cpu ?? record.cpu,
     ram: panelServer?.limits?.ram ?? record.ram,
     disk: panelServer?.limits?.disk ?? record.disk,
@@ -430,7 +430,7 @@ function serializeUserServer(record, panelServer, panelError = '') {
 
 async function serializeUserServers(records) {
   if (!pterodactyl.isConfigured()) {
-    return records.map((record) => serializeUserServer(record, null));
+    return Promise.all(records.map((record) => serializeUserServer(record, null)));
   }
   const entries = await Promise.all(
     records.map(async (record) => {
@@ -443,18 +443,18 @@ async function serializeUserServers(records) {
     })
   );
   const panelByRecordId = new Map(entries);
-  return records.map((record) => {
+  return Promise.all(records.map((record) => {
     const match = panelByRecordId.get(record.id) || {};
     return serializeUserServer(record, match.panelServer, match.error);
-  });
+  }));
 }
 
 async function userServersPayload(user) {
-  return serializeUserServers(db.listServersForUser(user.discord_id));
+  return serializeUserServers(await db.listServersForUser(user.discord_id));
 }
 
 async function userServerPayload(user, identity) {
-  const server = db.getServerByIdentityForUser(user.discord_id, identity);
+  const server = await db.getServerByIdentityForUser(user.discord_id, identity);
   if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
   const [serialized] = await serializeUserServers([server]);
   return serialized;
@@ -493,26 +493,26 @@ function filterAdminServers(servers, url) {
   });
 }
 
-function matchPanelOwner(panelServer) {
+async function matchPanelOwner(panelServer) {
   const ownerExternalId = String(panelServer.owner_external_id || '').trim();
   const ownerUsername = String(panelServer.owner_username || '').trim();
   const ownerLastName = String(panelServer.owner_last_name || '').trim();
   if (env.panelProvider === 'pelican') {
     // Discord display names are mutable and can be shared by multiple users.
-    return ownerExternalId ? db.getUser(ownerExternalId) : db.getUserByPanelId(panelServer.owner_panel_id);
+    return ownerExternalId ? await db.getUser(ownerExternalId) : await db.getUserByPanelId(panelServer.owner_panel_id);
   }
   // Dash stores the Discord ID in last_name; older accounts used the Discord ID username or display name.
   return (
-    db.getUserByPanelId(panelServer.owner_panel_id) ||
-    db.getUser(ownerExternalId) ||
-    db.getUser(ownerLastName) ||
-    db.getUser(ownerUsername) ||
-    db.getUserByDiscordName(ownerLastName)
+    await db.getUserByPanelId(panelServer.owner_panel_id) ||
+    await db.getUser(ownerExternalId) ||
+    await db.getUser(ownerLastName) ||
+    await db.getUser(ownerUsername) ||
+    await db.getUserByDiscordName(ownerLastName)
   );
 }
 
-function serializeOrphanServer(panelServer) {
-  const matchedUser = matchPanelOwner(panelServer);
+async function serializeOrphanServer(panelServer) {
+  const matchedUser = await matchPanelOwner(panelServer);
   return {
     ptero_server_id: panelServer.id,
     name: panelServer.name,
@@ -529,13 +529,13 @@ function serializeOrphanServer(panelServer) {
           email: matchedUser.email,
         }
       : null,
-    node_name: panelServer.node_name || localNodeName(panelServer.node_id) || panelServer.node_id || '-',
+    node_name: panelServer.node_name || await localNodeName(panelServer.node_id) || panelServer.node_id || '-',
     admin_url: pteroAdminServerUrl(panelServer.id),
   };
 }
 
 async function adminServersPayload(url) {
-  const records = db.listAdminServers();
+  const records = await db.listAdminServers();
   let panelServers = [];
   let panelError = '';
   if (pterodactyl.isConfigured()) {
@@ -547,7 +547,7 @@ async function adminServersPayload(url) {
   }
   const panelById = new Map(panelServers.map((server) => [Number(server.id), server]));
   const servers = filterAdminServers(
-    records.map((record) => serializeAdminServer(record, panelById.get(Number(record.ptero_server_id)))),
+    await Promise.all(records.map((record) => serializeAdminServer(record, panelById.get(Number(record.ptero_server_id))))),
     url
   );
   return {
@@ -563,9 +563,9 @@ async function adminOrphanServersPayload() {
     return { orphans: [], panelUrl: env.activePanel.panelUrl || '', pterodactylConfigured: false };
   }
   const panelServers = await pterodactyl.listServers();
-  const linkedIds = db.listActivePteroServerIds();
+  const linkedIds = await db.listActivePteroServerIds();
   return {
-    orphans: panelServers.filter((server) => !linkedIds.has(Number(server.id))).map(serializeOrphanServer),
+    orphans: await Promise.all(panelServers.filter((server) => !linkedIds.has(Number(server.id))).map(serializeOrphanServer)),
     panelUrl: env.activePanel.panelUrl || '',
     pterodactylConfigured: true,
   };
@@ -666,12 +666,12 @@ function listLanguages(extensions = plugins.publicExtensions().languages) {
   return [...languages.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
 
-function currentUser(session) {
-  return session.discord_id ? db.getUser(session.discord_id) : null;
+async function currentUser(session) {
+  return session.discord_id ? await db.getUser(session.discord_id) : null;
 }
 
-function requireCurrentUser(res, session) {
-  const user = currentUser(session);
+async function requireCurrentUser(res, session) {
+  const user = await currentUser(session);
   if (!user) {
     sendJson(res, 401, { error: 'AUTH_REQUIRED' });
     return null;
@@ -699,18 +699,18 @@ function rejectRateLimited(req, res, url, user) {
   return true;
 }
 
-function publicBootstrap(session) {
-  const user = currentUser(session);
+async function publicBootstrap(session) {
+  const user = await currentUser(session);
   const extensions = plugins.publicExtensions();
   return {
-    config: serializeConfig(db.getConfig()),
+    config: serializeConfig(await db.getConfig()),
     csrfToken: session.csrf_token,
     user: serializeUser(user),
-    resources: user ? db.getResourceUsage(user.discord_id) : null,
+    resources: user ? await db.getResourceUsage(user.discord_id) : null,
     languages: listLanguages(extensions.languages),
     pluginCards: extensions.cards,
-    upgradePlans: pricedPlans(),
-    resourcePrices: resourcePriceList(),
+    upgradePlans: await pricedPlans(),
+    resourcePrices: await resourcePriceList(),
   };
 }
 
@@ -754,8 +754,8 @@ function validateServerResourceBody(body) {
   };
 }
 
-function assertResourceCapacity(user, request) {
-  const usage = db.getResourceUsage(user.discord_id);
+async function assertResourceCapacity(user, request) {
+  const usage = await db.getResourceUsage(user.discord_id);
   const checks = ['cpu', 'ram', 'disk', 'databases', 'backup', 'additional_port'];
   if (usage.used.server_count + 1 > usage.total.max_server) {
     throw Object.assign(new Error('SERVER_LIMIT_REACHED'), { statusCode: 409 });
@@ -767,8 +767,8 @@ function assertResourceCapacity(user, request) {
   }
 }
 
-function assertResourceUpdateCapacity(user, server, request) {
-  const usage = db.getResourceUsage(user.discord_id);
+async function assertResourceUpdateCapacity(user, server, request) {
+  const usage = await db.getResourceUsage(user.discord_id);
   const checks = ['cpu', 'ram', 'disk', 'databases', 'backup', 'additional_port'];
   for (const key of checks) {
     const nextUsed = usage.used[key] - toInt(server[key]) + request[key];
@@ -779,19 +779,19 @@ function assertResourceUpdateCapacity(user, server, request) {
 }
 
 async function createServer(user, body) {
-  const egg = db.getEgg(body.egg_id);
+  const egg = await db.getEgg(body.egg_id);
   if (!egg) throw Object.assign(new Error('EGG_UNAVAILABLE'), { statusCode: 400 });
-  const node = db.getNode(body.node_id);
+  const node = await db.getNode(body.node_id);
   if (!node) throw Object.assign(new Error('NODE_UNAVAILABLE'), { statusCode: 400 });
   const request = validateServerRequest(body, egg);
-  assertResourceCapacity(user, request);
-  const quote = serverCreateQuote(request, user);
+  await assertResourceCapacity(user, request);
+  const quote = await serverCreateQuote(request, user);
   if (quote.total_price > 0 && !quote.enough_coin) {
     throw Object.assign(new Error('NOT_ENOUGH_COINS'), { statusCode: 409 });
   }
   let charged = false;
   if (quote.total_price > 0) {
-    db.chargeUserCoins(user.discord_id, quote.total_price);
+    await db.chargeUserCoins(user.discord_id, quote.total_price);
     charged = true;
   }
 
@@ -801,14 +801,14 @@ async function createServer(user, body) {
       let freshUser = user;
       if (!freshUser.panel_id) {
         await panelAccounts.ensurePanelUser(user);
-        freshUser = db.getUser(user.discord_id);
+        freshUser = await db.getUser(user.discord_id);
       }
       pteroServer = await pterodactyl.createServer(freshUser, egg, node, request);
     }
   } catch (error) {
     if (charged) {
       try {
-        db.refundUserCoins(user.discord_id, quote.total_price);
+        await db.refundUserCoins(user.discord_id, quote.total_price);
       } catch {
         // Keep the original creation error visible to the caller.
       }
@@ -818,7 +818,7 @@ async function createServer(user, body) {
 
   try {
     const uuid = pteroServer?.uuid || crypto.randomUUID();
-    const record = db.createServerRecord({
+    const record = await db.createServerRecord({
       discord_id: user.discord_id,
       ptero_server_id: pteroServer?.id || null,
       uuid,
@@ -835,12 +835,12 @@ async function createServer(user, body) {
       status: pteroServer ? 'installing' : 'running',
       suspended: 0,
     });
-  db.logUserAction(user.discord_id, 'server_create', `建立伺服器 ${request.name}`);
+  await db.logUserAction(user.discord_id, 'server_create', `建立伺服器 ${request.name}`);
     return { ...record, create_price: quote.total_price };
   } catch (error) {
     if (charged) {
       try {
-        db.refundUserCoins(user.discord_id, quote.total_price);
+        await db.refundUserCoins(user.discord_id, quote.total_price);
       } catch {
         // Keep the original creation error visible to the caller.
       }
@@ -890,8 +890,8 @@ async function waitForPteroServerDeleted(serverId, attempts = 18) {
   throw Object.assign(new Error('SERVER_DELETE_PENDING'), { statusCode: 409 });
 }
 
-function requireEditableServer(user, identity) {
-  const server = db.getServerByIdentityForUser(user.discord_id, identity);
+async function requireEditableServer(user, identity) {
+  const server = await db.getServerByIdentityForUser(user.discord_id, identity);
   if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
   if (server.status === 'pending_claim') {
     throw Object.assign(new Error('SERVER_CLAIM_REQUIRED'), { statusCode: 409 });
@@ -900,20 +900,20 @@ function requireEditableServer(user, identity) {
 }
 
 async function updateUserServerName(user, identity, body) {
-  const server = requireEditableServer(user, identity);
+  const server = await requireEditableServer(user, identity);
   const name = validateServerName(body);
   if (pterodactyl.isConfigured() && server.ptero_server_id) {
     await pterodactyl.updateServerDetails(server, { name });
   }
-  db.updateServerName(server.id, name);
-  db.logUserAction(user.discord_id, 'server_rename', `重新命名伺服器 ${server.name} -> ${name}`);
+  await db.updateServerName(server.id, name);
+  await db.logUserAction(user.discord_id, 'server_rename', `重新命名伺服器 ${server.name} -> ${name}`);
   return userServerPayload(user, server.identifier || server.id);
 }
 
 async function updateUserServerEgg(user, identity, body) {
-  const server = requireEditableServer(user, identity);
-  const egg = db.getEgg(body.egg_id);
-  const previousEgg = db.getEgg(server.egg_id);
+  const server = await requireEditableServer(user, identity);
+  const egg = await db.getEgg(body.egg_id);
+  const previousEgg = await db.getEgg(server.egg_id);
   if (!egg) throw Object.assign(new Error('EGG_UNAVAILABLE'), { statusCode: 400 });
   if (toInt(egg.egg_id) === toInt(server.egg_id)) {
     throw Object.assign(new Error('SERVER_SAME_TYPE'), { statusCode: 409 });
@@ -927,20 +927,20 @@ async function updateUserServerEgg(user, identity, body) {
   let updated = server;
   let recreateWarning = '';
   if (!pterodactyl.isConfigured() || !server.ptero_server_id) {
-    updated = db.updateServerEgg(server.id, egg.egg_id);
+    updated = await db.updateServerEgg(server.id, egg.egg_id);
   } else {
     const panelServer = await pterodactyl.getServer(server.ptero_server_id);
     const allocationId = toInt(panelServer.allocation_id);
     if (!allocationId) {
       throw Object.assign(new Error('SERVER_ALLOCATION_MISSING'), { statusCode: 409 });
     }
-    const node = db.getNode(panelServer.node_id || server.node_id);
+    const node = await db.getNode(panelServer.node_id || server.node_id);
     if (!node) throw Object.assign(new Error('SERVER_NODE_MISSING'), { statusCode: 409 });
 
     let freshUser = user;
     if (!freshUser.panel_id) {
       await panelAccounts.ensurePanelUser(user);
-      freshUser = db.getUser(user.discord_id);
+      freshUser = await db.getUser(user.discord_id);
     }
 
     const replacementRequest = {
@@ -956,14 +956,14 @@ async function updateUserServerEgg(user, identity, body) {
 
     let deletionConfirmed = false;
     try {
-      db.updateServerStatus(server.id, 'recreating', server.suspended, '正在建立乾淨環境');
+      await db.updateServerStatus(server.id, 'recreating', server.suspended, '正在建立乾淨環境');
       await pterodactyl.serverAction(server, 'delete');
       await waitForPteroServerDeleted(server.ptero_server_id);
       deletionConfirmed = true;
 
       const pteroServer = await createPteroServerWithRetry(freshUser, egg, node, replacementRequest, 10);
       const uuid = pteroServer?.uuid || crypto.randomUUID();
-      updated = db.replaceServerPanelIdentity(server.id, {
+      updated = await db.replaceServerPanelIdentity(server.id, {
         ptero_server_id: pteroServer?.id || null,
         uuid,
         identifier: pteroServer?.identifier || uuid.slice(0, 8),
@@ -982,7 +982,7 @@ async function updateUserServerEgg(user, identity, body) {
     } catch (error) {
       const reason = pterodactylErrorText(error);
       if (!deletionConfirmed) {
-        db.updateServerStatus(server.id, server.status || 'running', server.suspended, server.suspend_reason || '');
+        await db.updateServerStatus(server.id, server.status || 'running', server.suspended, server.suspend_reason || '');
         throw error;
       }
 
@@ -990,7 +990,7 @@ async function updateUserServerEgg(user, identity, body) {
         try {
           const restoredServer = await createPteroServerWithRetry(freshUser, previousEgg, node, replacementRequest, 8);
           const uuid = restoredServer?.uuid || crypto.randomUUID();
-          updated = db.replaceServerPanelIdentity(server.id, {
+          updated = await db.replaceServerPanelIdentity(server.id, {
             ptero_server_id: restoredServer?.id || null,
             uuid,
             identifier: restoredServer?.identifier || uuid.slice(0, 8),
@@ -1006,25 +1006,25 @@ async function updateUserServerEgg(user, identity, body) {
             status: 'installing',
             suspended: 0,
           });
-          db.logUserAction(user.discord_id, 'server_egg_update_rollback', `更改 ${server.name} 類型失敗，已重建原類型。原因：${reason}`);
+          await db.logUserAction(user.discord_id, 'server_egg_update_rollback', `更改 ${server.name} 類型失敗，已重建原類型。原因：${reason}`);
           recreateWarning = { code: 'SERVER_TYPE_ROLLED_BACK', params: { reason } };
         } catch (restoreError) {
           const restoreReason = pterodactylErrorText(restoreError);
-          db.updateServerStatus(server.id, 'recreate_failed', 0, `新類型失敗：${reason}；恢復失敗：${restoreReason}`);
-          db.logUserAction(user.discord_id, 'server_egg_update_failed', `更改 ${server.name} 類型失敗，恢復原類型也失敗。原因：${reason} / ${restoreReason}`);
+          await db.updateServerStatus(server.id, 'recreate_failed', 0, `新類型失敗：${reason}；恢復失敗：${restoreReason}`);
+          await db.logUserAction(user.discord_id, 'server_egg_update_failed', `更改 ${server.name} 類型失敗，恢復原類型也失敗。原因：${reason} / ${restoreReason}`);
           throw Object.assign(new Error('SERVER_TYPE_RESTORE_FAILED'), { statusCode: 502, params: { reason, restoreReason } });
         }
       }
 
       if (!recreateWarning) {
-        db.updateServerStatus(server.id, 'recreate_failed', 0, reason);
-        db.logUserAction(user.discord_id, 'server_egg_update_failed', `更改 ${server.name} 類型失敗。原因：${reason}`);
+        await db.updateServerStatus(server.id, 'recreate_failed', 0, reason);
+        await db.logUserAction(user.discord_id, 'server_egg_update_failed', `更改 ${server.name} 類型失敗。原因：${reason}`);
         throw Object.assign(new Error('SERVER_TYPE_CHANGE_FAILED'), { statusCode: 502, params: { reason } });
       }
     }
   }
   if (!recreateWarning) {
-    db.logUserAction(user.discord_id, 'server_egg_update', `更新伺服器 ${server.name} 類型為 ${egg.egg_name}`);
+    await db.logUserAction(user.discord_id, 'server_egg_update', `更新伺服器 ${server.name} 類型為 ${egg.egg_name}`);
   }
   const payload = await userServerPayload(user, updated.identifier || updated.id);
   if (recreateWarning) payload.recreate_warning = recreateWarning;
@@ -1032,31 +1032,31 @@ async function updateUserServerEgg(user, identity, body) {
 }
 
 async function updateUserServerResources(user, identity, body) {
-  const server = requireEditableServer(user, identity);
+  const server = await requireEditableServer(user, identity);
   const values = validateServerResourceBody(body);
-  const egg = db.getEgg(server.egg_id);
+  const egg = await db.getEgg(server.egg_id);
   if (egg && (values.cpu < toInt(egg.min_cpu) || values.ram < toInt(egg.min_ram) || values.disk < toInt(egg.min_disk))) {
     throw Object.assign(new Error('SERVER_BELOW_EGG_MINIMUM'), { statusCode: 409 });
   }
-  assertResourceUpdateCapacity(user, server, values);
-  const quote = serverResourceUpdateQuote(server, values, user);
+  await assertResourceUpdateCapacity(user, server, values);
+  const quote = await serverResourceUpdateQuote(server, values, user);
   if (quote.total_price > 0 && !quote.enough_coin) {
     throw Object.assign(new Error('NOT_ENOUGH_COINS'), { statusCode: 409 });
   }
   let charged = false;
   if (quote.total_price > 0) {
-    db.chargeUserCoins(user.discord_id, quote.total_price);
+    await db.chargeUserCoins(user.discord_id, quote.total_price);
     charged = true;
   }
   try {
     if (pterodactyl.isConfigured() && server.ptero_server_id) {
       await pterodactyl.updateServerBuild(server, values);
     }
-    db.updateServerResources(server.id, values);
+    await db.updateServerResources(server.id, values);
   } catch (error) {
     if (charged) {
       try {
-        db.refundUserCoins(user.discord_id, quote.total_price);
+        await db.refundUserCoins(user.discord_id, quote.total_price);
       } catch {
         // Keep the original update error visible to the caller.
       }
@@ -1064,14 +1064,14 @@ async function updateUserServerResources(user, identity, body) {
     throw error;
   }
   const logCost = quote.total_price > 0 ? `，花費 ${quote.total_price} 代幣` : '';
-  db.logUserAction(user.discord_id, 'server_resources_update', `更新伺服器 ${server.name} 資源${logCost}`);
+  await db.logUserAction(user.discord_id, 'server_resources_update', `更新伺服器 ${server.name} 資源${logCost}`);
   const payload = await userServerPayload(user, server.identifier || server.id);
   payload.resource_update_price = quote.total_price;
   return payload;
 }
 
 async function handleServerAction(user, serverId, action) {
-  const server = db.getServerForUser(user.discord_id, serverId);
+  const server = await db.getServerForUser(user.discord_id, serverId);
   if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
   const allowed = new Set(['suspend', 'unsuspend', 'reinstall', 'delete']);
   if (!allowed.has(action)) {
@@ -1092,26 +1092,26 @@ async function handleServerAction(user, serverId, action) {
   }
 
   if (action === 'delete') {
-    db.deleteServerRecord(server.id);
+    await db.deleteServerRecord(server.id);
   } else if (action === 'suspend') {
-    db.updateServerStatus(server.id, 'suspended', 1);
+    await db.updateServerStatus(server.id, 'suspended', 1);
   } else if (action === 'unsuspend') {
-    db.updateServerStatus(server.id, 'running', 0);
+    await db.updateServerStatus(server.id, 'running', 0);
   } else if (action === 'reinstall') {
-    db.updateServerStatus(server.id, 'installing', server.suspended);
+    await db.updateServerStatus(server.id, 'installing', server.suspended);
   }
 
-  db.logUserAction(user.discord_id, `server_${action}`, `對伺服器 ${server.name} 執行 ${action}`);
-  return db.getServerForUser(user.discord_id, server.id) || { ...server, status: 'deleted' };
+  await db.logUserAction(user.discord_id, `server_${action}`, `對伺服器 ${server.name} 執行 ${action}`);
+  return await db.getServerForUser(user.discord_id, server.id) || { ...server, status: 'deleted' };
 }
 
 async function handleServerInherit(user, serverId) {
-  const server = db.getServerForUser(user.discord_id, serverId);
+  const server = await db.getServerForUser(user.discord_id, serverId);
   if (!server || server.status !== 'pending_claim') {
     throw Object.assign(new Error('SERVER_CLAIM_NOT_FOUND'), { statusCode: 404 });
   }
 
-  assertResourceCapacity(user, {
+  await assertResourceCapacity(user, {
     cpu: server.cpu,
     ram: server.ram,
     disk: server.disk,
@@ -1126,8 +1126,8 @@ async function handleServerInherit(user, serverId) {
     next = panelServerState(panelServer, server);
   }
 
-  const updated = db.acceptPendingServer(server.id, next.status === 'pending_claim' ? 'running' : next.status, next.suspended);
-  db.logUserAction(user.discord_id, 'server_inherit', `繼承伺服器 ${server.name}`);
+  const updated = await db.acceptPendingServer(server.id, next.status === 'pending_claim' ? 'running' : next.status, next.suspended);
+  await db.logUserAction(user.discord_id, 'server_inherit', `繼承伺服器 ${server.name}`);
   return updated;
 }
 
@@ -1137,12 +1137,12 @@ async function resetPanelPassword(user) {
     let freshUser = user;
     if (!freshUser.panel_id) {
       await panelAccounts.ensurePanelUser(user);
-      freshUser = db.getUser(user.discord_id);
+      freshUser = await db.getUser(user.discord_id);
     }
     await pterodactyl.resetPassword(freshUser.panel_id, password);
   }
-  db.deletePanelCredentials(user.discord_id);
-  db.logUserAction(user.discord_id, 'panel_password_reset', '重設面板密碼');
+  await db.deletePanelCredentials(user.discord_id);
+  await db.logUserAction(user.discord_id, 'panel_password_reset', '重設面板密碼');
   return password;
 }
 
@@ -1150,8 +1150,8 @@ function handleError(res, error) {
   sendError(res, error);
 }
 
-function adminStatsPayload() {
-  const stats = db.dashboardStats();
+async function adminStatsPayload() {
+  const stats = await db.dashboardStats();
   return {
     stats,
     update: updater().summary(),
@@ -1162,7 +1162,7 @@ function adminStatsPayload() {
   };
 }
 
-function adminPterodactylPayload() {
+async function adminPterodactylPayload() {
   return {
     provider: env.panelProvider,
     panelUrl: env.activePanel.panelUrl || '',
@@ -1172,8 +1172,8 @@ function adminPterodactylPayload() {
     },
     configured: pterodactyl.isConfigured(),
     counts: {
-      nodes: db.listAdminNodes().length,
-      eggs: db.listAdminEggs().length,
+      nodes: (await db.listAdminNodes()).length,
+      eggs: (await db.listAdminEggs()).length,
     },
   };
 }
@@ -1189,7 +1189,7 @@ function configuredSecret(value) {
   };
 }
 
-function adminDiscordPayload() {
+async function adminDiscordPayload() {
   return {
     oauth: {
       clientId: env.discord.clientId || '',
@@ -1203,14 +1203,14 @@ function adminDiscordPayload() {
       botToken: configuredSecret(env.discord.botToken),
       configured: Boolean(env.discord.guildId && env.discord.botToken),
     },
-    rules: loginSettings.adminRules(),
+    rules: await loginSettings.adminRules(),
   };
 }
 
-function configPayload() {
+async function configPayload() {
   return {
-    config: db.getConfig(),
-    prices: db.getResourcePrices(),
+    config: await db.getConfig(),
+    prices: await db.getResourcePrices(),
   };
 }
 
@@ -1285,8 +1285,8 @@ function normalizeServerSuspendBody(body) {
   return { reason, expiry: expiry || '' };
 }
 
-function requireAdminTarget(identity) {
-  const target = db.getAdminUserByIdentity(decodePathPart(identity));
+async function requireAdminTarget(identity) {
+  const target = await db.getAdminUserByIdentity(decodePathPart(identity));
   if (!target) {
     const error = new Error('USER_NOT_FOUND');
     error.statusCode = 404;
@@ -1315,7 +1315,7 @@ function logQueryOptions(url) {
 }
 
 async function handleAdminServerAction(adminUser, serverId, action, body = {}) {
-  const server = db.getAdminServer(serverId);
+  const server = await db.getAdminServer(serverId);
   if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
   const allowed = new Set(['suspend', 'unsuspend', 'delete']);
   if (!allowed.has(action)) throw Object.assign(new Error('SERVER_ACTION_UNSUPPORTED'), { statusCode: 400 });
@@ -1330,11 +1330,11 @@ async function handleAdminServerAction(adminUser, serverId, action, body = {}) {
   }
 
   if (action === 'delete') {
-    db.deleteServerRecord(server.id);
+    await db.deleteServerRecord(server.id);
   } else if (action === 'suspend') {
-    db.updateServerStatus(server.id, 'suspended', 1, suspendMeta.reason, suspendMeta.expiry);
+    await db.updateServerStatus(server.id, 'suspended', 1, suspendMeta.reason, suspendMeta.expiry);
   } else {
-    db.updateServerStatus(server.id, 'running', 0, '');
+    await db.updateServerStatus(server.id, 'running', 0, '');
   }
 
   const detail =
@@ -1343,22 +1343,22 @@ async function handleAdminServerAction(adminUser, serverId, action, body = {}) {
       : action === 'unsuspend'
         ? `恢復伺服器 ${server.name}`
         : `刪除伺服器 ${server.name}`;
-  db.logUserAction(adminUser.discord_id, `admin_server_${action}`, detail);
-  return db.getAdminServer(server.id) || { ...server, status: 'deleted' };
+  await db.logUserAction(adminUser.discord_id, `admin_server_${action}`, detail);
+  return await db.getAdminServer(server.id) || { ...server, status: 'deleted' };
 }
 
 async function claimOrphanServer(adminUser, pteroServerId) {
   if (!pterodactyl.isConfigured()) throw Object.assign(new Error('PANEL_NOT_CONFIGURED'), { statusCode: 409 });
-  if (db.getActiveServerByPteroId(pteroServerId)) {
+  if (await db.getActiveServerByPteroId(pteroServerId)) {
     throw Object.assign(new Error('SERVER_ALREADY_LINKED'), { statusCode: 409 });
   }
   const panelServer = await pterodactyl.getServer(pteroServerId);
-  const targetUser = matchPanelOwner(panelServer);
+  const targetUser = await matchPanelOwner(panelServer);
   if (!targetUser) {
     throw Object.assign(new Error('CLAIM_USER_NOT_FOUND'), { statusCode: 404 });
   }
-  const record = db.createServerRecord(serverRecordFromPanel(panelServer, targetUser.discord_id));
-  db.logUserAction(adminUser.discord_id, 'admin_server_claim', `將伺服器 ${panelServer.name} 歸戶給 ${targetUser.discord_name}`);
+  const record = await db.createServerRecord(serverRecordFromPanel(panelServer, targetUser.discord_id));
+  await db.logUserAction(adminUser.discord_id, 'admin_server_claim', `將伺服器 ${panelServer.name} 歸戶給 ${targetUser.discord_name}`);
   return { record, targetUser };
 }
 
@@ -1381,7 +1381,7 @@ const adminRoutes = createRouter([
   ['GET', '/api/admin', async ({ res }) => {
     // Refresh the cached release in the background (at most every few hours) for the console notice.
     updater().check().catch(() => {});
-    sendJson(res, 200, adminStatsPayload());
+    sendJson(res, 200, await adminStatsPayload());
   }],
   ['GET', '/api/admin/update', updateRoute(async update => [200, await update.payload()])],
   ['POST', '/api/admin/update/check', updateRoute(async (update) => {
@@ -1402,11 +1402,11 @@ const adminRoutes = createRouter([
     sendJson(res, 200, plugins.catalog());
   }],
   ['POST', '/api/admin/plugins', async ({ req, res, user }) => {
-    const logEvent = event => db.logUserAction(user.discord_id, 'admin_plugin_update',
+    const logEvent = async event => await db.logUserAction(user.discord_id, 'admin_plugin_update',
       `${event.action}: ${event.id}${event.version ? '@' + event.version : ''}`);
     if (req.headers['content-type'] === 'application/zip') {
       const event = await plugins.importArchive(await readBytes(req, plugins.MAX_ARCHIVE_BYTES));
-      logEvent(event);
+      await logEvent(event);
       const imported = { id: event.id, version: event.version, category: event.category };
       sendJson(res, 200, { ...plugins.catalog(), imported, importedCategory: event.category });
       return;
@@ -1416,174 +1416,180 @@ const adminRoutes = createRouter([
       sendJson(res, 400, { error: 'PLUGIN_ACTION_INVALID' });
       return;
     }
-    logEvent(plugins.applyAction(body));
+    await logEvent(plugins.applyAction(body));
     sendJson(res, 200, plugins.catalog());
   }],
   ['GET', '/api/admin/settings/dashboard', async ({ res }) => {
-    sendJson(res, 200, configPayload());
+    sendJson(res, 200, await configPayload());
   }],
   ['POST', '/api/admin/settings/dashboard', async ({ req, res, user }) => {
     const body = await readJson(req);
-    if (body.config) db.updateConfig(body.config);
-    if (body.prices) db.updateResourcePrices(body.prices);
-    db.logUserAction(user.discord_id, 'admin_dashboard_settings_update', '更新 Dashboard 設定');
-    sendJson(res, 200, configPayload());
+    await db.atomic(async () => {
+      if (body.config) await db.updateConfig(body.config);
+      if (body.prices) await db.updateResourcePrices(body.prices);
+      await db.logUserAction(user.discord_id, 'admin_dashboard_settings_update', '更新 Dashboard 設定');
+    });
+    sendJson(res, 200, await configPayload());
   }],
   ['GET', '/api/admin/settings/pterodactyl', async ({ res }) => {
-    sendJson(res, 200, adminPterodactylPayload());
+    sendJson(res, 200, await adminPterodactylPayload());
   }],
   ['GET', '/api/admin/settings/discord', async ({ res }) => {
-    sendJson(res, 200, adminDiscordPayload());
+    sendJson(res, 200, await adminDiscordPayload());
   }],
   ['POST', '/api/admin/settings/discord/rules', async ({ req, res, user }) => {
     await loginSettings.save(await readJson(req), user);
-    sendJson(res, 200, adminDiscordPayload());
+    sendJson(res, 200, await adminDiscordPayload());
   }],
   // Separate from the settings above, which must show even while Discord is slow or down.
   ['GET', '/api/admin/settings/discord/check', async ({ res }) => {
-    sendJson(res, 200, { check: await discordCheck.check(loginSettings.current()) });
+    sendJson(res, 200, { check: await discordCheck.check(await loginSettings.current()) });
   }],
   ['POST', '/api/admin/settings/discord/check', async ({ res }) => {
-    sendJson(res, 200, { check: await discordCheck.check(loginSettings.current(), { fresh: true }) });
+    sendJson(res, 200, { check: await discordCheck.check(await loginSettings.current(), { fresh: true }) });
   }],
   ['GET', '/api/admin/settings/api', async ({ res }) => {
     sendJson(res, 200, externalApi.settings());
   }],
   ['GET', '/api/admin/api-keys', async ({ res }) => {
-    sendJson(res, 200, { keys: apiStore.listKeys().map(apiKeys.publicKey) });
+    sendJson(res, 200, { keys: await Promise.all((await apiStore.listKeys()).map(apiKeys.publicKey)) });
   }],
   ['POST', '/api/admin/api-keys', async ({ req, res, user }) => {
-    sendJson(res, 201, apiKeys.createKey(await readJson(req), user.discord_id));
+    sendJson(res, 201, await apiKeys.createKey(await readJson(req), user.discord_id));
   }],
   ['DELETE', '/api/admin/api-keys/:id([a-f0-9]{16})', async ({ res, user, params }) => {
-    sendJson(res, 200, { key: apiKeys.revokeKey(params.id, user.discord_id) });
+    sendJson(res, 200, { key: await apiKeys.revokeKey(params.id, user.discord_id) });
   }],
   ['POST', '/api/admin/api-keys/:id([a-f0-9]{16})/rotate', async ({ res, user, params }) => {
-    sendJson(res, 201, apiKeys.rotateKey(params.id, user.discord_id));
+    sendJson(res, 201, await apiKeys.rotateKey(params.id, user.discord_id));
   }],
   ['GET', '/api/admin/api-requests', async ({ res }) => {
-    sendJson(res, 200, { requests: apiStore.listAudit() });
+    sendJson(res, 200, { requests: await apiStore.listAudit() });
   }],
   ['POST', '/api/admin/settings/pterodactyl/test', async ({ res }) => {
     const result = await pterodactyl.testConnection();
-    sendJson(res, 200, { ...adminPterodactylPayload(), test: result });
+    sendJson(res, 200, { ...await adminPterodactylPayload(), test: result });
   }],
   ['GET', '/api/admin/settings/pterodactyl/nodes', async ({ res }) => {
-    sendJson(res, 200, { provider: env.panelProvider, nodes: db.listAdminNodes() });
+    sendJson(res, 200, { provider: env.panelProvider, nodes: await db.listAdminNodes() });
   }],
   ['POST', '/api/admin/settings/pterodactyl/nodes/sync', async ({ res, user }) => {
     const nodes = await pterodactyl.listNodes();
-    for (const node of nodes) db.upsertNodeFromPanel(node);
-    db.logUserAction(user.discord_id, 'admin_nodes_sync', `從 ${env.panelProvider} 同步 ${nodes.length} 個節點`);
-    sendJson(res, 200, { synced: nodes.length, nodes: db.listAdminNodes() });
+    for (const node of nodes) await db.upsertNodeFromPanel(node);
+    await db.logUserAction(user.discord_id, 'admin_nodes_sync', `從 ${env.panelProvider} 同步 ${nodes.length} 個節點`);
+    sendJson(res, 200, { synced: nodes.length, nodes: await db.listAdminNodes() });
   }],
   ['POST', '/api/admin/settings/pterodactyl/nodes/:id(\\d+)', async ({ req, res, params }) => {
     const body = await readJson(req);
-    const node = db.updateAdminNode(params.id, body);
+    const node = await db.updateAdminNode(params.id, body);
     if (!node) throw Object.assign(new Error('NODE_NOT_FOUND'), { statusCode: 404 });
     sendJson(res, 200, { node });
   }],
   ['POST', '/api/admin/settings/pterodactyl/nodes/:id(\\d+)/delete', async ({ res, params }) => {
-    db.deleteAdminNode(params.id);
-    sendJson(res, 200, { nodes: db.listAdminNodes() });
+    await db.deleteAdminNode(params.id);
+    sendJson(res, 200, { nodes: await db.listAdminNodes() });
   }],
   ['GET', '/api/admin/settings/pterodactyl/nests', async ({ res }) => {
-    sendJson(res, 200, { provider: env.panelProvider, eggs: db.listAdminEggs() });
+    sendJson(res, 200, { provider: env.panelProvider, eggs: await db.listAdminEggs() });
   }],
   ['POST', '/api/admin/settings/pterodactyl/nests/sync', async ({ res, user }) => {
     const result = await pterodactyl.listNestsWithEggs();
-    for (const egg of result.eggs) db.upsertEggFromPanel(egg);
-    db.logUserAction(user.discord_id, 'admin_eggs_sync', `從 ${env.panelProvider} 同步 ${result.eggs.length} 個 Egg`);
-    sendJson(res, 200, { provider: env.panelProvider, synced: result.eggs.length, nests: result.nests.length, eggs: db.listAdminEggs() });
+    for (const egg of result.eggs) await db.upsertEggFromPanel(egg);
+    await db.logUserAction(user.discord_id, 'admin_eggs_sync', `從 ${env.panelProvider} 同步 ${result.eggs.length} 個 Egg`);
+    sendJson(res, 200, { provider: env.panelProvider, synced: result.eggs.length, nests: result.nests.length, eggs: await db.listAdminEggs() });
   }],
   ['POST', '/api/admin/settings/pterodactyl/eggs/:id(\\d+)', async ({ req, res, params }) => {
     const body = await readJson(req);
-    const egg = db.updateAdminEgg(params.id, body);
+    const egg = await db.updateAdminEgg(params.id, body);
     if (!egg) throw Object.assign(new Error('EGG_NOT_FOUND'), { statusCode: 404 });
     sendJson(res, 200, { egg });
   }],
   ['POST', '/api/admin/settings/pterodactyl/eggs/:id(\\d+)/delete', async ({ res, params }) => {
-    db.deleteAdminEgg(params.id);
-    sendJson(res, 200, { eggs: db.listAdminEggs() });
+    await db.deleteAdminEgg(params.id);
+    sendJson(res, 200, { eggs: await db.listAdminEggs() });
   }],
   ['GET', '/api/admin/users', async ({ res, url }) => {
-    const { items, ...page } = db.listAdminUserPage(adminListOptions(url));
-    sendJson(res, 200, { users: items.map(serializeAdminUser), requirements: loginSettings.requirements(), ...page });
+    const { items, ...page } = await db.listAdminUserPage(adminListOptions(url));
+    sendJson(res, 200, { users: items.map(serializeAdminUser), requirements: await loginSettings.requirements(), ...page });
   }],
   ['GET', '/api/admin/users/:identity', async ({ res, params }) => {
-    const target = requireAdminTarget(params.identity);
-    sendJson(res, 200, serializeAdminUserDetail(target));
+    const target = await requireAdminTarget(params.identity);
+    sendJson(res, 200, await serializeAdminUserDetail(target));
   }],
   ['POST', '/api/admin/users/:identity/resources', async ({ req, res, user, params }) => {
-    const target = requireAdminTarget(params.identity);
+    const target = await requireAdminTarget(params.identity);
     const body = await readJson(req);
-    const used = db.getResourceUsage(target.discord_id).used;
-    const minimums = {
-      cpu: used.cpu,
-      ram: used.ram,
-      disk: used.disk,
-      databases: used.databases,
-      backup: used.backup,
-      additional_port: used.additional_port,
-      max_server: used.server_count,
-    };
-    for (const [key, minimum] of Object.entries(minimums)) {
-      if (toInt(body[key], minimum) < minimum) {
-        throw Object.assign(new Error('QUOTA_BELOW_USAGE'), { statusCode: 409, params: { resource: key } });
+    // Checked and saved in one transaction, so a server created in between cannot exceed the new quota.
+    const updated = await db.atomic(async () => {
+      const used = (await db.getResourceUsage(target.discord_id)).used;
+      const minimums = {
+        cpu: used.cpu,
+        ram: used.ram,
+        disk: used.disk,
+        databases: used.databases,
+        backup: used.backup,
+        additional_port: used.additional_port,
+        max_server: used.server_count,
+      };
+      for (const [key, minimum] of Object.entries(minimums)) {
+        if (toInt(body[key], minimum) < minimum) {
+          throw Object.assign(new Error('QUOTA_BELOW_USAGE'), { statusCode: 409, params: { resource: key } });
+        }
       }
-    }
-    const updated = db.updateUserResources(target.discord_id, body);
-    db.logUserAction(user.discord_id, 'admin_user_resources_update', `更新 ${target.discord_name} 的資源配額`);
-    sendJson(res, 200, serializeAdminUserDetail(updated));
+      const saved = await db.updateUserResources(target.discord_id, body);
+      await db.logUserAction(user.discord_id, 'admin_user_resources_update', `更新 ${target.discord_name} 的資源配額`);
+      return saved;
+    });
+    sendJson(res, 200, await serializeAdminUserDetail(updated));
   }],
   ['POST', '/api/admin/users/:identity/ban', async ({ req, res, user, params }) => {
-    const target = requireAdminTarget(params.identity);
+    const target = await requireAdminTarget(params.identity);
     if (target.discord_id === user.discord_id) throw Object.assign(new Error('ADMIN_CANNOT_BAN_SELF'), { statusCode: 409 });
     const body = await readJson(req);
     const expiry = body.ban ? normalizeOptionalDate(body.ban_expiry) : '';
-    const updated = db.setUserBan(target.discord_id, {
+    const updated = await db.setUserBan(target.discord_id, {
       ban: Boolean(body.ban),
       ban_reason: body.ban_reason,
       ban_expiry: expiry || 'never',
     });
-    db.logUserAction(user.discord_id, body.ban ? 'admin_user_ban' : 'admin_user_unban', `${body.ban ? '停權' : '解除停權'} ${target.discord_name}`);
-    sendJson(res, 200, serializeAdminUserDetail(updated));
+    await db.logUserAction(user.discord_id, body.ban ? 'admin_user_ban' : 'admin_user_unban', `${body.ban ? '停權' : '解除停權'} ${target.discord_name}`);
+    sendJson(res, 200, await serializeAdminUserDetail(updated));
   }],
   ['POST', '/api/admin/users/:identity/delete', async ({ res, user, params }) => {
-    const target = requireAdminTarget(params.identity);
+    const target = await requireAdminTarget(params.identity);
     if (target.discord_id === user.discord_id) throw Object.assign(new Error('ADMIN_CANNOT_DELETE_SELF'), { statusCode: 409 });
-    db.deleteUserAccount(target.discord_id);
-    db.logUserAction(user.discord_id, 'admin_user_delete', `刪除 Dash 帳號 ${target.discord_name} (${target.discord_id})`);
+    await db.deleteUserAccount(target.discord_id);
+    await db.logUserAction(user.discord_id, 'admin_user_delete', `刪除 Dash 帳號 ${target.discord_name} (${target.discord_id})`);
     sendJson(res, 200, { deleted: true });
   }],
   ['GET', '/api/admin/codes', async ({ res, url }) => {
-    const { items, ...page } = db.listAdminRedeemCodePage(adminListOptions(url));
+    const { items, ...page } = await db.listAdminRedeemCodePage(adminListOptions(url));
     sendJson(res, 200, { codes: items, ...page });
   }],
   ['POST', '/api/admin/codes', async ({ req, res, user }) => {
-    const code = db.createRedeemCode(normalizeRedeemCodeBody(await readJson(req)));
-    db.logUserAction(user.discord_id, 'admin_code_create', `建立兌換碼 ${code.code}`);
+    const code = await db.createRedeemCode(normalizeRedeemCodeBody(await readJson(req)));
+    await db.logUserAction(user.discord_id, 'admin_code_create', `建立兌換碼 ${code.code}`);
     sendJson(res, 201, { code });
   }],
   ['POST', '/api/admin/codes/:code/active', async ({ req, res, user, params }) => {
     const body = await readJson(req);
     const codeValue = decodePathPart(params.code);
-    const code = db.setRedeemCodeActive(codeValue, Boolean(body.is_active));
+    const code = await db.setRedeemCodeActive(codeValue, Boolean(body.is_active));
     if (!code) throw Object.assign(new Error('ADMIN_CODE_NOT_FOUND'), { statusCode: 404 });
-    db.logUserAction(user.discord_id, body.is_active ? 'admin_code_enable' : 'admin_code_disable', `${body.is_active ? '啟用' : '停用'}兌換碼 ${code.code}`);
+    await db.logUserAction(user.discord_id, body.is_active ? 'admin_code_enable' : 'admin_code_disable', `${body.is_active ? '啟用' : '停用'}兌換碼 ${code.code}`);
     sendJson(res, 200, { code });
   }],
   ['POST', '/api/admin/codes/:code/update', async ({ req, res, user, params }) => {
     const values = normalizeRedeemCodeValues(await readJson(req));
-    const code = db.updateRedeemCode(decodePathPart(params.code), values);
+    const code = await db.updateRedeemCode(decodePathPart(params.code), values);
     if (!code) throw Object.assign(new Error('ADMIN_CODE_NOT_FOUND'), { statusCode: 404 });
-    db.logUserAction(user.discord_id, 'admin_code_update', `更新兌換碼 ${code.code}`);
+    await db.logUserAction(user.discord_id, 'admin_code_update', `更新兌換碼 ${code.code}`);
     sendJson(res, 200, { code });
   }],
   ['POST', '/api/admin/codes/:code/delete', async ({ res, user, params }) => {
     const code = decodePathPart(params.code);
-    if (!db.deleteRedeemCode(code)) throw Object.assign(new Error('ADMIN_CODE_NOT_FOUND'), { statusCode: 404 });
-    db.logUserAction(user.discord_id, 'admin_code_delete', `刪除兌換碼 ${code.toUpperCase()}`);
+    if (!await db.deleteRedeemCode(code)) throw Object.assign(new Error('ADMIN_CODE_NOT_FOUND'), { statusCode: 404 });
+    await db.logUserAction(user.discord_id, 'admin_code_delete', `刪除兌換碼 ${code.toUpperCase()}`);
     sendJson(res, 200, { deleted: true });
   }],
   ['GET', '/api/admin/servers', async ({ res, url }) => {
@@ -1607,7 +1613,7 @@ const adminRoutes = createRouter([
     sendJson(res, 200, { server });
   }],
   ['GET', '/api/admin/logs', async ({ res, url }) => {
-    sendJson(res, 200, { logs: db.listAdminLogs(logQueryOptions(url)).map(serializeAdminLog) });
+    sendJson(res, 200, { logs: (await db.listAdminLogs(logQueryOptions(url))).map(serializeAdminLog) });
   }],
 ]);
 
@@ -1638,10 +1644,10 @@ const memberRoutes = createRouter([
     sendJson(res, 200, { user: serializeUser(user) });
   }],
   ['GET', '/api/resources', async ({ res, user }) => {
-    sendJson(res, 200, { resources: db.getResourceUsage(user.discord_id), prices: resourcePriceList() });
+    sendJson(res, 200, { resources: await db.getResourceUsage(user.discord_id), prices: await resourcePriceList() });
   }],
   ['GET', '/api/catalog', async ({ res }) => {
-    sendJson(res, 200, { eggs: db.listEggs(), nodes: db.listNodes() });
+    sendJson(res, 200, { eggs: await db.listEggs(), nodes: await db.listNodes() });
   }],
   ['GET', '/api/servers', async ({ res, user }) => {
     sendJson(res, 200, { servers: await userServersPayload(user) });
@@ -1651,7 +1657,7 @@ const memberRoutes = createRouter([
     const server = await createServer(user, body);
     sendJson(res, 201, {
       server,
-      resources: db.getResourceUsage(user.discord_id),
+      resources: await db.getResourceUsage(user.discord_id),
     });
   }],
   ['GET', '/api/servers/:id', async ({ res, user, params }) => {
@@ -1659,75 +1665,75 @@ const memberRoutes = createRouter([
   }],
   ['POST', '/api/servers/:id/name', async ({ req, res, user, params }) => {
     const server = await updateUserServerName(user, decodePathPart(params.id), await readJson(req));
-    sendJson(res, 200, { server, resources: db.getResourceUsage(user.discord_id) });
+    sendJson(res, 200, { server, resources: await db.getResourceUsage(user.discord_id) });
   }],
   ['POST', '/api/servers/:id/egg', async ({ req, res, user, params }) => {
     const server = await updateUserServerEgg(user, decodePathPart(params.id), await readJson(req));
-    sendJson(res, 200, { server, resources: db.getResourceUsage(user.discord_id) });
+    sendJson(res, 200, { server, resources: await db.getResourceUsage(user.discord_id) });
   }],
   ['POST', '/api/servers/:id/resources/quote', async ({ req, res, user, params }) => {
-    const server = requireEditableServer(user, decodePathPart(params.id));
+    const server = await requireEditableServer(user, decodePathPart(params.id));
     const values = validateServerResourceBody(await readJson(req));
-    const egg = db.getEgg(server.egg_id);
+    const egg = await db.getEgg(server.egg_id);
     if (egg && (values.cpu < toInt(egg.min_cpu) || values.ram < toInt(egg.min_ram) || values.disk < toInt(egg.min_disk))) {
       throw Object.assign(new Error('SERVER_BELOW_EGG_MINIMUM'), { statusCode: 409 });
     }
-    assertResourceUpdateCapacity(user, server, values);
+    await assertResourceUpdateCapacity(user, server, values);
     sendJson(res, 200, {
-      quote: serverResourceUpdateQuote(server, values, user),
-      user: serializeUser(db.getUser(user.discord_id)),
+      quote: await serverResourceUpdateQuote(server, values, user),
+      user: serializeUser(await db.getUser(user.discord_id)),
     });
   }],
   ['POST', '/api/servers/:id/resources', async ({ req, res, user, params }) => {
     const server = await updateUserServerResources(user, decodePathPart(params.id), await readJson(req));
     sendJson(res, 200, {
       server,
-      user: serializeUser(db.getUser(user.discord_id)),
-      resources: db.getResourceUsage(user.discord_id),
+      user: serializeUser(await db.getUser(user.discord_id)),
+      resources: await db.getResourceUsage(user.discord_id),
     });
   }],
   ['POST', '/api/servers/:id(\\d+)/inherit', async ({ res, user, params }) => {
     const server = await handleServerInherit(user, params.id);
     sendJson(res, 200, {
       server,
-      resources: db.getResourceUsage(user.discord_id),
+      resources: await db.getResourceUsage(user.discord_id),
     });
   }],
   ['POST', '/api/servers/:id(\\d+)/:action(suspend|unsuspend|reinstall|delete)', async ({ res, user, params }) => {
     const server = await handleServerAction(user, params.id, params.action);
     sendJson(res, 200, {
       server,
-      resources: db.getResourceUsage(user.discord_id),
+      resources: await db.getResourceUsage(user.discord_id),
     });
   }],
   ['POST', '/api/redeem', async ({ req, res, user }) => {
     const body = await readJson(req);
-    const result = db.redeemCodeForUser(user.discord_id, body.code);
+    const result = await db.redeemCodeForUser(user.discord_id, body.code);
     sendJson(res, 200, {
       result,
-      user: serializeUser(db.getUser(user.discord_id)),
-      resources: db.getResourceUsage(user.discord_id),
+      user: serializeUser(await db.getUser(user.discord_id)),
+      resources: await db.getResourceUsage(user.discord_id),
     });
   }],
   ['POST', '/api/resources/upgrade/quote', async ({ req, res, user }) => {
-    const quote = resourceUpgradeQuote(await readJson(req), user);
-    sendJson(res, 200, { quote, user: serializeUser(db.getUser(user.discord_id)) });
+    const quote = await resourceUpgradeQuote(await readJson(req), user);
+    sendJson(res, 200, { quote, user: serializeUser(await db.getUser(user.discord_id)) });
   }],
   ['POST', '/api/resources/upgrade', async ({ req, res, user }) => {
     const body = await readJson(req);
     let updated;
     let quote = null;
     if (body.plan_id) {
-      const plan = pricedPlans().find((item) => item.id === body.plan_id);
+      const plan = (await pricedPlans()).find((item) => item.id === body.plan_id);
       if (!plan) throw Object.assign(new Error('UPGRADE_PLAN_NOT_FOUND'), { statusCode: 400 });
-      updated = db.upgradeResource(user.discord_id, plan.resource, plan.amount, plan.price);
+      updated = await db.upgradeResource(user.discord_id, plan.resource, plan.amount, plan.price);
     } else {
-      quote = resourceUpgradeQuote(body, user);
-      updated = db.upgradeResources(user.discord_id, quote.resources, quote.total_price);
+      quote = await resourceUpgradeQuote(body, user);
+      updated = await db.upgradeResources(user.discord_id, quote.resources, quote.total_price);
     }
     sendJson(res, 200, {
       user: serializeUser(updated),
-      resources: db.getResourceUsage(user.discord_id),
+      resources: await db.getResourceUsage(user.discord_id),
       quote,
     });
   }],
@@ -1736,9 +1742,9 @@ const memberRoutes = createRouter([
     if (body.language) {
       const exists = listLanguages().some((item) => item.code === body.language);
       if (!exists) throw Object.assign(new Error('LANGUAGE_NOT_FOUND'), { statusCode: 400 });
-      db.updateUserLanguage(user.discord_id, body.language);
+      await db.updateUserLanguage(user.discord_id, body.language);
     }
-    sendJson(res, 200, { user: serializeUser(db.getUser(user.discord_id)) });
+    sendJson(res, 200, { user: serializeUser(await db.getUser(user.discord_id)) });
   }],
   ['GET', '/api/panel/profile-review', async ({ res, user }) => {
     if (rejectPanelAccess(res, user)) return;
@@ -1746,7 +1752,7 @@ const memberRoutes = createRouter([
   }],
   ['GET', '/api/panel/initial-credentials', async ({ res, user }) => {
     if (rejectPanelAccess(res, user)) return;
-    sendJson(res, 200, { credentials: panelAccounts.getInitialCredentials(user) });
+    sendJson(res, 200, { credentials: await panelAccounts.getInitialCredentials(user) });
   }],
   ['DELETE', '/api/panel/initial-credentials', async ({ req, res, user }) => {
     if (rejectPanelAccess(res, user)) return;
@@ -1755,7 +1761,7 @@ const memberRoutes = createRouter([
       sendJson(res, 400, { error: 'CREDENTIAL_ID_REQUIRED' });
       return;
     }
-    db.deletePanelCredentials(user.discord_id, body.id);
+    await db.deletePanelCredentials(user.discord_id, body.id);
     sendJson(res, 200, { acknowledged: true });
   }],
   ['POST', '/api/panel/reset-password', async ({ res, user }) => {
@@ -1766,7 +1772,7 @@ const memberRoutes = createRouter([
     });
   }],
   ['GET', '/api/logs', async ({ res, url, user }) => {
-    sendJson(res, 200, { logs: db.listUserLogs(user.discord_id, logQueryOptions(url)) });
+    sendJson(res, 200, { logs: await db.listUserLogs(user.discord_id, logQueryOptions(url)) });
   }],
 ]);
 
@@ -1781,14 +1787,14 @@ async function handleApi(req, res, url) {
       return true;
     }
 
-    const session = auth.getOrCreateSession(req, res);
+    const session = await auth.getOrCreateSession(req, res);
     if (req.method === 'GET' && url.pathname === '/api/bootstrap') {
-      sendJson(res, 200, publicBootstrap(session));
+      sendJson(res, 200, await publicBootstrap(session));
       return true;
     }
 
     if (!auth.verifyCsrf(req, res, session)) return true;
-    const user = requireCurrentUser(res, session);
+    const user = await requireCurrentUser(res, session);
     if (!user) return true;
 
     if (url.pathname.startsWith('/api/admin')) {

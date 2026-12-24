@@ -38,7 +38,7 @@ before(async () => {
 
 after(async () => {
   if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
-  db.close();
+  await db.close();
   await fixture.cleanup();
   fs.rmSync(directory, { recursive: true, force: true });
 });

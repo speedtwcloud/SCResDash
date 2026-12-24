@@ -48,27 +48,27 @@ function clearSessionCookie(res) {
   writeSessionCookie(res, '', 0);
 }
 
-function pruneExpiredSessions(now = Date.now()) {
+async function pruneExpiredSessions(now = Date.now()) {
   if (now < nextSessionPruneAt) return;
   nextSessionPruneAt = now + SESSION_PRUNE_INTERVAL_MS;
   try {
-    db.pruneExpiredSessions(new Date(now).toISOString());
+    await db.pruneExpiredSessions(new Date(now).toISOString());
   } catch (error) {
     console.warn('[Dash] WARNING: Could not remove expired sessions:', error.message);
   }
 }
 
-function getOrCreateSession(req, res) {
-  pruneExpiredSessions();
+async function getOrCreateSession(req, res) {
+  await pruneExpiredSessions();
   const cookies = parseCookies(req);
   const existingToken = cookies[COOKIE_NAME];
   if (existingToken) {
-    const existing = db.findSessionByTokenHash(hashToken(existingToken));
+    const existing = await db.findSessionByTokenHash(hashToken(existingToken));
     if (existing) {
       const remaining = Date.parse(existing.expires_at) - Date.now();
       if (!(remaining > SESSION_TTL_MS - SESSION_TOUCH_INTERVAL_MS)) {
         const nextExpiry = expiresAt();
-        db.touchSession(existing.id, nextExpiry);
+        await db.touchSession(existing.id, nextExpiry);
         setSessionCookie(res, existingToken);
         return { ...existing, expires_at: nextExpiry, token: existingToken };
       }
@@ -83,7 +83,7 @@ function getOrCreateSession(req, res) {
     csrfToken: randomToken(24),
     expiresAt: expiresAt(),
   };
-  db.createSession(session);
+  await db.createSession(session);
   setSessionCookie(res, token);
   return {
     id: session.id,
@@ -96,28 +96,28 @@ function getOrCreateSession(req, res) {
   };
 }
 
-function getSession(req) {
+async function getSession(req) {
   const cookies = parseCookies(req);
   const token = cookies[COOKIE_NAME];
   if (!token) return null;
-  const session = db.findSessionByTokenHash(hashToken(token));
+  const session = await db.findSessionByTokenHash(hashToken(token));
   return session ? { ...session, token } : null;
 }
 
-function destroySession(req, res) {
+async function destroySession(req, res) {
   const cookies = parseCookies(req);
   const token = cookies[COOKIE_NAME];
-  if (token) db.deleteSessionByTokenHash(hashToken(token));
+  if (token) await db.deleteSessionByTokenHash(hashToken(token));
   clearSessionCookie(res);
 }
 
-function requireUser(req, res) {
-  const session = getOrCreateSession(req, res);
+async function requireUser(req, res) {
+  const session = await getOrCreateSession(req, res);
   if (!session.discord_id) {
     sendJson(res, 401, { error: 'AUTH_REQUIRED' });
     return null;
   }
-  const user = db.getUser(session.discord_id);
+  const user = await db.getUser(session.discord_id);
   if (!user) {
     sendJson(res, 401, { error: 'AUTH_REQUIRED' });
     return null;
@@ -141,16 +141,16 @@ function sameSecret(received, expected) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function setOAuthState(session, state) {
-  db.setSessionOAuthState(session.id, state);
+async function setOAuthState(session, state) {
+  await db.setSessionOAuthState(session.id, state);
 }
 
 // Signing in issues a new session token and CSRF secret, so a token planted or
 // observed before login cannot be used for the signed-in account.
-function loginSession(session, discordId, res) {
+async function loginSession(session, discordId, res) {
   const token = randomToken();
   const values = { tokenHash: hashToken(token), csrfToken: randomToken(24), discordId, expiresAt: expiresAt() };
-  db.rotateSession(session.id, values);
+  await db.rotateSession(session.id, values);
   setSessionCookie(res, token);
   Object.assign(session, {
     token,
@@ -162,8 +162,8 @@ function loginSession(session, discordId, res) {
   });
 }
 
-function clearSessionUser(session) {
-  db.clearSessionUser(session.id);
+async function clearSessionUser(session) {
+  await db.clearSessionUser(session.id);
 }
 
 module.exports = {

@@ -93,7 +93,7 @@ before(async () => {
   try { require('../src/server'); } finally { http.createServer = createServer; }
   if (!server.listening) await once(server, 'listening');
   base = `http://127.0.0.1:${server.address().port}`;
-  inspection = openDatabase(env.database);
+  inspection = await openDatabase(env.database);
 });
 
 beforeEach((t) => {
@@ -109,7 +109,7 @@ after(async () => {
   globalThis.fetch = nativeFetch;
   if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
   inspection?.close();
-  db.close();
+  await db.close();
   await fixture.cleanup();
   assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
   assert.ok(path.basename(directory).startsWith('dash-panel-login-test-'));
@@ -164,10 +164,10 @@ test('first OAuth login creates a usable random panel password and privately del
   assert.equal(panelPasswords.get(session.bootstrap.user.panel_id), initial.password);
   assert.notEqual(initial.password, pterodactyl.generatePassword());
   assert.ok(!JSON.stringify(session).includes(initial.password));
-  const saved = inspection.prepare('SELECT * FROM panel_credentials WHERE discord_id = ?').get(profile.discord_id);
+  const saved = await inspection.prepare('SELECT * FROM panel_credentials WHERE discord_id = ?').get(profile.discord_id);
   assert.ok(!JSON.stringify(saved).includes(initial.password));
-  assert.ok(!JSON.stringify(db.getUser(profile.discord_id)).includes(initial.password));
-  const logs = inspection.prepare('SELECT * FROM user_log WHERE discord_id = ?').all(profile.discord_id);
+  assert.ok(!JSON.stringify(await db.getUser(profile.discord_id)).includes(initial.password));
+  const logs = await inspection.prepare('SELECT * FROM user_log WHERE discord_id = ?').all(profile.discord_id);
   assert.ok(!JSON.stringify(logs).includes(initial.password));
   for (const endpoint of ['/api/me', '/api/bootstrap']) {
     assert.ok(!JSON.stringify((await request(endpoint, session)).body).includes(initial.password));
@@ -224,8 +224,8 @@ test('matching existing accounts by external ID, panel ID, email or username nev
     });
     panelPasswords.set(id, 'Existing-password-kept');
     if (match === 'panel') {
-      db.upsertUserFromDiscord(profile, { inDiscord: true, agreeTerms: true });
-      db.updateUserPanelId(profile.discord_id, id);
+      await db.upsertUserFromDiscord(profile, { inDiscord: true, agreeTerms: true });
+      await db.updateUserPanelId(profile.discord_id, id);
     }
     panelRequests.length = 0;
     const session = await login();
@@ -254,7 +254,7 @@ test('OAuth links root admins read-only and recommends provider-specific correct
       env.panelProvider = provider;
       const session = await login();
       assert.equal(session.location, '/dashboard?review-panel-profile=1');
-      const stored = db.getUser(profile.discord_id);
+      const stored = await db.getUser(profile.discord_id);
       assert.equal(stored.panel_id, id);
       assert.equal(stored.panel_username, 'panel-admin');
       assert.equal(stored.panel_managed_externally, 0);
@@ -291,7 +291,7 @@ test('failed creation does not log in or retain a password and errors redact sub
   const session = await login();
   assert.match(session.location, /auth_error=panel_sync_failed/);
   assert.equal(session.bootstrap.user, null);
-  assert.equal(db.getPanelCredentials(profile.discord_id), null);
+  assert.equal(await db.getPanelCredentials(profile.discord_id), null);
   const submittedPassword = panelRequests.find((item) => item.method === 'POST').body.password;
   assert.equal(errors.length, 1);
   assert.ok(!JSON.stringify(errors).includes(submittedPassword));
@@ -320,27 +320,27 @@ test('password reset discards the original hint only after the panel accepts the
 test('pending credentials survive database reopening but expire and fail closed when corrupted', async () => {
   const session = await login();
   const initial = await credentials(session);
-  db.close(); db.init();
+  await db.close(); await db.init();
   assert.deepEqual(await credentials(session), initial);
-  inspection.prepare("UPDATE panel_credentials SET encrypted_credentials = 'invalid' WHERE discord_id = ?").run(profile.discord_id);
+  await inspection.prepare("UPDATE panel_credentials SET encrypted_credentials = 'invalid' WHERE discord_id = ?").run(profile.discord_id);
   assert.equal(await credentials(session), null);
-  assert.equal(db.getPanelCredentials(profile.discord_id), null);
+  assert.equal(await db.getPanelCredentials(profile.discord_id), null);
   // Recreate a deleted panel account to get a new initial credential.
   panelUsers.delete(session.bootstrap.user.panel_id);
   await login();
   assert.ok(await credentials(session));
-  inspection.prepare("UPDATE panel_credentials SET expires_at = '2000-01-01T00:00:00.000Z' WHERE discord_id = ?").run(profile.discord_id);
+  await inspection.prepare("UPDATE panel_credentials SET expires_at = '2000-01-01T00:00:00.000Z' WHERE discord_id = ?").run(profile.discord_id);
   assert.equal(await credentials(session), null);
-  assert.equal(inspection.prepare('SELECT * FROM panel_credentials WHERE discord_id = ?').get(profile.discord_id), undefined);
+  assert.equal(await inspection.prepare('SELECT * FROM panel_credentials WHERE discord_id = ?').get(profile.discord_id), undefined);
 });
 
 test('panel changes hide stale credentials and delayed acknowledgements cannot delete replacements', async () => {
   const session = await login();
   const initial = await credentials(session);
-  db.updateUserPanelId(profile.discord_id, 99999);
+  await db.updateUserPanelId(profile.discord_id, 99999);
   assert.equal(await credentials(session), null);
   panelUsers.delete(session.bootstrap.user.panel_id);
-  await panelAccounts.ensurePanelUser(db.getUser(profile.discord_id));
+  await panelAccounts.ensurePanelUser(await db.getUser(profile.discord_id));
   const replacement = await credentials(session);
   assert.notEqual(replacement.id, initial.id);
   await request('/api/panel/initial-credentials', session, { method: 'DELETE', body: JSON.stringify({ id: initial.id }) });
@@ -358,7 +358,7 @@ test('membership and terms failures never provision or reveal panel credentials'
       assert.match(session.location, new RegExp(`auth_error=${error}$`));
       assert.equal(session.bootstrap.user, null);
       assert.equal(panelRequests.length, 0);
-      assert.equal(db.getPanelCredentials(profile.discord_id), null);
+      assert.equal(await db.getPanelCredentials(profile.discord_id), null);
     }
   } finally { Object.assign(env.discord, { guildId, termsRoleId, botToken }); }
 });
@@ -371,7 +371,7 @@ test('Pelican OAuth login stores external management and refreshes pending crede
     const first = await login();
     assert.equal(first.location, '/dashboard');
     const initial = await credentials(first);
-    const stored = db.getUser(profile.discord_id);
+    const stored = await db.getUser(profile.discord_id);
     assert.equal(stored.discord_username, 'pelican.member');
     assert.equal(stored.panel_username, 'pelican.member');
     assert.equal(stored.panel_managed_externally, 1);
@@ -382,7 +382,7 @@ test('Pelican OAuth login stores external management and refreshes pending crede
     panelRequests.length = 0;
     assert.equal((await login()).location, '/dashboard');
     assert.ok(panelRequests.every((item) => item.method === 'GET'));
-    assert.equal(db.getUser(profile.discord_id).discord_name, 'Renamed Member');
+    assert.equal((await db.getUser(profile.discord_id)).discord_name, 'Renamed Member');
 
     profile.discord_username = 'renamed.member';
     panelRequests.length = 0;
@@ -432,7 +432,7 @@ test('a username held by another panel account gets the Discord ID suffix and st
     const fallback = `${wanted}-${profile.discord_id.slice(-4)}`;
     assert.equal(panelUsers.get(id).username, fallback, existing ? 'renamed' : 'created');
     assert.equal(panelUsers.get(holder).username, wanted);
-    assert.equal(db.getUser(profile.discord_id).panel_username, fallback);
+    assert.equal((await db.getUser(profile.discord_id)).panel_username, fallback);
     panelRequests.length = 0;
     assert.equal((await login()).location, '/dashboard');
     assert.ok(panelRequests.every((item) => item.method === 'GET'));
@@ -476,7 +476,7 @@ test('Pterodactyl turns short or edge-punctuated Discord usernames into valid pa
 
 test('orphan servers match owners by the Discord ID in last_name and label unmatched owners by panel username', async () => {
   const session = await login();
-  inspection.prepare('UPDATE users SET admin = 1 WHERE discord_id = ?').run(profile.discord_id);
+  await inspection.prepare('UPDATE users SET admin = 1 WHERE discord_id = ?').run(profile.discord_id);
   const owner = { id: nextPanelId++, username: 'cleared.external', email: 'cleared@example.test', first_name: env.branding.name, last_name: profile.discord_id };
   const outsider = { id: nextPanelId++, username: 'outsider.name', email: 'outsider@example.test', first_name: 'Panel', last_name: '999999999999999999' };
   for (const user of [owner, outsider]) panelUsers.set(user.id, user);
@@ -492,6 +492,6 @@ test('orphan servers match owners by the Discord ID in last_name and label unmat
     assert.equal(byId.get(9002).owner_last_name, 'outsider.name');
   } finally {
     panelServers.length = 0;
-    inspection.prepare('UPDATE users SET admin = 0 WHERE discord_id = ?').run(profile.discord_id);
+    await inspection.prepare('UPDATE users SET admin = 0 WHERE discord_id = ?').run(profile.discord_id);
   }
 });

@@ -11,7 +11,8 @@ const FOLLOW_ENV = Object.freeze({ requireGuild: null, autoJoin: null, requireRo
 
 // Read for every sign-in, so a saved change (also one made by `npm run login:rules:open` in
 // another process) counts from the next one, without a restart.
-function current(saved = db.getLoginRules()) {
+async function current(saved) {
+  if (saved === undefined) saved = await db.getLoginRules();
   return resolveRules({ ...env.discord, saved });
 }
 
@@ -27,7 +28,8 @@ const PROBLEMS = {
 
 const describe = (problems) => problems.map((problem) => PROBLEMS[problem.code](problem)).join('; ');
 
-function logRules(rules = current()) {
+async function logRules(rules) {
+  if (rules === undefined) rules = await current();
   const label = { requireGuild: 'server membership', autoJoin: 'automatic join', requireRole: 'terms role' };
   const source = { saved: 'saved in the admin console', env: 'set in .env', auto: 'automatic', role: 'needed by the role check' };
   console.log(`[Dash] Sign-in rules: ${SWITCHES.map((name) => `${label[name]} ${rules[name] ? 'on' : 'off'} (${source[rules.sources[name]]})`).join(', ')}`);
@@ -48,9 +50,10 @@ function logBlocked(rules, now = Date.now()) {
 const withVariables = (problems) => problems.map((item) => (item.setting ? { ...item, variable: ENV_NAMES[item.setting] } : item));
 
 // `stored` goes back with a change, so a change made by someone else in between is noticed.
-function adminRules(stored = db.getLoginRules()) {
-  const rules = current(stored);
-  const fallback = current(FOLLOW_ENV);
+async function adminRules(stored) {
+  if (stored === undefined) stored = await db.getLoginRules();
+  const rules = await current(stored);
+  const fallback = await current(FOLLOW_ENV);
   return {
     stored,
     // What going back to the environment would give.
@@ -61,7 +64,8 @@ function adminRules(stored = db.getLoginRules()) {
 }
 
 // Whether the stored membership and terms flags stand for a real check on this site.
-function requirements(rules = current()) {
+async function requirements(rules) {
+  if (rules === undefined) rules = await current();
   return { in_dc_server: rules.requireGuild, agree_terms: rules.requireRole };
 }
 
@@ -99,10 +103,10 @@ async function save({ rules: wanted, stored: seen, confirmed } = {}, admin) {
   const next = wanted === null ? FOLLOW_ENV : readRules(wanted, [true, false]);
   if (next.requireGuild === false && (next.requireRole || next.autoJoin)) throw fail('LOGIN_RULES_INVALID', 400);
   const expected = readRules(seen, [true, false, null]);
-  const stored = db.getLoginRules();
+  const stored = await db.getLoginRules();
   if (SWITCHES.some((name) => stored[name] !== expected[name])) throw fail('LOGIN_RULES_CHANGED', 409);
-  const before = current(stored);
-  const after = current(next);
+  const before = await current(stored);
+  const after = await current(next);
   if (after.blocked) throw fail('LOGIN_RULES_INCOMPLETE', 409, { errors: withVariables(after.errors) });
   if (SWITCHES.every((name) => stored[name] === next[name])) return;
 
@@ -130,8 +134,8 @@ async function save({ rules: wanted, stored: seen, confirmed } = {}, admin) {
     throw fail('LOGIN_RULES_CONFIRM_REQUIRED', 409, { confirm: consequences });
   }
 
-  db.saveLoginRules(next, { expected, actor: admin.discord_id, detail: auditDetail(before, after) });
-  logRules(after);
+  await db.saveLoginRules(next, { expected, actor: admin.discord_id, detail: auditDetail(before, after) });
+  await logRules(after);
 }
 
 module.exports = { FOLLOW_ENV, adminRules, current, logBlocked, logRules, requirements, save };

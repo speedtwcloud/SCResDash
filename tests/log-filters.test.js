@@ -20,19 +20,19 @@ const adminId = '400000000000000002';
 
 before(async () => {
   await fixture.setup();
-  db.init();
+  await db.init();
   for (const id of [memberId, adminId]) {
-    db.upsertUserFromDiscord({ discord_id: id, discord_name: `User ${id.slice(-1)}`, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
+    await db.upsertUserFromDiscord({ discord_id: id, discord_name: `User ${id.slice(-1)}`, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
   }
-  db.logUserAction(memberId, 'login', '登入 Dash');
-  db.logUserAction(memberId, 'server_egg_update', '更新伺服器 Lobby 類型為 Paper');
-  db.logUserAction(memberId, 'server_egg_update_failed', '更改 Lobby 類型失敗。原因：timeout');
-  db.logUserAction(memberId, 'server_delete', '對伺服器 Lobby 執行 delete');
-  db.logUserAction(adminId, 'admin_server_delete', '對伺服器 Old 執行 delete');
+  await db.logUserAction(memberId, 'login', '登入 Dash');
+  await db.logUserAction(memberId, 'server_egg_update', '更新伺服器 Lobby 類型為 Paper');
+  await db.logUserAction(memberId, 'server_egg_update_failed', '更改 Lobby 類型失敗。原因：timeout');
+  await db.logUserAction(memberId, 'server_delete', '對伺服器 Lobby 執行 delete');
+  await db.logUserAction(adminId, 'admin_server_delete', '對伺服器 Old 執行 delete');
 });
 
 after(async () => {
-  db.close();
+  await db.close();
   await fixture.cleanup();
   assert.ok(path.basename(directory).startsWith('dash-log-filter-test-'));
   fs.rmSync(directory, { recursive: true, force: true });
@@ -40,19 +40,19 @@ after(async () => {
 
 const types = (rows) => rows.map((row) => row.operate_type).sort();
 
-test('a type filter includes its suffixed variants', () => {
-  assert.deepEqual(types(db.listUserLogs(memberId, { type: 'server_egg_update' })), ['server_egg_update', 'server_egg_update_failed']);
-  assert.deepEqual(types(db.listUserLogs(memberId, { type: 'login' })), ['login']);
+test('a type filter includes its suffixed variants', async () => {
+  assert.deepEqual(types(await db.listUserLogs(memberId, { type: 'server_egg_update' })), ['server_egg_update', 'server_egg_update_failed']);
+  assert.deepEqual(types(await db.listUserLogs(memberId, { type: 'login' })), ['login']);
 });
 
-test('a type filter does not match longer names that only contain it', () => {
-  assert.deepEqual(types(db.listAdminLogs({ type: 'server_delete' })), ['server_delete']);
-  assert.deepEqual(types(db.listAdminLogs({ type: 'admin_server_delete' })), ['admin_server_delete']);
+test('a type filter does not match longer names that only contain it', async () => {
+  assert.deepEqual(types(await db.listAdminLogs({ type: 'server_delete' })), ['server_delete']);
+  assert.deepEqual(types(await db.listAdminLogs({ type: 'admin_server_delete' })), ['admin_server_delete']);
 });
 
-test('wildcard characters in a type are matched literally', () => {
-  assert.deepEqual(db.listAdminLogs({ type: 'server%' }), []);
-  assert.deepEqual(db.listAdminLogs({ type: 'server_egg_update!' }), []);
+test('wildcard characters in a type are matched literally', async () => {
+  assert.deepEqual(await db.listAdminLogs({ type: 'server%' }), []);
+  assert.deepEqual(await db.listAdminLogs({ type: 'server_egg_update!' }), []);
   // Variants start after an underscore, so a cut-off word matches nothing.
-  assert.deepEqual(db.listAdminLogs({ type: 'server_eg' }), []);
+  assert.deepEqual(await db.listAdminLogs({ type: 'server_eg' }), []);
 });

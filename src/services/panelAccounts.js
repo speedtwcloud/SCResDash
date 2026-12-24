@@ -15,7 +15,7 @@ function credentialContext(discordId, panelId, id) {
 
 async function ensurePanelUser(user) {
   const { initialPassword, ...panelUser } = await pterodactyl.ensurePanelUser(user);
-  db.updateUserPanelAccount(user.discord_id, panelUser);
+  await db.updateUserPanelAccount(user.discord_id, panelUser);
   if (initialPassword) {
     const id = crypto.randomUUID();
     const iv = crypto.randomBytes(12);
@@ -27,7 +27,7 @@ async function ensurePanelUser(user) {
       password: initialPassword,
     });
     const encrypted = Buffer.concat([cipher.update(credentials, 'utf8'), cipher.final()]);
-    db.savePanelCredentials(user.discord_id, {
+    await db.savePanelCredentials(user.discord_id, {
       id,
       panelId: panelUser.id,
       encrypted: Buffer.concat([iv, cipher.getAuthTag(), encrypted]).toString('base64url'),
@@ -37,8 +37,8 @@ async function ensurePanelUser(user) {
   return panelUser;
 }
 
-function getInitialCredentials(user) {
-  const saved = db.getPanelCredentials(user.discord_id);
+async function getInitialCredentials(user) {
+  const saved = await db.getPanelCredentials(user.discord_id);
   if (!saved) return null;
   try {
     const encrypted = Buffer.from(saved.encrypted_credentials, 'base64url');
@@ -46,10 +46,10 @@ function getInitialCredentials(user) {
     decipher.setAAD(credentialContext(user.discord_id, saved.panel_id, saved.id));
     decipher.setAuthTag(encrypted.subarray(12, 28));
     const credentials = JSON.parse(Buffer.concat([decipher.update(encrypted.subarray(28)), decipher.final()]).toString('utf8'));
-    return { id: saved.id, ...credentials, username: db.getUser(user.discord_id)?.panel_username || credentials.username };
+    return { id: saved.id, ...credentials, username: (await db.getUser(user.discord_id))?.panel_username || credentials.username };
   } catch {
     // A changed session secret or corrupt record must not prevent signing in.
-    db.deletePanelCredentials(user.discord_id, saved.id);
+    await db.deletePanelCredentials(user.discord_id, saved.id);
     return null;
   }
 }

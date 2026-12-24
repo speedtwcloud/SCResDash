@@ -41,38 +41,38 @@ function printUser(user, action, interactive) {
   else console.log(`${label} is now ${adminText}.`);
 }
 
-function runAction(action, discordId, interactive = false) {
+async function runAction(action, discordId, interactive = false) {
   const db = require('../src/db');
   try {
-    db.init(interactive || action === 'list' ? { initialize: false } : undefined);
+    await db.init(interactive || action === 'list' ? { initialize: false } : undefined);
     if (action === 'list') {
-      const users = db.listAdministrators();
+      const users = await db.listAdministrators();
       if (!users.length) console.log('No admins found.');
       else for (const user of users) console.log(`${user.discord_id}  ${displayName(user)}`);
       return;
     }
 
-    const requireUser = (lock) => {
-      const user = db.getUser(discordId, lock);
+    const requireUser = async (lock) => {
+      const user = await db.getUser(discordId, lock);
       if (!user) throw new Error(`User ${discordId} was not found. They need to sign in to Dash first.`);
       return user;
     };
     if (action === 'status') {
-      printUser(requireUser(false), 'status', interactive);
+      printUser(await requireUser(false), 'status', interactive);
       return;
     }
 
     const promote = action === 'promote';
-    const result = require('../src/apiStore').transaction(() => {
-      const existing = requireUser(true);
+    const result = await require('../src/apiStore').transaction(async () => {
+      const existing = await requireUser(true);
       if (existing.admin === (promote ? 1 : 0)) return { user: existing, action: `${action}:unchanged` };
-      const user = db.updateUserAdmin(discordId, promote);
-      db.logUserAction(discordId, promote ? 'admin_promote' : 'admin_demote', promote ? '設為管理員' : '取消管理員');
+      const user = await db.updateUserAdmin(discordId, promote);
+      await db.logUserAction(discordId, promote ? 'admin_promote' : 'admin_demote', promote ? '設為管理員' : '取消管理員');
       return { user, action };
     });
     printUser(result.user, result.action, interactive);
   } finally {
-    db.close();
+    await db.close();
   }
 }
 
@@ -106,7 +106,7 @@ async function menu(prompts) {
       const discordId = action === 'list' ? null : await askDiscordId(prompts);
       if (discordId === '') continue;
       prompts.assertActive?.();
-      try { runAction(action, discordId, true); } catch (error) { console.error(error.message); }
+      try { await runAction(action, discordId, true); } catch (error) { console.error(error.message); }
     }
   } catch (error) {
     if (error.message !== cancelled) throw error;
@@ -120,7 +120,7 @@ async function main(args = process.argv.slice(2), options = {}) {
   if (action === '--help' || action === '-h') return usage();
   if (action) {
     if (!actions.has(action)) throw new Error(`Unknown action: ${action}. Use --help to see available commands.`);
-    return runAction(action, action === 'list' ? null : assertDiscordId(rawDiscordId));
+    return await runAction(action, action === 'list' ? null : assertDiscordId(rawDiscordId));
   }
   if (!options.prompts && !(process.stdin.isTTY && process.stdout.isTTY)) {
     throw new Error('Open the admin menu in a terminal, or use a direct command. Run npm --silent run admin -- --help for details.');
