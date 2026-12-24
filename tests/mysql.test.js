@@ -19,6 +19,11 @@ test('MySQL fetches the server key only on plain loopback connections', () => {
 
   const local = databaseConfig({ DATABASE_DRIVER: 'mysql', MYSQL_DATABASE: 'dash', MYSQL_USER: 'dash' });
   assert.equal(local.host, '127.0.0.1');
+  assert.equal(local.poolSize, 10);
+  assert.equal(databaseConfig({ DATABASE_DRIVER: 'mysql', MYSQL_DATABASE: 'dash', MYSQL_USER: 'dash', MYSQL_POOL_SIZE: '1' }).poolSize, 1);
+  for (const size of ['0', '101', '2.5', 'many']) {
+    assert.throws(() => databaseConfig({ DATABASE_DRIVER: 'mysql', MYSQL_DATABASE: 'dash', MYSQL_USER: 'dash', MYSQL_POOL_SIZE: size }), /MYSQL_POOL_SIZE/, size);
+  }
   assert.equal(mysqlConnectionOptions(local).allowPublicKeyRetrieval, true);
   assert.equal(mysqlConnectionOptions({ ...local, host: '::1' }).allowPublicKeyRetrieval, true);
   for (const host of ['db.example.com', 'localhost.example.com', '10.0.0.5']) {

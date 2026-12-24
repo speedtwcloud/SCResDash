@@ -134,7 +134,9 @@ umask 077
 npm --silent run environment:database
 ```
 
-選擇 `mysql`，本機範例填入主機 `127.0.0.1`、埠 `3306`、資料庫 `dash`、使用者 `dash` 及產生的密碼，TLS 選 `n`。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，Dash 會在需要時向 MySQL 取得驗證用的公鑰，不必另外準備憑證。全新資料庫在儲存及初始化提示都輸入 `y`。
+選擇 `mysql`，本機範例填入主機 `127.0.0.1`、埠 `3306`、資料庫 `dash`、使用者 `dash` 及產生的密碼，TLS 選 `n`，連線數（**Connections**）按 Enter 保留預設的 10。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，Dash 會在需要時向 MySQL 取得驗證用的公鑰，不必另外準備憑證。全新資料庫在儲存及初始化提示都輸入 `y`。
+
+Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交易仍然依序執行。MySQL 的 `max_connections` 較小，或多個服務共用同一台 MySQL 時，可在精靈調低連線數，也就是 `.env` 的 `MYSQL_POOL_SIZE`（1 到 100）。
 
 跨主機連線必須使用 TLS，輸入與伺服器憑證相符的主機名稱。使用私有 CA 時，填入服務帳號可讀取的 CA 憑證 PEM 檔路徑。連遠端 MySQL 時若出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，表示連線沒有使用 TLS，請執行 `npm --silent run environment:database` 啟用 TLS 後重試。
 

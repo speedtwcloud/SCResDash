@@ -176,6 +176,7 @@ const databaseFields = {
     field('MYSQL_PASSWORD', 'Database password', { secret: true, clear: true, preserveWhitespace: true }),
     field('MYSQL_TLS', 'Use verified TLS? [y/n]', { validate: yesNo }),
     field('MYSQL_TLS_CA', 'TLS CA file (optional)', { clear: true }),
+    field('MYSQL_POOL_SIZE', 'Connections (1-100)', { validate: integer(1, 100), clear: true, fallback: () => '10' }),
   ],
 };
 

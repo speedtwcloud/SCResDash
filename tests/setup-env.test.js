@@ -104,7 +104,7 @@ test('the database wizard initializes SQLite only when requested', async () => {
 
 test('skipping MySQL initialization saves the connection with a hidden, exact password', async () => {
   await inTemporaryDirectory(async () => {
-    const prompts = answers(['mysql', 'not-connected.example.invalid', '3307', 'restored_dash', 'dash', ' pass ! ', 'yes', '', 'yes', 'no']);
+    const prompts = answers(['mysql', 'not-connected.example.invalid', '3307', 'restored_dash', 'dash', ' pass ! ', 'yes', '', '4', 'yes', 'no']);
     await main(['database'], { prompts });
     const env = parseEnv(fs.readFileSync('.env', 'utf8'));
     assert.equal(env.DATABASE_DRIVER, 'mysql');
@@ -112,6 +112,7 @@ test('skipping MySQL initialization saves the connection with a hidden, exact pa
     assert.equal(env.MYSQL_DATABASE, 'restored_dash');
     assert.equal(env.MYSQL_PORT, '3307');
     assert.equal(env.MYSQL_TLS, 'true');
+    assert.equal(env.MYSQL_POOL_SIZE, '4');
     assert.equal(env.MYSQL_PASSWORD, ' pass ! ');
     assert.equal(prompts.questions.find(({ secret }) => secret).label, 'Database password (hidden): ');
     assert.deepEqual(fs.readdirSync('.'), ['.env']);
