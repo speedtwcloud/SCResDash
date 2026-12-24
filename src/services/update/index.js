@@ -318,6 +318,8 @@ function createUpdater(options = {}) {
 
   async function check({ force = false } = {}) {
     if (settings.mode === 'off') return cache;
+    // GitHub asks clients not to retry before the time it gave.
+    if (cache.retryAt > Date.now()) return cache;
     const age = Date.now() - cache.checkedAt;
     const fresh = cache.error ? age < CHECK_RETRY_MS : age < CHECK_TTL_MS;
     if ((fresh && !force) || (force && age < FORCED_CHECK_INTERVAL_MS)) return cache;
@@ -325,7 +327,7 @@ function createUpdater(options = {}) {
       try {
         cache = { checkedAt: Date.now(), release: await releaseSource().latestRelease(), error: null };
       } catch (error) {
-        cache = { checkedAt: Date.now(), release: cache.release, error: error.code || 'UPDATE_SOURCE_UNREACHABLE' };
+        cache = { checkedAt: Date.now(), release: cache.release, error: error.code || 'UPDATE_SOURCE_UNREACHABLE', retryAt: error.retryAt };
       } finally {
         checking = null;
       }
@@ -395,6 +397,7 @@ function createUpdater(options = {}) {
       verification: { sha256: true, signature: settings.requireSignature },
       checkedAt: cache.checkedAt ? new Date(cache.checkedAt).toISOString() : null,
       checkError: cache.error,
+      checkRetryAt: cache.retryAt ? new Date(cache.retryAt).toISOString() : null,
       latest: publicRelease(cache.release),
       available: settings.mode !== 'off' && available(),
       preflight: settings.mode === 'install' ? preflight() : { errors: [], warnings: [] },
