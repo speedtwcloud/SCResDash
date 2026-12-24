@@ -2755,6 +2755,12 @@ body[data-theme="light"] .create-cost-summary {
   border-color: color-mix(in srgb, var(--danger) 65%, var(--line));
 }
 
+/* A dialog is waiting for SweetAlert2 to finish loading. */
+html.dialog-loading,
+html.dialog-loading * {
+  cursor: progress;
+}
+
 .swal2-popup.speedcloud-modal {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
