@@ -9,7 +9,6 @@
       "community.sidebarLabel": "A little cloud. All the things we love.",
       "community.join": "Meet us on Discord",
       "community.footer": "Collect the moments you love",
-      "community.poweredBy": "Powered by SCResDash",
       "community.panelTitle": "Your people are here.",
       "community.panelCopy": "Show off a creation, start a game, or chat about your latest obsession. Pull up a chair and bring an idea.",
       "login.navigation": "Website navigation",
@@ -90,7 +89,6 @@
       "community.sidebarLabel": "小小雲端，大大的喜歡。",
       "community.join": "到 Discord 找大家",
       "community.footer": "收藏每一個喜歡的瞬間",
-      "community.poweredBy": "由SCResDash提供支持",
       "community.panelTitle": "同好集合，缺你一位。",
       "community.panelCopy": "分享新作品、揪團開服，或單純聊聊今天的喜歡。帶著你的點子來坐坐吧。",
       "login.navigation": "網站導覽",
@@ -166,7 +164,8 @@
       "orbit.account": "開啟使用者選單"
     }
   };
-  window.SCResDashTheme = function createTheme(ui) {
+  // The base every other theme builds on; see public/assets/app/extend-theme.js.
+  window.SCResDashBaseTheme = function createTheme(ui) {
     const { root, state, t, icon, escapeHtml, brandImage, brandLockup, communityLink, navItems, avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading, formatShortDate, pageHead, logList, navigate, syncShellState } = ui;
 
     const communityMotion = new Map();
@@ -447,11 +446,6 @@
       scope.style.minHeight = loading ? `${pageHeight}px` : '';
     }
 
-    function projectCredit(siteName = '') {
-      const name = siteName.trim().toLowerCase() === 'scresdash' ? '' : siteName;
-      return `<footer class="project-credit">${name ? `${escapeHtml(name)} - ` : ''}<a href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${t('community.poweredBy')}</a></footer>`;
-    }
-
     function renderLogin() {
       const config = state.bootstrap.config;
       const links = config.links;
@@ -477,6 +471,7 @@
               <h1 class="login-hero-title">${t('login.heroLineOne')}<br /><span>${t('login.heroLineTwo')}</span></h1>
               <p class="login-hero-copy">${t('login.heroCopy')}</p>
               <div class="cloud-scene" data-cloud-scene aria-hidden="true">
+                <svg class="club-word-filter"><filter id="club-word-outline" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 1 -1" result="outline" /><feFlood /><feComposite in2="outline" operator="in" /></filter></svg>
                 <span class="club-scene-word">${t('club.sceneWordOne')}<br />${t('club.sceneWordTwo')}</span>
                 <div class="club-scene-sun"></div><div class="club-scene-ring"></div>
                 <div class="cloud-scene-halo"></div>
@@ -506,7 +501,7 @@
             <div><span class="club-note-number" aria-hidden="true">03</span><div><strong>${t('club.noteThree')}</strong><p>${t('club.noteThreeCopy')}</p></div>${icon('gift')}</div>
           </section>
           <footer class="login-footer"><span>${escapeHtml(siteName)} · ${t('community.footer')}</span><span>${t('login.footerNote')}</span></footer>
-          ${projectCredit()}
+          <footer data-project-credit></footer>
           <div class="toast-host" id="toast-host"></div>
         </div>
       `;
@@ -575,7 +570,7 @@
           <span class="orbit-caption">${t('orbit.caption')}</span>
           <section class="sidebar-brand-card">
             <a class="sidebar-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">
-              ${brandLockup(config.sidebar_banner || config.ico, 'sidebar', 'sidebar-brand-image', config)}
+              ${brandLockup(config.sidebar_banner, 'sidebar', 'sidebar-brand-image', config)}
             </a>
             <button type="button" class="sidebar-close-button icon-button" data-sidebar-close aria-label="${t('shell.closeMenu')}">${icon('close')}</button>
             <span class="sidebar-community-label">${t('community.sidebarLabel')}</span>
@@ -618,14 +613,13 @@
             <header class="mobile-topbar">
               <button type="button" class="icon-button orbit-mobile-trigger" data-sidebar-toggle="true" aria-label="${t('orbit.toggle')}" aria-controls="community-sidebar" aria-expanded="${state.sidebarOpen}">${brandImage(config.ico, 'icon', 'page', 'orbit-mobile-logo')}<span>${t('shell.menu')}</span></button>
               <a class="mobile-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">
-                ${brandLockup(config.sidebar_banner || config.banner, 'panel', 'mobile-brand-lockup', config)}
+                ${brandLockup(config.sidebar_banner, 'panel', 'mobile-brand-lockup', config)}
               </a>
             </header>
             <main id="main-content" class="main" tabindex="-1">
               ${showResources ? resourceStrip() : ''}
               ${content}
             </main>
-            ${projectCredit(config.name)}
           </div>
         </div>
         <div class="toast-host" id="toast-host"></div>
@@ -636,16 +630,17 @@
 
     function renderDashboard(resources, extra) {
       const { user, config } = state.bootstrap;
+      const community = communityLink('button ghost');
       return `
         <section class="dashboard-page">
-          <div class="club-page-masthead"><a class="dashboard-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">${brandLockup(config.sidebar_banner || config.banner, 'page', 'dashboard-brand-lockup', config)}</a><span>${t('club.dashboardNote')}</span></div>
+          <div class="club-page-masthead"><a class="dashboard-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">${brandLockup(config.sidebar_banner, 'page', 'dashboard-brand-lockup', config)}</a><span>${t('club.dashboardNote')}</span></div>
           <div class="club-dashboard-intro">
           <header class="dashboard-welcome">
             <div><span class="community-kicker">${t('community.yourSpace')}</span><h1>${t('dashboard.welcome', { name: escapeHtml(user.discord_name) })}</h1><p>${t('dashboard.welcomeCopy')}</p><div class="welcome-actions"><button type="button" class="primary" data-nav="/servers/create">${icon('plus')}${t('dashboard.addServer')}</button><button type="button" class="ghost" data-nav="/redeem">${icon('gift')}${t('nav.redeem')}</button></div></div>
             ${brandImage('', 'mascot', 'page', 'welcome-cloud')}
             <span class="club-welcome-sticker" aria-hidden="true">${t('club.welcomeSticker')} ✦</span>
           </header>
-          <section class="dashboard-panel community-panel club-notice"><span class="club-notice-label">${t('club.notice')}</span><span class="community-panel-icon">${icon('discord')}</span><h2>${t('community.panelTitle')}</h2><p>${t('community.panelCopy')}</p>${communityLink('button ghost')}</section>
+          ${community ? `<section class="dashboard-panel community-panel club-notice"><span class="club-notice-label">${t('club.notice')}</span><span class="community-panel-icon">${icon('discord')}</span><h2>${t('community.panelTitle')}</h2><p>${t('community.panelCopy')}</p>${community}</section>` : ''}
           </div>
           <section class="dashboard-layout">
             <div class="club-project-column">
@@ -665,7 +660,7 @@
                   <div><dt>${t('dashboard.coins')}</dt><dd class="coin-value">${icon('coin')} ${number(user.coin)}</dd></div>
                 </dl>
                 <div class="panel-info-actions">
-                  <button type="button" class="primary" data-reset-password="true">${icon('refresh')} ${t('dashboard.resetPassword')}</button>
+                  <button type="button" class="ghost" data-reset-password="true">${icon('refresh')} ${t('dashboard.resetPassword')}</button>
                   ${configuredLink(config.links.panel) ? `<a class="button" href="${escapeHtml(config.links.panel)}" target="_blank" rel="noreferrer">${icon('external')} ${t('dashboard.openPanel')}</a>` : ''}
                 </div>
               </section>
@@ -703,11 +698,11 @@
       const menu = root.querySelector('.orbit-menu');
       if (!menu) return;
       const accountDock = root.querySelector('.orbit-user');
-      const mobileAdmin = mobileNavigation.matches && /^\/admin(?:\/|$)/.test(location.pathname);
-      const accountHost = mobileAdmin ? root.querySelector('.mobile-topbar') : menu.parentElement;
+      const mobile = mobileNavigation.matches;
+      const accountHost = mobile ? root.querySelector('.mobile-topbar') : menu.parentElement;
       if (accountDock && accountHost && accountDock.parentElement !== accountHost) {
         const focused = accountDock.contains(document.activeElement) ? document.activeElement : null;
-        if (mobileAdmin) accountHost.append(accountDock);
+        if (mobile) accountHost.append(accountDock);
         else menu.after(accountDock);
         focused?.focus({ preventScroll: true });
       }
@@ -766,6 +761,7 @@
     let userCloseTimer = null;
     let orbitDrag = null;
     let orbitSuppressClickUntil = 0;
+    let hoverOpened = '';
     function handleOrbitPointerDown(event) {
       const menu = event.target.closest('.orbit-menu');
       if (!menu || !state.sidebarOpen || event.pointerType === 'mouse' || !event.isPrimary) return;
@@ -882,13 +878,23 @@
         if (performance.now() < orbitSuppressClickUntil && event.target.closest('.orbit-menu')) {
           event.preventDefault();
           event.stopImmediatePropagation();
+          return;
         }
+        // Hover already opened this menu, so the first mouse click keeps it open and the next one closes it.
+        const menuState = event.target.closest('.orbit-trigger') ? 'sidebarOpen' : event.target.closest('[data-user-toggle]') ? 'userDockOpen' : '';
+        if (menuState && menuState === hoverOpened && event.detail) state[menuState] = false;
+        hoverOpened = '';
       }, true);
       document.addEventListener('pointerover', event => {
         if (event.target.closest('.orbit-menu')) clearTimeout(orbitCloseTimer);
         if (event.target.closest('.orbit-user')) clearTimeout(userCloseTimer);
-        if (event.pointerType === 'mouse' && event.target.closest('.orbit-trigger') && !window.matchMedia('(max-width: 980px)').matches) openOrbitMenu();
-        if (event.pointerType === 'mouse' && event.target.closest('[data-user-toggle]') && !window.matchMedia('(max-width: 980px)').matches && !state.userDockOpen) {
+        const trigger = event.target.closest('.orbit-trigger, [data-user-toggle]');
+        if (event.pointerType !== 'mouse' || !trigger || trigger.contains(event.relatedTarget) || window.matchMedia('(max-width: 980px)').matches) return;
+        const menuState = trigger.matches('.orbit-trigger') ? 'sidebarOpen' : 'userDockOpen';
+        hoverOpened = state[menuState] ? '' : menuState;
+        if (!hoverOpened) return;
+        if (menuState === 'sidebarOpen') openOrbitMenu();
+        else {
           state.sidebarOpen = false;
           state.userDockOpen = true;
           state.languageMenuOpen = false;

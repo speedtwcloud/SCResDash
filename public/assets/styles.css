@@ -973,6 +973,10 @@ a.nav-button {
   color: var(--user-dock-muted);
 }
 
+/* Written by the page shell, so it reads the same in every theme. */
+.project-credit { padding: 0 24px 22px; font-size: .72rem; line-height: 1.6; color: var(--muted); text-align: center; }
+.project-credit > * { display: inline-block; padding-block: 4px; color: inherit; text-decoration: none; }
+
 .mobile-topbar {
   display: none;
   position: sticky;
@@ -2461,6 +2465,7 @@ body[data-theme="light"] .resource-subtotal {
 }
 
 .form-grid label small {
+  font-size: .8rem;
   display: block;
   margin-top: 6px;
   color: var(--muted);
@@ -3889,7 +3894,7 @@ html.dialog-loading * {
 .admin-console .plugin-package-copy .table-note { margin: 0; }
 .admin-console .plugin-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
 .admin-console .plugin-name strong { font-weight: 650; }
-.admin-console .plugin-builtin { padding: 0 5px; border: 1px solid var(--admin-border); border-radius: 4px; color: var(--admin-secondary); font-size: .72rem; }
+.admin-console .plugin-builtin { padding: 0 5px; border: 1px solid var(--admin-border); border-radius: 4px; color: var(--admin-secondary); font-size: .75rem; }
 .admin-console .plugin-description {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -4174,7 +4179,7 @@ html.dialog-loading * {
   :is(.admin-console, .admin-modal) .admin-data-table[data-kind] tbody :is(th, td):nth-child(n) { width: auto; }
   :is(.admin-console, .admin-modal) .admin-data-table tbody :is(th, .admin-table-actions) { grid-column: 1 / -1; }
   :is(.admin-console, .admin-modal) .admin-data-table tbody tr:hover { background: transparent; }
-  :is(.admin-console, .admin-modal) .admin-cell-label { display: block; margin-block-end: 2px; color: var(--muted); font-size: .74rem; }
+  :is(.admin-console, .admin-modal) .admin-cell-label { display: block; margin-block-end: 2px; color: var(--muted); font-size: .75rem; }
   .admin-console .admin-table-actions .admin-cell-label { display: none; }
   .admin-console .admin-table-actions:has(.table-actions:empty) { display: none; }
   .admin-console .admin-detail-grid { grid-template-columns: minmax(0, 1fr); }
@@ -4569,14 +4574,11 @@ body:has(.main.admin-console)::after {
   .admin-console .admin-route-groups { grid-template-columns: minmax(0, 1fr); }
   .admin-console .admin-resource-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   :is(.admin-console, .admin-modal) .admin-data-table[data-kind="users"] tbody tr { column-gap: 8px; }
-  :is(.admin-console, .admin-modal) .admin-data-table[data-kind="users"] tbody .admin-status { font-size: .72rem; }
+  :is(.admin-console, .admin-modal) .admin-data-table[data-kind="users"] tbody .admin-status { font-size: .75rem; }
   :is(.admin-console, .admin-modal) .admin-data-table[data-kind="users"] tbody .admin-identity .avatar { display: none; }
   .admin-modal .form-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-modal .admin-scope-summary { flex-basis: 100%; margin-block-end: 4px; }
   .admin-console .admin-settings-save [role="status"] { flex-basis: 100%; }
-}
-@media (min-width: 981px) {
-  body[data-site-theme="default"] .admin-console .admin-settings-save { padding-inline-end: 88px; }
 }
 @media (pointer: coarse) {
   .admin-console :is(button, .button, summary, select, input[type="search"]),

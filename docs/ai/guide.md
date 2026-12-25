@@ -11,7 +11,7 @@
 | 位置 | 什麼時候使用 |
 | --- | --- |
 | [AGENTS.md](../../AGENTS.md) | 所有專案任務都適用的意圖、範圍、分工與完成條件；保留原有 OpenWiki 啟動及 Git 規範。Codex 從專案根目錄走到工作目錄載入指示，同層的 `AGENTS.override.md` 優先。異動後開新工作階段重新載入。 |
-| [DESIGN.md](../../DESIGN.md) | UI 任務才讀取，包含 SpeedCloud、基本主題、後台、共用 helper、跨頁契約與設計記憶。 |
+| [DESIGN.md](../../DESIGN.md) | UI 任務才讀取，包含 SpeedCloud（基本版面）、後台、共用 helper、跨頁契約與設計記憶。 |
 | [工作流程與驗收表](workflow.md) | 依任務規模選取十階段流程、五類尺寸及可重現的驗收標準。 |
 | [scresdash-design](../../.agents/skills/scresdash-design/SKILL.md) | 規劃介面、比較方案與整理已確認偏好。設計與記憶共用同一份規範。 |
 | [scresdash-visual-review](../../.agents/skills/scresdash-visual-review/SKILL.md) | 實際開頁、讀圖、操作、唯讀 UI Audit 及改後複驗。用同一份畫面證據完成取證與審查。 |

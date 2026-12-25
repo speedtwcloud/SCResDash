@@ -718,7 +718,6 @@ export async function handleSubmit(event) {
         state.bootstrap.config = {
           ...state.bootstrap.config,
           ...data.config,
-          sidebar_banner: data.config.sidebar_banner || data.config.ico || state.bootstrap.config.sidebar_banner,
         };
       }
       if (data.prices) state.bootstrap.prices = data.prices;

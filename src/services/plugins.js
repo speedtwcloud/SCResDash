@@ -8,7 +8,6 @@ const manifest = require('./pluginManifest');
 const { ID, LIMITS, MIME, VERSION, assetFile, compareVersions, compatible, fail, object } = manifest;
 const bundledThemeDir = path.join(__dirname, '../themes/speedcloud');
 const DEFAULT = Object.freeze({ ...require('../themes/speedcloud/plugin.json'), id: 'default', builtin: true });
-const RECOVERY = Object.freeze({ id: '_recovery', styles: [] });
 const root = path.resolve(process.env.DASH_PLUGINS_DIR || 'data/plugins');
 const packages = path.join(root, 'packages');
 const stateFile = path.join(root, 'state.json');
@@ -161,7 +160,7 @@ function readSelectedPackage(id, version) {
 }
 
 function selectedTheme(state, verifyAssets = true) {
-  if (process.env.DASH_FORCE_DEFAULT_THEME === '1') return RECOVERY;
+  if (process.env.DASH_FORCE_DEFAULT_THEME === '1') return DEFAULT;
   if (state.activeTheme === DEFAULT.id) return DEFAULT;
   const id = state.activeTheme;
   const installed = state.installed[id];
@@ -328,9 +327,9 @@ function applyAction({ id, action, version } = {}) {
   });
 }
 
-function publicTheme(recovery = false, verifyAssets = true) {
-  if (recovery) return RECOVERY;
-  try { return selectedTheme(readState(), verifyAssets); } catch { return RECOVERY; }
+function publicTheme(useDefault = false, verifyAssets = true) {
+  if (useDefault) return DEFAULT;
+  try { return selectedTheme(readState(), verifyAssets); } catch { return DEFAULT; }
 }
 
 function publicExtensions() {
@@ -359,6 +358,15 @@ function themeDirectory(theme) {
 async function versionedAssetUrl(theme, name) {
   const hash = await fileHash(path.join(themeDirectory(theme), name));
   return assetUrl(theme, name) + (hash ? '?v=' + hash.slice(0, 12) : '');
+}
+
+/** 頁面依序載入的主題檔案。SpeedCloud（base）是基本版面，其他主題疊在它上面，故障時也退回它。 */
+async function themeAssets(theme) {
+  const layers = theme.builtin ? [DEFAULT] : [DEFAULT, theme];
+  const files = key => Promise.all(layers.flatMap(layer => [layer[key] ?? []].flat()
+    .map(async name => ({ base: layer.builtin === true, url: await versionedAssetUrl(layer, name) }))));
+  const [styles, scripts] = await Promise.all([files('styles'), files('script')]);
+  return { styles, scripts };
 }
 
 async function serveAsset(res, pathname, req) {
@@ -399,4 +407,4 @@ function serveLanguage(res, pathname) {
   sendJson(res, 404, { error: 'NOT_FOUND' });
 }
 
-module.exports = { MAX_ARCHIVE_BYTES, applyAction, assetUrl, catalog, importArchive, publicExtensions, publicTheme, serveAsset, serveLanguage, versionedAssetUrl };
+module.exports = { MAX_ARCHIVE_BYTES, applyAction, assetUrl, catalog, importArchive, publicExtensions, publicTheme, serveAsset, serveLanguage, themeAssets };
