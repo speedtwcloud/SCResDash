@@ -120,7 +120,6 @@ a { text-underline-offset: 4px; }
 /* On short pages the sticky offset pushes the credit to the bottom of the window. */
 .project-credit { position: sticky; top: 100vh; padding: 0 24px 22px; font-size: .72rem; line-height: 1.6; color: var(--muted); text-align: center; }
 .project-credit a { display: inline-block; padding-block: 4px; color: inherit; text-decoration: none; }
-.project-credit a:hover, .project-credit a:focus-visible { text-decoration: underline; }
 .sidebar { width: 240px; padding: 28px 15px 16px; gap: 26px; box-shadow: none; border-color: var(--sidebar-line); }
 .sidebar-brand-card { padding: 0 8px 26px; position: relative; }
 .sidebar-close-button { display: none; }
