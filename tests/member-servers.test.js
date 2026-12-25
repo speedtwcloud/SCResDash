@@ -83,3 +83,54 @@ test('members delete only their own servers, and the deletion is logged', async 
   const logs = await db.listUserLogs(ownerId);
   assert.ok((logs.logs || logs).some((log) => log.operate_type === 'server_delete' && log.detailed === '對伺服器 mine 執行 delete'));
 });
+
+async function send(url, body, id = ownerId) {
+  const response = await fetch(base + url, { method: 'POST', headers: sessions[id], body: JSON.stringify(body) });
+  return { status: response.status, body: await response.json() };
+}
+
+async function priceSetup(percent) {
+  await db.updateConfig({ server_create_price_percent: percent });
+  await db.updateResourcePrices({ cpu: 60, ram: 80, disk: 25 });
+  await db.updateUserResources(ownerId, { cpu: 1000, ram: 20480, disk: 40960, max_server: 10, databases: 5, backup: 5, additional_port: 5, coin: 1000 });
+}
+
+const coins = async () => Number((await db.getUser(ownerId)).coin);
+
+test('raising server resources charges exactly the quoted share of the list price', async () => {
+  for (const [percent, total] of [[50, 55], [100, 110], [0, 0]]) {
+    await priceSetup(percent);
+    const record = await createRecord(`rate-${percent}`);
+    const larger = { cpu: 150, ram: 2048, disk: 1024, databases: 0, backup: 0, additional_port: 0 };
+    const { quote } = (await send(`/api/servers/${record.identifier}/resources/quote`, larger)).body;
+    assert.deepEqual(quote.items.map((item) => [item.resource, item.amount, item.price]), [['cpu', 50, 30], ['ram', 1024, 80]]);
+    // The dialog shows these three values, so members can follow how the items become the total.
+    assert.deepEqual([quote.subtotal_price, quote.percent, quote.total_price], [110, percent, total]);
+    assert.equal(await coins(), 1000, 'a quote is free');
+
+    const saved = await send(`/api/servers/${record.identifier}/resources`, larger);
+    assert.equal(saved.status, 200);
+    assert.equal(await coins(), 1000 - total);
+    assert.equal(Number(saved.body.user.coin), 1000 - total);
+
+    const smaller = await send(`/api/servers/${record.identifier}/resources`, { ...larger, cpu: 100, ram: 1024 });
+    assert.equal(smaller.status, 200);
+    assert.equal(await coins(), 1000 - total, 'lowering resources is not refunded');
+    await db.deleteServerRecord(record.id);
+  }
+});
+
+test('creating a server charges the same share, and buying quota charges the full price', async () => {
+  await priceSetup(50);
+  const [egg] = await db.listEggs();
+  const [node] = await db.listNodes();
+  const created = await send('/api/servers', { name: 'priced', egg_id: egg.egg_id, node_id: node.ptero_node_id,
+    cpu: 100, ram: 1024, disk: 3072, databases: 0, backup: 0, additional_port: 0 });
+  assert.equal(created.status, 201);
+  assert.equal(await coins(), 1000 - 108, '(60 + 80 + 75) x 50%, rounded up');
+
+  await priceSetup(50);
+  const bought = await send('/api/resources/upgrade', { resources: { cpu: 50, ram: 1024 } });
+  assert.equal(bought.body.quote.total_price, 110);
+  assert.equal(await coins(), 1000 - 110);
+});

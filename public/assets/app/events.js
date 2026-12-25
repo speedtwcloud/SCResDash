@@ -10,7 +10,7 @@ import { number, clientRandomCode } from './format.js';
 import { syncShellState, loadingState } from './shell.js';
 import {
   hydrateDashboardServers, closeEggPickers, applyEggMinimums, updateCreateServerCost, updateResourceSubtotal,
-  resourceQuoteRows, buyResources,
+  resourceConfirmHtml, buyResources,
 } from './member.js';
 import { updateAdminCollection, selectAdminTab } from './admin-common.js';
 import { refreshUpdatePage, startAdminUpdate } from './admin-update.js';
@@ -569,15 +569,7 @@ const clickActions = [
           const result = await dialog({
             icon: 'question',
             title: t('manage.resourceChangeConfirmTitle'),
-            html: `
-              <div class="resource-confirm-box">
-                <ul class="resource-summary-list">${resourceQuoteRows(quote)}</ul>
-                <div class="resource-total-line">
-                  <span>${t('upgrade.confirmSpend')}</span>
-                  <strong>${icon('coin')} ${number(quote.total_price)}</strong>
-                </div>
-              </div>
-            `,
+            html: resourceConfirmHtml(quote),
             showCancelButton: true,
             confirmButtonText: t('manage.resourceChangeConfirm'),
             cancelButtonText: t('common.cancel'),

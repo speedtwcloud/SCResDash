@@ -414,6 +414,22 @@ function localCreateServerQuote(form = document.getElementById('create-server-fo
   };
 }
 
+/** Shows how item prices become the total when the site charges only a share of them. */
+function costRateLines(quote) {
+  const rate = Number(quote.percent ?? 100);
+  if (rate === 100 || !quote.items?.length) return '';
+  return `
+    <div class="resource-balance-line">
+      <span>${t('upgrade.subtotal')}</span>
+      <strong>${icon('coin')} ${number(quote.subtotal_price)}</strong>
+    </div>
+    <div class="resource-balance-line">
+      <span>${t('upgrade.chargeRate')}</span>
+      <strong>${number(rate)}%</strong>
+    </div>
+  `;
+}
+
 function createServerCostHtml(quote, coin, canCreate = true) {
   const total = Number(quote.total_price || 0);
   const enough = Number(coin || 0) >= total;
@@ -424,6 +440,7 @@ function createServerCostHtml(quote, coin, canCreate = true) {
     </div>
     <div class="create-cost-actions">
       <div class="resource-summary-totals">
+        ${costRateLines(quote)}
         <div class="resource-total-line">
           <span>${t('upgrade.needCoins')}</span>
           <strong class="${!enough && total > 0 ? 'danger-text' : ''}">${icon('coin')} ${number(total)}</strong>
@@ -488,7 +505,7 @@ export function updateResourceSubtotal() {
   updateSummaryMarkup(host, resourceSubtotalHtml(quote, state.bootstrap.user?.coin || 0));
 }
 
-export function resourceQuoteRows(quote) {
+function resourceQuoteRows(quote) {
   const itemLabels = Object.fromEntries(resourcePurchaseItems().map((item) => [item.resource, item.label]));
   return (quote.items || [])
     .map((item) => {
@@ -504,26 +521,32 @@ export function resourceQuoteRows(quote) {
     .join('');
 }
 
+/** Items, rate and total of a quote, for the dialogs that confirm a charge. */
+export function resourceConfirmHtml(quote) {
+  return `
+    <div class="resource-confirm-box">
+      <ul class="resource-summary-list">${resourceQuoteRows(quote)}</ul>
+      <div class="resource-summary-totals">
+        ${costRateLines(quote)}
+        <div class="resource-total-line">
+          <span>${t('upgrade.confirmSpend')}</span>
+          <strong>${icon('coin')} ${number(quote.total_price)}</strong>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 export async function buyResources() {
   const resources = resourcePurchasePayload();
   const quoteData = await api('/api/resources/upgrade/quote', {
     method: 'POST',
     body: JSON.stringify({ resources }),
   });
-  const quote = quoteData.quote;
-  const rows = resourceQuoteRows(quote);
   const result = await dialog({
     icon: 'question',
     title: t('upgrade.confirmTitle'),
-    html: `
-      <div class="resource-confirm-box">
-        <ul class="resource-summary-list">${rows}</ul>
-        <div class="resource-total-line">
-          <span>${t('upgrade.confirmSpend')}</span>
-          <strong>${icon('coin')} ${number(quote.total_price)}</strong>
-        </div>
-      </div>
-    `,
+    html: resourceConfirmHtml(quoteData.quote),
     showCancelButton: true,
     confirmButtonText: t('upgrade.confirmBuy'),
   });

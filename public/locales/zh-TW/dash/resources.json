@@ -3,6 +3,7 @@
   "upgrade.balance": "目前持有",
   "upgrade.buy": "購買",
   "upgrade.buyResources": "購買資源",
+  "upgrade.chargeRate": "計費比例",
   "upgrade.confirmBuy": "確認購買",
   "upgrade.confirmSpend": "本次將花費",
   "upgrade.confirmTitle": "確認擴充資源",
@@ -23,6 +24,7 @@
   "upgrade.resource.additional_port": "額外端口 (個)",
   "upgrade.resource.ram": "記憶體 (MiB)",
   "upgrade.subtitle": "使用代幣增加可用的 CPU、記憶體、硬碟與其他資源額度。",
+  "upgrade.subtotal": "定價合計",
   "upgrade.success": "資源已成功擴充",
   "upgrade.summary": "小計",
   "upgrade.title": "擴充資源"
