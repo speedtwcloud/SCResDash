@@ -16,7 +16,6 @@
   "manage.detailSubtitle": "Change the name, type, or resource limits.",
   "manage.detailTitle": "Server Management",
   "manage.nameUpdated": "Server name updated",
-  "manage.reinstall": "Reinstall",
   "manage.resourceChangeConfirm": "Confirm change",
   "manage.resourceChangeConfirmTitle": "Confirm Resource Change",
   "manage.resourcesUpdated": "Resources updated",
@@ -24,9 +23,5 @@
   "manage.selectType": "Choose a server type first.",
   "manage.serverName": "Server Name",
   "manage.serverType": "Server Type",
-  "manage.subtitle": "View the servers you currently own.",
-  "manage.suspend": "Suspend",
-  "manage.typeUpdated": "Server type updated",
-  "manage.title": "Server Management",
-  "manage.unsuspend": "Unsuspend"
+  "manage.typeUpdated": "Server type updated"
 }

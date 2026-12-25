@@ -501,20 +501,6 @@ const clickActions = [
       resetButton.disabled = false;
     }
   }],
-  ['[data-upgrade]', async (upgrade) => {
-    try {
-      const data = await api('/api/resources/upgrade', {
-        method: 'POST',
-        body: JSON.stringify({ plan_id: upgrade.dataset.upgrade }),
-      });
-      state.bootstrap.user = data.user;
-      state.bootstrap.resources = data.resources;
-      notify(t('upgrade.success'));
-      render();
-    } catch (error) {
-      notify(error.message, 'error');
-    }
-  }],
   ['[data-resource-buy]', async (resourceBuy) => {
     resourceBuy.disabled = true;
     try {
@@ -830,10 +816,6 @@ export async function handleChange(event) {
   syncRangeInput(event.target);
   const dashboardForm = event.target.closest('#admin-dashboard-settings-form');
   if (dashboardForm) syncAdminDashboardForm(dashboardForm);
-  const eggSelect = event.target.closest('[data-egg-select]');
-  if (eggSelect && state.catalog) {
-    applyEggMinimums(eggSelect.value);
-  }
   if (event.target.closest('[data-resource-purchase]')) {
     updateResourceSubtotal();
   }

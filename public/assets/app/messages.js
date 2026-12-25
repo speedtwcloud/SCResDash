@@ -43,7 +43,6 @@ const apiErrorKeys = {
   EGG_NOT_FOUND: 'errors.admin.eggNotFound',
   CLAIM_USER_NOT_FOUND: 'errors.admin.claimUserNotFound',
   LANGUAGE_NOT_FOUND: 'errors.language.notFound',
-  UPGRADE_PLAN_NOT_FOUND: 'errors.resources.planNotFound',
   RESOURCE_UNSUPPORTED: 'errors.resources.unsupportedType',
   EGG_IN_USE: 'errors.admin.eggInUse',
   NODE_IN_USE: 'errors.admin.nodeInUse',
@@ -329,7 +328,6 @@ export function logDetailText(log) {
 
 export function formatLogDetail(log) {
   const detail = String(log.detailed || '').trim();
-  const type = String(log.operate_type || '');
   if (!detail) return '-';
 
   const exact = {

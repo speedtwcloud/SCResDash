@@ -45,14 +45,6 @@ export function percent(used, total) {
   return Math.max(0, Math.min(100, Math.round((used / total) * 100)));
 }
 
-function inputDateTimeValue(value) {
-  if (!value || value === 'never') return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '';
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 16);
-}
-
 export function clientRandomCode() {
   const bytes = new Uint8Array(5);
   crypto.getRandomValues(bytes);

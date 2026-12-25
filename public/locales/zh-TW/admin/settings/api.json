@@ -1,7 +1,6 @@
 {
   "admin.api.title": "Dash API",
   "admin.api.subtitle": "管理外部 API endpoint、存取金鑰與呼叫紀錄。",
-  "admin.api.connection": "API 連線資訊",
   "admin.api.baseUrl": "API Base URL",
   "admin.api.status": "狀態",
   "admin.api.maxCoin": "單次代幣調整上限",

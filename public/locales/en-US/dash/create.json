@@ -1,12 +1,8 @@
 {
-  "create.allocation": "Allocation ID (optional)",
   "create.backups": "Backups",
   "create.createFee": "Creation fee",
-  "create.createFeeFree": "Creating servers is currently free.",
-  "create.createFeeHelp": "Calculated from the resources entered here at {percent}% of the configured prices.",
   "create.cpu": "CPU (%)",
   "create.disk": "Disk (MiB)",
-  "create.egg": "Type",
   "create.extraPorts": "Extra ports",
   "create.memory": "Memory (MiB)",
   "create.name": "Server name",

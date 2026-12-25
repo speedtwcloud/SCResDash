@@ -32,8 +32,6 @@
     "admin/logs.json",
     "errors/app.json",
     "errors/auth.json",
-    "errors/pterodactyl.json",
-    "dialogs/common.json",
     "community.json"
   ]
 }

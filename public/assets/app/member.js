@@ -11,41 +11,6 @@ import { dashboardPluginCards } from './admin-plugins.js';
 import { render } from './router.js';
 import { renderThemeView, mountTheme, unmountTheme } from './theme.js';
 
-function serverCard(server) {
-  const suspended = Number(server.suspended) === 1 || server.status === 'suspended';
-  const pendingClaim = server.status === 'pending_claim';
-  return `
-    <article class="server-card">
-      <div class="server-card-header">
-        <div>
-          <h3>${escapeHtml(server.name)}</h3>
-          <div class="muted">${escapeHtml(server.identifier || server.uuid || '-')}</div>
-        </div>
-        <span class="tag">${escapeHtml(localizedStatusInfo(server.status_info || {}, server.status).label)}</span>
-      </div>
-      <div class="server-specs">
-        <div class="spec"><span>${t('resources.cpu')}</span><strong>${server.cpu}%</strong></div>
-        <div class="spec"><span>${t('resources.ram')}</span><strong>${formatMib(server.ram)}</strong></div>
-        <div class="spec"><span>${t('resources.disk')}</span><strong>${formatMib(server.disk)}</strong></div>
-        <div class="spec"><span>${t('manage.serverType')}</span><strong>${escapeHtml(server.egg_name || server.egg_id || '-')}</strong></div>
-      </div>
-      <div class="actions">
-        ${
-          pendingClaim
-            ? `<button type="button" class="primary" data-server-action="inherit" data-server-id="${server.id}">${icon('check')} ${t('dashboard.inherit')}</button>`
-            : `
-              <button type="button" data-server-action="${suspended ? 'unsuspend' : 'suspend'}" data-server-id="${server.id}">
-                ${suspended ? t('manage.unsuspend') : t('manage.suspend')}
-              </button>
-              <button type="button" data-server-action="reinstall" data-server-id="${server.id}">${t('manage.reinstall')}</button>
-              <button type="button" class="danger" data-server-action="delete" data-server-id="${server.id}">${t('manage.delete')}</button>
-            `
-        }
-      </div>
-    </article>
-  `;
-}
-
 function serverStatusBlock(server) {
   const status = localizedStatusInfo(server.status_info || {}, server.status || 'normal');
   return `<div class="server-status-stack"><span class="status-badge ${escapeHtml(status.key)}">${escapeHtml(status.label)}</span>${status.detailHtml}</div>`;
@@ -613,17 +578,6 @@ export async function resourcesPage() {
 export async function redeemPage() {
   const logs = await api("/api/logs");
   return renderThemeView("renderRedeem", logs);
-}
-
-async function managePage() {
-  const serverData = await api('/api/servers');
-  const html = serverData.servers.length
-    ? `<div class="server-list">${serverData.servers.map(serverCard).join('')}</div>`
-    : `<div class="empty">${t('dashboard.noServers')}</div>`;
-  return `
-    ${pageHead(t('manage.title'), t('manage.subtitle'))}
-    ${html}
-  `;
 }
 
 function serverEggSelect(eggs, currentEggId) {
