@@ -191,7 +191,7 @@ npm --silent run environment:panel
 
 ## 使用自己的圖片
 
-網站圖示、標誌與背景可以換成自己的圖片。圖片放在 Dash 目錄的 `data/images/`，與程式內建的圖片分開，更新時會保留。Dash 啟動時會建立這個資料夾。
+網站圖示、標誌與背景可以換成自己的圖片。圖片放在 Dash 目錄的 `data/images/`，與程式內建的圖片分開，更新時會保留。安裝步驟會建立這個資料夾，缺少時 Dash 啟動也會補上。
 
 1. 將圖片複製到資料夾，並讓執行服務的帳號可以讀取。支援 SVG、PNG、JPG、WebP、AVIF、GIF 與 ICO。
 
