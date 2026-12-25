@@ -1,9 +1,10 @@
 /* Logo launcher with five visible positions on a half-circle carousel. */
 @property --orbit-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --orbit-radius { syntax: '<length>'; inherits: false; initial-value: 0px; }
-.app-content { margin-left: 104px; }
+/* The cloud menu and the account button each keep a strip of their own beside the page. */
+.app-content { margin-left: 104px; margin-right: 84px; }
 .app-content .main { padding-bottom: 44px; }
-/* The credit closes every page, level with the avatar. On short pages the sticky offset
+/* The credit closes every page, level with the account button on wide screens. On short pages the sticky offset
    pushes it to the bottom of the window, so it always sits at the same height. */
 .app-content > .project-credit { position: sticky; top: 100vh; padding-bottom: 47px; overflow-wrap: anywhere; text-wrap: balance; }
 .orbit-menu.sidebar {
@@ -36,7 +37,7 @@
 .orbit-trigger:active { transform: scale(.96); }
 .orbit-logo { width: 100%; height: 100%; border-radius: 50%; object-fit: contain; }
 .orbit-spark { position: absolute; right: -3px; top: -6px; color: var(--club-ink); font-size: 18px; background: var(--club-paper); border-radius: 50%; width: 25px; height: 25px; }
-.orbit-caption { position: absolute; left: 0; width: 86px; top: calc(42% + 53px); text-align: center; color: var(--muted); font-size: .59rem; letter-spacing: .12em; transition: opacity 160ms; }
+.orbit-caption { position: absolute; left: 0; width: 86px; top: calc(42% + 53px); text-align: center; color: var(--muted); font-size: .75rem; letter-spacing: .12em; transition: opacity 160ms; }
 .orbit-menu.open .orbit-caption { opacity: 0; }
 .orbit-fan {
   display: none;
@@ -54,7 +55,7 @@
   position: absolute; left: 47px; top: 42%; width: 166px; min-height: 50px; height: auto;
   margin: 0; padding: 10px 13px; display: flex; align-items: center; gap: 10px;
   background: var(--surface-solid); color: var(--text); border: 1px solid var(--line);
-  border-radius: 17px; box-shadow: 0 6px 18px #7285b512; font-size: .79rem; line-height: 1.4;
+  border-radius: 17px; box-shadow: 0 6px 18px #7285b512; font-size: .8125rem; line-height: 1.4;
   --orbit-radius: 0px; transform-origin: 0 50%;
   transform: translateY(-50%) rotate(var(--orbit-angle)) translateX(var(--orbit-radius)) rotate(calc(-1 * var(--orbit-angle)));
   opacity: 0; visibility: hidden; pointer-events: none;
@@ -76,13 +77,13 @@
 .orbit-menu .orbit-hidden { visibility: hidden; opacity: 0; }
 .orbit-controls { position: absolute; left: 74px; top: calc(42% + 185px); display: flex; align-items: center; gap: 8px; opacity: 0; visibility: hidden; }
 .orbit-controls button { min-height: 34px; min-width: 34px; padding: 0; border-radius: 50%; background: var(--surface-solid); color: var(--club-ink); }
-.orbit-controls span { font-size: .59rem; color: var(--muted); max-width: 135px; text-align: center; }
+.orbit-controls span { font-size: .75rem; color: var(--muted); max-width: 135px; text-align: center; }
 .orbit-menu .sidebar-user-area { position: absolute; left: 9px; bottom: 0; width: 245px; opacity: 0; visibility: hidden; }
 .orbit-menu.open .orbit-controls, .orbit-menu.open .sidebar-user-area { opacity: 1; visibility: visible; }
 .orbit-menu .user-dock { box-shadow: var(--shadow); }
 .orbit-mobile-logo { width: 34px; height: 34px; border-radius: 12px; object-fit: contain; }
 @media (max-width: 980px) {
-  .app-content { margin-left: 0; }
+  .app-content { margin-inline: 0; }
   .orbit-menu.sidebar { left: 8px; width: 0; visibility: hidden; transform: translateY(-50%); }
   .orbit-menu.sidebar.open { width: min(386px, calc(100vw - 16px)); visibility: visible; }
   .orbit-menu:not(.open) .orbit-trigger { pointer-events: none; }
@@ -92,7 +93,7 @@
 }
 @media (max-width: 420px) {
   .orbit-menu.sidebar { --orbit-scale: .8; }
-  .orbit-menu .nav-button { width: 151px; font-size: .75rem; left: 42px; min-height: 48px; }
+  .orbit-menu .nav-button { width: 151px; font-size: .8125rem; left: 42px; min-height: 48px; }
   .orbit-fan { width: 235px; height: 344px; top: calc(42% - 172px); }
   .orbit-controls { left: 56px; top: calc(42% + 155px); }
   .orbit-trigger { width: 68px; height: 68px; min-height: 68px; top: calc(42% - 34px); }
@@ -143,9 +144,9 @@
 }
 .orbit-user .dock-actions > button, .orbit-user .language-trigger {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
-  padding: 10px 5px; width: 76px; height: 76px; min-height: 76px; border-radius: 50%;
+  padding: 8px 4px; width: 76px; height: 76px; min-height: 76px; border-radius: 50%;
   border: 1px solid var(--line-strong); background: var(--surface-solid); color: var(--club-ink);
-  box-shadow: 0 6px 20px #7285b51a; font-size: .62rem; line-height: 1.25; text-align: center;
+  box-shadow: 0 6px 20px #7285b51a; font-size: .75rem; line-height: 1.25; text-align: center; text-wrap: balance;
 }
 .orbit-user .dock-actions > .danger { color: var(--danger); border-color: var(--line); }
 .orbit-user .dock-actions .icon { width: 22px; height: 22px; }
@@ -161,27 +162,19 @@
   background: var(--surface-solid); border: 1px solid var(--line); color: var(--text); box-shadow: var(--shadow);
   z-index: 10; transform: none;
 }
-.orbit-user .language-popover button { color: var(--text); border-radius: 10px; font-size: .75rem; min-height: 44px; }
+.orbit-user .language-popover button { color: var(--text); border-radius: 10px; font-size: .8125rem; min-height: 44px; }
 .orbit-user .language-popover button small { color: var(--muted); }
 .orbit-user .language-popover button.active { background: var(--club-lilac); color: var(--club-ink); }
 .orbit-user .language-popover button:hover { background: var(--club-sky); }
 @media (max-width: 640px) {
-  .orbit-user.sidebar-user-area { right: 17px; bottom: 19px; }
   .app-content .main { padding-bottom: 36px; }
   .app-content > .project-credit { padding: 0 82px 37px; }
-  .orbit-user .user-main { width: 62px; height: 62px; min-height: 62px; }
-  .orbit-user .avatar, .orbit-user .avatar-fallback { width: 46px; height: 46px; }
-  .orbit-user.expanded .dock-actions > button { transform: translate(-173px,0) scale(1); }
-  .orbit-user.expanded .language-control { transform: translate(-122px,-122px) scale(1); }
-  .orbit-user.expanded .dock-actions > [data-logout] { transform: translate(0,-173px) scale(1); }
 }
 @media (max-height: 380px) {
   .orbit-user .language-popover { bottom: -65px; right: -80px; }
   .orbit-menu.sidebar { --orbit-scale: .5; }
 }
 @media (width > 980px) {
-  /* Keep the save buttons clear of the floating account button. */
-  .admin-console .admin-settings-save { padding-inline-end: 88px; }
   /* Keep the dock focusable until the resize handler moves it out of the header. */
   .mobile-topbar:has(> .orbit-user) { display: contents; }
   .mobile-topbar:has(> .orbit-user) > :not(.orbit-user) { display: none; }

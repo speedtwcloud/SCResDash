@@ -37,6 +37,9 @@ const FIELDS = {
   styles: `主題的 CSS 清單，最多 ${LIMITS.styles} 個；沒有 script 時至少一個。`,
   script: '選填的 .js 主題入口，需能通過 JavaScript 語法檢查。',
   baseStyles: '選填的布林值，預設 true，先載入基本版面 SpeedCloud 的 CSS；整套樣式自己寫時設為 false。',
+  credit: '選填的物件，包含 text 與選填的 url。',
+  'credit.text': `必填，最多 ${LIMITS.credit} 字元。`,
+  'credit.url': '選填，http 或 https 網址，不含帳號密碼；省略時只顯示文字。',
 };
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {

@@ -105,18 +105,20 @@ test('a selected theme loads on top of SpeedCloud, and ?theme=default leaves it 
     await plugins.applyAction({ id: theme.id, action: 'activate' });
   };
 
-  await install({ id: 'layered', version: '1.0.0', styles: ['own.css'], script: 'own.js' });
+  await install({ id: 'layered', version: '1.0.0', styles: ['own.css'], script: 'own.js', credit: { text: '<b>Moon</b> $& "A"', url: 'https://example.com/?a=1&b=2' } });
   const layered = await page();
   assert.match(layered, /data-site-theme="layered"/);
   assert.match(layered, /<link rel="stylesheet" data-theme-base href="[^"]+community\.css[^]*<link rel="stylesheet" data-theme-asset href="[^"]+own\.css/);
+  // Marked as part of the theme, so it leaves the page together with a theme that fails.
+  assert.ok(layered.includes('<meta name="dash-credit" data-theme-asset content="&#60;b&#62;Moon&#60;/b&#62; $&#38; &#34;A&#34;" data-url="https://example.com/?a=1&#38;b=2" />'));
   assert.match(layered, /<script src="\/_dash-theme\/default\/[^]*<script data-theme-entry src="[^"]+own\.js/);
 
   const plain = await (await fetch(`${base}/auth/login?theme=default`)).text();
   assert.match(plain, /data-site-theme="default"/);
-  assert.doesNotMatch(plain, /layered|data-theme-entry/);
+  assert.doesNotMatch(plain, /layered|data-theme-entry|dash-credit/);
 
   await install({ id: 'redesign', version: '1.0.0', styles: ['own.css'], script: 'own.js', baseStyles: false });
   const redesign = await page();
   assert.match(redesign, /data-theme-base disabled href="[^"]+community\.css/);
-  assert.doesNotMatch(redesign, /data-theme-base href/);
+  assert.doesNotMatch(redesign, /data-theme-base href|dash-credit/);
 });

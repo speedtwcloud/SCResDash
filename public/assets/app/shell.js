@@ -94,6 +94,27 @@ async function showAuthDialogIfNeeded() {
   });
 }
 
+// Dash writes the credit itself, so every theme shows it. A theme can mark another spot with [data-project-credit].
+function placeProjectCredit(main) {
+  let credit = root.querySelector('[data-project-credit]');
+  if (!credit) {
+    credit = document.createElement('footer');
+    if (main) main.after(credit);
+    else root.append(credit);
+  }
+  // The server adds this for a theme with its own credit; it is gone again when that theme fails.
+  const own = document.querySelector('meta[name="dash-credit"]');
+  const text = own ? own.content : t('community.poweredBy');
+  const url = own ? own.dataset.url : 'https://github.com/speedtwcloud/SCResDash';
+  // Inside the site the credit follows the site's name, unless that name is the credit's own.
+  const site = main ? state.bootstrap.config.name || '' : '';
+  const prefix = site && (own || site.trim().toLowerCase() !== 'scresdash') ? `${site} - ` : '';
+  credit.classList.add('project-credit');
+  credit.innerHTML = String(url
+    ? html`${prefix}<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`
+    : html`${prefix}<span>${text}</span>`);
+}
+
 export function renderLogin() {
   theme.cancelNavigation?.();
   theme.closeNavigation?.();
@@ -106,6 +127,7 @@ export function renderLogin() {
   document.body.classList.remove('menu-open');
   delete root.dataset.shellKey;
   root.innerHTML = renderThemeView("renderLogin");
+  placeProjectCredit();
   mountTheme();
   showAuthDialogIfNeeded();
 }
@@ -304,6 +326,7 @@ export function setShellContent(content, showResources) {
     unmountTheme();
     root.innerHTML = renderThemeView('renderShell', content, showResources);
     root.dataset.shellKey = key;
+    placeProjectCredit(root.querySelector('.main'));
   } else {
     unmountTheme(main);
     main.innerHTML = `${showResources ? resourceStrip() : ''}${content}`;

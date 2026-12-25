@@ -201,6 +201,8 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 
 殼層使用 `data-nav` 前往站內頁面、`data-sidebar-toggle`／`data-sidebar-close` 管理共用側欄、`data-user-toggle`／`data-language-menu`／`data-language-option` 管理帳戶選單，`data-theme-toggle` 切換明暗，以及 `data-logout` 登出。登出須用按鈕，例如 `<button type="button" data-logout>`，Dash 會送出帶 CSRF token 的 POST。舊主題的 `/auth/logout` 連結在頁面內點擊仍可登出，直接開啟該網址只會回到儀表板。沿用 API、驗證與表單合約才能保持現有站點功能。
 
+頁尾的署名由 Dash 寫入，每套主題都會顯示，主題不必自己加。預設接在 `.main` 之後，登入頁則放在最後；要換位置時，在標記中放一個 `<footer data-project-credit></footer>`，樣式用 `.project-credit` 覆寫。`plugin.json` 的 `credit.text`（最多 100 字元）可換成主題自己的署名，加上 `credit.url` 才會變成連結；沒有寫 `credit` 就顯示 Dash 的署名。
+
 ### 從舊版主題升級
 
 Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那套版面已移除，為舊版製作的主題請檢查：
@@ -209,6 +211,7 @@ Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那
 - 含 `script` 且自帶整套樣式的主題，加上 `"baseStyles": false`，維持只載入自己的 CSS。
 - 自訂的 `emptyArt` 或 `startupArt` 改寫成 `feedbackArt`。
 - 沒有改寫的畫面會變成 SpeedCloud 的外觀。
+- 站長清空頁首品牌圖時，`state.bootstrap.config.sidebar_banner` 是空字串，不再代入網站圖示。用 `ui.brandLockup` 會自動顯示圖示與站名。
 
 ## 錯誤代碼
 

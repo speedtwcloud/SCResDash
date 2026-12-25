@@ -45,6 +45,10 @@ async function sendIndex(res, useDefaultTheme) {
   const baseStyle = theme.baseStyles === false ? 'data-theme-base disabled' : 'data-theme-base';
   const styles = files.styles.map(({ base, url }) => `<link rel="stylesheet" ${base ? baseStyle : 'data-theme-asset'} href="${url}" />`);
   const scripts = files.scripts.map(({ base, url }) => `<script ${base ? '' : 'data-theme-entry '}src="${url}" defer></script>`);
+  if (theme.credit) {
+    const url = theme.credit.url ? ` data-url="${escapeHtml(theme.credit.url)}"` : '';
+    styles.push(`<meta name="dash-credit" data-theme-asset content="${escapeHtml(theme.credit.text)}"${url} />`);
+  }
   const name = escapeHtml(site.name);
   const customIcon = !/^(?:\/assets\/brand\/speedcloud-(?:avatar|favicon)\.svg)?$/.test(site.ico);
   const brand = `<title>${name}</title>\n    <link rel="icon" href="${escapeHtml(site.ico || '/assets/brand/speedcloud-avatar.svg')}" />`;
@@ -55,7 +59,7 @@ async function sendIndex(res, useDefaultTheme) {
   const html = (await assets.indexTemplate(INDEX_HTML))
     .replace('<!-- dash-app-modules -->', modules.html)
     .replace('<!-- dash-theme-brand -->', () => brand)
-    .replace('<!-- dash-theme-styles -->', styles.join('\n    '))
+    .replace('<!-- dash-theme-styles -->', () => styles.join('\n    '))
     .replace('<!-- dash-theme-script -->', scripts.join('\n    '))
     .replace('<!-- dash-theme-loading -->', () => loading)
     .replace('data-site-theme="default"', `data-site-theme="${theme.id}"`);

@@ -96,6 +96,13 @@ test('manifest errors name the field that needs fixing', () => {
   assert.match(syntax.detail, /Unexpected token/);
   assert.equal(rejection(() => manifest.normalize({ ...base, styles: ['theme.css'], baseStyles: 'yes' }, theme)).field, 'baseStyles');
   assert.equal(manifest.normalize({ ...base, styles: ['theme.css'], baseStyles: false }, theme).baseStyles, false);
+  const credit = (value) => manifest.normalize({ ...base, styles: ['theme.css'], credit: value }, theme).credit;
+  assert.deepEqual(credit({ text: ' Made by Moon ', link: 'ignored' }), { text: 'Made by Moon' });
+  assert.deepEqual(credit({ text: 'Moon', url: 'https://example.com' }), { text: 'Moon', url: 'https://example.com/' });
+  for (const [value, field] of [
+    ['Moon', 'credit'], [{}, 'credit.text'], [{ text: ' ' }, 'credit.text'], [{ text: 'x'.repeat(101) }, 'credit.text'],
+    [{ text: 'Moon', url: 'javascript:alert(1)' }, 'credit.url'], [{ text: 'Moon', url: 'https://me:pw@example.com' }, 'credit.url'],
+  ]) assert.equal(rejection(() => credit(value)).field, field, JSON.stringify(value));
   fs.rmSync(path.join(packages, 'validate-theme'), { recursive: true });
 });
 

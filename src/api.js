@@ -616,7 +616,7 @@ function serializeConfig(config) {
     server_create_price_percent: toInt(config.server_create_price_percent),
     links: env.links,
     panel_provider: env.panelProvider,
-    sidebar_banner: config.sidebar_banner || config.ico,
+    sidebar_banner: config.sidebar_banner,
     pterodactyl_configured: pterodactyl.isConfigured(),
     dev_login_enabled: env.allowDevLogin && !pterodactyl.isConfigured(),
   };
