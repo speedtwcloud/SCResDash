@@ -71,6 +71,7 @@ async function init({ config = env.database, initialize = config.autoInit } = {}
     await migrateSchema();
     await seedDefaults();
     await migrateBrandingDefaults();
+    await replaceRemovedImages();
     await ensurePanelBinding();
     await pruneDeletedServerRecords();
     await pruneOrphanRedeemLogs();
@@ -478,6 +479,34 @@ async function migrateBrandingDefaults() {
       user_dock_deep_hex_color = CASE WHEN user_dock_deep_hex_color = '#0c2436' THEN '#383e60' ELSE user_dock_deep_hex_color END,
       user_dock_light_text_hex_color = CASE WHEN user_dock_light_text_hex_color = '#f4f8ff' THEN '#444363' ELSE user_dock_light_text_hex_color END,
       updated_at = ? WHERE id = 1`).run(nowIso());
+    await db().prepare('INSERT INTO app_migration (name, applied_at) VALUES (?, ?)').run(name, nowIso());
+  });
+}
+
+// Bundled images that no longer ship. A site that chose one gets the closest default instead of a broken image.
+const REMOVED_IMAGES = {
+  '/assets/brand/speedcloud-logo.svg': ['/assets/brand/speedcloud-logo.png'],
+  '/assets/brand/speedcloud-avatar.svg': [
+    '/assets/favicon.svg', '/assets/brand/favicon.svg', '/assets/brand/favicon.png', '/assets/brand/icon.png',
+    '/assets/brand/speedcloud-avatar.png',
+  ],
+  '/assets/brand/speedcloud-header-light.svg': [
+    '/assets/banner.svg', '/assets/brand/login-banner.png', '/assets/brand/speedcloud.png',
+    '/assets/brand/speedcloud-lockup.png', '/assets/brand/speedcloud-lockup.svg',
+    '/assets/brand/speedcloud-lockup-dark.png', '/assets/brand/speedcloud-lockup-dark.svg',
+    '/assets/brand/speedcloud-lockup-dark-preview.png', '/assets/brand/speedcloud-lockup-dark-preview.svg',
+  ],
+};
+
+async function replaceRemovedImages() {
+  const name = 'removed-bundled-images';
+  if (await db().prepare('SELECT 1 FROM app_migration WHERE name = ?').get(name)) return;
+  await transaction(db(), async () => {
+    for (const column of ['ico', 'banner', 'sidebar_banner', 'background']) {
+      for (const [image, removed] of Object.entries(REMOVED_IMAGES)) {
+        await db().prepare(`UPDATE config SET ${column} = ? WHERE id = 1 AND ${column} IN (${removed.map(() => '?').join(', ')})`).run(image, ...removed);
+      }
+    }
     await db().prepare('INSERT INTO app_migration (name, applied_at) VALUES (?, ?)').run(name, nowIso());
   });
 }

@@ -5,6 +5,25 @@
 node_modules/
 dist/
 npm-debug.log*
+
+# Only the default brand images ship. Other images in public/assets stay on this computer.
+/public/assets/**/*.avif
+/public/assets/**/*.bmp
+/public/assets/**/*.gif
+/public/assets/**/*.ico
+/public/assets/**/*.jpeg
+/public/assets/**/*.jpg
+/public/assets/**/*.png
+/public/assets/**/*.svg
+/public/assets/**/*.webp
+!/public/assets/brand/speedcloud-avatar.svg
+!/public/assets/brand/speedcloud-favicon.svg
+!/public/assets/brand/speedcloud-header-dark.svg
+!/public/assets/brand/speedcloud-header-light.svg
+!/public/assets/brand/speedcloud-logo.svg
+!/public/assets/brand/speedcloud-mark.svg
+!/public/assets/brand/speedcloud-stacked-dark.svg
+!/public/assets/brand/speedcloud-stacked-light.svg
 .DS_Store
 Thumbs.db
 
