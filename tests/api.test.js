@@ -240,7 +240,7 @@ test('trusted theme packages activate with a default recovery path and language 
   assert.equal(builtin.id, 'default');
   assert.equal(builtin.name, 'SpeedCloud');
   assert.equal(builtin.builtin, true);
-  for (const asset of [...builtin.styles, builtin.script, 'assets/speedcloud-avatar.svg']) {
+  for (const asset of [...builtin.styles, builtin.script]) {
     const response = await fetch(base + plugins.assetUrl(builtin, asset));
     assert.equal(response.status, 200, asset);
     await response.arrayBuffer();

@@ -62,13 +62,13 @@ function brandSurface(surface = 'page') {
   return window.SpeedCloudBrand.composite(style.getPropertyValue(variable).trim() || background, background);
 }
 
-function brandAssetUrl(value, role = 'icon', surface = 'page') {
-  const resolved = window.SpeedCloudBrand.resolve(value, role, brandSurface(surface));
+function brandAssetUrl(value, role = 'icon') {
+  const resolved = window.SpeedCloudBrand.resolve(value, role);
   return theme?.brandAsset?.(resolved, role, value) ?? resolved;
 }
 
 export function brandImage(value, role, surface, className, alt = '') {
-  return `<img class="${className}" data-brand-source="${escapeHtml(value || '')}" data-brand-role="${role}" data-brand-surface="${surface}" src="${escapeHtml(cacheSafeAssetUrl(brandAssetUrl(value, role, surface)))}" alt="${escapeHtml(alt)}" />`;
+  return `<img class="${className}" data-brand-source="${escapeHtml(value || '')}" data-brand-role="${role}" data-brand-surface="${surface}" src="${escapeHtml(cacheSafeAssetUrl(brandAssetUrl(value, role)))}" alt="${escapeHtml(alt)}" />`;
 }
 
 const lockupTone = (surface) => window.SpeedCloudBrand.isLight(brandSurface(surface)) ? 'light' : 'dark';
@@ -76,7 +76,7 @@ const lockupTone = (surface) => window.SpeedCloudBrand.isLight(brandSurface(surf
 // The site's logo: the image chosen in the dashboard settings, or the site icon and name when none is set.
 export function brandLockup(value, surface, className, config) {
   const name = config.name || 'SCResDash';
-  if (!window.SpeedCloudBrand.usesSiteName(value, name)) return brandImage(value, 'lockup', surface, className, name);
+  if (!window.SpeedCloudBrand.usesSiteName(value)) return brandImage(value, 'lockup', surface, className, name);
   const mark = brandImage(config.ico, window.SpeedCloudBrand.markRole(config.ico), surface, 'site-lockup-mark');
   return `<span class="${className} site-lockup" data-brand-lockup="${surface}" data-brand-tone="${lockupTone(surface)}">${mark}<span class="site-lockup-name">${escapeHtml(name)}</span></span>`;
 }
@@ -86,7 +86,7 @@ export function refreshBrandImages() {
     lockup.dataset.brandTone = lockupTone(lockup.dataset.brandLockup);
   });
   root.querySelectorAll('img[data-brand-role]').forEach((img) => {
-    const url = cacheSafeAssetUrl(brandAssetUrl(img.dataset.brandSource, img.dataset.brandRole, img.dataset.brandSurface));
+    const url = cacheSafeAssetUrl(brandAssetUrl(img.dataset.brandSource, img.dataset.brandRole));
     if (img.getAttribute('src') !== url) img.src = url;
   });
 }

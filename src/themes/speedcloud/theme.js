@@ -1,7 +1,5 @@
 (function register() {
   "use strict";
-  const base = new URL(".", document.currentScript.src);
-  const bundledBrand = new Set(["speedcloud-avatar.svg","speedcloud-favicon.svg","speedcloud-logo.svg","speedcloud-mark.svg","speedcloud-header-light.svg","speedcloud-header-dark.svg","speedcloud-stacked-light.svg","speedcloud-stacked-dark.svg"]);
   const messages = {
     "en-US": {
       "community.yourSpace": "MY CLUB DAYS",
@@ -966,10 +964,6 @@
         return `<span class="cloud-feedback cloud-feedback-${escapeHtml(kind)}"><span class="cloud-feedback-body">${brandImage("", "mascot", "panel", "cloud-feedback-mascot")}${effects[kind] || ''}${sticker}</span><span class="cloud-feedback-shadow"></span></span>`;
       },
       loadingArt: () => `<span class="cloud-loader">${brandImage("", "mascot", "panel", "cloud-loader-mascot")}<span class="cloud-loader-wind"><i></i><i></i><i></i></span><span class="cloud-loader-shadow"></span></span>`,
-      brandAsset(resolved) {
-        const filename = resolved.split("/").at(-1);
-        return bundledBrand.has(filename) && resolved === "/assets/brand/" + filename ? new URL("assets/" + filename, base).pathname : resolved;
-      },
     };
   };
 })();

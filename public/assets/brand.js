@@ -34,7 +34,7 @@
     return `rgb(${result.map((channel) => Math.round(channel * 255)).join(', ')})`;
   }
 
-  // Pass the rendered surface's opaque RGB color. Unknown colors use the dark-surface lockup.
+  // Pass the rendered surface's opaque RGB color. Unknown colors count as dark.
   function isLight(color) {
     const parsed = parseColor(color);
     if (!parsed) return false;
@@ -44,14 +44,11 @@
     return luminance > 0.179;
   }
 
-  function isDefaultLockup(value) {
-    const url = value == null ? '' : String(value);
-    return url.trim() === '' || url === `${base}speedcloud-header-light.svg`;
-  }
-
-  // The bundled wordmark spells SpeedCloud, so any other site shows its icon and name instead.
-  function usesSiteName(value, siteName) {
-    return isDefaultLockup(value) && String(siteName || '').trim().toLowerCase() !== 'speedcloud';
+  // Dash ships no logo with a name on it. Until the site chooses one, its icon and name are shown.
+  // The old bundled wordmark no longer ships; a database that was not updated may still name it.
+  function usesSiteName(value) {
+    const url = value == null ? '' : String(value).trim();
+    return url === '' || url === `${base}speedcloud-header-light.svg`;
   }
 
   // The bundled icon has a tile behind the cloud; next to a name the bare cloud reads better.
@@ -59,16 +56,13 @@
     return /^(?:\/assets\/brand\/speedcloud-(?:avatar|favicon)\.svg)?$/.test(String(icon || '').trim()) ? 'mark' : 'icon';
   }
 
-  function resolve(value, role, surfaceColor) {
+  // The image a role shows: the site's own choice, or the default cloud icon.
+  function resolve(value, role) {
     const url = value == null ? '' : String(value);
-    if (role === 'mark') return `${base}speedcloud-mark.svg`;
-    const useDefault = url.trim() === '' || (role === 'lockup' && isDefaultLockup(url));
-    if (!useDefault) return url;
-    if (role === 'icon') return `${base}speedcloud-avatar.svg`;
-    if (role === 'favicon') return `${base}speedcloud-favicon.svg`;
+    if (role === 'mark' || (role === 'lockup' && usesSiteName(url))) return `${base}speedcloud-mark.svg`;
+    if (url.trim() !== '') return url;
+    if (role === 'icon' || role === 'favicon') return `${base}speedcloud-avatar.svg`;
     if (role === 'mascot') return `${base}speedcloud-logo.svg`;
-    if (role === 'lockup') return `${base}speedcloud-header-${isLight(surfaceColor) ? 'light' : 'dark'}.svg`;
-    if (role === 'stacked') return `${base}speedcloud-stacked-${isLight(surfaceColor) ? 'light' : 'dark'}.svg`;
     return url;
   }
 

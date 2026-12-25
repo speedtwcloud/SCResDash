@@ -51,7 +51,6 @@ test('the page title, icon and loading screen follow the site settings', async (
   assert.match(initial, /<title>SCResDash<\/title>/);
   assert.match(initial, /class="boot-mark" src="\/assets\/brand\/speedcloud-mark\.svg\?v=[\w-]+"/);
   assert.match(initial, /<strong class="boot-name">SCResDash<\/strong>/);
-  assert.doesNotMatch(initial, /speedcloud-stacked/);
 
   await db.updateConfig({ name: 'ExampleHost', ico: '/assets/custom/icon.png' });
   const renamed = await page();
@@ -62,8 +61,8 @@ test('the page title, icon and loading screen follow the site settings', async (
   await db.updateConfig({ name: 'SpeedCloud', ico: '/assets/brand/speedcloud-avatar.svg' });
   const original = await page();
   assert.match(original, /<title>SpeedCloud<\/title>/);
-  assert.match(original, /speedcloud-stacked-light\.svg/);
-  assert.doesNotMatch(original, /boot-name/);
+  assert.match(original, /class="boot-mark" src="\/assets\/brand\/speedcloud-mark\.svg\?v=[\w-]+"/);
+  assert.match(original, /<strong class="boot-name">SpeedCloud<\/strong>/);
 });
 
 test('a site name is inserted as text, including replacement patterns', async () => {
