@@ -123,7 +123,7 @@ test('the page gets content-hash asset versions and only matching versions are i
   assert.equal(await assets.cacheControl('/assets/styles.css', styleVersion), 'public, max-age=31536000, immutable');
   assert.equal(await assets.cacheControl('/assets/styles.css', '20261217-feedback-art'), 'public, max-age=3600');
   assert.equal(await assets.cacheControl('/locales/zh-TW/common.json', styleVersion), 'public, max-age=3600');
-  assert.equal(await assets.cacheControl('/assets/brand/icon.png', ''), 'public, max-age=3600');
+  assert.equal(await assets.cacheControl('/assets/brand/speedcloud-logo.png', ''), 'public, max-age=3600');
   assert.equal(await assets.assetVersion('/../package.json'), '');
 });
 

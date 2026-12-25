@@ -33,7 +33,7 @@ migration.
 
 `isLight` accepts hex and RGB colors and compares linear relative luminance;
 pass the actual opaque surface color after any compositing. An unknown color uses
-the pale blue/purple gradient variant. Legacy files remain available for existing external links.
+the pale blue/purple gradient variant.
 `composite` accepts hex/RGB/RGBA surfaces and returns an opaque RGB color suitable
 for contrast decisions. It composites a translucent background over navy `#101d37`;
 missing or unrecognized foreground colors leave the background unchanged.

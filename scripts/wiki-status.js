@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 回報 OpenWiki 是否涵蓋目前的程式碼。只讀 Git 與 openwiki/ 的紀錄，不呼叫模型，也不寫入檔案。
-// 維護規則見 AGENTS.md「OpenWiki 維護」，操作步驟見 docs/OPENWIKI.md。
+// 維護規則見 AGENTS.md「OpenWiki 維護」，操作步驟見 docs/development/OPENWIKI.md。
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -364,7 +364,7 @@ async function main(args) {
   if (args.includes('--strict')) {
     const problems = strictProblems(report);
     if (problems.length) {
-      console.error(`--strict 未通過：${problems.join('；')}。依 docs/OPENWIKI.md 更新 wiki 後再執行。`);
+      console.error(`--strict 未通過：${problems.join('；')}。依 docs/development/OPENWIKI.md 更新 wiki 後再執行。`);
       process.exitCode = 1;
     } else {
       console.log('--strict 通過。');
