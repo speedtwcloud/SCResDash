@@ -761,6 +761,7 @@
     let userCloseTimer = null;
     let orbitDrag = null;
     let orbitSuppressClickUntil = 0;
+    let hoverOpened = '';
     function handleOrbitPointerDown(event) {
       const menu = event.target.closest('.orbit-menu');
       if (!menu || !state.sidebarOpen || event.pointerType === 'mouse' || !event.isPrimary) return;
@@ -877,13 +878,23 @@
         if (performance.now() < orbitSuppressClickUntil && event.target.closest('.orbit-menu')) {
           event.preventDefault();
           event.stopImmediatePropagation();
+          return;
         }
+        // Hover already opened this menu, so the first mouse click keeps it open and the next one closes it.
+        const menuState = event.target.closest('.orbit-trigger') ? 'sidebarOpen' : event.target.closest('[data-user-toggle]') ? 'userDockOpen' : '';
+        if (menuState && menuState === hoverOpened && event.detail) state[menuState] = false;
+        hoverOpened = '';
       }, true);
       document.addEventListener('pointerover', event => {
         if (event.target.closest('.orbit-menu')) clearTimeout(orbitCloseTimer);
         if (event.target.closest('.orbit-user')) clearTimeout(userCloseTimer);
-        if (event.pointerType === 'mouse' && event.target.closest('.orbit-trigger') && !window.matchMedia('(max-width: 980px)').matches) openOrbitMenu();
-        if (event.pointerType === 'mouse' && event.target.closest('[data-user-toggle]') && !window.matchMedia('(max-width: 980px)').matches && !state.userDockOpen) {
+        const trigger = event.target.closest('.orbit-trigger, [data-user-toggle]');
+        if (event.pointerType !== 'mouse' || !trigger || trigger.contains(event.relatedTarget) || window.matchMedia('(max-width: 980px)').matches) return;
+        const menuState = trigger.matches('.orbit-trigger') ? 'sidebarOpen' : 'userDockOpen';
+        hoverOpened = state[menuState] ? '' : menuState;
+        if (!hoverOpened) return;
+        if (menuState === 'sidebarOpen') openOrbitMenu();
+        else {
           state.sidebarOpen = false;
           state.userDockOpen = true;
           state.languageMenuOpen = false;
