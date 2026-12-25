@@ -36,7 +36,7 @@ const FIELDS = {
   'locale.messages': `至少 1 筆、最多 ${LIMITS.messages} 筆翻譯；鍵為英數、底線、點或連字號，值為最多 ${LIMITS.messageValue} 字元的文字。`,
   styles: `主題的 CSS 清單，最多 ${LIMITS.styles} 個；沒有 script 時至少一個。`,
   script: '選填的 .js 主題入口，需能通過 JavaScript 語法檢查。',
-  baseStyles: '選填的布林值；true 會先載入基本版面 CSS，預設只有純 CSS 主題載入。',
+  baseStyles: '選填的布林值，預設 true，先載入基本版面 SpeedCloud 的 CSS；整套樣式自己寫時設為 false。',
 };
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {

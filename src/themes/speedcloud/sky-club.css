@@ -11,6 +11,9 @@ body {
   --club-pink: #533f59;
   --club-paper: #303550;
   --club-ink: #b7caff;
+  /* The accent carries white text, so both colour modes share it. */
+  --club-accent: #697ccd;
+  --club-accent-hover: #5c70c4;
   --community-sky: #b7caff;
   --community-mint-ink: #a7dbd0;
   --community-soft: #afb0ea0c;
@@ -43,8 +46,8 @@ body::before {
   background-size: cover;
 }
 button, .button { border-radius: 14px; letter-spacing: .01em; }
-button.primary, .button.primary { background: #697ccd; border: 1px solid #697ccd; box-shadow: 0 4px 0 #4f63b51a; }
-button.primary:hover, .button.primary:hover { background: #5c70c4; box-shadow: 0 5px 0 #4f63b525; }
+button.primary, .button.primary { background: var(--club-accent); border: 1px solid var(--club-accent); box-shadow: 0 4px 0 color-mix(in srgb, var(--club-accent-hover) 10%, transparent); }
+button.primary:hover, .button.primary:hover { background: var(--club-accent-hover); box-shadow: 0 5px 0 color-mix(in srgb, var(--club-accent-hover) 15%, transparent); }
 input, select, textarea, .create-picker-trigger { border-radius: 12px; background: var(--surface-solid); }
 .panel, .dashboard-panel, .admin-section { border-radius: 22px; box-shadow: var(--soft-shadow); }
 .page-head { padding: 25px 28px; border: 1px solid var(--line); border-radius: 22px; background: linear-gradient(115deg, var(--surface), color-mix(in srgb, var(--club-lilac) 60%, var(--surface))); position: relative; }

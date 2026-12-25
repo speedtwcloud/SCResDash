@@ -103,7 +103,7 @@ function normalizeTheme(input, directory, result) {
     result.script = input.script;
   }
   if (!result.styles.length && !result.script) invalid('styles');
-  // 基本版面的 CSS 預設只給純 CSS 主題；腳本主題可明確設為 true，只覆寫部分畫面。
+  // 主題以 SpeedCloud 為基本版面，預設先載入它的 CSS；整套樣式自己寫的主題可設為 false。
   if (input.baseStyles !== undefined) {
     if (typeof input.baseStyles !== 'boolean') invalid('baseStyles');
     result.baseStyles = input.baseStyles;

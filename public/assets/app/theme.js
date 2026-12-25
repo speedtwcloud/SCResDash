@@ -2,6 +2,7 @@
 
 import { root, state, navItems, icon, escapeHtml } from './core.js';
 import { SafeHtml } from './html.js';
+import { extendTheme } from './extend-theme.js';
 import { t } from './i18n.js';
 import { clampPercent, brandImage, brandLockup, refreshBrandImages, communityLink, applyDashboardConfig } from './branding.js';
 import { navigate } from './api.js';
@@ -10,7 +11,8 @@ import { resourceDefinitions, resourceCard, resourceStrip, syncShellState, pageH
 import { dashboardServerLoading, logList } from './member.js';
 
 export let theme;
-let defaultTheme;
+// The plain layout that keeps the site usable when a theme fails. Themes do not build on it.
+let rescueTheme;
 
 // The interface handed to themes. Built once every module has loaded.
 // Themes get markup as plain strings, as before html`` templates existed.
@@ -29,15 +31,18 @@ function recoverTheme(error) {
   style.href = '/assets/default-theme.css';
   document.head.appendChild(style);
   document.body.dataset.siteTheme = '_recovery';
-  return defaultTheme;
+  return rescueTheme;
 }
 
 function createTheme(context) {
-  if (!document.querySelector('[data-theme-entry]')) return defaultTheme;
+  // Every page except the rescue one is served with SpeedCloud, followed by the selected theme's own script.
+  if (!document.querySelector('[data-theme-base]')) return rescueTheme;
   try {
+    const base = window.SCResDashBaseTheme(context);
+    if (!document.querySelector('[data-theme-entry]')) return base;
     const extension = window.SCResDashTheme(context);
     if (!extension || typeof extension !== 'object') throw new Error('Invalid theme entry.');
-    return { ...defaultTheme, ...extension };
+    return extendTheme(base, extension);
   } catch (error) {
     return recoverTheme(error);
   }
@@ -46,7 +51,7 @@ function createTheme(context) {
 // The entry module calls this after every module has loaded, so theme factories can use the whole interface.
 export function loadTheme() {
   const context = themeContext();
-  defaultTheme = window.SCResDashDefaultTheme(context);
+  rescueTheme = window.SCResDashDefaultTheme(context);
   theme = createTheme(context);
 }
 
@@ -57,7 +62,7 @@ export function renderThemeView(name, ...values) {
     if (typeof html !== 'string' || !html.trim()) throw new Error('Theme returned no markup for ' + name);
     return html;
   } catch (error) {
-    if (theme === defaultTheme) throw error;
+    if (theme === rescueTheme) throw error;
     try { theme.unmount?.(root); } catch { /* Continue with recovery. */ }
     theme = recoverTheme(error);
     delete root.dataset.shellKey;

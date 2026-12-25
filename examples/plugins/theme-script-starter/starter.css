@@ -1,8 +1,21 @@
-.starter-greeting {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--dash-subtle);
-  color: var(--text);
+/* The accent is used behind white text, so keep it dark enough to read. */
+body[data-theme] {
+  --club-accent: #28756b;
+  --club-accent-hover: #1e5c54;
+}
+
+body[data-theme="light"] {
+  --club-ink: #236a61;
+  --community-sky: #236a61;
+  --club-sky: #ddf2ee;
+  --club-lilac: #e6f0e4;
+  --club-pink: #fdf0dc;
+}
+
+body[data-theme="dark"] {
+  --club-ink: #9fdccf;
+  --community-sky: #9fdccf;
+  --club-sky: #1f4a47;
+  --club-lilac: #2c4640;
+  --club-pink: #4d432f;
 }

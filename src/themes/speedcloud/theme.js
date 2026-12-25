@@ -166,7 +166,8 @@
       "orbit.account": "開啟使用者選單"
     }
   };
-  window.SCResDashTheme = function createTheme(ui) {
+  // The base every other theme builds on; see public/assets/app/extend-theme.js.
+  window.SCResDashBaseTheme = function createTheme(ui) {
     const { root, state, t, icon, escapeHtml, brandImage, brandLockup, communityLink, navItems, avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading, formatShortDate, pageHead, logList, navigate, syncShellState } = ui;
 
     const communityMotion = new Map();

@@ -4575,9 +4575,6 @@ body:has(.main.admin-console)::after {
   .admin-modal .admin-scope-summary { flex-basis: 100%; margin-block-end: 4px; }
   .admin-console .admin-settings-save [role="status"] { flex-basis: 100%; }
 }
-@media (min-width: 981px) {
-  body[data-site-theme="default"] .admin-console .admin-settings-save { padding-inline-end: 88px; }
-}
 @media (pointer: coarse) {
   .admin-console :is(button, .button, summary, select, input[type="search"]),
   .admin-modal :is(button, .button) { min-height: 42px; }

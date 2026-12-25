@@ -67,7 +67,7 @@
   transition: opacity 160ms ease, visibility 0s linear 160ms, background 220ms ease, border-color 220ms ease;
 }
 .orbit-menu.orbit-scrolling .nav-button:not(.orbit-hidden) { transition-delay: 0s; }
-.orbit-menu .nav-button.orbit-selected { background: #697ccd; border-color: #697ccd; color: #fff; box-shadow: 0 6px 0 #4f63b523, 0 12px 25px #6676ba26; }
+.orbit-menu .nav-button.orbit-selected { background: var(--club-accent); border-color: var(--club-accent); color: #fff; box-shadow: 0 6px 0 color-mix(in srgb, var(--club-accent-hover) 14%, transparent), 0 12px 25px color-mix(in srgb, var(--club-accent) 15%, transparent); }
 .orbit-menu .nav-button.orbit-selected .icon { color: #fff; }
 .orbit-menu .nav-button.active::before { display: none; }
 .orbit-menu .nav-button.active::after { content: ""; width: 5px; height: 5px; background: currentColor; border-radius: 50%; margin-left: auto; flex-shrink: 0; }
@@ -178,6 +178,8 @@
   .orbit-menu.sidebar { --orbit-scale: .5; }
 }
 @media (width > 980px) {
+  /* Keep the save buttons clear of the floating account button. */
+  .admin-console .admin-settings-save { padding-inline-end: 88px; }
   /* Keep the dock focusable until the resize handler moves it out of the header. */
   .mobile-topbar:has(> .orbit-user) { display: contents; }
   .mobile-topbar:has(> .orbit-user) > :not(.orbit-user) { display: none; }

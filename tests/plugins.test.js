@@ -40,8 +40,28 @@ test('every bundled example package passes the same validation Dash uses', () =>
     assert.equal(item.id, name);
     assert.ok(manifest.compatible(item), name);
   }
-  const starter = manifest.readManifestFile(path.join(examples, 'theme-script-starter'));
-  assert.equal(starter.baseStyles, true);
+});
+
+test('a theme loads after SpeedCloud, and can leave out its styles but not its script', async () => {
+  const builtin = await plugins.themeAssets(plugins.publicTheme());
+  assert.deepEqual(builtin.scripts.map(script => script.base), [true]);
+  assert.ok(builtin.styles.length && builtin.styles.every(url => url.startsWith('/_dash-theme/default/')));
+
+  const theme = { id: 'layered', version: '1.0.0', styles: ['theme.css'], script: 'theme.js' };
+  writePackage(theme.id, theme.version, { 'theme.css': '', 'theme.js': '' });
+  const layered = await plugins.themeAssets(theme);
+  assert.deepEqual(layered.styles.slice(0, -1), builtin.styles);
+  assert.match(layered.styles.at(-1), /^\/_dash-theme\/layered\/1\.0\.0\/theme\.css\?v=/);
+  assert.deepEqual(layered.scripts[0], builtin.scripts[0]);
+  assert.match(layered.scripts[1].url, /^\/_dash-theme\/layered\/1\.0\.0\/theme\.js\?v=/);
+  assert.equal(layered.scripts[1].base, false);
+
+  const ownStyles = await plugins.themeAssets({ ...theme, baseStyles: false });
+  assert.deepEqual(ownStyles.styles, layered.styles.slice(-1));
+  assert.deepEqual(ownStyles.scripts, layered.scripts);
+
+  assert.deepEqual(await plugins.themeAssets(plugins.publicTheme(true)), { styles: [], scripts: [] });
+  fs.rmSync(path.join(packages, theme.id), { recursive: true });
 });
 
 test('manifest errors name the field that needs fixing', () => {

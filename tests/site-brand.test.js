@@ -80,8 +80,16 @@ test('the page still opens with the configured name when the settings cannot be 
   assert.match(await page(), /<title>SCResDash<\/title>/);
 });
 
+test('only the rescue page is served without SpeedCloud', async () => {
+  const rescue = await (await fetch(`${base}/admin/settings/plugins?theme=default`)).text();
+  assert.match(rescue, /data-site-theme="_recovery"/);
+  assert.match(rescue, /\/assets\/default-theme\.css/);
+  assert.doesNotMatch(rescue, /_dash-theme/);
+  assert.doesNotMatch(await page(), /\/assets\/default-theme\.css/);
+});
+
 test('the page links every theme file with its content hash, so an updated theme is fetched at once', async () => {
-  const urls = [...(await page()).matchAll(/data-theme-(?:asset|entry) (?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+  const urls = [...(await page()).matchAll(/data-theme-(?:asset|base) (?:href|src)="([^"]+)"/g)].map((match) => match[1]);
   assert.ok(urls.some((url) => url.includes('/theme.js?')) && urls.some((url) => url.includes('.css?')));
   for (const url of urls) {
     const [pathname, version] = url.split('?v=');

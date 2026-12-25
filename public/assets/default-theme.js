@@ -1,3 +1,4 @@
+// The rescue layout, shown when a theme fails or with ?theme=default. Themes build on SpeedCloud, not on this.
 (function registerDefaultTheme() {
   'use strict';
   window.SCResDashDefaultTheme = function createDefaultTheme(ui) {
@@ -116,7 +117,7 @@
     function applyConfig(config) {
       const light = state.theme === 'light';
       const style = document.body.style;
-      // Stored presets from the original theme should not set the tone of Dash's default theme.
+      // Stored presets from the original theme should not set the tone of the rescue layout.
       const background = light ? config.light_hex_color : config.deep_hex_color;
       const panels = light ? config.panel_light_hex_color : config.panel_deep_hex_color;
       const sidebar = light ? config.sidebar_light_hex_color : config.sidebar_deep_hex_color;

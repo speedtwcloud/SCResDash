@@ -1,4 +1,4 @@
-/* Dash default theme. Visual direction informed by unslop by Damir Sokolovsky.
+/* Dash rescue layout, shown when a theme fails or with ?theme=default. Visual direction informed by unslop by Damir Sokolovsky.
    https://github.com/heydamir/unslop */
 body[data-theme] {
   --dash-canvas: #f4f5f5;
