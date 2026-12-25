@@ -188,6 +188,30 @@ test('release CLI verifies the root package version and rejects renamed archives
   }
 });
 
+test('release CLI writes a checksum file that sha256sum accepts and verify checks', () => {
+  const directory = tempDir('cli-sign');
+  const archive = path.join(directory, 'dash.tar.gz');
+  const body = tarGz([{ name: 'package.json', data: JSON.stringify({ name: require('../package.json').name, version: '1.2.3' }) }]);
+  fs.writeFileSync(archive, body);
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const keyFile = path.join(directory, 'test.key');
+  fs.writeFileSync(keyFile, privateKey.export({ format: 'pem', type: 'pkcs8' }));
+  const run = (...args) => spawnSync(process.execPath, [require.resolve('../scripts/release-key'), ...args], {
+    encoding: 'utf8', env: { ...process.env, DASH_UPDATE_PUBLIC_KEYS: signature.rawPublicKey(publicKey) },
+  });
+  const signed = run('sign', archive, '--key', keyFile);
+  assert.equal(signed.status, 0, signed.stderr);
+  const sha256 = crypto.createHash('sha256').update(body).digest('hex');
+  assert.equal(read(`${archive}.sha256`), `${sha256}  dash.tar.gz\n`);
+  assert.equal(run('verify', archive).status, 0);
+  fs.writeFileSync(`${archive}.sha256`, `${'0'.repeat(64)}  dash.tar.gz\n`);
+  const mismatched = run('verify', archive);
+  assert.equal(mismatched.status, 1);
+  assert.match(mismatched.stderr, /sha256 does not match the archive/);
+  fs.unlinkSync(`${archive}.sha256`);
+  assert.equal(run('verify', archive).status, 0, 'releases without a checksum file still verify');
+});
+
 test('release archives extract only regular files and folders at the archive root', () => {
   const good = tarGz([
     { name: './', type: '5' }, { name: 'src/', type: '5' },
