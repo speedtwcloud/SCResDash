@@ -1,6 +1,6 @@
 # 參與 SCResDash 開發
 
-準備 Git、Node.js 24 以上與儲存庫讀取權限。Coding agent 每次先讀專案規則和 OpenWiki 快速導覽，再讀與任務有關的頁面，並以原始碼和測試核對行為。這些 Markdown 隨 clone 提供。需要在 Codex 或 Claude Code 裡透過 MCP 查詢或維護 Wiki 時，再執行 `npm run wiki:setup` 並重新開啟專案對話；兩者維護同一份 Wiki。[專案規則](AGENTS.md) · [OpenWiki 快速導覽](openwiki/quickstart.md) · [OpenWiki 維護](docs/OPENWIKI.md)
+準備 Git、Node.js 24 以上與儲存庫讀取權限。Coding agent 每次先讀專案規則和 OpenWiki 快速導覽，再讀與任務有關的頁面，並以原始碼和測試核對行為。這些 Markdown 隨 clone 提供。需要在 Codex 或 Claude Code 裡透過 MCP 查詢或維護 Wiki 時，再執行 `npm run wiki:setup` 並重新開啟專案對話；兩者維護同一份 Wiki。[專案規則](AGENTS.md) · [OpenWiki 快速導覽](openwiki/quickstart.md) · [OpenWiki 維護](docs/development/OPENWIKI.md)
 
 ## 建立分支與本機預覽
 
@@ -18,7 +18,7 @@ npm run ui:preview -- --role admin --port 0
 
 ## 修改與驗證
 
-1. 保持變更集中於同一任務。修改設定、操作或 API 契約時，同步更新相關人工文件。PR 不需要修改 `openwiki/`，維護者合併後會依 [OpenWiki 維護流程](docs/OPENWIKI.md#keeping-the-wiki-current) 補上。
+1. 保持變更集中於同一任務。修改設定、操作或 API 契約時，同步更新相關人工文件。PR 不需要修改 `openwiki/`，維護者合併後會依 [OpenWiki 維護流程](docs/development/OPENWIKI.md#keeping-the-wiki-current) 補上。
 2. 介面修改先辨識會員區或管理員控制台，對照同區同類頁。影響共用元件時，兩區各選代表頁，驗證桌機、窄螢幕與實際操作。[分區設計規範](DESIGN.md#分區設計規範) · [視覺驗收表](docs/ai/workflow.md#實際檢查表)
 3. 送出前執行以下命令。若受本機環境限制，記錄實際跑過的項目及原因。
 
