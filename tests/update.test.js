@@ -274,6 +274,76 @@ test('the GitHub source pins hosts, keeps the token on the API host and checks a
   assert.throws(() => createSource({ repository: 'o/r', apiBase: 'http://api.github.com' }), { code: 'UPDATE_SOURCE_UNTRUSTED' }, 'plain HTTP needs the test-only flag');
 });
 
+test('a rejected token falls back to anonymous access only when the repository is public', async (t) => {
+  const seen = [];
+  let publicRepository = true;
+  const release = JSON.stringify({ tag_name: 'v1.2.3', assets: [] });
+  const respond = (status, headers = {}) => new Response(status === 200 ? release : 'no', { status, headers });
+  const fetchImpl = async (url, { headers }) => {
+    seen.push(headers.Authorization);
+    if (headers.Authorization) return respond(401);
+    return respond(publicRepository ? 200 : 404);
+  };
+  const warnings = [];
+  t.mock.method(console, 'warn', (line) => warnings.push(line));
+
+  const open = createSource({ repository: 'o/r', token: 'expired-token', fetchImpl });
+  assert.equal((await open.latestRelease()).version, '1.2.3');
+  await open.latestRelease();
+  assert.deepEqual(seen, ['Bearer expired-token', undefined, undefined], 'the rejected token is not sent again');
+  assert.equal(warnings.length, 1);
+  assert.ok(!warnings[0].includes('expired-token'));
+
+  publicRepository = false;
+  const closed = createSource({ repository: 'o/r', token: 'expired-token', fetchImpl });
+  await assert.rejects(closed.latestRelease(), { code: 'UPDATE_SOURCE_FORBIDDEN', status: 401 });
+  const anonymous = createSource({ repository: 'o/r', fetchImpl });
+  await assert.rejects(anonymous.latestRelease(), { code: 'UPDATE_RELEASE_NOT_FOUND' });
+  assert.equal(warnings.length, 1);
+});
+
+test('GitHub request limits are told apart from refused access and carry the retry time', async () => {
+  const reset = Math.floor(Date.now() / 1000) + 1800;
+  const cases = [
+    [403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset) }, reset * 1000],
+    [429, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset) }, reset * 1000],
+    [403, { 'x-ratelimit-remaining': '12', 'x-ratelimit-reset': String(reset), 'retry-after': '120' }, Date.now() + 120000],
+    [429, {}, Date.now() + 60000],
+  ];
+  for (const [status, headers, expected] of cases) {
+    const source = createSource({ repository: 'o/r', token: 'token', fetchImpl: async () => new Response('no', { status, headers }) });
+    await assert.rejects(source.latestRelease(), (error) => {
+      assert.equal(error.code, 'UPDATE_SOURCE_RATE_LIMITED');
+      assert.ok(Math.abs(error.retryAt - expected) < 5000, `${status} ${JSON.stringify(headers)}`);
+      return true;
+    });
+  }
+  const refused = createSource({ repository: 'o/r', token: 'token', fetchImpl: async () => new Response('no', { status: 403, headers: { 'x-ratelimit-remaining': '12' } }) });
+  await assert.rejects(refused.latestRelease(), { code: 'UPDATE_SOURCE_FORBIDDEN' });
+});
+
+test('a reached request limit is shown with its retry time and GitHub is not asked again before it', async (t) => {
+  const { updater, options, release } = fixture();
+  let calls = 0;
+  const retryAt = Date.now() + 600000;
+  options.source.latestRelease = async () => {
+    calls += 1;
+    if (calls === 1) throw Object.assign(new Error('UPDATE_SOURCE_RATE_LIMITED'), { code: 'UPDATE_SOURCE_RATE_LIMITED', retryAt });
+    return release;
+  };
+  const limited = await updater.payload();
+  assert.equal(limited.checkError, 'UPDATE_SOURCE_RATE_LIMITED');
+  assert.equal(limited.checkRetryAt, new Date(retryAt).toISOString());
+  await assert.rejects(updater.start(admin, '1.1.0'), { code: 'UPDATE_SOURCE_RATE_LIMITED', statusCode: 502 });
+  await updater.check({ force: true });
+  assert.equal(calls, 1);
+
+  t.mock.timers.enable({ apis: ['Date'], now: retryAt + 1000 });
+  const recovered = await updater.payload();
+  assert.equal(calls, 2);
+  assert.deepEqual([recovered.checkError, recovered.checkRetryAt, recovered.latest.version], [null, null, '1.1.0']);
+});
+
 test('an update swaps in the verified release, migrates it, checks it boots and restarts', async () => {
   const { root, calls, updater, options } = fixture();
   await updater.check();
