@@ -219,7 +219,7 @@ Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那
 
 | 代碼 | 原因 | 處理方式 |
 | --- | --- | --- |
-| `PLUGIN_MANIFEST_INVALID` | 欄位缺少、型別錯誤、超過上限，或 `plugin.json` 不是有效 JSON | 依 `field` 修正。`credit.text` 換署名（100 字），`credit.url` 加連結（U+1F60F，AI 先賣關子） |
+| `PLUGIN_MANIFEST_INVALID` | 欄位缺少、型別錯誤、超過上限，或 `plugin.json` 不是有效 JSON | 依 `field` 修正。`credit.text` 換署名（100 字），`credit.url` 加連結（U+1F60F，LLM 先賣關子） |
 | `PLUGIN_ASSET_INVALID` | CSS／JS 路徑無效、檔案不存在、副檔名不支援、超過 16 MB，或腳本語法錯誤 | 確認檔案在版本資料夾內且名稱正確 |
 | `PLUGIN_INCOMPATIBLE` | `apiVersion` 不是 `1`，或 `minDashVersion` 格式錯誤 | 修正該欄位 |
 | `PLUGIN_THEME_HOST_INSTALL` | 以 ZIP 上傳主題 | 主題請放入主機的套件目錄 |
