@@ -436,8 +436,20 @@
       return typeof url === 'string' && Boolean(url.trim()) && url.trim() !== '#';
     }
 
-    function projectCredit() {
-      return `<footer class="project-credit"><a href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${t('community.poweredBy')}</a></footer>`;
+    // A page that is loading keeps the height of the page before it, so the credit does not jump up and back down.
+    let pageHeight = 0;
+    function rememberPageHeight(scope) {
+      if (scope?.matches?.('.main')) pageHeight = scope.offsetHeight;
+    }
+    function holdPageHeight(scope) {
+      if (!scope?.matches?.('.main')) return;
+      const loading = scope.querySelector(':scope > [aria-busy="true"], .plugin-catalog > .loading-state');
+      scope.style.minHeight = loading ? `${pageHeight}px` : '';
+    }
+
+    function projectCredit(siteName = '') {
+      const name = siteName.trim().toLowerCase() === 'scresdash' ? '' : siteName;
+      return `<footer class="project-credit">${name ? `${escapeHtml(name)} - ` : ''}<a href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${t('community.poweredBy')}</a></footer>`;
     }
 
     function renderLogin() {
@@ -613,7 +625,7 @@
               ${showResources ? resourceStrip() : ''}
               ${content}
             </main>
-            ${projectCredit()}
+            ${projectCredit(config.name)}
           </div>
         </div>
         <div class="toast-host" id="toast-host"></div>
@@ -925,7 +937,8 @@
 
     return {
       messages, renderLogin, renderShell: shell, renderDashboard, renderRedeem, onKeydown, attachNavigation,
-      mount: initCommunityMotion, unmount: cleanupCommunityMotion, cancelNavigation: cancelRouteFlight,
+      mount: (scope) => { holdPageHeight(scope); initCommunityMotion(scope); },
+      unmount: (scope) => { rememberPageHeight(scope); cleanupCommunityMotion(scope); }, cancelNavigation: cancelRouteFlight,
       syncNavigation: syncOrbitMenu, openNavigation: openOrbitMenu, stepNavigation: stepOrbitMenu, closeNavigation: stopOrbitScroll,
       navigateFromMenu(link) {
         if (!link.closest(".orbit-menu")) return false;
