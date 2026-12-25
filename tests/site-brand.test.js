@@ -7,6 +7,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { once } = require('node:events');
 const { databaseFixture } = require('./database-fixture');
+const { fileHash } = require('../src/lib/http');
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-site-brand-test-'));
 const fixture = databaseFixture(path.join(directory, 'test.sqlite'));
@@ -77,4 +78,17 @@ test('the page still opens with the configured name when the settings cannot be 
   assert.match(await page(), /<title>SCResDash<\/title>/);
   t.mock.method(db, 'getConfig', () => new Promise(() => {}));
   assert.match(await page(), /<title>SCResDash<\/title>/);
+});
+
+test('the page links every theme file with its content hash, so an updated theme is fetched at once', async () => {
+  const urls = [...(await page()).matchAll(/data-theme-(?:asset|entry) (?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(urls.some((url) => url.includes('/theme.js?')) && urls.some((url) => url.includes('.css?')));
+  for (const url of urls) {
+    const [pathname, version] = url.split('?v=');
+    const file = path.join(__dirname, '../src/themes/speedcloud', path.basename(pathname));
+    assert.equal(version, (await fileHash(file)).slice(0, 12), pathname);
+    const response = await fetch(base + url);
+    assert.equal(response.status, 200, url);
+    assert.equal(await response.text(), fs.readFileSync(file, 'utf8'), url);
+  }
 });

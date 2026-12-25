@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { sendFile, sendJson } = require('../lib/http');
+const { fileHash, sendFile, sendJson } = require('../lib/http');
 const manifest = require('./pluginManifest');
 
 const { ID, LIMITS, MIME, VERSION, assetFile, compareVersions, compatible, fail, object } = manifest;
@@ -350,6 +350,17 @@ function assetUrl(theme, name) {
   return '/_dash-theme/' + theme.id + '/' + theme.version + '/' + name;
 }
 
+function themeDirectory(theme) {
+  return theme.builtin ? bundledThemeDir : packageDir(theme.id, theme.version);
+}
+
+// The built-in theme can change without a version bump. The page links each file with its
+// content hash, so a browser never pairs a kept copy of the theme with a newer Dash.
+async function versionedAssetUrl(theme, name) {
+  const hash = await fileHash(path.join(themeDirectory(theme), name));
+  return assetUrl(theme, name) + (hash ? '?v=' + hash.slice(0, 12) : '');
+}
+
 async function serveAsset(res, pathname, req) {
   const match = /^\/_dash-theme\/([^/]+)\/([^/]+)\/(.+)$/.exec(pathname);
   if (!match) return sendJson(res, 404, { error: 'NOT_FOUND' });
@@ -361,11 +372,9 @@ async function serveAsset(res, pathname, req) {
     try {
       if (!theme.styles.includes(name) && theme.script !== name &&
           !(name.startsWith('assets/') && extension !== '.js' && extension !== '.css')) fail('PLUGIN_ASSET_INVALID');
-      const directory = theme.builtin ? bundledThemeDir : packageDir(theme.id, theme.version);
-      file = assetFile(directory, name);
+      file = assetFile(themeDirectory(theme), name);
     } catch { /* Invalid or unavailable asset. */ }
     if (file) {
-      // The built-in theme can change without a version bump, so assets are revalidated by ETag.
       try {
         await sendFile(req, res, file, { contentType: MIME[extension], cacheControl: 'public, max-age=3600' });
         return;
@@ -390,4 +399,4 @@ function serveLanguage(res, pathname) {
   sendJson(res, 404, { error: 'NOT_FOUND' });
 }
 
-module.exports = { MAX_ARCHIVE_BYTES, applyAction, assetUrl, catalog, importArchive, publicExtensions, publicTheme, serveAsset, serveLanguage };
+module.exports = { MAX_ARCHIVE_BYTES, applyAction, assetUrl, catalog, importArchive, publicExtensions, publicTheme, serveAsset, serveLanguage, versionedAssetUrl };

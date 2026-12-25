@@ -40,9 +40,9 @@ async function siteBrand() {
 async function sendIndex(res, recovery) {
   const theme = plugins.publicTheme(recovery);
   const site = await siteBrand();
-  const styles = theme.styles.map(name => `<link rel="stylesheet" data-theme-asset href="${plugins.assetUrl(theme, name)}" />`);
+  const styles = await Promise.all(theme.styles.map(async name => `<link rel="stylesheet" data-theme-asset href="${await plugins.versionedAssetUrl(theme, name)}" />`));
   if (theme.baseStyles ?? !theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css" />');
-  const script = theme.script ? `<script data-theme-entry src="${plugins.assetUrl(theme, theme.script)}" defer></script>` : '';
+  const script = theme.script ? `<script data-theme-entry src="${await plugins.versionedAssetUrl(theme, theme.script)}" defer></script>` : '';
   const speedCloud = theme.builtin || theme.id === 'speedcloud';
   const name = escapeHtml(site.name);
   const customIcon = !/^(?:\/assets\/brand\/speedcloud-(?:avatar|favicon)\.svg)?$/.test(site.ico);
