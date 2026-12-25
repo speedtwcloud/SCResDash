@@ -2,9 +2,20 @@
 @property --orbit-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --orbit-radius { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .app-content { margin-left: 104px; }
-.app-content .main { padding-bottom: 64px; }
-/* The credit line shares the space kept clear for the avatar. */
-.app-content > .project-credit { padding-bottom: 30px; }
+.app-content .main { padding-bottom: 120px; }
+/* The credit keeps to the lower left on every page: under the menu when there is room beside
+   the content, otherwise after the content, level with the avatar. */
+@media (width > 980px) {
+  .app-content > .project-credit { position: fixed; left: 18px; bottom: 39px; width: 86px; padding: 0; line-height: 1.5; text-wrap: balance; }
+}
+@media (max-width: 980px) {
+  .app-content { min-height: 100vh; }
+  .app-content .main { padding-bottom: 54px; }
+  /* On short pages the sticky offset pushes the credit to the bottom of the window. */
+  .app-content > .project-credit { position: sticky; top: 100vh; padding: 0 23px 40px; text-align: left; }
+  /* A loading page is short; showing the credit then would make it jump when the content arrives. */
+  .app-content > .main:has(.loading-state) + .project-credit { visibility: hidden; }
+}
 .orbit-menu.sidebar {
   --orbit-scale: 1;
   inset: 50% auto auto 18px;
@@ -166,7 +177,7 @@
 .orbit-user .language-popover button:hover { background: var(--club-sky); }
 @media (max-width: 640px) {
   .orbit-user.sidebar-user-area { right: 17px; bottom: 19px; }
-  .app-content > .project-credit { padding-inline: 88px; }
+  .app-content > .project-credit { padding-inline: 17px; }
   .orbit-user .user-main { width: 62px; height: 62px; min-height: 62px; }
   .orbit-user .avatar, .orbit-user .avatar-fallback { width: 46px; height: 46px; }
   .orbit-user.expanded .dock-actions > button { transform: translate(-173px,0) scale(1); }
