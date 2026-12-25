@@ -8,7 +8,7 @@ Dash 的站點套件分三類。管理員從 **管理員控制台 → 系統設�
 | 主題 | 改變登入頁、站點框架、儀表板、區塊版面及互動 | 只能由維運者放入套件目錄 |
 | 語言包 | 新增可選語言，缺少的翻譯沿用 en-US | 後台上傳 ZIP，或由維運者放入套件目錄 |
 
-SpeedCloud 是隨 Dash 提供的預設主題。使用原先內建主題的站點升級後會使用內建 SpeedCloud，已選用的外部主題則依原有設定載入。
+SpeedCloud 是隨 Dash 提供的預設主題，也是所有主題共用的基本版面。Dash 只維護這一套；想要不同外觀的站點自行製作主題，在 SpeedCloud 上改寫需要的部分，沒寫到的部分沿用 SpeedCloud。使用原先內建主題的站點升級後會使用內建 SpeedCloud，已選用的外部主題會繼續使用（見[從舊版主題升級](#從舊版主題升級)）。
 
 本文分四部分：[管理外掛](#管理外掛)給站點管理員，[套件目錄與復原](#套件目錄與復原)給主機維運者，[開發套件](#開發套件)與[套件格式 v1](#套件格式-v1)給套件作者，最後是[錯誤代碼](#錯誤代碼)。
 
@@ -39,7 +39,7 @@ SpeedCloud 是隨 Dash 提供的預設主題。使用原先內建主題的站點
 
 維運者放入的主題 JavaScript 會在 Dash 網頁同一來源執行，能接觸當前頁面與同源 API，因此請像部署應用程式一樣審核套件。後台上傳只接受資料型的功能外掛和語言包。套件管理寫入沿用管理員 session 和 CSRF 驗證，並寫入操作日誌（含套件 ID 與版本）。
 
-若外部主題缺少必要檔案，或繪製函式拋出錯誤、回傳空白，Dash 會改用內建 SpeedCloud 或救援介面，外掛頁會提示目前的復原狀態。若主題讓畫面無法操作，可直接開啟 `/admin/settings/plugins?theme=default` 進入救援介面，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。在內建 SpeedCloud 那列的選單按「套用主題」，即可將它設為全站主題。
+若外部主題缺少必要檔案，或繪製函式拋出錯誤、回傳空白，Dash 會改用內建 SpeedCloud，外掛頁會提示目前的狀態。若主題讓畫面無法操作，可直接開啟 `/admin/settings/plugins?theme=default` 改用 SpeedCloud，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。在內建 SpeedCloud 那列的選單按「套用主題」，即可將它設為全站主題。
 
 ## 開發套件
 
@@ -49,8 +49,8 @@ SpeedCloud 是隨 Dash 提供的預設主題。使用原先內建主題的站點
 | --- | --- | --- |
 | [dashboard-notice](../examples/plugins/dashboard-notice/plugin.json) | 功能外掛 | 只有 `plugin.json` 的儀表板公告卡片，可直接壓成 ZIP 上傳 |
 | [language-ja](../examples/plugins/language-ja/plugin.json) | 語言包 | 部分翻譯的日文語言包，缺少的鍵沿用 en-US |
-| [theme-css-palette](../examples/plugins/theme-css-palette/plugin.json) | 主題 | 純 CSS 主題，沿用基本版面並覆寫 `--dash-*` 色彩變數 |
-| [theme-script-starter](../examples/plugins/theme-script-starter/plugin.json) | 主題 | 腳本主題，以 `baseStyles` 保留基本版面，只改寫部分畫面 |
+| [theme-css-palette](../examples/plugins/theme-css-palette/plugin.json) | 主題 | 純 CSS 主題，只換 SpeedCloud 的色彩變數 |
+| [theme-script-starter](../examples/plugins/theme-script-starter/plugin.json) | 主題 | 腳本主題，換掉 SpeedCloud 的標語、吉祥物與主色，其餘畫面不變 |
 
 複製最接近的範例，修改 `id`、`version`、`name` 與內容。
 
@@ -121,15 +121,32 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | --- | --- | --- |
 | `styles` | 沒有 `script` 時 | 依序載入的 CSS，最多 12 個，路徑相對於版本資料夾 |
 | `script` | 否 | 一個 `.js` 入口檔，安裝時會做語法檢查 |
-| `baseStyles` | 否 | 布林值。`true` 會先載入基本版面的 CSS。預設只有純 CSS 主題載入，含 `script` 的主題不載入 |
+| `baseStyles` | 否 | 布林值，預設 `true`，會先載入 SpeedCloud 的 CSS。整套樣式都自己寫時設為 `false` |
 
 資產需放在版本資料夾內，單檔不超過 16 MB，副檔名限 `.css`、`.js`、`.svg`、`.png`、`.jpg`、`.jpeg`、`.webp`、`.ico`、`.woff`、`.woff2`。圖片和字型可放在 `assets/`，CSS 以相對路徑引用。
 
-純 CSS 主題以基本版面為底，覆寫 `--dash-*` 等 CSS 變數即可換色（見 `theme-css-palette`）。腳本主題若只想改寫部分畫面，請設定 `"baseStyles": true`；否則未覆寫的畫面會沒有基本版面的樣式。
+主題的 CSS 排在 SpeedCloud 之後載入，覆寫下列變數即可換色（見 `theme-css-palette`）。明暗模式分別以 `body[data-theme="light"]` 和 `body[data-theme="dark"]` 指定。
+
+| 變數 | 用途 |
+| --- | --- |
+| `--club-accent`、`--club-accent-hover` | 主要按鈕與選單選中項目的底色，上面是白字，請確認對比足夠 |
+| `--club-ink`、`--community-sky` | 強調文字、標語第二行與圖示 |
+| `--club-sky`、`--club-lilac`、`--club-pink` | 標語區、歡迎區與卡片的漸層底色 |
+| `--text`、`--muted`、`--line`、`--line-strong` | 內文、次要文字與線條 |
+
+頁面背景、區塊與側欄的顏色來自後台的儀表板設定，由站長決定，主題的 CSS 變數不會蓋過它們。
 
 ## 主題介面
 
-腳本主題用 `window.SCResDashTheme = function (ui) { ... }` 登錄工廠。工廠回傳的物件會合併到基本版面上，省略的函式沿用基本版面。主題腳本以一般 `<script>` 載入，工廠在 Dash 的所有模組載入後才被呼叫；Dash 的函式不在 `window` 上，請一律使用 `ui` 提供的部分。SweetAlert2 在頁面畫好後才載入，主題初始化時 `window.Swal` 可能還不存在。範例見 [theme-script-starter](../examples/plugins/theme-script-starter/theme.js)。
+腳本主題用 `window.SCResDashTheme = function (ui) { ... }` 登錄工廠。工廠回傳的物件會疊在 SpeedCloud 上，只需包含要改的部分：
+
+- 省略的繪製函式與 hooks 沿用 SpeedCloud。
+- `messages` 逐句合併，只寫要換的句子。原文與鍵名見 [SpeedCloud 的 theme.js](../src/themes/speedcloud/theme.js)。
+- `mount` 與 `unmount` 會先執行 SpeedCloud 的，再執行主題的。
+- `brandAsset` 回傳 `undefined` 的圖片沿用 SpeedCloud。吉祥物的 `role` 是 `mascot`，換掉它就會更新登入頁、歡迎區、空白與載入畫面。
+- 自己提供 `renderShell` 時，SpeedCloud 的導覽 hooks 與 `onKeydown` 不會沿用，因為它們只適用於 SpeedCloud 的選單。
+
+主題腳本以一般 `<script>` 載入，工廠在 Dash 的所有模組載入後才被呼叫；Dash 的函式不在 `window` 上，請一律使用 `ui` 提供的部分。SweetAlert2 在頁面畫好後才載入，主題初始化時 `window.Swal` 可能還不存在。範例見 [theme-script-starter](../examples/plugins/theme-script-starter/theme.js)。
 
 ### 繪製函式
 
@@ -141,7 +158,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `renderRedeem(logs)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"` |
 | `renderPage(path, content)` | 包裝其他頁面的核心內容，保留表單和操作所需的 ID 與資料屬性 |
 
-繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用救援介面，避免整站無法操作。
+繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用 SpeedCloud，避免整站無法操作。
 
 `renderPage` 會套用在每個路由，包含 `/admin` 後台。除非刻意改寫後台，請對 `/admin` 開頭的路徑原樣回傳 `content`，讓管理員控制台保有一致版面。文字插入 HTML 前請用 `ui.escapeHtml` 處理。
 
@@ -151,14 +168,13 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | --- | --- |
 | `mount(scope)`／`unmount(scope)` | 主題內容掛上或移除時，用於註冊與清除事件、計時器 |
 | `applyConfig(config)` | 站點設定（品牌、連結等）載入或變更時 |
-| `brandAsset(resolved, role, suppliedValue)` | 決定 logo、favicon 等品牌圖片網址；回傳 `undefined` 沿用預設 |
-| `loadingArt()` | 使用者區域載入中的插圖 HTML；沒有提供時顯示三個跳動圓點。後台固定使用進度線與骨架列 |
-| `feedbackArt(kind)` | 使用者區域回饋狀態的插圖 HTML，`kind` 目前為 `empty`、`search`、`error` 或 `offline`，遇到其他值請回傳通用插圖；啟動失敗畫面也優先使用它。沒有回傳時，空白狀態改用 `emptyArt()`，其他狀態顯示對應圖示 |
-| `emptyArt()` | 空白狀態上方的插圖 HTML；有 `feedbackArt` 時只作為空白狀態的備用 |
-| `startupArt()` | 介面文字載入失敗時，啟動畫面上的插圖 HTML；主題提供 `feedbackArt` 時不會使用 |
+| `brandAsset(resolved, role, suppliedValue)` | 決定 logo、favicon 等品牌圖片網址；回傳 `undefined` 沿用 SpeedCloud 的圖片 |
+| `loadingArt()` | 使用者區域載入中的插圖 HTML。後台固定使用進度線與骨架列 |
+| `feedbackArt(kind)` | 使用者區域回饋狀態的插圖 HTML，`kind` 目前為 `empty`、`search`、`error` 或 `offline`，遇到其他值請回傳通用插圖；啟動失敗畫面也使用它。SpeedCloud 已提供這個 hook，要換回饋插圖請覆寫它，或用 `brandAsset` 換吉祥物 |
+| `emptyArt()` | 空白狀態的備用插圖，`feedbackArt('empty')` 沒有回傳內容時使用 |
 | `attachNavigation()`、`syncNavigation()`、`openNavigation()`、`closeNavigation()`、`stepNavigation(direction)`、`cancelNavigation()` | 自訂導覽的建立、同步、開關與鍵盤移動 |
 | `navigateFromMenu(link)`、`onKeydown(event)` | 回傳 `true` 表示主題已處理該事件，Dash 不再處理 |
-| `messages` | 由語言代碼索引的翻譯物件，例如 `{ 'zh-TW': { 'my.key': '…' }, 'en-US': { … } }`。會覆寫同語言的核心文字；目前語言沒有的鍵改用 en-US |
+| `messages` | 由語言代碼索引的翻譯物件，例如 `{ 'zh-TW': { 'my.key': '…' }, 'en-US': { … } }`。會覆寫同語言的核心與 SpeedCloud 文字；目前語言沒有的鍵改用 en-US |
 
 ### `ui` 參數提供的工具
 
@@ -173,6 +189,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `pageHead(title, subtitle, actions)` | 標準頁首 |
 | `navItems` | 會員導覽項目清單（路徑、翻譯鍵、圖示） |
 | `brandImage(value, role, surface, className, alt)`、`refreshBrandImages()` | 繪製或更新品牌圖片 |
+| `brandLockup(value, surface, className, config)` | 繪製站點標誌。站長選了圖片就顯示該圖片，否則顯示網站圖示與站名 |
 | `communityLink(className)` | 社群（Discord）連結按鈕；未設定時回傳空字串 |
 | `avatar(user)`、`greeting()` | 使用者頭像與依時段的問候語 |
 | `resourceStrip()`、`resourceDefinitions(resources)`、`resourceCard(item, index)` | 資源用量條與卡片 |
@@ -184,13 +201,25 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 
 殼層使用 `data-nav` 前往站內頁面、`data-sidebar-toggle`／`data-sidebar-close` 管理共用側欄、`data-user-toggle`／`data-language-menu`／`data-language-option` 管理帳戶選單，`data-theme-toggle` 切換明暗，以及 `data-logout` 登出。登出須用按鈕，例如 `<button type="button" data-logout>`，Dash 會送出帶 CSRF token 的 POST。舊主題的 `/auth/logout` 連結在頁面內點擊仍可登出，直接開啟該網址只會回到儀表板。沿用 API、驗證與表單合約才能保持現有站點功能。
 
+頁尾的署名由 Dash 寫入，每套主題都會顯示，主題不必自己加。預設接在 `.main` 之後，登入頁則放在最後；要換位置時，在標記中放一個 `<footer data-project-credit></footer>`，樣式用 `.project-credit` 覆寫。
+
+### 從舊版主題升級
+
+Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那套版面已移除，為舊版製作的主題請檢查：
+
+- 純 CSS 主題覆寫的 `--dash-*` 變數不再有作用，改用上方的 SpeedCloud 變數。
+- 含 `script` 且自帶整套樣式的主題，加上 `"baseStyles": false`，維持只載入自己的 CSS。
+- 自訂的 `emptyArt` 或 `startupArt` 改寫成 `feedbackArt`。
+- 沒有改寫的畫面會變成 SpeedCloud 的外觀。
+- 站長清空頁首品牌圖時，`state.bootstrap.config.sidebar_banner` 是空字串，不再代入網站圖示。用 `ui.brandLockup` 會自動顯示圖示與站名。
+
 ## 錯誤代碼
 
-後台與 `plugin:check` 使用相同代碼。後台 API 在可定位時另回傳 `field`，指出 `plugin.json` 中的欄位。
+後台與 `plugin:check` 使用相同代碼。後台 API 在可定位時另回傳 `field`，指出 `plugin.json` 中的欄位；JSON 本身有誤時附上解析訊息。
 
 | 代碼 | 原因 | 處理方式 |
 | --- | --- | --- |
-| `PLUGIN_MANIFEST_INVALID` | 欄位缺少、型別錯誤、超過上限，或 `plugin.json` 不是有效 JSON | 依 `field` 修正；`plugin.json` 欄位附有 JSON 解析訊息 |
+| `PLUGIN_MANIFEST_INVALID` | 欄位缺少、型別錯誤、超過上限，或 `plugin.json` 不是有效 JSON | 依 `field` 修正。`credit.text` 換署名（100 字），`credit.url` 加連結（U+1F60F，AI 先賣關子） |
 | `PLUGIN_ASSET_INVALID` | CSS／JS 路徑無效、檔案不存在、副檔名不支援、超過 16 MB，或腳本語法錯誤 | 確認檔案在版本資料夾內且名稱正確 |
 | `PLUGIN_INCOMPATIBLE` | `apiVersion` 不是 `1`，或 `minDashVersion` 格式錯誤 | 修正該欄位 |
 | `PLUGIN_THEME_HOST_INSTALL` | 以 ZIP 上傳主題 | 主題請放入主機的套件目錄 |
@@ -204,5 +233,3 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `PLUGIN_BUSY` | 另一項套件變更正在進行 | 稍後再試；異常留下的鎖檔 10 分鐘後自動清除 |
 | `PLUGIN_DEFAULT_FORCED` | 伺服器設定了 `DASH_FORCE_DEFAULT_THEME=1` | 取消該設定並重啟後才能切換主題 |
 | `PLUGIN_STATE_INVALID` | 無法讀取 `state.json` | 從備份還原外掛目錄 |
-
-救援介面與基本版面的設計參考 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop) 方法。

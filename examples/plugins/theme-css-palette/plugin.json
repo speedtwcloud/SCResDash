@@ -1,11 +1,11 @@
 {
   "id": "theme-css-palette",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "apiVersion": 1,
   "category": "theme",
   "name": "Harbor palette (sample)",
-  "description": "A CSS-only theme. It keeps the basic layout and changes its colour tokens.",
+  "description": "A CSS-only theme. It keeps SpeedCloud's layout and changes its colour tokens.",
   "author": "SCResDash examples",
-  "minDashVersion": "0.4.5",
+  "minDashVersion": "0.7.0",
   "styles": ["palette.css"]
 }

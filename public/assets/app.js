@@ -3,5 +3,7 @@
 import { loadTheme } from './app/theme.js';
 import { start, showStartupError } from './app/startup.js';
 
-loadTheme();
-start().catch(showStartupError);
+(async () => {
+  loadTheme();
+  await start();
+})().catch(showStartupError);

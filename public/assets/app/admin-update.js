@@ -73,7 +73,9 @@ function adminUpdateOverview(data) {
     ${canInstall ? `<button type="button" class="primary" data-update-install="${escapeHtml(data.latest.version)}" data-update-from="${escapeHtml(data.current)}">${icon('download')}${escapeHtml(t('admin.update.installTo', { version: data.latest.version }))}</button>` : ''}
   </div>`;
   const checkError = data.mode !== 'off' && data.checkError
-    ? `<p class="admin-update-reason">${escapeHtml(translated(`errors.api.${data.checkError}`, data.checkError))}</p>`
+    ? `<p class="admin-update-reason">${escapeHtml(data.checkRetryAt
+      ? t('admin.update.rateLimited', { time: formatDate(data.checkRetryAt) })
+      : translated(`errors.api.${data.checkError}`, data.checkError))}</p>`
     : '';
   const reasons = blocked.length ? `<div class="admin-update-blocked" role="note">
     <strong>${icon('lock')}${escapeHtml(t('admin.update.blocked.title'))}</strong>

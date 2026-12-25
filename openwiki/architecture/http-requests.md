@@ -5,7 +5,7 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-24T15:00:29.297Z
+    at: 2026-12-25T07:28:58.100Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
@@ -27,6 +27,8 @@ sources:
     resource: repo://src/services/auth.js
   - id: openwiki-source-ae0558ab9d5f1fd2521b9ed7
     resource: repo://src/services/loginRules.js
+  - id: openwiki-source-2f2b5a5f16a4c394d5a04abd
+    resource: repo://src/services/plugins.js
   - id: openwiki-source-80dd8555eb88c281b08eb728
     resource: repo://src/services/update/index.js
   - id: openwiki-source-829536112e42d19b07f82616
@@ -39,9 +41,11 @@ sources:
     resource: repo://tests/router.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
+  - id: openwiki-source-0fab86ca46c56f584bd4cf54
+    resource: repo://tests/site-brand.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
+generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -121,9 +125,10 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 
 ## 靜態資產與首頁
 
-首頁由 `sendIndex` 從 `public/index.html` 範本組成：插入 import map 與 `modulepreload`、目前主題的品牌、樣式與腳本，再把 `/assets/`、`/vendor/` 的 `href`／`src` 補上 `?v=<內容雜湊>`。首頁本身 `Cache-Control: no-store`，CSP 以 SHA-256 放行這次輸出的內嵌 import map。
+首頁由 `sendIndex` 從 `public/index.html` 範本組成：插入 import map 與 `modulepreload`、依站點設定的站名與圖示，以及 SpeedCloud 與目前主題的樣式和腳本，再把 `/assets/`、`/vendor/` 的 `href`／`src` 補上 `?v=<內容雜湊>`。首頁本身 `Cache-Control: no-store`，CSP 以 SHA-256 放行這次輸出的內嵌 import map。站名與圖示讀自資料庫，超過 1 秒或讀取失敗時改用 `.env` 的站名，首頁仍會開啟。
 
-- **版本與快取**：版本是檔案 SHA-256 的前 12 碼。`/assets/app/i18n.js` 的版本同時涵蓋 `public/locales/` 下所有檔案，因為它用自己的版本組語言檔網址。網址的 `?v=` 等於目前版本時回 `public, max-age=31536000, immutable`，否則回 `public, max-age=3600` 讓瀏覽器重新驗證。前端自行組出、沒有雜湊的網址（例如主題回復時載入的 `default-theme.css`）走後者。
+- **版本與快取**：版本是檔案 SHA-256 的前 12 碼。`/assets/app/i18n.js` 的版本同時涵蓋 `public/locales/` 下所有檔案，因為它用自己的版本組語言檔網址。網址的 `?v=` 等於目前版本時回 `public, max-age=31536000, immutable`，否則回 `public, max-age=3600` 讓瀏覽器重新驗證。前端自行組出、沒有雜湊的網址（例如品牌圖片）走後者。
+- **主題檔案**：`/_dash-theme/` 的 CSS 與 JS 網址也帶內容雜湊，內容一變網址就變；回應一律是 `public, max-age=3600`。主題內的圖片網址沒有雜湊。
 - **ES 模組**：`public/assets/app/` 每個 `.js` 都在 import map 中對應到帶雜湊的網址，模組之間仍用相對路徑匯入。一個頁面因此不會混用兩個版本的模組，新增模組也不必手寫版本字串。
 - **對話框資產**：SweetAlert2 的 `sweetalert2.min.css` 與 `sweetalert2.min.js` 放在首頁的 `<template id="dash-dialog-assets">` 裡，網址同樣補上版本，但瀏覽器不會在第一次繪製前下載或執行它們；前端在頁面畫好後的閒置時間或第一次需要對話框時才插入，見[前端與多語言開發](../development/frontend-and-locales.md)。
 - **檔案回應**：檔案依大小與修改時間快取（單檔 4 MiB 以下、最多 256 個），以內容雜湊產生弱 ETag，`If-None-Match` 相符回 304。1 KiB 以上的 HTML、CSS、JS、JSON、SVG、文字檔依 `Accept-Encoding` 優先回 Brotli，其次 gzip，壓縮結果依編碼快取並帶 `Vary: Accept-Encoding`；圖片與小檔原樣送出。

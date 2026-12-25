@@ -40,8 +40,30 @@ test('every bundled example package passes the same validation Dash uses', () =>
     assert.equal(item.id, name);
     assert.ok(manifest.compatible(item), name);
   }
-  const starter = manifest.readManifestFile(path.join(examples, 'theme-script-starter'));
-  assert.equal(starter.baseStyles, true);
+});
+
+test('a theme loads after SpeedCloud, which also replaces it when it cannot be used', async () => {
+  const builtin = await plugins.themeAssets(plugins.publicTheme());
+  assert.equal(builtin.scripts.length, 1);
+  assert.ok(builtin.styles.length);
+  for (const file of [...builtin.styles, ...builtin.scripts]) {
+    assert.equal(file.base, true);
+    assert.match(file.url, /^\/_dash-theme\/default\//);
+  }
+
+  const theme = { id: 'layered', version: '1.0.0', styles: ['theme.css'], script: 'theme.js' };
+  writePackage(theme.id, theme.version, { 'theme.css': '', 'theme.js': '' });
+  const layered = await plugins.themeAssets(theme);
+  for (const [key, name] of [['styles', 'theme.css'], ['scripts', 'theme.js']]) {
+    assert.deepEqual(layered[key].slice(0, -1), builtin[key]);
+    assert.equal(layered[key].at(-1).base, false);
+    assert.ok(layered[key].at(-1).url.startsWith(`/_dash-theme/layered/1.0.0/${name}?v=`));
+  }
+  fs.rmSync(path.join(packages, theme.id), { recursive: true });
+
+  assert.equal(plugins.publicTheme(true).id, 'default');
+  process.env.DASH_FORCE_DEFAULT_THEME = '1';
+  try { assert.equal(plugins.publicTheme().id, 'default'); } finally { process.env.DASH_FORCE_DEFAULT_THEME = '0'; }
 });
 
 test('manifest errors name the field that needs fixing', () => {
@@ -74,6 +96,13 @@ test('manifest errors name the field that needs fixing', () => {
   assert.match(syntax.detail, /Unexpected token/);
   assert.equal(rejection(() => manifest.normalize({ ...base, styles: ['theme.css'], baseStyles: 'yes' }, theme)).field, 'baseStyles');
   assert.equal(manifest.normalize({ ...base, styles: ['theme.css'], baseStyles: false }, theme).baseStyles, false);
+  const credit = (value) => manifest.normalize({ ...base, styles: ['theme.css'], credit: value }, theme).credit;
+  assert.deepEqual(credit({ text: ' Made by Moon ', link: 'ignored' }), { text: 'Made by Moon' });
+  assert.deepEqual(credit({ text: 'Moon', url: 'https://example.com' }), { text: 'Moon', url: 'https://example.com/' });
+  for (const [value, field] of [
+    ['Moon', 'credit'], [{}, 'credit.text'], [{ text: ' ' }, 'credit.text'], [{ text: 'x'.repeat(101) }, 'credit.text'],
+    [{ text: 'Moon', url: 'javascript:alert(1)' }, 'credit.url'], [{ text: 'Moon', url: 'https://me:pw@example.com' }, 'credit.url'],
+  ]) assert.equal(rejection(() => credit(value)).field, field, JSON.stringify(value));
   fs.rmSync(path.join(packages, 'validate-theme'), { recursive: true });
 });
 

@@ -4,14 +4,12 @@
 
 先從 [OpenWiki 快速導覽](../../openwiki/quickstart.md) 找到相關主題。介面任務依[分區設計規範](../../DESIGN.md#分區設計規範)選擇同區範例。以日誌為例，會員在 `/logs` 回顧自己的操作，管理員在 `/admin/logs` 查核不同帳號。修改兩區共用的功能時，分別走完這兩條路徑。
 
-建置時實測的客戶端版本、畫面、操作、獨立審查與已知問題，見[建置驗收紀錄](validation.md)。
-
 ## 專案入口
 
 | 位置 | 什麼時候使用 |
 | --- | --- |
 | [AGENTS.md](../../AGENTS.md) | 所有專案任務都適用的意圖、範圍、分工與完成條件；保留原有 OpenWiki 啟動及 Git 規範。Codex 從專案根目錄走到工作目錄載入指示，同層的 `AGENTS.override.md` 優先。異動後開新工作階段重新載入。 |
-| [DESIGN.md](../../DESIGN.md) | UI 任務才讀取，包含 SpeedCloud、基本主題、後台、共用 helper、跨頁契約與設計記憶。 |
+| [DESIGN.md](../../DESIGN.md) | UI 任務才讀取，包含 SpeedCloud（基本版面）、後台、共用 helper、跨頁契約與設計記憶。 |
 | [工作流程與驗收表](workflow.md) | 依任務規模選取十階段流程、五類尺寸及可重現的驗收標準。 |
 | [scresdash-design](../../.agents/skills/scresdash-design/SKILL.md) | 規劃介面、比較方案與整理已確認偏好。設計與記憶共用同一份規範。 |
 | [scresdash-visual-review](../../.agents/skills/scresdash-visual-review/SKILL.md) | 實際開頁、讀圖、操作、唯讀 UI Audit 及改後複驗。用同一份畫面證據完成取證與審查。 |

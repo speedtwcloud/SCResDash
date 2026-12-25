@@ -14,7 +14,7 @@ import {
 } from './admin-users.js';
 import { render } from './router.js';
 import { handleClick, handleSubmit, handleChange, handleInput } from './events.js';
-import { theme, unmountTheme } from './theme.js';
+import { theme, attachNavigation, unmountTheme } from './theme.js';
 import { resetLoginRulesForm } from './admin-login-rules.js';
 
 export async function start() {
@@ -40,7 +40,7 @@ export async function start() {
     if (event.target !== firstInvalid) return;
     selectAdminTab(document.getElementById(section.getAttribute('aria-labelledby')));
   }, true);
-  theme.attachNavigation?.();
+  attachNavigation();
   window.matchMedia('(max-width: 980px)').addEventListener('change', () => {
     state.sidebarOpen = false;
     syncShellState();
@@ -94,6 +94,8 @@ export function showStartupError(error) {
   root.innerHTML = `<main class="boot-screen">${art}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
   document.getElementById('locale-retry').addEventListener('click', (event) => {
     event.currentTarget.disabled = true;
+    // Without a theme there is nothing to start with; loading the page again fetches it.
+    if (!theme.renderShell) return location.reload();
     start().catch(showStartupError);
   }, { once: true });
 }

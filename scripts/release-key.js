@@ -16,9 +16,9 @@ const usage = `Usage:
       Create an Ed25519 signing key outside this repository (default: ~/.scresdash)
       and print the public key to add to src/services/update/trust.json.
   npm run release:sign -- <dist/vX.Y.Z/dash.tar.gz> [--version X.Y.Z] --key <private-key.pem>
-      Write <archive>.sig next to the archive. Upload both files to the release.
+      Write <archive>.sig and <archive>.sha256 next to the archive. Upload all three files to the release.
   npm run release:verify -- <dist/vX.Y.Z/dash.tar.gz> [--version X.Y.Z] [--sig <file>]
-      Check a signature against the keys trusted by this checkout.
+      Check a signature against the keys trusted by this checkout, and <archive>.sha256 when it is present.
 
 A passphrase can be given with SCRESDASH_RELEASE_KEY_PASSPHRASE instead of the prompt.`;
 
@@ -68,6 +68,9 @@ function describeArchive(file, args) {
   }
 }
 
+// The line sha256sum -c expects, so a site can check its download before unpacking it.
+const checksumLine = (details) => `${details.sha256}  ${details.file}\n`;
+
 async function keygen(args) {
   const folder = path.resolve(option(args, '--out') || path.join(os.homedir(), '.scresdash'));
   if (inside(ROOT, folder)) throw new Error('Keep the private key outside this repository. Choose another --out folder.');
@@ -87,7 +90,7 @@ async function keygen(args) {
   console.log(`  { "publisher": "<your GitHub name>", "key": "${signature.rawPublicKey(publicKey)}" }`);
 }
 
-// 發版前應依 docs/RELEASE.md 讓 OpenWiki 涵蓋這個版本之前的提交。簽署時只提醒、不阻擋：
+// 發版前應依 docs/development/PUBLISHING.md 讓 OpenWiki 涵蓋這個版本之前的提交。簽署時只提醒、不阻擋：
 // 這時標籤與 Release 可能已經建立，而 wiki 本來就不在發布封包內。
 async function warnIfWikiBehind(version) {
   try {
@@ -95,7 +98,7 @@ async function warnIfWikiBehind(version) {
     const report = await wikiStatus.analyze({ root: ROOT, ref: `v${version}^`, openwiki: await wikiStatus.loadOpenWiki(ROOT) });
     if (report.state === 'synced') return;
     const detail = report.reasons[0] || `${report.files.length} changed files since ${report.baseline.commit.slice(0, 7)}`;
-    console.warn(`WARNING: OpenWiki did not cover the commits before v${version} (${detail}). Update it as docs/RELEASE.md describes; signing continues.`);
+    console.warn(`WARNING: OpenWiki did not cover the commits before v${version} (${detail}). Update it as docs/development/PUBLISHING.md describes; signing continues.`);
   } catch (error) {
     console.warn(`WARNING: could not check OpenWiki before v${version}: ${error.message}`);
   }
@@ -114,9 +117,11 @@ async function sign(args) {
   const signed = signature.signRelease({ ...details, privateKey });
   const output = `${archive}.sig`;
   fs.writeFileSync(output, `${JSON.stringify(signed, null, 2)}\n`);
+  fs.writeFileSync(`${archive}.sha256`, checksumLine(details));
   const trusted = signature.trustedKeys(trust.publicKeys);
   console.log(`Signed ${details.file} (v${details.version}, sha256 ${details.sha256})`);
   console.log(`Signature: ${output} (key ${signed.keyId})`);
+  console.log(`Checksum:  ${archive}.sha256`);
   if (!trusted.has(signed.keyId)) console.warn('WARNING: this key is not in src/services/update/trust.json, so sites will reject the signature.');
 }
 
@@ -126,6 +131,10 @@ function verify(args) {
   const details = describeArchive(archive, args);
   const keys = signature.trustedKeys([...trust.publicKeys, ...String(process.env.DASH_UPDATE_PUBLIC_KEYS || '').split(',').map(key => key.trim()).filter(Boolean)]);
   const keyId = signature.verifyRelease({ ...details, signatureFile: fs.readFileSync(option(args, '--sig') || `${archive}.sig`), keys });
+  const checksumFile = `${archive}.sha256`;
+  if (fs.existsSync(checksumFile) && fs.readFileSync(checksumFile, 'utf8') !== checksumLine(details)) {
+    throw new Error(`${checksumFile} does not match the archive. Sign the archive again before uploading.`);
+  }
   console.log(`OK: ${details.file} v${details.version} is signed by trusted key ${keyId}`);
 }
 

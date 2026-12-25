@@ -188,6 +188,30 @@ test('release CLI verifies the root package version and rejects renamed archives
   }
 });
 
+test('release CLI writes a checksum file that sha256sum accepts and verify checks', () => {
+  const directory = tempDir('cli-sign');
+  const archive = path.join(directory, 'dash.tar.gz');
+  const body = tarGz([{ name: 'package.json', data: JSON.stringify({ name: require('../package.json').name, version: '1.2.3' }) }]);
+  fs.writeFileSync(archive, body);
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+  const keyFile = path.join(directory, 'test.key');
+  fs.writeFileSync(keyFile, privateKey.export({ format: 'pem', type: 'pkcs8' }));
+  const run = (...args) => spawnSync(process.execPath, [require.resolve('../scripts/release-key'), ...args], {
+    encoding: 'utf8', env: { ...process.env, DASH_UPDATE_PUBLIC_KEYS: signature.rawPublicKey(publicKey) },
+  });
+  const signed = run('sign', archive, '--key', keyFile);
+  assert.equal(signed.status, 0, signed.stderr);
+  const sha256 = crypto.createHash('sha256').update(body).digest('hex');
+  assert.equal(read(`${archive}.sha256`), `${sha256}  dash.tar.gz\n`);
+  assert.equal(run('verify', archive).status, 0);
+  fs.writeFileSync(`${archive}.sha256`, `${'0'.repeat(64)}  dash.tar.gz\n`);
+  const mismatched = run('verify', archive);
+  assert.equal(mismatched.status, 1);
+  assert.match(mismatched.stderr, /sha256 does not match the archive/);
+  fs.unlinkSync(`${archive}.sha256`);
+  assert.equal(run('verify', archive).status, 0, 'releases without a checksum file still verify');
+});
+
 test('release archives extract only regular files and folders at the archive root', () => {
   const good = tarGz([
     { name: './', type: '5' }, { name: 'src/', type: '5' },
@@ -272,6 +296,76 @@ test('the GitHub source pins hosts, keeps the token on the API host and checks a
   await assert.rejects(source.download({ id: 7, size: 10 }, 1024), { code: 'UPDATE_SOURCE_UNTRUSTED' });
   assert.throws(() => createSource({ repository: '../../etc' }), { code: 'UPDATE_REPOSITORY_INVALID' });
   assert.throws(() => createSource({ repository: 'o/r', apiBase: 'http://api.github.com' }), { code: 'UPDATE_SOURCE_UNTRUSTED' }, 'plain HTTP needs the test-only flag');
+});
+
+test('a rejected token falls back to anonymous access only when the repository is public', async (t) => {
+  const seen = [];
+  let publicRepository = true;
+  const release = JSON.stringify({ tag_name: 'v1.2.3', assets: [] });
+  const respond = (status, headers = {}) => new Response(status === 200 ? release : 'no', { status, headers });
+  const fetchImpl = async (url, { headers }) => {
+    seen.push(headers.Authorization);
+    if (headers.Authorization) return respond(401);
+    return respond(publicRepository ? 200 : 404);
+  };
+  const warnings = [];
+  t.mock.method(console, 'warn', (line) => warnings.push(line));
+
+  const open = createSource({ repository: 'o/r', token: 'expired-token', fetchImpl });
+  assert.equal((await open.latestRelease()).version, '1.2.3');
+  await open.latestRelease();
+  assert.deepEqual(seen, ['Bearer expired-token', undefined, undefined], 'the rejected token is not sent again');
+  assert.equal(warnings.length, 1);
+  assert.ok(!warnings[0].includes('expired-token'));
+
+  publicRepository = false;
+  const closed = createSource({ repository: 'o/r', token: 'expired-token', fetchImpl });
+  await assert.rejects(closed.latestRelease(), { code: 'UPDATE_SOURCE_FORBIDDEN', status: 401 });
+  const anonymous = createSource({ repository: 'o/r', fetchImpl });
+  await assert.rejects(anonymous.latestRelease(), { code: 'UPDATE_RELEASE_NOT_FOUND' });
+  assert.equal(warnings.length, 1);
+});
+
+test('GitHub request limits are told apart from refused access and carry the retry time', async () => {
+  const reset = Math.floor(Date.now() / 1000) + 1800;
+  const cases = [
+    [403, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset) }, reset * 1000],
+    [429, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(reset) }, reset * 1000],
+    [403, { 'x-ratelimit-remaining': '12', 'x-ratelimit-reset': String(reset), 'retry-after': '120' }, Date.now() + 120000],
+    [429, {}, Date.now() + 60000],
+  ];
+  for (const [status, headers, expected] of cases) {
+    const source = createSource({ repository: 'o/r', token: 'token', fetchImpl: async () => new Response('no', { status, headers }) });
+    await assert.rejects(source.latestRelease(), (error) => {
+      assert.equal(error.code, 'UPDATE_SOURCE_RATE_LIMITED');
+      assert.ok(Math.abs(error.retryAt - expected) < 5000, `${status} ${JSON.stringify(headers)}`);
+      return true;
+    });
+  }
+  const refused = createSource({ repository: 'o/r', token: 'token', fetchImpl: async () => new Response('no', { status: 403, headers: { 'x-ratelimit-remaining': '12' } }) });
+  await assert.rejects(refused.latestRelease(), { code: 'UPDATE_SOURCE_FORBIDDEN' });
+});
+
+test('a reached request limit is shown with its retry time and GitHub is not asked again before it', async (t) => {
+  const { updater, options, release } = fixture();
+  let calls = 0;
+  const retryAt = Date.now() + 600000;
+  options.source.latestRelease = async () => {
+    calls += 1;
+    if (calls === 1) throw Object.assign(new Error('UPDATE_SOURCE_RATE_LIMITED'), { code: 'UPDATE_SOURCE_RATE_LIMITED', retryAt });
+    return release;
+  };
+  const limited = await updater.payload();
+  assert.equal(limited.checkError, 'UPDATE_SOURCE_RATE_LIMITED');
+  assert.equal(limited.checkRetryAt, new Date(retryAt).toISOString());
+  await assert.rejects(updater.start(admin, '1.1.0'), { code: 'UPDATE_SOURCE_RATE_LIMITED', statusCode: 502 });
+  await updater.check({ force: true });
+  assert.equal(calls, 1);
+
+  t.mock.timers.enable({ apis: ['Date'], now: retryAt + 1000 });
+  const recovered = await updater.payload();
+  assert.equal(calls, 2);
+  assert.deepEqual([recovered.checkError, recovered.checkRetryAt, recovered.latest.version], [null, null, '1.1.0']);
 });
 
 test('an update swaps in the verified release, migrates it, checks it boots and restarts', async () => {

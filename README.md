@@ -1,20 +1,30 @@
-# SpeedCloud Resource Dashboard
+# SCResDash
 
-SpeedCloud Resource Dashboard（SCResDash）是一個給免費託管服務使用的資源面板。使用者可以透過 Discord 登入、查看資源額度、建立與管理伺服器、兌換代碼，並使用代幣擴充資源。系統可透過 Pterodactyl 或 Pelican Application API 管理面板資源，並使用 SQLite 或 MySQL 儲存 SCResDash 自己的資料。
+SCResDash（SpeedCloud Resource Dashboard）是一個給免費託管服務使用的資源面板。使用者可以透過 Discord 登入、查看資源額度、建立與管理伺服器、兌換代碼，並使用代幣擴充資源。系統可透過 Pterodactyl 或 Pelican Application API 管理面板資源，並使用 SQLite 或 MySQL 儲存 SCResDash 自己的資料。
 
-SpeedCloud Resource Dashboard (SCResDash) is a resource dashboard for free hosting services. Users can sign in with Discord, view resource quotas, create and manage servers, redeem codes, and spend coins on resource upgrades. It connects to Pterodactyl or Pelican through the Application API and stores dashboard data in SQLite or MySQL.
+SCResDash (SpeedCloud Resource Dashboard) is a resource dashboard for free hosting services. Users can sign in with Discord, view resource quotas, create and manage servers, redeem codes, and spend coins on resource upgrades. It connects to Pterodactyl or Pelican through the Application API and stores dashboard data in SQLite or MySQL.
 
-## 參與開發 / Contributing
+![會員儀表板：伺服器、資源用量與帳號資訊](https://github.com/speedtwcloud/SCResDash/raw/main/docs/images/dashboard.jpg)
 
-從 `main` clone 後，依貢獻指南安裝開發相依、啟動隔離預覽、執行驗證並送出 PR。Coding agent 從專案規則和 OpenWiki 快速導覽開始，按任務讀取相關頁面。[貢獻指南](CONTRIBUTING.md) · [專案規則](AGENTS.md) · [OpenWiki 快速導覽](openwiki/quickstart.md)
+![管理員控制台：用戶與伺服器統計、各項管理入口](https://github.com/speedtwcloud/SCResDash/raw/main/docs/images/admin.jpg)
 
-使用部署封包時，可到 GitHub 閱讀主分支的開發流程與知識庫。[貢獻指南](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md) · [OpenWiki](https://github.com/speedtwcloud/SCResDash/blob/main/openwiki/quickstart.md)
+圖中為示範資料。Screenshots show demo data.
 
-Use the contributor guide to set up a local preview, validate your changes, and open a pull request. The OpenWiki maintenance guide covers optional integrations and wiki updates. [Contributor guide](CONTRIBUTING.md) · [OpenWiki maintenance](docs/OPENWIKI.md)
+## 快速建置 / Quick Setup
+
+需要 Node.js 24 以上。正式部署請從 GitHub 上的 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) 開始。
+
+Requires Node.js 24 or newer. See the [setup guide on GitHub](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) for production deployment.
+
+- [開始與安裝](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/getting-started.md)
+- [SCResDash 設定](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/configuration.md)
+- [系統服務與自動啟動](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/service.md)
+- [網頁伺服器配置](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/webserver.md)
+- [上線安全檢查](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/security.md)
 
 ## 功能 / Features
 
-- 站點外掛、主題與語言包可從後台管理。[外掛與主題指南](docs/PLUGINS.md) · [Plugin and theme guide](docs/PLUGINS.md)
+- 站點外掛、主題與語言包可從後台管理。[外掛與主題指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/PLUGINS.md) · [Plugin and theme guide](https://github.com/speedtwcloud/SCResDash/blob/main/docs/PLUGINS.md)
 - Discord OAuth2 登入。可選擇是否要求加入社群、自動加入社群，以及檢查條款身分組。
 - 首次登入自動建立面板帳號與隨機密碼，並顯示可複製的登入資料；保存後不再提示，遺失時可重置密碼。
 - Pterodactyl / Pelican Application API 整合，用於使用者、節點、Egg、伺服器與資源調整。
@@ -32,17 +42,6 @@ Use the contributor guide to set up a local preview, validate your changes, and 
 - Admins can assign unlinked panel servers to users; users confirm inheritance before those servers count toward their quota.
 - Coin-based resource upgrades, redeem code rewards, and folder-based language packs.
 - Built-in `zh-TW` and `en-US` locale packs.
-
-## 快速建置 / Quick Setup
-
-需要 Node.js 24 以上。正式部署請從 GitHub 上的 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) 開始。
-
-Requires Node.js 24 or newer. See the [setup guide on GitHub](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) for production deployment.
-
-- [開始與安裝](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/getting-started.md)
-- [SCResDash 設定](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/configuration.md)
-- [系統服務與自動啟動](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/service.md)
-- [網頁伺服器配置](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/webserver.md)
 
 ## Dash API
 
@@ -75,7 +74,7 @@ npm run admin:list
 npm run admin:status -- <discord_id>
 ```
 
-Discord Bot 失效而無法登入時，可從主機查看規則、關閉全部登入檢查，或恢復沿用 `.env`。詳見 [登入規則](docs/setup/configuration.md#無法登入時從主機處理)。
+Discord Bot 失效而無法登入時，可從主機查看規則、關閉全部登入檢查，或恢復沿用 `.env`。詳見 [登入規則](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/configuration.md#無法登入時從主機處理)。
 
 If a broken Discord bot keeps everyone out, use these on the host to show the sign-in rules, switch every check off, or follow `.env` again. No restart is needed.
 
@@ -133,20 +132,26 @@ See [public/locales/README.md](public/locales/README.md) for locale layout and k
 
 ## 驗證與其他文件 / Validation and documentation
 
-在 Codex 中改善介面、啟動隔離預覽或要求獨立設計審查，請見 [AI 開發工作流操作指南](docs/ai/guide.md)。設計原則及共用元件入口見 [SCResDash 設計規範](DESIGN.md)。
+在 Codex 中改善介面、啟動隔離預覽或要求獨立設計審查，請見 [AI 開發工作流操作指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/ai/guide.md)。設計原則及共用元件入口見 [SCResDash 設計規範](https://github.com/speedtwcloud/SCResDash/blob/main/DESIGN.md)。
 
 修改後可執行 `npm run check` 檢查 JavaScript、JSON 與雙語語言包，`npm run typecheck` 檢查前端型別，並執行 `npm test` 跑自動化測試；測試使用獨立的本機資料庫與 HTTP 伺服器。
 
 Run `npm run check` for JavaScript, JSON and locale parity, `npm run typecheck` for browser module types, then `npm test` for automated tests. Tests use isolated local databases and HTTP servers.
 
-- [版本安裝與更新 / Release installation and updates](https://github.com/speedtwcloud/SCResDash/blob/main/docs/RELEASE.md)：從 Release 封包或版本標籤安裝、正式環境設定、資料備份、升級與回復。此專案沒有編譯步驟，原始碼即為可執行版本。
+- [全部文件 / All documents](https://github.com/speedtwcloud/SCResDash/blob/main/docs/README.md)：依安裝、維運、擴充與開發分類的目錄。
+- [版本安裝與更新 / Release installation and updates](https://github.com/speedtwcloud/SCResDash/blob/main/docs/RELEASE.md)：手動更新、資料備份與還原。此專案沒有編譯步驟，原始碼即為可執行版本。
 - [一鍵更新 / One-click updates](https://github.com/speedtwcloud/SCResDash/blob/main/docs/UPDATES.md)：在後台檢查並安裝新版本的條件、設定、安全設計與失敗還原。
-- [架構筆記 / Architecture](https://github.com/speedtwcloud/SCResDash/blob/main/docs/ARCHITECTURE.md)：服務分層、面板同步與資料儲存。
-- [安全規劃 / Security](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SECURITY.md)：已實作保護與上線前檢查。
+- [架構筆記 / Architecture](https://github.com/speedtwcloud/SCResDash/blob/main/docs/development/ARCHITECTURE.md)：服務分層、面板同步與資料儲存。
+- [上線安全檢查 / Security checklist](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/security.md)：公開站點前的檢查項目與內建保護。
+- [回報漏洞 / Security policy](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SECURITY.md)：私下回報安全問題的方式與支援版本。
 - [API 文件 / API documentation](https://github.com/speedtwcloud/SCResDash/blob/main/docs/api.md)：外部 API 欄位、單位、範例與限制。
 - [品牌素材 / Brand assets](public/assets/brand/README.md)：內建品牌圖片及選擇規則。
 
-`docs/community-redesign.md`、`docs/sky-club-redesign.md`、`docs/orbit-navigation.md` 是改版當時的設計與驗證紀錄；其中提到的 `tmp/community-qa/` 產物不隨版本庫提供。
+## 參與開發 / Contributing
+
+從 `main` clone 後，依貢獻指南安裝開發相依、啟動隔離預覽、執行驗證並送出 PR。Coding agent 從專案規則和 OpenWiki 快速導覽開始，按任務讀取相關頁面。[貢獻指南](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md) · [專案規則](https://github.com/speedtwcloud/SCResDash/blob/main/AGENTS.md) · [OpenWiki 快速導覽](https://github.com/speedtwcloud/SCResDash/blob/main/openwiki/quickstart.md)
+
+Use the contributor guide to set up a local preview, validate your changes, and open a pull request. The OpenWiki maintenance guide covers optional integrations and wiki updates. [Contributor guide](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md) · [OpenWiki maintenance](https://github.com/speedtwcloud/SCResDash/blob/main/docs/development/OPENWIKI.md)
 
 ## 開發注意事項 / Development Notes
 
@@ -163,3 +168,9 @@ Run `npm run check` for JavaScript, JSON and locale parity, `npm run typecheck` 
 - SQLite and MySQL share the same data layer. Keep SQL in that layer.
 - Deleting a server removes its local `server_records` row; activity logs are still controlled by `log_retention_days`.
 - `redeem_log` is not pruned by `log_retention_days` because it prevents the same account from redeeming the same code again.
+
+## 授權 / License
+
+程式碼以 [MIT 授權](LICENSE) 提供。SpeedCloud 名稱與標誌不在 MIT 授權範圍內。你可以照原樣使用內建標誌架設站點，也可以在以 SpeedCloud 為基本版面的主題裡沿用雲朵插圖，但不能把它們當成自己的品牌，也不能讓人以為你的服務由 SpeedCloud 提供。內附的 SweetAlert2 依[它自己的 MIT 授權](public/vendor/sweetalert2/LICENSE.txt)提供。
+
+The code is available under the [MIT License](LICENSE). The SpeedCloud name and logos are not covered by it. You may run a site with the built-in logo as it is, and a theme built on SpeedCloud may keep the cloud illustrations, but do not use the name or logos as your own brand or suggest that SpeedCloud operates your service. The bundled SweetAlert2 comes under [its own MIT License](public/vendor/sweetalert2/LICENSE.txt).

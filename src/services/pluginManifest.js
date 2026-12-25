@@ -20,7 +20,7 @@ const MIME = {
   '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff',
 };
 const LIMITS = Object.freeze({
-  name: 100, description: 500, author: 100, cardTitle: 100, cardBody: 1200, url: 1000, linkLabel: 80,
+  name: 100, description: 500, author: 100, credit: 100, cardTitle: 100, cardBody: 1200, url: 1000, linkLabel: 80,
   localeName: 80, messages: 2200, messageValue: 3000, styles: 12,
   manifestBytes: 1024 * 1024, assetBytes: 16 * 1024 * 1024, archiveBytes: 4 * 1024 * 1024, archiveEntries: 256,
 });
@@ -44,6 +44,16 @@ function object(value) {
 function text(value, max, field, required = false) {
   if (typeof value !== 'string' || value.length > max || (required && !value.trim())) invalid(field);
   return value.trim();
+}
+
+function webUrl(value, field) {
+  let url;
+  try { url = new URL(text(value, LIMITS.url, field, true)); } catch (error) {
+    if (error.field) throw error;
+    invalid(field);
+  }
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) invalid(field);
+  return url.href;
 }
 
 function compareVersions(a, b) {
@@ -103,10 +113,15 @@ function normalizeTheme(input, directory, result) {
     result.script = input.script;
   }
   if (!result.styles.length && !result.script) invalid('styles');
-  // 基本版面的 CSS 預設只給純 CSS 主題；腳本主題可明確設為 true，只覆寫部分畫面。
+  // 主題以 SpeedCloud 為基本版面，預設先載入它的 CSS；整套樣式自己寫的主題可設為 false。
   if (input.baseStyles !== undefined) {
     if (typeof input.baseStyles !== 'boolean') invalid('baseStyles');
     result.baseStyles = input.baseStyles;
+  }
+  if (input.credit !== undefined) {
+    if (!object(input.credit)) invalid('credit');
+    result.credit = { text: text(input.credit.text, LIMITS.credit, 'credit.text', true) };
+    if (input.credit.url !== undefined) result.credit.url = webUrl(input.credit.url, 'credit.url');
   }
 }
 
@@ -118,13 +133,7 @@ function normalizePlugin(input, result) {
     body: text(card.body, LIMITS.cardBody, 'dashboardCard.body', true),
   };
   if (card.url !== undefined) {
-    let url;
-    try { url = new URL(text(card.url, LIMITS.url, 'dashboardCard.url', true)); } catch (error) {
-      if (error.field) throw error;
-      invalid('dashboardCard.url');
-    }
-    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) invalid('dashboardCard.url');
-    result.dashboardCard.url = url.href;
+    result.dashboardCard.url = webUrl(card.url, 'dashboardCard.url');
     result.dashboardCard.linkLabel = text(card.linkLabel, LIMITS.linkLabel, 'dashboardCard.linkLabel', true);
   }
 }
