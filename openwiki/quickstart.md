@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-24T15:00:29.297Z
+    at: 2026-12-25T07:28:58.100Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -23,8 +23,10 @@ sources:
     resource: repo://DESIGN.md
   - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
     resource: repo://docs/ai/workflow.md
-  - id: openwiki-source-05c9d825c02ad1af1b1eaa96
-    resource: repo://docs/OPENWIKI.md
+  - id: openwiki-source-64243b8b17aab3f6b6ed62b6
+    resource: repo://docs/development/OPENWIKI.md
+  - id: openwiki-source-196170e31ff8ec60a116165b
+    resource: repo://docs/README.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
     resource: repo://docs/setup/getting-started.md
   - id: openwiki-source-11a39bc1cdf560b87538312c
@@ -73,7 +75,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
+generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -100,6 +102,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 | 調整站點品牌、UI 文字或多語言 | [前端與多語言](development/frontend-and-locales.md) |
 | 上傳或啟用套件、切換站點主題、復原介面 | [外掛套件、主題與救援](development/plugins-and-themes.md) |
 | 安裝、測試、發布、資料備份與更新 Wiki | [操作與維護](operations/setup-testing-and-wiki.md) |
+| 找人工維護的文件，例如安裝、更新、API 或安全 | [文件目錄](../docs/README.md) |
 | 開分支、驗證並送出 PR，或判讀 CI | [貢獻指南](../CONTRIBUTING.md) · [貢獻流程與 CI](operations/setup-testing-and-wiki.md#貢獻流程與-ci) |
 
 ## 介面設計與驗收
@@ -148,17 +151,17 @@ npm --silent run environment:setup
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
 | `public/assets/app.js`、`public/assets/app/`、`public/locales/` | 原生 ES 模組入口載入主題並啟動應用，頁面、操作和多語言各有獨立模組；`html.js` 的 `html` 樣板自動跳脫插入值，SweetAlert2 在頁面畫好後才載入 |
-| `src/themes/speedcloud/`、`src/services/plugins.js`、`src/services/pluginManifest.js` | 內建主題、外掛狀態與資產載入 |
+| `src/themes/speedcloud/`、`src/services/plugins.js`、`src/services/pluginManifest.js` | 內建 SpeedCloud（所有主題共用的基本版面）、外掛狀態與資產載入 |
 | `tests/preview.js`、`tests/visual-review.js` | `npm run ui:preview` 啟動隔離預覽，`npm run ui:audit` 擷取畫面、無障礙快照與錯誤報告 |
 
 新增功能時，依任務頁面追蹤 caller、資料更新、失敗分支、序列化與前端呈現，避免只改一層。
 
 ## 使用與更新這份 Wiki
 
-專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../docs/OPENWIKI.md#read-first-in-any-coding-agent)。根目錄的 `HANDOFF.md` 是不提交的本機交接檔，[日常任務忽略](../AGENTS.md#交接檔)，只在擁有者要求交接時讀取或撰寫。
+專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../docs/development/OPENWIKI.md#read-first-in-any-coding-agent)。根目錄的 `HANDOFF.md` 是不提交的本機交接檔，[日常任務忽略](../AGENTS.md#交接檔)，只在擁有者要求交接時讀取或撰寫。
 
 `npm run wiki:setup` 同時安裝 Codex 與 Claude Code 的專案 Skill／MCP，產生的設定留在本機且被 Git 忽略。可要求 Codex 或 Claude Code 根據目前程式更新 OpenWiki，保持 `zh-TW`；兩者維護同一份頁面與 Claims，可互相接續。檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
 
 開始任務執行 `npm run wiki:status`，查看累積變更、可能受影響的頁面與進行中的更新。功能 PR 維護人工文件。合併後若目前說明會誤導開發，由負責的本機 agent 在乾淨、與 origin/main 同步的 checkout 執行繁體中文增量更新。小改動留到下次一起核對。一次只由一個工作階段寫入，中斷時回原目錄接續。完成後只提交 `openwiki/` 並註明來源提交，對該提交執行 `npm run wiki:status -- --strict`，通過才推送 `main`；不要為了確認 noop 重跑 update。無法執行時回報待更新頁面。
 
-發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../docs/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。
+發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../docs/development/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理，發布步驟見[發布流程](../docs/development/PUBLISHING.md)。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。

@@ -5,7 +5,7 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-24T15:00:29.297Z
+    at: 2026-12-25T07:28:58.100Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -41,12 +41,16 @@ sources:
     resource: repo://public/assets/app/admin-users.js
   - id: openwiki-source-21baae8c8525552d570d9c90
     resource: repo://public/assets/app/api.js
+  - id: openwiki-source-a9759771ef995dc073bda38d
+    resource: repo://public/assets/app/branding.js
   - id: openwiki-source-d682d6a17abafaab694f92f7
     resource: repo://public/assets/app/core.js
   - id: openwiki-source-44d1da6768925a08d72ec023
     resource: repo://public/assets/app/dialogs.js
   - id: openwiki-source-28438147ed6cbfc26ce25ba9
     resource: repo://public/assets/app/events.js
+  - id: openwiki-source-6676490382e13f8924d89fae
+    resource: repo://public/assets/app/extend-theme.js
   - id: openwiki-source-f6b7f13cd8d8ef8acddb40ab
     resource: repo://public/assets/app/html.js
   - id: openwiki-source-a870c58e1801b9cd617308de
@@ -61,6 +65,8 @@ sources:
     resource: repo://public/assets/app/startup.js
   - id: openwiki-source-fc7c8e1a33355a124f21712f
     resource: repo://public/assets/app/theme.js
+  - id: openwiki-source-dae0e985836841ebf9f7c264
+    resource: repo://public/assets/brand.js
   - id: openwiki-source-2aa8e1d4ccb563b3e93c5736
     resource: repo://public/assets/styles.css
   - id: openwiki-source-d85db9feecf57beff619c54b
@@ -89,16 +95,16 @@ sources:
     resource: repo://tests/static-assets.test.js
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "claude-code", at: "2026-12-24T15:00:29.297Z" }
+generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
 ---
 
 # 前端、分區設計與多語言開發
 
-Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只做型別檢查，不產生檔案。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，插入站點主題的品牌、樣式、腳本與載入畫面，並放入前端模組的 import map 與 `modulepreload`。共用層載入 `brand.js`、`default-theme.js`，最後以 `<script type="module">` 載入 `/assets/app.js`。SweetAlert2 不在第一次繪製的路徑上，見[對話框與 SweetAlert2](#對話框與-sweetalert2)。資產網址的 `?v=` 由伺服器依內容雜湊自動產生，不要手動修改版本 query，詳見 [HTTP 請求](../architecture/http-requests.md#靜態資產與首頁)。
+Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只做型別檢查，不產生檔案。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，依站點設定的站名與圖示插入標題與載入畫面，接著放入主題的樣式與腳本，以及前端模組的 import map 與 `modulepreload`。共用層載入 `brand.js`，接著是 SpeedCloud 的 `theme.js` 與站點選用的外部主題，最後以 `<script type="module">` 載入 `/assets/app.js`。SweetAlert2 不在第一次繪製的路徑上，見[對話框與 SweetAlert2](#對話框與-sweetalert2)。資產網址的 `?v=` 由伺服器依內容雜湊自動產生，不要手動修改版本 query，詳見 [HTTP 請求](../architecture/http-requests.md#靜態資產與首頁)。
 
 ## 模組分工
 
-瀏覽器程式位於 `public/assets/app/`，每個檔案是一個原生 ES 模組。入口 `public/assets/app.js` 只做兩件事：所有模組載入後呼叫 `loadTheme()`，再執行 `start()`，啟動失敗時交給 `showStartupError()`。
+瀏覽器程式位於 `public/assets/app/`，每個檔案是一個原生 ES 模組。入口 `public/assets/app.js` 只做兩件事：所有模組載入後呼叫 `loadTheme()`，再執行 `start()`，任一步失敗時交給 `showStartupError()`。SpeedCloud 的腳本沒有載入時（例如連線中斷），畫面顯示提示與「再試一次」，按下後重新載入頁面。
 
 | 模組 | 負責內容 |
 | --- | --- |
@@ -173,7 +179,7 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只
 
 從 `router.js` 的 `pageContent` 追蹤路由，再看 `shell.js` 的 `setShellContent` 如何更新主題殼層。路徑為 `/admin` 或其子頁時，`setShellContent` 在 `.main` 加上 `.admin-console` 並記下 `data-admin-path`。外掛目錄同樣位於 `.admin-console` 內，以 `.admin-table-panel.plugin-catalog` 呈現。在後台路徑開啟的 SweetAlert2 對話框，由 `dialog()` 加上 `.admin-modal` 與 `.admin-modal-overlay`，並提供關閉鈕。修改單區樣式時限制在對應容器，例如 `:is(.admin-console, .admin-modal)`，避免全域改動 `.page-head` 或 `.panel`。
 
-SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶入口搬到手機頁首。切換會員頁或放大視窗時，殼層同步會搬回原位。後台對話框沿用 SweetAlert2，系統開啟減少動態時，`.swal2-popup.admin-modal` 的動畫與轉場直接停用，因為 SweetAlert2 只要任一時間長度為正就會等待結束事件；如此關閉和回焦可立即完成。
+SpeedCloud 在 980px 以下（含 980px）把帳戶入口搬到手機頁首，會員頁與後台相同，放大視窗時搬回原位。後台對話框沿用 SweetAlert2，系統開啟減少動態時，`.swal2-popup.admin-modal` 的動畫與轉場直接停用，因為 SweetAlert2 只要任一時間長度為正就會等待結束事件；如此關閉和回焦可立即完成。
 
 控制台首頁（營運與系統兩組）、系統設定（外部整合與站點設定兩組）、`/admin/settings/dashboard-management` 與面板設定都用 `adminRouteGroup` 與 `adminOption` 顯示分組入口列。每組是一個帶標題的 `<nav>`，共用外框，目的地以細線分隔，整列連結使用相同的圖示位置、文案層級、箭頭及 `:focus-visible` 樣式。兩組並排顯示，控制台容器寬度在 560px 以下時改成單欄，依閱讀順序堆疊。
 
@@ -241,11 +247,15 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 站點設定從資料庫的 `config` 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
 
+站點標誌由 `branding.js` 的 `brandLockup()` 產生：站長選了圖片就顯示該圖片，否則顯示網站圖示與站名。內建字標寫的是 SpeedCloud，所以只在站名為 SpeedCloud 時使用。`config.sidebar_banner` 為空字串代表沒有選圖片，後端不再代入網站圖示。
+
+每頁頁尾的署名由 `shell.js` 的 `placeProjectCredit()` 寫入，不屬於任何主題。站內頁接在 `.main` 之後並加上站名，登入頁放在最後；主題可用 `<footer data-project-credit></footer>` 指定位置。
+
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；另一項測試檢查品牌 resolver 尊重已儲存的 icon/header。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
 
-`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList` 等共用函式，先交給 `window.SCResDashDefaultTheme`，再交給站點主題的 `window.SCResDashTheme`。主題回傳的繪製函式覆蓋基本主題的同名函式。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、改用基本樣式並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
+`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList` 等共用函式，先交給 SpeedCloud 的 `window.SCResDashBaseTheme`，再交給站點主題的 `window.SCResDashTheme`。`extend-theme.js` 的 `extendTheme()` 把站點主題疊在 SpeedCloud 上，主題只需提供要改的部分。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、移除它的樣式、改用 SpeedCloud 並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
 
-站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 使用基本版面的救援介面，再確認或切換全站主題。套件安裝、資產載入與復原流程見[外掛套件、主題與救援](plugins-and-themes.md)。
+站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 改用 SpeedCloud，再確認或切換全站主題。套件安裝、資產載入與復原流程見[外掛套件、主題與救援](plugins-and-themes.md)。
 
 ## 面板設定提示
 
