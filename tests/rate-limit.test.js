@@ -102,7 +102,7 @@ test('redeem attempts are limited per user with a Retry-After the page can show'
 
   // Other members, reads and administrator tools are unaffected.
   assert.notEqual((await request('/api/redeem', otherId, { body: { code: 'GUESS-0' } })).status, 429);
-  assert.equal((await request('/api/me', userId, { method: 'GET' })).status, 200);
+  assert.equal((await request('/api/resources', userId, { method: 'GET' })).status, 200);
   assert.equal((await request('/api/admin', adminId, { method: 'GET' })).status, 200);
 });
 
@@ -121,7 +121,7 @@ test('panel password resets and server rebuilds have their own tighter limits', 
   for (let i = 0; i < 3; i += 1) assert.notEqual((await request('/api/panel/reset-password', userId)).status, 429);
   assert.equal((await request('/api/panel/reset-password', userId)).status, 429);
 
-  for (let i = 0; i < 5; i += 1) assert.notEqual((await request('/api/servers/999/reinstall', userId)).status, 429);
+  for (let i = 0; i < 5; i += 1) assert.notEqual((await request('/api/servers/missing/egg', userId, { body: { egg_id: 1 } })).status, 429);
   assert.equal((await request('/api/servers/missing/egg', userId, { body: { egg_id: 1 } })).status, 429);
   // Renaming is an ordinary write and only counts toward the shared ceiling.
   assert.notEqual((await request('/api/servers/missing/name', userId, { body: { name: 'Renamed' } })).status, 429);

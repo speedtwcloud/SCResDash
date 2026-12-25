@@ -23,7 +23,6 @@ Object.assign(process.env, {
   DASH_UPDATE_MODE: 'off', DASH_UPDATE_GITHUB_TOKEN: 'ghp_test_token_never_returned',
 });
 const db = require('../src/db');
-const store = require('../src/apiStore');
 const apiKeys = require('../src/services/apiKeys');
 const env = require('../src/env');
 const { handleApi } = require('../src/api');

@@ -1,6 +1,5 @@
 {
   "admin.nests.actions": "操作",
-  "admin.nests.count": "{count} 項",
   "admin.nests.delete": "刪除",
   "admin.nests.deleteConfirmBody": "只有沒有伺服器紀錄的 Egg 可以刪除。旗下沒有 Egg 的 Nest 會自然不再顯示。",
   "admin.nests.deleteConfirmTitle": "刪除 Egg？",
@@ -10,7 +9,6 @@
   "admin.nests.egg": "Egg",
   "admin.nests.enabled": "Egg 已啟用",
   "admin.nests.id": "ID",
-  "admin.nests.list": "Egg 列表",
   "admin.nests.openPanel": "前往 Panel",
   "admin.nests.status": "狀態",
   "admin.nests.subtitle": "依照 Nest 分組管理可建立的 Eggs。",

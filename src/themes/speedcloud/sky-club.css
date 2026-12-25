@@ -213,7 +213,7 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
 .redeem-illustration { background: color-mix(in srgb, var(--club-paper) 65%, transparent); border-radius: 50%; aspect-ratio: 1; width: min(240px, 100%); justify-self: center; }
 .redeem-illustration img { filter: drop-shadow(0 5px 0 #ffffffa0); }
 .redeem-content h2 { line-height: 1.5; letter-spacing: .01em; }
-.admin-section > h2, .admin-section-head { padding-bottom: 16px; border-bottom: 1px dashed var(--line); }
+.admin-section > h2 { padding-bottom: 16px; border-bottom: 1px dashed var(--line); }
 .server-table th { background: color-mix(in srgb, var(--club-lilac) 22%, var(--surface-solid)); }
 .log-filter-form { border: 1px solid var(--line); background: var(--surface); }
 .log-row { border-left: 4px solid var(--club-sky); }

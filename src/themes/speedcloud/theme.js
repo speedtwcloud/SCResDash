@@ -76,9 +76,6 @@
       "club.resourceNote": "Pack your supplies for the next little world.",
       "orbit.toggle": "Open or close cloud navigation",
       "orbit.caption": "CLOUD MENU",
-      "orbit.previous": "Previous function",
-      "orbit.next": "Next function",
-      "orbit.hint": "Scroll to choose · click to open",
       "orbit.account": "Open user menu"
     },
     "zh-TW": {
@@ -156,9 +153,6 @@
       "club.resourceNote": "整理好行囊，再去創造新的小世界。",
       "orbit.toggle": "展開或收合雲朵選單",
       "orbit.caption": "雲朵選單",
-      "orbit.previous": "上一個功能",
-      "orbit.next": "下一個功能",
-      "orbit.hint": "滾輪切換・點選前往",
       "orbit.account": "開啟使用者選單"
     }
   };

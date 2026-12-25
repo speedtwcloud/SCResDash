@@ -1,7 +1,6 @@
 {
   "admin.api.title": "Dash API",
   "admin.api.subtitle": "Manage external API endpoints, access keys, and request history.",
-  "admin.api.connection": "API connection",
   "admin.api.baseUrl": "API base URL",
   "admin.api.status": "Status",
   "admin.api.maxCoin": "Maximum coin adjustment per request",

@@ -17,6 +17,5 @@
   "create.resourcesHint": "Allocate resources from your available quota.",
   "shell.skipContent": "Skip to main content",
   "shell.darkTheme": "Switch to dark mode",
-  "shell.lightTheme": "Switch to light mode",
-  "shell.openAccount": "Open user menu"
+  "shell.lightTheme": "Switch to light mode"
 }

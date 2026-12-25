@@ -157,7 +157,6 @@ export function applyDashboardConfig(config = {}) {
   document.body.style.setProperty('--surface', rgbaColor(panelColor, panelAlpha));
   document.body.style.setProperty('--surface-solid', rgbaColor(panelColor, Math.min(panelAlpha + 0.04, 1)));
   document.body.style.setProperty('--surface-2', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.28), panelAlpha));
-  document.body.style.setProperty('--surface-3', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.42), panelAlpha));
   document.body.style.setProperty('--menu-bg', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.08), menuAlpha));
   document.body.style.setProperty('--menu-bg-2', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.24), Math.min(menuAlpha + 0.02, 1)));
   document.body.style.setProperty('--sidebar-bg', rgbaColor(sidebarColor, Math.min(panelAlpha + 0.02, 1)));

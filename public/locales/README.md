@@ -38,9 +38,6 @@ public/locales/
     errors/
       app.json
       auth.json
-      pterodactyl.json
-    dialogs/
-      common.json
 ```
 
 `en-US` mirrors the same file list and keys. The `manifest.json` files are the source of truth for what the app loads; keep the tree above in sync when adding files. `npm run check` compares both manifests, keys and interpolation variables.
@@ -84,7 +81,6 @@ Recommended prefixes:
 - `login.*`: login page.
 - `dashboard.*`, `create.*`, `upgrade.*`, `redeem.*`, `logs.*`, `manage.*`: user pages.
 - `admin.*`: admin pages.
-- `dialogs.*`: SweetAlert2 dialogs.
 - `errors.*`: user-facing error explanations.
 
 ## When Adding Text

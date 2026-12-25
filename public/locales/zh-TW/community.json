@@ -17,6 +17,5 @@
   "create.resourcesHint": "依目前可用的配額配置資源。",
   "shell.skipContent": "跳至主要內容",
   "shell.darkTheme": "切換為深色",
-  "shell.lightTheme": "切換為淺色",
-  "shell.openAccount": "開啟使用者選單"
+  "shell.lightTheme": "切換為淺色"
 }

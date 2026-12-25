@@ -149,7 +149,7 @@ export function resourceDefinitions(resources) {
 export function resourceCard(item, index = 0) {
   const ratio = percent(item.used, item.total);
   return `
-    <article class="metric-card metric-${item.color} ${index < 3 ? 'metric-primary' : 'metric-secondary'}" style="--value:${ratio}; --delay:${index * 70}ms">
+    <article class="metric-card metric-${item.color} ${index < 3 ? 'metric-primary' : 'metric-secondary'}" style="--delay:${index * 70}ms">
       <div class="metric-icon">${icon(item.icon)}</div>
       <div class="metric-content">
         <div class="metric-top">

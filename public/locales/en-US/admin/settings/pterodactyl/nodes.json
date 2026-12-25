@@ -12,7 +12,6 @@
   "admin.nodes.help.delete": "Delete only when this node should be removed from the dashboard list.",
   "admin.nodes.help.priority": "Higher priority nodes are shown earlier in creation lists.",
   "admin.nodes.helpTitle": "Node management notes",
-  "admin.nodes.id": "ID",
   "admin.nodes.list": "Node List",
   "admin.nodes.location": "Location",
   "admin.nodes.memory": "Memory",

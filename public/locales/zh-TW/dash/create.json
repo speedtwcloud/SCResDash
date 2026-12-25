@@ -1,12 +1,8 @@
 {
-  "create.allocation": "Allocation ID（可留空）",
   "create.backups": "備份",
   "create.createFee": "建立費用",
-  "create.createFeeFree": "目前建立伺服器不會收取代幣。",
-  "create.createFeeHelp": "依目前填寫的資源，以定價的 {percent}% 計算。",
   "create.cpu": "CPU (%)",
   "create.disk": "硬碟 (MiB)",
-  "create.egg": "類型",
   "create.extraPorts": "額外端口",
   "create.memory": "記憶體 (MiB)",
   "create.name": "伺服器名稱",

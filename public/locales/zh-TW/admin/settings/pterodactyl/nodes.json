@@ -12,7 +12,6 @@
   "admin.nodes.help.delete": "仍有伺服器紀錄的節點不能刪除，請改用停用。",
   "admin.nodes.help.priority": "優先級數字越大，節點在列表中的排序越靠前。",
   "admin.nodes.helpTitle": "節點管理說明",
-  "admin.nodes.id": "ID",
   "admin.nodes.list": "節點列表",
   "admin.nodes.location": "位置",
   "admin.nodes.memory": "記憶體",

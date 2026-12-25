@@ -16,7 +16,6 @@
   "manage.detailSubtitle": "修改名稱、類型或資源額度。",
   "manage.detailTitle": "伺服器管理",
   "manage.nameUpdated": "伺服器名稱已更新",
-  "manage.reinstall": "重新安裝",
   "manage.resourceChangeConfirm": "確認更改",
   "manage.resourceChangeConfirmTitle": "確認更改資源",
   "manage.resourcesUpdated": "資源已更新",
@@ -24,9 +23,5 @@
   "manage.selectType": "請先選擇伺服器類型",
   "manage.serverName": "伺服器名稱",
   "manage.serverType": "伺服器類型",
-  "manage.subtitle": "查看您目前擁有的伺服器。",
-  "manage.suspend": "暫停",
-  "manage.typeUpdated": "伺服器類型已更新",
-  "manage.title": "伺服器管理",
-  "manage.unsuspend": "解除暫停"
+  "manage.typeUpdated": "伺服器類型已更新"
 }
