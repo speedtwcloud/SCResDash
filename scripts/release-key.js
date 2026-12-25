@@ -90,7 +90,7 @@ async function keygen(args) {
   console.log(`  { "publisher": "<your GitHub name>", "key": "${signature.rawPublicKey(publicKey)}" }`);
 }
 
-// 發版前應依 docs/development/PUBLISHING.md 讓 OpenWiki 涵蓋這個版本之前的提交。簽署時只提醒、不阻擋：
+// 發版前應依 contributing/PUBLISHING.md 讓 OpenWiki 涵蓋這個版本之前的提交。簽署時只提醒、不阻擋：
 // 這時標籤與 Release 可能已經建立，而 wiki 本來就不在發布封包內。
 async function warnIfWikiBehind(version) {
   try {
@@ -98,7 +98,7 @@ async function warnIfWikiBehind(version) {
     const report = await wikiStatus.analyze({ root: ROOT, ref: `v${version}^`, openwiki: await wikiStatus.loadOpenWiki(ROOT) });
     if (report.state === 'synced') return;
     const detail = report.reasons[0] || `${report.files.length} changed files since ${report.baseline.commit.slice(0, 7)}`;
-    console.warn(`WARNING: OpenWiki did not cover the commits before v${version} (${detail}). Update it as docs/development/PUBLISHING.md describes; signing continues.`);
+    console.warn(`WARNING: OpenWiki did not cover the commits before v${version} (${detail}). Update it as contributing/PUBLISHING.md describes; signing continues.`);
   } catch (error) {
     console.warn(`WARNING: could not check OpenWiki before v${version}: ${error.message}`);
   }

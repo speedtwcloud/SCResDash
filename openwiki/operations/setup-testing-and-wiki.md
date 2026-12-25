@@ -5,8 +5,10 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T07:28:58.100Z
+    at: 2026-12-25T11:09:53.129Z
 sources:
+  - id: openwiki-source-3c099d9af7cba6b30d6eaf07
+    resource: repo://.gitattributes
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
   - id: openwiki-source-164e2da859b5277df81c7d94
@@ -21,14 +23,14 @@ sources:
     resource: repo://CLAUDE.md
   - id: openwiki-source-f317ee207e1653d2033c81a4
     resource: repo://CONTRIBUTING.md
-  - id: openwiki-source-aa39d0e4646bbbbd0cc94372
-    resource: repo://docs/ai/guide.md
-  - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
-    resource: repo://docs/ai/workflow.md
-  - id: openwiki-source-64243b8b17aab3f6b6ed62b6
-    resource: repo://docs/development/OPENWIKI.md
-  - id: openwiki-source-4b90f34ec496096359691397
-    resource: repo://docs/development/PUBLISHING.md
+  - id: openwiki-source-dedc4948eeeaf1fd2830a970
+    resource: repo://contributing/ai/guide.md
+  - id: openwiki-source-3ea662463cfc9f980e930a0e
+    resource: repo://contributing/ai/workflow.md
+  - id: openwiki-source-45ba638bcacd662ebc8941cf
+    resource: repo://contributing/OPENWIKI.md
+  - id: openwiki-source-543ef4ed357f3e01c430928f
+    resource: repo://contributing/PUBLISHING.md
   - id: openwiki-source-096c357c5305b4e2a802a00b
     resource: repo://docs/PANEL-MIGRATION.md
   - id: openwiki-source-ac38ee680d2b758f4382f019
@@ -103,7 +105,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -112,7 +114,7 @@ Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接
 
 ## 安裝與環境設定
 
-新站先建立 `/var/www/scresdash` 與其 `data/`，再將 `dash.tar.gz` 直接解壓至站點目錄，不剝除第一層路徑。既有站點可保留 `/var/www/dash`。
+新站先建立 `/var/www/scresdash` 與其 `data/`，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)以 `dash` 帳號下載最新版的 `dash.tar.gz` 與 `dash.tar.gz.sha256`，核對後直接解壓至站點目錄，不剝除第一層路徑。指令不需要 GitHub token，因此只在儲存庫公開時能下載；目錄裡已有 `package.json` 時會停止，既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
 
 在專案根目錄開啟分類設定選單。
 
@@ -173,7 +175,7 @@ npm run check:docs
 git diff --check
 ```
 
-`check` 驗證 JS、JSON 與兩個內建語言包的合約。`typecheck` 以 TypeScript 檢查第一行有 `// @ts-check` 的前端模組，不輸出檔案，見[型別檢查](../development/frontend-and-locales.md#型別檢查)。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在，連結帶錨點時也確認目標 Markdown 有該標題。README 等檔案以完整網址連回本儲存庫 `main` 的 `blob`、`raw`、`tree` 連結同樣對照本機檔案。其他外部網址與以 `/` 開頭的路徑不檢查。有缺失時列出檔案、連結與原因，並以非零結束碼結束。
+`check` 驗證 JS、JSON 與兩個內建語言包的合約。`typecheck` 以 TypeScript 檢查第一行有 `// @ts-check` 的前端模組，不輸出檔案，見[型別檢查](../development/frontend-and-locales.md#型別檢查)。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在，連結帶錨點時也確認目標 Markdown 有該標題。README 等檔案以完整網址連回本儲存庫 `main` 的 `blob`、`raw`、`tree` 連結同樣對照本機檔案。其他外部網址與以 `/` 開頭的路徑不檢查。規則檔、代理設定、程式與設定檔的文字裡寫到的 `docs/`、`contributing/`、`openwiki/` Markdown 路徑也要存在，避免搬動文件後 agent 找不到檔案；生成的 wiki、各版說明、測試與第三方檔案不做這項文字檢查。有缺失時列出檔案、連結與原因，並以非零結束碼結束。
 
 ### 貢獻流程與 CI
 
@@ -195,7 +197,8 @@ git diff --check
 | `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema 與 `db:init` 補欄位、UUID／owner、撞名備用名稱與拒絕、root 管理員唯讀重綁、備份與重試 |
 | `panel-env.test.js`、`panel-prompts.test.js` | 共用設定重啟載入、舊設定相容、金鑰不回顯及取消 |
 | `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
-| `branding-settings.test.js` | 品牌路徑遷移一次與自訂路徑保留、何時顯示站名或圖片標誌 |
+| `branding-settings.test.js` | 品牌路徑與不再隨附的圖片只遷移一次、自訂路徑保留、隨附圖片清單，以及何時顯示站名或圖片標誌 |
+| `site-images.test.js` | `/images/` 只提供 `data/images/` 的圖片，讀不到 `data/` 的其他檔案 |
 | `site-brand.test.js` | 首頁標題、圖示與載入畫面依站點設定、主題檔案的內容雜湊與載入順序 |
 | `extend-theme.test.js` | 外部主題只改一部分時沿用 SpeedCloud 的其餘內容 |
 | `update.test.js` | 封包、簽章、試啟動、維護及回退 |
@@ -218,12 +221,25 @@ git diff --check
 
 只支援 Linux，需要 Docker、Git、tar 與 npm。結束、失敗或被中斷時都會刪除容器與暫存目錄，不碰現有的 `.env`、資料庫與服務。
 
+## 文件放在哪裡
+
+文件依讀者分開，位置表在 [AGENTS.md](../../AGENTS.md#文件位置)。
+
+| 位置 | 內容 |
+| --- | --- |
+| [docs/](../../docs/README.md) | 站長的建置、更新、遷移與安全文件，以及套件作者的外掛、主題與 Dash API。網址已隨版本發布，不搬動也不更名 |
+| [contributing/](../../contributing/README.md) | 開發者、發布者與 agent 的架構筆記、發布流程、OpenWiki 指南與 AI 工作流，另有新舊路徑的[搬移對照](../../contributing/README.md#搬移對照) |
+| 根目錄 | `AGENTS.md`、`CONTRIBUTING.md`、`DESIGN.md`，工具與 GitHub 從這裡讀取 |
+| `notes/` | 未定案的規劃與筆記，只在擁有者電腦的主資料夾，由 `.gitignore` 與 `.openwikiignore` 排除 |
+
+記憶、聊天紀錄或舊版說明裡的路徑可能已過期。找不到檔案時先查搬移對照，再用 `git ls-files "*.md"` 找檔名，不要在舊位置重建檔案。搬動文件時，在同一次變更更新目錄頁、搬移對照與引用，再執行 `npm run check:docs`。部署封包不含 `docs/` 與 `contributing/`。
+
 ## AI 開發工作流與視覺驗收
 
-先看 [AGENTS.md](../../AGENTS.md#專案共同開發與驗收) 和[工作流程與驗收表](../../docs/ai/workflow.md)，依影響範圍決定驗證深度。介面任務先確認路由、區域、身分與使用者目標，再對照[分區設計規範](../../DESIGN.md#分區設計規範)及同區頁面。只要求評估時交付發現與取捨，開發任務則實作、重走操作並修正範圍內的阻擋問題。
+先看 [AGENTS.md](../../AGENTS.md#專案共同開發與驗收) 和[工作流程與驗收表](../../contributing/ai/workflow.md)，依影響範圍決定驗證深度。介面任務先確認路由、區域、身分與使用者目標，再對照[分區設計規範](../../DESIGN.md#分區設計規範)及同區頁面。只要求評估時交付發現與取捨，開發任務則實作、重走操作並修正範圍內的阻擋問題。
 
 - **L1、L2** 由主代理處理局部或一般任務。**L3** 遇到實質設計取捨時請 `ui_designer` 分析，複雜介面完成後由 `ui_reviewer` 獨立檢查。**L4** 分階段委派與驗收。跨模組資料或權限異動可請 `code_reviewer` 檢查。主代理負責整合，分工限一層、同時最多兩位協作者。缺少角色工具時依相同標準自審並註明限制。
-- **設計與驗收** 分別使用 `scresdash-design`、`scresdash-visual-review`。前者處理設計取捨與已確認的長期偏好，後者檢查實際渲染、互動和回歸。兩個 Skill 和三個角色隨 Git 提供。設定、用量與排錯見[操作指南](../../docs/ai/guide.md)。
+- **設計與驗收** 分別使用 `scresdash-design`、`scresdash-visual-review`。前者處理設計取捨與已確認的長期偏好，後者檢查實際渲染、互動和回歸。兩個 Skill 和三個角色隨 Git 提供。設定、用量與排錯見[操作指南](../../contributing/ai/guide.md)。
 - **瀏覽器收尾** 用擁有者的瀏覽器完成工作後，agent 在回報前刪除自己建立的分頁群組，不動擁有者或其他 agent 的分頁。無法刪除或確認時，在回報列出群組名稱，見 [AGENTS.md](../../AGENTS.md#瀏覽器收尾)。
 - **交接檔** 根目錄的 `HANDOFF.md` 是本機交接檔，由 `.gitignore` 與 `.openwikiignore` 排除，不提交也不是 Wiki 來源。依 [AGENTS.md](../../AGENTS.md#交接檔)，agent 在日常任務中忽略它，只在擁有者明確要求交接時讀取或撰寫；內容與 Git、原始碼或當次指示不符時以後者為準。
 
@@ -236,7 +252,7 @@ npm run ui:audit -- --role user --route /logs --viewport 1440x900 --viewport 390
 npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewport 390x844
 ```
 
-需要手動操作時執行 `npm run ui:preview -- --role admin --port 0`，開啟輸出的本機登入網址，結束時按 Ctrl+C。可改用 `--role user`。預覽在暫存目錄載入獨立設定，以合成帳號、SQLite、獨立外掛目錄和隨機 session 密鑰執行 Dash，只監聽 `127.0.0.1`。不需站點的 `.env` 或正式服務帳號。
+需要手動操作時執行 `npm run ui:preview -- --role admin --port 0`，開啟輸出的本機登入網址，結束時按 Ctrl+C。可改用 `--role user`。預覽在暫存目錄載入獨立設定，以合成帳號、SQLite、獨立外掛目錄、站點圖片資料夾和隨機 session 密鑰執行 Dash，只監聽 `127.0.0.1`。不需站點的 `.env` 或正式服務帳號。
 
 `ui:audit` 用 Playwright Core 啟動瀏覽器，限制請求至預覽來源，核對登入角色和初始路由。可用 `--click` 與 `--wait-for` 重播操作。帶點擊的每個情境會建立新的預覽和瀏覽器工作階段。檢查 `tmp/visual-review/capture-*/` 中的 PNG、ARIA 快照和 `report.json`。指令成功只代表擷取完成且沒有記錄到錯誤，仍須親自看圖並驗證操作。修改前後固定資料、主題、角色和尺寸，跨區元件分區驗收。
 
@@ -256,7 +272,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
-目前版本以 `package.json` 為準，各版的變更寫在 [docs/releases/](../../docs/releases/)。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../docs/development/PUBLISHING.md)從標籤打包。部署封包排除開發工具設定、docs 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)。發布時附上 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
+目前版本以 `package.json` 為準，各版的變更寫在 [docs/releases/](../../docs/releases/)。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../contributing/PUBLISHING.md)從標籤打包。部署封包排除開發工具設定、`docs/`、`contributing/` 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)。發布時附上 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
 
 手動更新到加入登入規則的版本時，MySQL 站與 `DATABASE_AUTO_INIT=false` 的 SQLite 站要在啟動新版前執行 `npm run db:init`，否則啟動會因 schema 過舊而停止。一鍵更新會自動執行。還原到不支援後台登入規則的版本時，舊版只讀 `.env`，要先確認其中的登入設定符合需要。
 
@@ -271,7 +287,7 @@ npm run wiki:setup
 
 OpenWiki 0.9.0 固定在 devDependencies 與 lockfile；setup script 使用該版本的官方 installer，依序以專案範圍安裝 Codex 與 Claude Code 兩個整合。Codex 使用 `.agents/skills/openwiki/` 和 `.codex/config.toml`，Claude Code 使用 `.claude/skills/openwiki/` 和 `.mcp.json`。兩者的 MCP 都以 `npx --no-install openwiki mcp --host <codex|claude>` 啟動本機套件，不依賴全域安裝；原生 Windows 上的 Claude Code 項目改經 `cmd /c` 執行 `npx`。重跑 setup 時已安裝的整合會回報 already installed。安裝後在此儲存庫重新開啟 Codex 或 Claude Code 才會載入，Claude Code 首次使用專案 MCP 需核准。正式服務若只需應用，可省略 devDependencies。
 
-Git 忽略安裝器產生的 `.agents/skills/openwiki/`、`.codex/config.toml`、`.claude/skills/openwiki/` 與 `.mcp.json`，`.openwikiignore` 也把 `.claude/` 和 `.mcp.json` 排除在 Wiki 來源外。新 checkout 要用 MCP 才需執行 `wiki:setup`，直接讀取 Wiki Markdown 不需安裝。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`HANDOFF.md`、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
+Git 忽略安裝器產生的 `.agents/skills/openwiki/`、`.codex/config.toml`、`.claude/skills/openwiki/` 與 `.mcp.json`，`.openwikiignore` 也把 `.claude/` 和 `.mcp.json` 排除在 Wiki 來源外。新 checkout 要用 MCP 才需執行 `wiki:setup`，直接讀取 Wiki Markdown 不需安裝。提交時保留 Wiki 頁面、Claims、page manifest 與完成 metadata，讓其他 checkout 能延續證據基準；附件、`HANDOFF.md`、`notes/`、`tmp/`、`dist/` 與活動中的 `openwiki/.run.json` 不提交。
 
 在 Codex 或 Claude Code 要求「依目前原始碼與測試更新此專案的 OpenWiki，使用繁體中文 zh-TW」。兩者走同一套 OpenWiki 生命週期，更新同一份頁面、Claims 與 page manifest，任一方都能接續另一方上次的結果；完成 metadata 會記錄由哪個 host 完成。整合由目前 coding-agent session 研究與寫作，OpenWiki 管理頁面佇列、Claims、證據版本、索引與完成狀態，不需要另外提供模型 key。檢索時可詢問具體問題，讓 `openwiki_search` 找到段落，再以 `openwiki_read` 讀取必要內容並核對 source。
 
@@ -285,7 +301,7 @@ Codex、Cursor、OpenCode 等支援 `AGENTS.md` 的工具使用共用入口；`C
 
 沒有 MCP、沒有安裝 npm 套件或沒有模型 API key 時，仍可直接讀 Markdown。`wiki:setup` 只為 Codex 與 Claude Code 安裝 OpenWiki MCP，沒有涵蓋其他工具，也不能控制沒有檔案存取的聊天介面或關閉專案指令的客戶端。新會話應確認工具載入指令，再請模型指出實際讀過的頁面；目前已驗證設定檔、引用路徑與 OpenWiki 更新保留規則，沒有對每個廠商客戶端逐一做 live 測試。
 
-Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki 不可用時應明確回報並改查 source/docs，不應聲稱已讀或自行生成新的 Wiki。工具對照與官方文件連結見 [OpenWiki 使用說明](../../docs/development/OPENWIKI.md#read-first-in-any-coding-agent)。
+Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki 不可用時應明確回報並改查 source/docs，不應聲稱已讀或自行生成新的 Wiki。工具對照與官方文件連結見 [OpenWiki 使用說明](../../contributing/OPENWIKI.md#read-first-in-any-coding-agent)。
 
 ## 視覺化與 main 合併後更新
 
@@ -310,6 +326,6 @@ Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki �
 
 不要為了確認 noop 重跑 update。即使結果是 noop，它也會改寫 `.last-update.json` 與 `.page-manifest.json` 的時間戳，確認狀態用 `wiki:status` 即可。
 
-推送時若上游只改程式，將 Wiki 提交移到最新 main 後重新檢查累積變更。兩邊都改 Wiki 時先備份，依基準的祖先關係保留完整的一套生成資料，再增量補齊。操作見 [OpenWiki 指南](../../docs/development/OPENWIKI.md#keeping-the-wiki-current)。
+推送時若上游只改程式，將 Wiki 提交移到最新 main 後重新檢查累積變更。兩邊都改 Wiki 時先備份，依基準的祖先關係保留完整的一套生成資料，再增量補齊。操作見 [OpenWiki 指南](../../contributing/OPENWIKI.md#keeping-the-wiki-current)。
 
 相關主題：[快速導覽](../quickstart.md)、[面板](../integrations/hosting-panels.md)、[Dash API](../integrations/dash-api.md)、[前端多語言](../development/frontend-and-locales.md)。

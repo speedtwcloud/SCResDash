@@ -5,16 +5,16 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T07:28:58.100Z
+    at: 2026-12-25T11:09:53.129Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
+  - id: openwiki-source-3ea662463cfc9f980e930a0e
+    resource: repo://contributing/ai/workflow.md
   - id: openwiki-source-ca9eabc24825e6ff0edc2967
     resource: repo://DESIGN.md
-  - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
-    resource: repo://docs/ai/workflow.md
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -67,6 +67,8 @@ sources:
     resource: repo://public/assets/app/theme.js
   - id: openwiki-source-dae0e985836841ebf9f7c264
     resource: repo://public/assets/brand.js
+  - id: openwiki-source-776499f188c2eecf51c7d99b
+    resource: repo://public/assets/brand/README.md
   - id: openwiki-source-2aa8e1d4ccb563b3e93c5736
     resource: repo://public/assets/styles.css
   - id: openwiki-source-d85db9feecf57beff619c54b
@@ -95,7 +97,7 @@ sources:
     resource: repo://tests/static-assets.test.js
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -187,7 +189,7 @@ SpeedCloud 在 980px 以下（含 980px）把帳戶入口搬到手機頁首，�
 
 `/admin/settings/discord` 先顯示登入規則與遮罩後的設定，頁面上屏後才由 `hydrateDiscordCheck()` 補上 Bot 檢查結果，Discord 變慢時仍能看到規則。規則表單（`#admin-login-rules-form`）關閉「要求加入社群」時，會一併關閉並鎖住另外兩個開關，重新開啟後恢復原本的選擇。儲存時送出畫面讀到的原值；後端回 `LOGIN_RULES_CONFIRM_REQUIRED` 時，前端列出影響項目，管理員確認後才重送。規則已被其他人改過時重新載入目前的值並說明原因。規則會擋住所有人時，沒有修改也能按儲存，把畫面上的值存成明確的設定。
 
-例如會員在 `/logs` 回顧本人的操作列表，管理員在 `/admin/logs` 用執行者篩選和分頁表格查核紀錄。共用功能變動時，分別以會員和管理員在桌機、手機重走任務，與同區同類頁對照。[操作指南](../../docs/ai/guide.md)提供這兩條路徑的擷取命令。[工作流程與驗收表](../../docs/ai/workflow.md)說明如何比對截圖、檢查互動及判斷是否需要獨立審查。經確認的長期偏好記在 [DESIGN.md](../../DESIGN.md#設計記憶) 的對應規範。
+例如會員在 `/logs` 回顧本人的操作列表，管理員在 `/admin/logs` 用執行者篩選和分頁表格查核紀錄。共用功能變動時，分別以會員和管理員在桌機、手機重走任務，與同區同類頁對照。[操作指南](../../contributing/ai/guide.md)提供這兩條路徑的擷取命令。[工作流程與驗收表](../../contributing/ai/workflow.md)說明如何比對截圖、檢查互動及判斷是否需要獨立審查。經確認的長期偏好記在 [DESIGN.md](../../DESIGN.md#設計記憶) 的對應規範。
 
 ## 後台列表的搜尋、篩選與分頁
 
@@ -247,11 +249,13 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 站點設定從資料庫的 `config` 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
 
-站點標誌由 `branding.js` 的 `brandLockup()` 產生：站長選了圖片就顯示該圖片，否則顯示網站圖示與站名。內建字標寫的是 SpeedCloud，所以只在站名為 SpeedCloud 時使用。`config.sidebar_banner` 為空字串代表沒有選圖片，後端不再代入網站圖示。
+站點標誌由 `branding.js` 的 `brandLockup()` 產生：站長選了圖片就顯示該圖片，否則一律顯示網站圖示與站名，與站名是什麼無關。`config.sidebar_banner` 為空字串代表沒有選圖片，後端不再代入網站圖示。
+
+Dash 只隨附 `public/assets/brand/` 的三張雲朵圖示（`speedcloud-avatar.svg`、`speedcloud-logo.svg`、`speedcloud-mark.svg`），沒有帶字的標誌，`public/` 與 `src/` 也不放其他圖片，有測試檢查清單。站長自己的圖片放在主機的 `data/images/`，路徑填 `/images/<檔名>`，更新時會保留。圖片用途與 `SpeedCloudBrand` 的介面見[品牌素材](../../public/assets/brand/README.md)。
 
 每頁頁尾的署名由 `shell.js` 的 `placeProjectCredit()` 寫入，不屬於任何主題。站內頁接在 `.main` 之後並加上站名，登入頁放在最後；主題可用 `<footer data-project-credit></footer>` 指定位置。
 
-`tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；另一項測試檢查品牌 resolver 尊重已儲存的 icon/header。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
+`tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；不再隨附的內建圖片也只會換成對應的預設值一次。另外的測試檢查品牌 resolver 尊重已儲存的 icon/header，以及沒有選標誌的站點顯示圖示與站名。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
 
 `theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList` 等共用函式，先交給 SpeedCloud 的 `window.SCResDashBaseTheme`，再交給站點主題的 `window.SCResDashTheme`。`extend-theme.js` 的 `extendTheme()` 把站點主題疊在 SpeedCloud 上，主題只需提供要改的部分。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、移除它的樣式、改用 SpeedCloud 並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
 

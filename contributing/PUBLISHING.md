@@ -1,12 +1,12 @@
 # 發布流程
 
-給發布 SCResDash 新版本的維護者。站長更新站點請看[版本安裝與更新](../RELEASE.md)。
+給發布 SCResDash 新版本的維護者。站長更新站點請看[版本安裝與更新](../docs/RELEASE.md)。
 
 ## 發布新版本
 
 1. 在最新的 `main` 上執行 `npm run wiki:status -- --strict`。落後、中斷或無法判斷時，先依 [OpenWiki 指南](OPENWIKI.md#keeping-the-wiki-current) 更新並推送 wiki，再重跑到通過。這一步在改版號之前做，版本提交本身不需要寫進 wiki。
 2. 更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。
-3. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/vX.Y.Z/` 後，從標籤執行 `git archive --format=tar.gz -o dist/vX.Y.Z/dash.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、維護設定、AI 指令與 OpenWiki。
+3. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/vX.Y.Z/` 後，從標籤執行 `git archive --format=tar.gz -o dist/vX.Y.Z/dash.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、`contributing/`、維護設定、AI 指令與 OpenWiki。
 4. 檢查封包包含 `.env.example`、執行檔案及附有 GitHub 文件連結的 README，並排除 `.env`、資料庫、私密金鑰與開發專用檔案。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
 5. 確認該版提交在 GitHub Actions 的「全新 MySQL 8 安裝」通過，再於有 Docker 的 Linux 主機對實際封包執行一次。簽署前必須通過。
 
@@ -14,7 +14,7 @@
    npm run release:check-install -- --archive dist/vX.Y.Z/dash.tar.gz
    ```
 
-   檢查會啟動全新的 `mysql:8.4` 容器，照[安裝文件](../setup/configuration.md#mysql)建立帳號、初始化並啟動 Dash，再重開 MySQL 確認自動恢復，結束後刪除容器與暫存檔。MySQL 會記住登入過的帳號，沿用舊帳號測不出第一次連線的問題，v0.7.0 就是這樣漏掉的，所以不能用現有的測試站代替。
+   檢查會啟動全新的 `mysql:8.4` 容器，照[安裝文件](../docs/setup/configuration.md#mysql)建立帳號、初始化並啟動 Dash，再重開 MySQL 確認自動恢復，結束後刪除容器與暫存檔。MySQL 會記住登入過的帳號，沿用舊帳號測不出第一次連線的問題，v0.7.0 就是這樣漏掉的，所以不能用現有的測試站代替。
 6. 在自己的電腦用發布金鑰簽署封包，再用目前 checkout 信任的公鑰檢查簽章。版本取自封包根目錄的 `package.json`，須與 `--version` 一致。指令會在封包旁產生簽章 `dash.tar.gz.sig` 與摘要檔 `dash.tar.gz.sha256`，檢查簽章時也會核對摘要檔。若標籤的前一個提交還有沒寫進 wiki 的變更，簽署時會顯示警告但不阻擋，因為這時標籤可能已經建立，而封包本來就不含 wiki；依第 1 步補上 wiki 即可，不必重做版本。
 
    ```sh

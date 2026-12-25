@@ -16,7 +16,7 @@
 - `src/apiStore.js`：與 Dash 共用資料庫連線，保存 key、限流、稽核與 idempotency receipts。
 - `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。
 - `src/services/panelAccounts.js`：建立面板帳號、產生初始登入提示並加密暫存登入資料。
-- `src/services/update/`：一鍵更新。`github.js` 讀取 Release，`signature.js` 驗證 Ed25519 簽章，`tarball.js` 安全解壓，`index.js` 負責檢查、備份、切換、試啟動、重啟與還原。流程見 [一鍵更新](../UPDATES.md)。
+- `src/services/update/`：一鍵更新。`github.js` 讀取 Release，`signature.js` 驗證 Ed25519 簽章，`tarball.js` 安全解壓，`index.js` 負責檢查、備份、切換、試啟動、重啟與還原。流程見 [一鍵更新](../docs/UPDATES.md)。
 - `public/assets/app.js`：前端入口，以 `<script type="module">` 載入，在所有模組載入後建立主題並呼叫 `start()`。
 - `public/assets/app/`：前端的原生 ES 模組，不需建置。`core.js` 放共用狀態與根節點，`i18n.js`、`messages.js` 負責翻譯與錯誤訊息，`api.js` 負責 API 呼叫與站內導覽，`shell.js` 是殼層，`member.js` 是使用者頁面，`admin-*.js` 是後台各區，`router.js` 有路由表與 `render()`，`events.js` 處理整頁事件，`startup.js` 是啟動流程，`theme.js` 載入主題並提供主題用的 `ui` 介面。模組間的函式不再掛在 `window`；主題與外掛只能使用 `ui` 提供的部分。
 - `public/assets/app/html.js`：產生 HTML 的 `html` 標記樣板。插入的值一律跳脫，`html` 樣板與 `raw()` 的結果原樣插入，陣列直接串接，`null`、`undefined`、`false` 不輸出。結果是 `SafeHtml`，放進 `innerHTML`、樣板字串或 `join()` 時會變成標記字串，所以還在組字串的模組可以直接使用。後台共用元件（`admin-common.js`）、兌換碼、紀錄、節點與 Egg 頁已改用它；說明為 markup 的參數（操作按鈕、表格儲存格、工具列等）原樣插入，其餘文字參數會跳脫。`raw()` 只用於程式自己產生的標記，不要包住使用者、伺服器或面板給的文字。主題拿到的 `ui.icon`、`ui.pageHead` 與 `renderPage`、`renderShell` 的內容仍是字串。
@@ -29,7 +29,7 @@
 - 瀏覽器 API 的寫入動作需要 session 與 `x-csrf-token`。外部 `/api/v1/*` 只接受 API key，不使用登入 cookie。
 - API key 管理位於 `/api/admin/api-keys`，需要有效管理員 session 與寫入 CSRF；外部 key 無法管理其他 key。
 - v1 寫入需要 `Idempotency-Key`，業務變更、活動日誌與重試紀錄在同一資料庫交易提交，重試保留 24 小時。
-- 每把 key 有獨立的 scopes、到期日與每分鐘限流；驗證不信任 proxy 的來源 IP 標頭。設定與遷移請見 [api.md](../api.md)。
+- 每把 key 有獨立的 scopes、到期日與每分鐘限流；驗證不信任 proxy 的來源 IP 標頭。設定與遷移請見 [api.md](../docs/api.md)。
 - OAuth state 存在 session，callback 會驗證。
 - 所選面板的 Application API key 只放在後端 `.env`，不送到前端。
 
@@ -39,7 +39,7 @@
 
 ## 登入規則
 
-三個設定 `DISCORD_REQUIRE_GUILD`、`DISCORD_AUTO_JOIN`、`DISCORD_REQUIRE_ROLE` 決定誰能登入，留空時由社群 ID、Bot Token 與身分組 ID 推算。後台儲存的值放在 `config` 的 `login_require_guild`、`login_auto_join`、`login_require_role`，優先於 `.env`；`NULL` 表示沿用 `.env`。用法見 [登入規則](../setup/configuration.md#登入規則)。
+三個設定 `DISCORD_REQUIRE_GUILD`、`DISCORD_AUTO_JOIN`、`DISCORD_REQUIRE_ROLE` 決定誰能登入，留空時由社群 ID、Bot Token 與身分組 ID 推算。後台儲存的值放在 `config` 的 `login_require_guild`、`login_auto_join`、`login_require_role`，優先於 `.env`；`NULL` 表示沿用 `.env`。用法見 [登入規則](../docs/setup/configuration.md#登入規則)。
 
 - 要求的檢查無法執行時，規則標為 `blocked`，登入開始與 OAuth callback 各擋一次，管理員沒有例外。訪客得到 `login_rules_invalid`，原因只寫在日誌與後台。
 - 不要求加入社群時不呼叫 Bot API。`guilds.join` 只在自動加入生效時要求。自動加入關閉而使用者不在社群時，錯誤碼是 `guild_required`。
@@ -53,7 +53,7 @@
 
 登入時以 Discord ID 作為 `external_id` 搜尋所選面板的使用者，並以已保存的面板 ID、email、舊版 Discord ID username 補查；若已存在不同的 external ID，不能因 email 或 username 相同而接管。找不到才建立，資料變更時更新且保留密碼。兩種面板都以 Discord 使用者名稱（`discord_username`）作為 username；名稱被佔用或不符合 Pterodactyl 規則時，改用 `<名稱>-<Discord ID 末 4 碼>`，尚未取得使用者名稱的舊帳號保留原名。Pterodactyl 另傳姓名欄位（first_name 為站點名稱、last_name 為 Discord ID）；Pelican 傳 `is_managed_externally = true`，不傳姓名欄位。Discord 使用者名稱與顯示名稱都不作為身分證明。
 
-`users.discord_username` 保存登入時取得的 Discord 使用者名稱，`panel_username`、`panel_managed_externally` 保存最近一次面板同步結果；`npm run db:init` 會為舊資料庫補上欄位。待確認的初始憑證保留加密密碼，讀取時使用最新同步名稱。`panel_binding` 會阻止直接更換已綁定的 provider／URL。`npm run environment:panel` 互動收集網址與隱藏金鑰，偵測 provider 後只詢問需要的選項，再預檢 Discord 身分及 server UUID／owner。確認後備份並重綁，最後把 `.env` 舊前綴欄位轉為共用設定。`-- --dry-run` 僅檢查，`--non-interactive --apply` 供自動化使用。更換面板時清空舊目錄及 sessions／待確認憑證，保留代幣、配額與密碼，詳見 [面板遷移](../PANEL-MIGRATION.md)。
+`users.discord_username` 保存登入時取得的 Discord 使用者名稱，`panel_username`、`panel_managed_externally` 保存最近一次面板同步結果；`npm run db:init` 會為舊資料庫補上欄位。待確認的初始憑證保留加密密碼，讀取時使用最新同步名稱。`panel_binding` 會阻止直接更換已綁定的 provider／URL。`npm run environment:panel` 互動收集網址與隱藏金鑰，偵測 provider 後只詢問需要的選項，再預檢 Discord 身分及 server UUID／owner。確認後備份並重綁，最後把 `.env` 舊前綴欄位轉為共用設定。`-- --dry-run` 僅檢查，`--non-interactive --apply` 供自動化使用。更換面板時清空舊目錄及 sessions／待確認憑證，保留代幣、配額與密碼，詳見 [面板遷移](../docs/PANEL-MIGRATION.md)。
 
 建立伺服器時會先檢查 Dash 配額，再呼叫所選面板的 Application API；Pelican 會從選定節點挑選可用 allocation。
 
@@ -61,4 +61,4 @@
 
 登入資料僅由目前登入者的 `/api/panel/initial-credentials` 取得，不出現在 bootstrap、一般使用者資料或操作日誌中；確認刪除需通過 CSRF 驗證。若提示已過期、`SESSION_SECRET` 更換或使用者忘記密碼，可使用帳戶資訊中的「重置密碼」。此修正不會自動改動舊帳號的密碼。
 
-本地 `server_records` 會保存由 Dash 建立及由管理員歸戶的面板伺服器，用來計算資源使用量與操作權限。歸戶紀錄先標為 `pending_claim`，使用者確認繼承前不計入已使用配額。所選面板的 URL 或 Application API key 缺失時，系統會使用 mock mode 建立本地伺服器資料，方便前端與流程測試；正式上線前須確認不是 mock mode。切換面板類型或 URL 不會遷移既有面板 ID，已有綁定資料時啟動檢查會阻止直接切換；詳見 [README](../../README.md)。
+本地 `server_records` 會保存由 Dash 建立及由管理員歸戶的面板伺服器，用來計算資源使用量與操作權限。歸戶紀錄先標為 `pending_claim`，使用者確認繼承前不計入已使用配額。所選面板的 URL 或 Application API key 缺失時，系統會使用 mock mode 建立本地伺服器資料，方便前端與流程測試；正式上線前須確認不是 mock mode。切換面板類型或 URL 不會遷移既有面板 ID，已有綁定資料時啟動檢查會阻止直接切換；詳見 [README](../README.md)。
