@@ -27,7 +27,7 @@ sources:
     resource: repo://src/services/update/trust.json
   - id: openwiki-source-cb55ca5cbc7e1b4a02fb495f
     resource: repo://tests/update.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
 ---
 
 # 一鍵更新與發版簽章

@@ -5,7 +5,7 @@ description: 從管理員控制台管理功能外掛、主題和語言包。說�
 tags: [plugins, themes, locales, recovery, admin]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:09:53.129Z
+    at: 2026-12-25T11:33:46.880Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -37,7 +37,7 @@ sources:
     resource: repo://tests/plugins.test.js
   - id: openwiki-source-0fab86ca46c56f584bd4cf54
     resource: repo://tests/site-brand.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
 ---
 
 # 外掛套件、主題與救援

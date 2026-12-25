@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-25T11:15:56.494Z",
+  "updatedAt": "2026-12-25T11:36:18.832Z",
   "command": "update",
-  "gitHead": "7c8d718558ab866703735130982c7df1d5cd7152",
+  "gitHead": "7df7ddcbf73290eaa27d7b68371117c3a48a8586",
   "model": "host-agent/claude",
   "status": "complete",
   "language": "zh-TW"

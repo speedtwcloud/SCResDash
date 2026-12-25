@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-24T15:00:29.297Z
+    at: 2026-12-25T11:33:46.880Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -41,7 +41,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -91,7 +91,7 @@ Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結�
 
 建立伺服器使用已連結使用者、Egg 的 image／startup／environment、資源 limits 與 feature limits。明確提供 allocation 時直接使用；否則 Pelican 從選定節點挑未使用 allocation，沒有可用項目就以 409 拒絕，尚未 POST 建立。Pterodactyl 使用 location deploy，不能據此認定這條分支一定鎖定使用者挑選的單一 node。
 
-伺服器細節、build、startup 與 suspend／unsuspend／reinstall／delete 也經 wrapper。Dash 本地配額與扣款流程位於 `src/api.js`，見[伺服器與資源](../workflows/servers-and-resources.md)。
+改名（details）、資源（build）與 suspend／unsuspend／delete 也經 wrapper；wrapper 不提供 startup 更新與 reinstall。Dash 本地配額與扣款流程位於 `src/api.js`，見[伺服器與資源](../workflows/servers-and-resources.md)。
 
 ## Mock mode 與切換面板
 

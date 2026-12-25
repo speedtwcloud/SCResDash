@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:61dfcb68b1653a12797324f584eb33398cb872319aa92d027a1a811fe8595842",
+  "pageVersion": "sha256:2701632e0d4962b8ff4b322f016528c18195950c8261b47617c07fcd381ca936",
   "claims": [
     {
       "id": "claim_1c48108963e14644af29600cceeeed13",
       "statement": "/api/v1 在瀏覽器 session 建立前分派，其他版本路徑不會回退至 cookie 授權。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1779-L1790",
+          "resource": "repo://src/api.js#L1723-L1734",
           "version": "repo-lines-v1:sha256:59b31d23d24e43cfcdb8d4bef87e98d3826a51bc95b461a323be3c3333f20dba:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzA0ODY1NjE1ZGU5ZDQ4MGUxY2M1MWZlZWIyMzM0NGFkNjBjZTRjZjVjNzBmMmM1ZDUwYzUxYWExZmRjMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiM2M4ODQzMTIyNjQ5ZDc2NzljOWQ5YzE1YTI2OWY5ODM0Y2IyMTA2MTBmODFkOTg1YmUxMDkyNzBhYWJmNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMTgzYjJiOTkyMTlkNTg1NTZiMTJiMzk0N2Q0ZjU2MTJlMDRjOTY5OTI2OGVjMjhmNDI0YzVkNDZkMDZjNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4ZDVmOTkxM2IwZmY2MjdhZjhmMmJhMmQ4MTI0M2I4ZGRkMjBhYTkzYTkxMmY1ODliOThiNDdhZmFmNmJlZjcifQ"
         }
       ]
@@ -113,8 +113,8 @@
       "statement": "v1 每把 key 的限流使用資料庫計數並回應 X-RateLimit-* 標頭，瀏覽器 API 則以記憶體規則只限制會員寫入，回應 RATE_LIMITED 與 retry_after。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L677-L693",
-          "version": "repo-lines-v1:sha256:cac380fa4bbda5de022dd68ee059d2b76d873cbf5c815ddda7fe5990aa040b85:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5NjA2MDkzMzFiYjM4YmY5OTlhMjVlNzY3ZTg5NGQwOGVlMzkzNmU4NDRlZGFhODlhZGNjMjc5MWZhNDRkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhNzRjZjNhNjVhY2Q5YzQ4N2JhOTUzZjFkNjIyMmEwM2MwOTcwYzZkNjRkYzdlYWJhZjQ0MDI2ZDk0YTkzNDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljZWE2YWJmY2Q4ZTI1OGIyODUyNWZjNjgyY2M1NWRkMjg3ZDYzMDM5NDA1ZTY4ZTE4MWUyZDU3MDg4ZGRkMmYifQ"
+          "resource": "repo://src/api.js#L656-L674",
+          "version": "repo-lines-v1:sha256:ea5c9c2752cdd4fe29bd46680875e3bd68dc7afb7c770e5e3da938b89389b443:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliZWQ0ODFkMmQ3YThhNDhiZjc0YWE1OTE1ZjkzNjZmNmRiMjQ3MGVjMzllYzZhNDY5MjBmOWQ1OTQ2NmNlMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxMGVkZjYyOTU5MmM3OGUzNWJkZDMwY2YwYWJhM2IwZGE4ZmU2NDg4Zjk1Nzk3YTcxYTczZTI3MmJlZTYyNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1MzViOGVkZTFmODFmMDU2MzM3M2QyNGI3OGY5NDExYWVmYTAzOGE4YTJlYjgwM2RlZWVmMTNlNzM1NTRhMmMifQ"
         },
         {
           "resource": "repo://src/externalApi.js#L209-L218",
@@ -141,7 +141,7 @@
       "statement": "handleApi 在建立瀏覽器 session 前將 /api/v1 交給 handleExternalApi，其他版本化路徑回傳 API_VERSION_NOT_FOUND。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1779-L1788",
+          "resource": "repo://src/api.js#L1723-L1732",
           "version": "repo-lines-v1:sha256:68e3936bc78d7df7d5e00734d350cb3b30017229031acf6c6708385cbbde1dbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzA0ODY1NjE1ZGU5ZDQ4MGUxY2M1MWZlZWIyMzM0NGFkNjBjZTRjZjVjNzBmMmM1ZDUwYzUxYWExZmRjMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMTgzYjJiOTkyMTlkNTg1NTZiMTJiMzk0N2Q0ZjU2MTJlMDRjOTY5OTI2OGVjMjhmNDI0YzVkNDZkMDZjNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NmZhMDVhMzRhMzcxY2JhYjljNTRhZWI4Nzk5Mjg2ZDQ0ZDNjMTAyZjQ3YzMyN2M1MTkzZGI5Mzc1MGE2YTYifQ"
         }
       ]
@@ -163,6 +163,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-24T15:00:29.297Z"
+    "at": "2026-12-25T11:33:46.880Z"
   }
 }

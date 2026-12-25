@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a5ba9c11b643059960b86f7ae2984781b504f2d8615fd939ac3edbbcbdc43418",
+  "pageVersion": "sha256:620697d654d472f99594604a7e3fd24019834717e1cacaffe5f1f28bbe36dea5",
   "claims": [
     {
       "id": "claim_77e5aa502c594ce7bb8869135c341dec",
@@ -95,8 +95,8 @@
       "statement": "建立伺服器採先扣款、呼叫遠端面板、再記錄本地狀態並在失敗時嘗試退款的流程，並非跨系統原子交易。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L780-L850",
-          "version": "repo-lines-v1:sha256:0d1930889a1594b7c07915653cade976d8df06895f176b45542944dd33c66ec6:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhZTUxYTgyMWFiYWMzZmVmODQ1YzE3MGYwMzNlOWVkNTM0ODcxYmZlZTgzZGNkOWI3MDUyOTgzMzhmMzgzY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExYWZiMTFhMTUyMmJkNjY4YTUyNzZiYTFiOTBjNTBiYzQxMzRmZWEzZGZhZDE3NzEwZjkwNzc5MDZmMTJlNDkifQ"
+          "resource": "repo://src/api.js#L754-L823",
+          "version": "repo-lines-v1:sha256:97176886bf725c9b8b6416532b27ae0099661148f3435336d375898ba9da87fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1OTcwYWM4NmU3YzA4NGQ5ZDZmOTY4YjBhMThlY2NjODllNDQ0MDhjZmU1NTViNDYzNGZhYjkzMWRiNTlhYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExYWZiMTFhMTUyMmJkNjY4YTUyNzZiYTFiOTBjNTBiYzQxMzRmZWEzZGZhZDE3NzEwZjkwNzc5MDZmMTJlNDkifQ"
         }
       ]
     },
@@ -495,11 +495,11 @@
       "statement": "db.atomic(action) 把多個資料函式合成一筆交易；儲存儀表板設定與調整使用者資源的 API 用它把更新與日誌合成一步。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1427-L1427",
+          "resource": "repo://src/api.js#L1382-L1382",
           "version": "repo-lines-v1:sha256:0c4d1df893f1fccb0bf8f7176f9fa871a23ec95c646b2f439c197c0734ff142a:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM0ZDFkZjg5M2YxZmNjYjBiZjhmNzE3NmY5ZmE4NzFhMjNlYzk1YzY0NmIyZjQzOWMxOTdjMDczNGZmMTQyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGM0ZDFkZjg5M2YxZmNjYjBiZjhmNzE3NmY5ZmE4NzFhMjNlYzk1YzY0NmIyZjQzOWMxOTdjMDczNGZmMTQyYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjAwNmEyMWU0MTUyZTk5ZGU1MWU2YmFiZGMxMzBlMzk3NmY3Yzg0NWIxMWZiMjJjMjQzZjU0MDVjZDE1ZDliZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNThjMWI3Yzk1OTdiYjc1NThjZGMzYmI0Njc1ZjcyYjA2NzEwNTg3ZjY5ZmQ1ZWQwNDA3M2UxYzUzMzM4YWI0MSJ9"
         },
         {
-          "resource": "repo://src/api.js#L1523-L1523",
+          "resource": "repo://src/api.js#L1478-L1478",
           "version": "repo-lines-v1:sha256:5de65af8c2ee7968e201cc9c854802d4cab8cc7b2d732208a474bee545b74404:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRlNjVhZjhjMmVlNzk2OGUyMDFjYzljODU0ODAyZDRjYWI4Y2M3YjJkNzMyMjA4YTQ3NGJlZTU0NWI3NDQwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWRlNjVhZjhjMmVlNzk2OGUyMDFjYzljODU0ODAyZDRjYWI4Y2M3YjJkNzMyMjA4YTQ3NGJlZTU0NWI3NDQwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDUyZDQzYmEyMDgyODRmNzdiMDAxMDYxODkxZTI1ZGZkNTEwZTgxZmE5MzFkYTllYjY0Mzc2MTlkNDkzNDk1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTU4NTgzODM2NjYwOGQ2YzVjM2ZkMjcwOWJlYjI2OGFhMzkyN2VlY2I4YmI0NjdmNzE4Yzk0NmExOWQxNWJhYyJ9"
         },
         {
@@ -543,6 +543,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T11:15:42.482Z"
+    "at": "2026-12-25T11:33:46.880Z"
   }
 }

@@ -5,7 +5,7 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:09:53.129Z
+    at: 2026-12-25T11:33:46.880Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
@@ -37,6 +37,8 @@ sources:
     resource: repo://tests/error-codes.test.js
   - id: openwiki-source-3b302ee6628ea5b3ef28f0b1
     resource: repo://tests/logout.test.js
+  - id: openwiki-source-dda7fcb14b21e844c0242299
+    resource: repo://tests/member-servers.test.js
   - id: openwiki-source-022922ba0b838cec72a2269e
     resource: repo://tests/rate-limit.test.js
   - id: openwiki-source-84396117c15451b81bf3e3fe
@@ -49,7 +51,7 @@ sources:
     resource: repo://tests/site-images.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -96,7 +98,9 @@ Dash 只有一個 HTTP handler：`src/server.js` 的 `router`。它依路徑把�
 
 - `adminRoutes`：控制台統計、系統更新、外掛、站點與面板設定、API key、節點與 Egg、用戶、兌換碼、伺服器與日誌。用戶與兌換碼列表接受 `q`、`status`、`type`、`role`、`guild`、`terms`、`order`、`page`、`size`，由資料庫搜尋與分頁後回傳該頁與總數。
   Discord 登入規則有獨立的路由：`GET /api/admin/settings/discord` 立即回傳規則與遮罩後的設定，不等 Discord；`GET`／`POST /api/admin/settings/discord/check` 回傳 Bot 檢查結果，`POST` 會重新檢查；只有 `POST /api/admin/settings/discord/rules` 能修改規則。
-- `memberRoutes`：個人資料、資源與報價、伺服器建立與操作、兌換碼、語言偏好、面板帳號提示與密碼重設、個人日誌。
+- `memberRoutes`：資源與報價、伺服器建立、改名、更換類型、調整資源、繼承與刪除、兌換碼、語言偏好、面板帳號提示與密碼重設、個人日誌。
+
+會員的伺服器 API 沒有暫停、解除暫停或重灌；暫停與解除暫停只在 `adminRoutes`。目前使用者的資料由 `GET /api/bootstrap` 提供。
 
 handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應表加一列；較具體的路徑要放在可能吃掉它的通用路徑前面。
 
@@ -109,7 +113,7 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 | `write` | 每分鐘 60 次 | 所有會員寫入 |
 | `redeem` | 每 10 分鐘 10 次 | `POST /api/redeem`，不論代碼是否正確 |
 | `server.create` | 每 10 分鐘 5 次 | `POST /api/servers` |
-| `server.rebuild` | 每 10 分鐘 5 次 | `/api/servers/:id/egg` 與 `/reinstall` |
+| `server.rebuild` | 每 10 分鐘 5 次 | `/api/servers/:id/egg` |
 | `panel.password` | 每 15 分鐘 3 次 | `/api/panel/reset-password` |
 
 `GET`、`HEAD`、`OPTIONS` 與路徑以 `/quote` 結尾的報價請求不計次。一個請求同時套用 `write` 與一條專屬規則；只要任一規則已滿，整個請求被拒且不消耗其他規則的額度。被拒時回 429，body 為 `{ "error": "RATE_LIMITED", "retry_after": <秒> }`，並設定相同秒數的 `Retry-After` 標頭；前端把 `retry_after` 轉成「請等多久」的文字。

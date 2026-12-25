@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:16a381b4780ea28fe860969dce28ce5d946abe10ec5548fd1b0489e4a399cbc4",
+  "pageVersion": "sha256:49c173fc2cfca1fd8690511b701cb4853fc41a5d30b0c3037c80e2fd1ae2fd05",
   "claims": [
     {
       "id": "claim_038c535338454c2e8b7ab25b1ab161a7",
       "statement": "登入會先依規則與查詢結果判定並更新本地 Discord 使用者與旗標，依序拒絕停權、不在社群和缺少條款身分組，再同步已設定的面板帳號，成功後才綁定 session。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L75-L104",
+          "resource": "repo://src/server.js#L91-L120",
           "version": "repo-lines-v1:sha256:755f16cfb970bbd0e0c33da7b7cafdb8c809260fdfb12ab685f5fbc44577674d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNTg4ZWY4Nzk3ZTA2NzRkODcyYjlkYmEwMmFhOTRiZGFkMjQwYmFmMmRiYjBiZjE0ZjVkNTQ1YWVmN2JiNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZjY5NWIyZGI4MjMzNGUzZjcxMzY2NzdkZWY2NWFhZTdiYzgyNGU1NGYxMTQ2MjgxMWRjZjFiOGRmNWRkNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmZDE0NjE4MTZjM2M0MjcwNjNlM2Y4YWRjZjM0ODdiOWMzMzc4ZjdmNTU0MTc1YmIzNDMzYzliMmQyYTVhMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMGU3YmU2ZDk1MzRmNzFhODgxOWFmMGY1ZjBiZmRlN2U3OWUxMTdiOTA4ODkyNGUyMTk3OWViM2U5MjQ1OGQifQ"
         },
         {
@@ -21,7 +21,7 @@
       "statement": "OAuth callback 驗證 session state 並重新讀取登入規則，只有要求加入社群時才查詢成員，自動加入開啟且查無成員時嘗試加入後再查。查詢丟出錯誤導向 discord_check_failed，加入或重新查詢失敗導向 discord_join_failed。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L140-L201",
+          "resource": "repo://src/server.js#L156-L217",
           "version": "repo-lines-v1:sha256:2fd4af24376132e31167622b9597a5dad36c15cbc43050d4dea8ec907f6c52e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllMjM1ZjRiMmIwNDk1NzAzNDg5NTI0YWM4YTViYWU5MmE5NjVhMDc0NzY3YTk3NTUzZjMwMTBhOWNhNmY4ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjNzdlZTQxZTc5M2Y2Y2I0YzJjNTZkMDUzOTVmY2I2MjdmMjc2NTgzNTJjOWU4ZTU5ODJhMjk4MWQ3Y2Y2ODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyZDRhM2U4MzQ4NDdiOWJiZmZhY2VjMjUzY2VkOWQ5NGVkYjU3MDdiYzc1NTJhNTFiZDQ2Y2ExZTVlNTA5OWEifQ"
         },
         {
@@ -57,7 +57,7 @@
           "version": "repo-lines-v1:sha256:a6c067ccf479e0ae586d3ece4dab009ccabf8c7d6bdb93fb4f4c3f331abca608:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhYWU4OTcyOTM0ODA4NzMxZDhjYmRhY2ZlY2ZhOTRjZDBlNzU5OTdiMjY3NTkxNzM4NTMyODViM2QzZDk5MGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExYTA1Yjk5M2Q4NGRkZDlkZmJlNzJkMmVlM2JmMWZkYTRlOGU0MDUzMTQ0MzZiYjYyM2Q0MDE3NzVmYjhkZjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjODdhMDA5YWQ1YTAwZGNlYzYxZTQxMjAyMzU1YjVhZWJhMzQ1YTFlZmRlYWJlZTE5MzNmNzQyODZhZDM3OWMifQ"
         },
         {
-          "resource": "repo://tests/panel-login.test.js#L212-L242",
+          "resource": "repo://tests/panel-login.test.js#L210-L240",
           "version": "repo-lines-v1:sha256:6b6185185a845154aafabf09ee211aa3ba95a1192412e706cd9e5ac36e654490:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjNTA1OWQwMmQ5NjJiMzg4M2QxNDUxZThkYTAzYWU0YjcxMjRmMzEyYzQxNDIzODljYjExZDBmY2QzMDc1Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MTRjNjk4NWUzNjI2YzEwYWI4MmEyN2Y5YWJkYjRlZjMzZWZlY2MzYWRmZTViY2IxMDk2MjhiMDEzZjU2ZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5NzY3YjFlYjAwMDExOTQzZTM0MzBmZWNiNGJmOTg5MmYxNmRmNzkxNWUwYjIzMDY5OWVlZTEyZDZjNTUwNTEifQ"
         }
       ]
@@ -77,20 +77,20 @@
       "statement": "初始憑證由本人專用 endpoint 交付與 matching ID 確認刪除；重設密碼在上游成功之後才移除原始提示。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1134-L1147",
+          "resource": "repo://src/api.js#L1089-L1102",
           "version": "repo-lines-v1:sha256:ae2a5ba261b9904f8ef96a9b036064725e0735a2923a05385c86a5cd392ef98a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkY2Y2MTc1ZjBmYjRiZjJkZGQxYmI0NzMzZTc1ZTE4ZWM0OWMwYTEzYTljNjFkMjk2ZjQ2MmQ1NjgxZmVjMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzMGQyZDhhNjM0NjU5YzgwOWMzZDZkNmJjYzIwOTVkZWZjNjlhMjlmZDYxZWZlODEzZjg2NzIyYzNkM2ZkZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3Nzg3ODllOWRjZGZhODcxZjQxYjUyOTY5NGRhM2I4ZTU0M2JkNzEyNzc1ZDExMzU5NzVmZDI0MzY4ZTUxN2EifQ"
         },
         {
-          "resource": "repo://src/api.js#L1634-L1639",
+          "resource": "repo://src/api.js#L1589-L1594",
           "version": "repo-lines-v1:sha256:8c4a067be0c3798d4bcabff4815fa257afb4dfb780e05b5279c3be2a8996bdd9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDZjMWNmZGE0ODE4ODViM2EwYWY0YTU4MWUwODU4M2JhM2Y2MjhmZmYzOTJiODY1YjA4MzI1NGYxNWVkOTQ3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UwMmExODZhYzExYTFjYzIyOTFkMTcyZTk5ZjI3OTJkNTE5ZjQ0YThkZjU3NWQ0ZjUwNWVhODE5YTliN2Q1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDhiOGQ2ZGY5OTEwZDE2MjE5YzQ3MDI1ODY1MTcwOGNkMDZhZGNhOWIxZmUyZWMwYjBkZTNiMjA0NzdjYzE2NiJ9"
         },
         {
-          "resource": "repo://src/api.js#L1753-L1773",
+          "resource": "repo://src/api.js#L1697-L1717",
           "version": "repo-lines-v1:sha256:66989a10435ae9bfa26dc7a735b9ad6e6f45fdcb6ff77757bc554751be007221:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkNzExMTc0NjBmYzJhM2E4YzQ5OWRmY2QxOTA0NTQ1MTc0YTExZTI4NTVkNWZlZDViNGZlZjFkOWQyM2NmZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTcyYTgyMGJhOThmNzZhNmU0NTIyODAzMjQ2MGI3NmE0ODJjMjQxMGI3MTU1YWNiNDA3ZDNmZjc5ZWY4OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyNmFiNmNlMDlkMjljYzI2ZjA0YjE1NmU1ZTY1ZTVjOGMwMDNjNDMyYTM4ZDY3MzhjZjhjOTY4ZWU1YTdmZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyZTg5YjFiNTg0YTVmYjdiYmE0Y2VhOTI3OGViMWViZmE4ZjZlNGQyZjZiYjAzMTY4NmE1OWU2MGViYmM5OTgifQ"
         },
         {
-          "resource": "repo://tests/panel-login.test.js#L305-L319",
-          "version": "repo-lines-v1:sha256:b7644ab5be67f1fc266ebe22ed7884ee2a54e1f00ee87d5434b34eaaea420845:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwNzZjYWIxOTA1MTZmNTU3OWE1NmQ2NWQyZWRlN2IyZDRiNmNiM2IxZTYyOTg4YmMwN2NiZTgwYTA0NjljNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjOTA1MjM5MTVmNDYwNmExZGEzMWYyYzQ0YzBkYzgyN2VhMjU0ODZjNjhiOTczMDdiNDA0Yjg2ZmExMzljZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlY2YyMmZmZGY3MWI4OTgwY2I0OTRkMzNhMjI0MGMzNDVhMjA2Nzc3M2U3NmYwMTAyZDY4MWYyMGE5MmVkZDUifQ"
+          "resource": "repo://tests/panel-login.test.js#L303-L316",
+          "version": "repo-lines-v1:sha256:fc6e3ddcbb0605f74806fcf9ea52c94e852f7ec7e94794239697a861bb4b9f3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiZTU2ZmNhMDRkNjc2NDI0ZTM0MDI3ODA5ZTMzOTliNTg0YTBiYTc2MjM2NDg4OTZmMTZiOGRjNTE5ZDM4ZTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjOTA1MjM5MTVmNDYwNmExZGEzMWYyYzQ0YzBkYzgyN2VhMjU0ODZjNjhiOTczMDdiNDA0Yjg2ZmExMzljZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhZDE2NzYwMDllNjc0NDc1MDM1MTUxNjZjNjc3MDg4ZWMzNGEyZjI3ZGU1ZTk1YjNlODIzODJkOWFhYjkxZWIifQ"
         }
       ]
     },
@@ -99,7 +99,7 @@
       "statement": "兩種面板的一般帳號都以 discord_username 為 username；Pelican 須確認外部管理，Pterodactyl 傳站點名稱與 Discord ID 作為 first_name／last_name。名稱被佔用或不合 Pterodactyl 規則時改用「名稱-Discord ID 末 4 碼」，尚未取得使用者名稱時保留現有 username。Dash 保存面板實際名稱及管理旗標。",
       "evidence": [
         {
-          "resource": "repo://src/db.js#L769-L773",
+          "resource": "repo://src/db.js#L801-L805",
           "version": "repo-lines-v1:sha256:3455b4d0bd5f68372c6a2877d1f86d2001ee1fac71472df90c3b36cdb839579a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGJkZGRmZmIwMzBiYWZmMjAyNWEzZjE2OTIwMTBmNTQ0ZjRjMmQwN2EyNzAyNzIyMmFjM2E3OTEwYmMzMjVmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTY4YjZiOTg5YThkZDNmNmFjZWNjMGY2MmZlODQ3ZGEyZTI4ZDg1YTc5M2RlYWYyMjg4YzQ2OWI3YzNiY2YxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2RiYmYyMDU5YmM1NTQ2NTAyYTZjZGMwZDUxNzYzYTk3YjJmMTY1NDcxNjIxZDAxYzhjNDA5NjRjNmNlM2Q0NCJ9"
         },
         {
@@ -111,7 +111,7 @@
           "version": "repo-lines-v1:sha256:468d4284cd6ef43fa6d4ec458b0eaf118c1be1cf3cf1ce0da7b82f280829be06:eyJzZWxlY3RlZExpbmVDb3VudCI6NjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0NTdlNjFlMmM0M2MxYzRmZjJhNTQ3Zjg2MGMzNjYxN2ZjNjYwYTRhMTA4ZTQ4ODI0NzJmNzZlZDIxMjQ2N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiZjYyMzdlNmM5NjIyN2M0M2ZlMzEzMDU1MTQ1ZDgxZTFjNTdjOTJhYzYyZjUzMTYxMWNlM2ZkMWVjMDdmZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyNDVhOGJlNWVhZGZjNjdjYzc3Nzk0MmJjNjMxZWVhNWYyZmQyYzU3NzA1NDJhMzJlNWFjN2E5MzVlNWI2YTIifQ"
         },
         {
-          "resource": "repo://tests/panel-login.test.js#L400-L476",
+          "resource": "repo://tests/panel-login.test.js#L398-L474",
           "version": "repo-lines-v1:sha256:f392c7f57ac6cd0654ed46c1e44c2f8e2e612d66ce4d6405c70bbd6f9cf73e24:eyJzZWxlY3RlZExpbmVDb3VudCI6NzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliMmFhMmNkMDg4MDkxNzZmMDY4NTQzYzBjNzQ1ZDZlZGVkMjA4ODdlNmFmNjQ3YWFhMWMwNzVjMDc0YjY3MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzMmMwOWQ2ODc5NDFjMGZkMTgwZmRhOGZmYjI2NTE0MGYzMTlhODQyMmEyZDU4NzIyOTYxOTQ0MzllMjcyZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxMGUyNDAyZDUwY2NlZTZhN2ZlNmE2MTMzYzRlNjdkNThmMzQ5ZGY5M2JlZDQ0NzhkNThjNjhmMTFjYTJlZTkifQ"
         }
       ]
@@ -167,7 +167,7 @@
           "version": "repo-lines-v1:sha256:6d18cd1ecc30ed6c804eb2a7c3329db34c76a016bf4754a2076abf12b0352eb6:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTY2NWNjZWIxNWM3NjQ2ZjE2MTM2NTMzNDA4ODkzNDQ0MzUwNGRiNzhiODhkNjdiMmZlZWZjYTAyYjRmNmVkNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODAzMzQ1OWRhZWMxNmIxOTA1MTlmNjNiNThkZTA0ODFiZmM5MzkzMTc5NzA2ZDlkY2I0NTU1MWY4YTYzZjY3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2M3YzEwOTlmZTUyNjg2NWNmZjkyZjA0MDRhOWFjOTQ0MTA3NjcyZWU2MGUyNWNhYTdkMTAyYTc3YmM2YWE3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTRiMTAyYzA2YzkwOTNkYjQ3OGUyNmY4YTE1NTE5OWQ4OGRjMDk2MWQ2NjVlMTY2NjQzYTNmNDk4ZTZmZDBjZCJ9"
         },
         {
-          "resource": "repo://tests/panel-login.test.js#L243-L286",
+          "resource": "repo://tests/panel-login.test.js#L241-L284",
           "version": "repo-lines-v1:sha256:d3936f26eaf62f7b73dc7ae81b779366477d69d907bc0ad4d302a2accc29ebf1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMDQ0NGZkOWIzMDc2N2I3OTkzNmM5NmE2ZGZjYzUwNGQ1YTFmZjc2Y2JjZGE3ZWU3ODI5YjdkZjA0NGJlMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3NzhhOTU2ZmNmN2JjMmNhMGZjYWEwODhiNzA3MDMyMDMxNGU1MzQ3ZGU1ZGI1NzM1YzVjM2RhNzEwOGY2ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1N2QyYTU4YTA1ZGFiNzFiODc0MTkyMzRlMzMxMzEyYTEyMGY5MWFmMjQwOThiM2I1MDg0MmUzMGE4YTE5NzQifQ"
         }
       ]
@@ -177,11 +177,11 @@
       "statement": "登入時只有已核對的面板 root 帳號缺少 external_id，或 username 不是 Dash 會使用的 Discord 使用者名稱或其備用名稱時才導向提醒。本人資料端點再驗證身分與 root 狀態，只傳回仍需修正的建議值和面板連結。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1749-L1752",
+          "resource": "repo://src/api.js#L1693-L1696",
           "version": "repo-lines-v1:sha256:304d0ff596ec1be32dc041eae5945fd8f2b530e3a67b9adcb56c863944a95cef:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIyNGM4NzJjZTM5YTRkNmE2NzBmMTA1ZjhlODNmYTlkYzBjZjE2YWQxMWMyYmI1YmU3YTkzZWMyM2UxMWY1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZhNzJhODIwYmE5OGY3NmE2ZTQ1MjI4MDMyNDYwYjc2YTQ4MmMyNDEwYjcxNTVhY2I0MDdkM2ZmNzllZjg5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjM1MjczZTIxYmYyMDkwNTE2NmY2MjE5Y2U0OTkyNjRiYWQ2YTdhMjY4NDEwMzAzZDk4ZGU3MGNiNzRkMzNjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzkxNzE0NjgxYzllMDA0ZmU5NmQyODA0YzkyMGE4YmUyZDI2YjU1ZjIwMjU4ZDEzNzU4ZjAwMzI3M2ZlMGRiYSJ9"
         },
         {
-          "resource": "repo://src/server.js#L89-L105",
+          "resource": "repo://src/server.js#L105-L121",
           "version": "repo-lines-v1:sha256:0f1b749015c9845822de7ed731e0f088c12f585cacb61d7741e4ecff33c3d8c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZjFmZjg2YWU1OWI3ZTgxNjU0NGViOWRhZTgzMzg4MmIyNDNhMmU5Njc4MzM1MDRiODI3NzlmYTc3YjFmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0NmNhZDkxOTczOWM1ZmEwNjFjZjM3NGM3YTk2YTczODBiOTU4MmZjM2MxMjNmYTFjNmZkZTM3ZjZjM2EzOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkNjBmNjE5NzNkY2I4Zjg5ZGIyMmQ3NzZmZjE1Yzc4ODYxYzAxNWNjZmQ2MzY0YzUyY2RjOWU2ZGEzY2VjYjEifQ"
         },
         {
@@ -189,7 +189,7 @@
           "version": "repo-lines-v1:sha256:dcb2b6131f211cea42381dc31364bf6ba02f8c1c66025440f97e5dc26d532c4e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDk5NWNhOWQ0Mzg1YmM3NWE5NjlmY2ViNjk0YzI3NWFkZmM4ZmZjYzIzYjlhYzI1NTljMzdmYTRmZjYwOThkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzdjZGViYzI0YjcxNjZjMjBhNTg1NWYzYTUzYTQ5ZmUxNWE5MDJmMjdjZTJhMWU3MTVjMWQ1ZjY2YzNhZGZhZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTcyMzFmMzVjOTYwYTE2NWI2OWI4YTljNDVjNTlkZGU3NjJiZmNjYzBlZmQ5YTJhOTU3YWUyOGJkM2YxYzFmNiJ9"
         },
         {
-          "resource": "repo://tests/panel-login.test.js#L244-L286",
+          "resource": "repo://tests/panel-login.test.js#L242-L284",
           "version": "repo-lines-v1:sha256:35a31d85a191f8f090622d3f10ca7ef43785d6dd8b3e86abb4260bfbcedfb5ca:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyZDkzMmM0NmJkNjc0NGE1MDhlYWVjNTZlM2Y5Mzg4ZGI5NDY2NzlkNzBlOGM1MDQ1YTlmMGNkMWI4NTVkYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmZjAxOTliMGYzNGZhMzUyNmI5OWVjZDMwM2ZiZjVhYTBhN2MwM2E1ZTljNmRhMzUxMDQ2OGJjZjUxZjMxZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1N2QyYTU4YTA1ZGFiNzFiODc0MTkyMzRlMzMxMzEyYTEyMGY5MWFmMjQwOThiM2I1MDg0MmUzMGE4YTE5NzQifQ"
         }
       ]
@@ -221,8 +221,8 @@
       "statement": "會員重設面板密碼另受每 15 分鐘 3 次的限制。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L684-L699",
-          "version": "repo-lines-v1:sha256:77496e087af8d71b3a8573c8e13ded9b6298a7f46d1e8d4400fde33267ad4c0d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxN2Q2YTEzNmM0ODJkOTgzNjliYzViNDFlMWNhNTJhODJhOGY0MTYwNGJjMWUyNTg1ZjllMDM3MjVmZDgyNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2Yzc0NDY5Zjc2YTBiMTQzY2NlZmM5NzU3YWI1ZTFjYjJiNTg0NThjMTFjMGRiZTgxNjA2MmZmNzVkNWUzMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNTYxNWIzZGNhMjJjYzMzNDJlYWFhMzRkMDYzZDEyMWVjM2FiNjFmODgxMzNlMTQwYjg4Y2Q0NmRkYmQ1MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5ODg2M2U4ZjhiYTdhMGVmMWQ0MDgzMmIyNWI2NGZhZjg4N2EyMTI5YThiZTkwZjQ2YmJhNjIwZWIzZDE1YzQifQ"
+          "resource": "repo://src/api.js#L658-L674",
+          "version": "repo-lines-v1:sha256:3a64208badeef6963154cd5a53ebd9efa0713fa1cfba72cc8934f922c5b435d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxN2Q2YTEzNmM0ODJkOTgzNjliYzViNDFlMWNhNTJhODJhOGY0MTYwNGJjMWUyNTg1ZjllMDM3MjVmZDgyNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxNTYxNWIzZGNhMjJjYzMzNDJlYWFhMzRkMDYzZDEyMWVjM2FiNjFmODgxMzNlMTQwYjg4Y2Q0NmRkYmQ1MzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1MzViOGVkZTFmODFmMDU2MzM3M2QyNGI3OGY5NDExYWVmYTAzOGE4YTJlYjgwM2RlZWVmMTNlNzM1NTRhMmMifQ"
         },
         {
           "resource": "repo://src/lib/rateLimit.js#L8-L15",
@@ -235,7 +235,7 @@
       "statement": "Discord 登入取得的 username 去除空白並轉小寫後存為 discord_username，顯示名稱仍存為 discord_name；未帶 discord_username 的資料更新會保留已存的值。",
       "evidence": [
         {
-          "resource": "repo://src/db.js#L706-L761",
+          "resource": "repo://src/db.js#L738-L793",
           "version": "repo-lines-v1:sha256:24f1da408a07e172f5141c44bcd4a95d753f26a9af28cb6a7b680265f94d82e5:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkODM2MWM4ODUwYzU3MTk4ODJiNzE1YjIzM2M0ZTE4MzNkMGZkM2JjMTNhYzlkMTBlNzkyMDk2M2NjZGM3MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmZTY2OTZiNzgyOWViOTkxZjM3YjVjNDQzNTIzMDM0ZDJjODIzZWUzYWM5NDgyOTQzMDVmNDZmNThkMTZlZTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1M2E4OTJjNDQ3OWQ1YWZkMjBmMGI4NDZkNzRiODc2MTkzMjVhMGEyY2UxOTcyZjljZGVlOGRjN2Q1NzViNDQifQ"
         },
         {
@@ -277,11 +277,11 @@
       "statement": "POST /auth/logout 需要與 session 相符的 CSRF token，成功後刪除 session 並清除 cookie；session 已不存在時回成功但保留 cookie；GET /auth/logout 只轉到 /dashboard，其他網站無法讓使用者登出。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L202-L213",
+          "resource": "repo://src/server.js#L218-L229",
           "version": "repo-lines-v1:sha256:5def90cce757218ce3fb59a4f53d023a2bab612f66eee5edcb6a9bf9d371a840:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ODk1MTMyNjYyMGI2OGZiNjBhYzBmM2ExMzBiOTRiYWJmMzlmNGYxODdmZWY1N2I3YWI5ZDkyN2Y3N2M3NjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0YzczMzNjNzA4OTg1Y2JjM2QxOWI3MThmNjYzZmQ5MzA1OTdjZTZmYzAxNzVkNjFlNzhmZTAzOTUxMzlkMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiNTcyZDFkZWMyMjAwY2YzOTg2MDRkZTlmYTY3ODJmODllYmMzYmViOWU3NDYzMWMxMDk5YzY0Y2U1ZDVkMjUifQ"
         },
         {
-          "resource": "repo://src/server.js#L238-L248",
+          "resource": "repo://src/server.js#L254-L264",
           "version": "repo-lines-v1:sha256:6a995c1b11982e786f6934d4436d4b497c61ee01ebd276de20cc63cd10920404:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzZGU4NGY2NGNlOGI3Y2YzN2M1ZWQ1ZGNiZWI2ZGUzYzJlZWFmMWQxOTUzYTQ3MGUwNTIxMjlkYjE5OTc3NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwMDFiZjI3NGU4MzBhNzRlYjUxMDI3YmM4YTNiODA3ZWJlZDFkYTBiOWViY2UyNWU3Mjk4YmY1NjkxOTk3ZjcifQ"
         },
         {
@@ -299,11 +299,11 @@
       "statement": "三個登入開關各自依後台儲存的值、.env、自動推算的順序取值；要求的檢查無法執行或 .env 值無法辨識時規則標為 blocked，登入開始與 callback 都以 login_rules_invalid 拒絕所有人，包含管理員。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L107-L123",
+          "resource": "repo://src/server.js#L123-L139",
           "version": "repo-lines-v1:sha256:0fb88fb00904b6dce68800193eaa1da2ec9869e40e59a05fa16929348da878d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxNDI0YzA0MTk4MGUxYzZlNDU3YWFmYTZlYjhmZTAyNzM3YmI2NWM0NDhiZGJjZGYxMjdjODFjNTQzYmQ3N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYzhkMmNjODlmOGJjN2YwNzMxZTJjMjg2NDNhNjJjZDEwZjczMWIxMzBkYWE5ZmFhYzU5ZWQyMzgzYTE2NDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOWI1Y2ZiNzg4MzY1ODUwNmIxNTQ3ZWQ1MDQxYTBhMjI0MDc1NjEzZjA2OTdhYjM4NzIwZjZkZmY2MDY2YjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2NjZlMGQzNTI1NzhmNzlmMmJhZTMwMGYzYTFmYTdlZDRiZjNlMjcwYjI0YzlhNDk2ZGQwNmFmZDk0MWU1ZmMifQ"
         },
         {
-          "resource": "repo://src/server.js#L155-L158",
+          "resource": "repo://src/server.js#L171-L174",
           "version": "repo-lines-v1:sha256:d2dc054d46ee507418926a833c1f02e66886d36720c667b796797e8015bad302:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGZkMzcxMDcyZjAwZDYxZjcyZDAxZTY2ZGI5MTRiN2JmNTg3NzJhNzRmMWZkMWIzZWJmZGMwZWJmZGViNzQwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ2Y2FkOTE5NzM5YzVmYTA2MWNmMzc0YzdhOTZhNzM4MGI5NTgyZmMzYzEyM2ZhMWM2ZmRlMzdmNmMzYTM5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWEwMzM5M2FjNmIyZWM3NmNkNGY5YmE5NTA4NDE0MzI0ZWRiYTM0YmNmY2YxNzRkY2ZkOTk4NjliNzA0ODI3OSJ9"
         },
         {
@@ -335,7 +335,7 @@
       "statement": "不要求加入社群時不呼叫 Bot，兩個旗標仍記為通過；guilds.join scope 只在自動加入生效時要求。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L177-L186",
+          "resource": "repo://src/server.js#L193-L202",
           "version": "repo-lines-v1:sha256:611778b5d7d5ea0c960dda202854ffe751c5a08e4a0064f78584a4dff1b5b560:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlYTM2OTNmNzk5YzExMjAwMzZmODVjM2NkMzRiNTA4NjAwYWZjMjAxMzMwMmYwNGNkMWFhNjJmYjU5OGY4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0NmNhZDkxOTczOWM1ZmEwNjFjZjM3NGM3YTk2YTczODBiOTU4MmZjM2MxMjNmYTFjNmZkZTM3ZjZjM2EzOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhY2ViZDZmODg3MTBhMzU3YTdjZDQ4ZDM5YmI5MmEwMmYxOWNiZDE3MTA0ZGU1MzMwZWJiOGE0NzI0YjU4ZmUifQ"
         },
         {
@@ -353,11 +353,11 @@
       "statement": "accountState 是帳號狀態的共用定義，由瀏覽器 API 與對外 API 使用；db.listAdminUserPage 以 SQL 重複相同條件。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L199-L216",
+          "resource": "repo://src/api.js#L176-L193",
           "version": "repo-lines-v1:sha256:1ecd0db77f3da8d6f0597a92c239d165f0bea2eb41d32403e5c42f981c624c1d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3YjBhOTFlZDk4MTk2Y2ZmNjc1NTk2ZWVjYTM3MzhmMjAwZTU3ZGI0OGQzZDBhOTFhMmUwYjYwODEyM2IzODIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmZDE0NjE4MTZjM2M0MjcwNjNlM2Y4YWRjZjM0ODdiOWMzMzc4ZjdmNTU0MTc1YmIzNDMzYzliMmQyYTVhMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAwMjM4NGQwNGVlZTM0YmZkODNiZmQwYzlkNDcwZmZhMTY2NDZmNTY2ZDZhZDgzNzZkMjdmYjZhZGJhZTA3YzUifQ"
         },
         {
-          "resource": "repo://src/db.js#L1492-L1496",
+          "resource": "repo://src/db.js#L1520-L1524",
           "version": "repo-lines-v1:sha256:a57259a7e3825b85e0c3debb8a743b1b876f843d14b85886bb3b6d2ca59221b0:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzM1YWE4MzM3MDg0NjhhZGE2MjIzYWI3MTcxYTcwYWI5MWEzMDhkYTI0Mjg5MjA2NDgyYmIxYmMzOTMwNDE5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA2Yjg4OTk0MjgwNTY1Y2JlMWIwYTQ1ZTU5ZTU4MjRiYjNjZTZiNzVhMTVmZTkyYWFiNWE1MmQ2OWZlZWFmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWNlMzg2MGVmODgyOTBjZWY4NGExZDAyZDYyODY4ODgxYmZlZjk5YzkwNGM2NDFmMDQ3ODViOWYwZWVmNzBmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2JkYzNmY2ZlNTQwNGYzMTM4MGQ0YjAwNDU1ZmMxZmZmYWIwY2ExYjljOTFjYTc2MWNlOWNkNjM1MDRhY2M3NiJ9"
         },
         {
@@ -389,7 +389,7 @@
       "statement": "後台儲存登入規則時，會擋住所有人的規則不儲存；有檢查變成開啟時須即時通過 Discord 檢查；只放寬時不需要 Discord 回應；開放所有人登入或操作者本人不符合新規則時須先確認影響項目，原值不符時回 LOGIN_RULES_CHANGED。",
       "evidence": [
         {
-          "resource": "repo://src/db.js#L495-L510",
+          "resource": "repo://src/db.js#L527-L542",
           "version": "repo-lines-v1:sha256:0ca761a313499f3ff6867b03bb4a73c64fe69e79e16504f8d9eab23e6436eb0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzMzA5YmJmNWY1NDkxY2JhMWI5YTQyNjdlZDgzNzc0NGIzNjAyNzIyMWNmYjEzYzFlZGMzYzUwYmMwYjNjMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYTVlMzZlMWZjZDhmNjBlMjMwY2VjYjgyZDU0YmIxZTI5ODRmYTkyNDcyMjk2OTg3YTQxMTgyOGZhZDYxZDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiYTQ5Mjk3NjI4NTVlZWQxZDgzYjcwNmQzNTk0NmY5NWMwNGQzNDMzYjdlNWM0YWI2M2U2N2M0NmRhMjRlMmEifQ"
         },
         {
@@ -405,6 +405,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-24T15:00:29.297Z"
+    "at": "2026-12-25T11:33:46.880Z"
   }
 }

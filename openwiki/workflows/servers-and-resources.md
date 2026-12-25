@@ -5,7 +5,7 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-24T15:00:29.297Z
+    at: 2026-12-25T11:33:46.880Z
 sources:
   - id: openwiki-source-62e74ab0fe461f562af2532d
     resource: repo://public/assets/app/admin-servers.js
@@ -29,9 +29,11 @@ sources:
     resource: repo://tests/admin-lists.test.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
+  - id: openwiki-source-dda7fcb14b21e844c0242299
+    resource: repo://tests/member-servers.test.js
   - id: openwiki-source-74bf1786e945a3ac230b5eda
     resource: repo://tests/mysql-reconnect.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -48,7 +50,7 @@ RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配�
 
 ## 會員操作限流
 
-瀏覽器會員寫入共用每分鐘 60 次上限，讀取與報價除外。兌換嘗試每 10 分鐘 10 次，建立伺服器每 10 分鐘 5 次，換 Egg 與重灌共用另一組每 10 分鐘 5 次。超限收到 429 `RATE_LIMITED` 及等待秒數。依 Discord ID 在各程序記憶體分別計算，對外 API key 另有限制。
+瀏覽器會員寫入共用每分鐘 60 次上限，讀取與報價除外。兌換嘗試每 10 分鐘 10 次，建立伺服器每 10 分鐘 5 次，更換 Egg 另計每 10 分鐘 5 次。超限收到 429 `RATE_LIMITED` 及等待秒數。依 Discord ID 在各程序記憶體分別計算，對外 API key 另有限制。
 
 ## 會員擴充與管理員調整配額
 
@@ -79,7 +81,9 @@ RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配�
 
 更換 Egg 的流程具有資料破壞性：已配置的伺服器會先從面板刪除，等待確認刪除，再依新 Egg 建立乾淨伺服器，並替換本地面板識別。新類型建立失敗時，程式嘗試依原 Egg 重建乾淨伺服器；這種補償不會還原舊伺服器檔案。文件中的「回復原類型」不應被解讀為資料備份還原。
 
-Suspend／unsuspend／reinstall／delete 先驗證紀錄歸屬再執行上游動作，成功後更新或刪除本地紀錄。刪除遇到已不存在的遠端伺服器可繼續清掉本地紀錄。修改這些流程時，需確認錯誤分支沒有提前更新成功狀態。
+會員刪除伺服器時，`deleteUserServer()` 先驗證紀錄歸屬，再刪除面板上的伺服器，成功後才刪除本地紀錄並寫日誌。遠端伺服器已不存在時仍會清掉本地紀錄，其他面板錯誤則保留紀錄。
+
+暫停與解除暫停只有管理員能操作，由 `handleAdminServerAction()` 處理並記錄原因與到期時間；會員沒有對應的 API，因此不能解除管理員設定的暫停。Dash 不提供重灌。修改這些流程時，需確認錯誤分支沒有提前更新成功狀態。
 
 ## 孤立伺服器歸戶與繼承
 

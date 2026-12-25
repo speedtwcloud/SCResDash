@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:09:53.129Z
+    at: 2026-12-25T11:33:46.880Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -85,6 +85,8 @@ sources:
     resource: repo://tests/database-fixture.js
   - id: openwiki-source-3b302ee6628ea5b3ef28f0b1
     resource: repo://tests/logout.test.js
+  - id: openwiki-source-dda7fcb14b21e844c0242299
+    resource: repo://tests/member-servers.test.js
   - id: openwiki-source-74bf1786e945a3ac230b5eda
     resource: repo://tests/mysql-reconnect.test.js
   - id: openwiki-source-2ef2e325f77fe92fae6c9de4
@@ -105,7 +107,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -202,6 +204,7 @@ git diff --check
 | `site-brand.test.js` | 首頁標題、圖示與載入畫面依站點設定、主題檔案的內容雜湊與載入順序 |
 | `extend-theme.test.js` | 外部主題只改一部分時沿用 SpeedCloud 的其餘內容 |
 | `update.test.js` | 封包、簽章、試啟動、維護及回退 |
+| `member-servers.test.js` | 會員只能刪除自己的伺服器，不能解除管理員設定的暫停 |
 | `logout.test.js` | 登出需要 POST 與 CSRF token、GET 不登出、跨站 POST 不清除 cookie |
 | `db-transaction.test.js` | 交易提交與回復、savepoint、交易輪流執行、`await` 後仍在同一交易、只能經 `transaction()` 開始或結束交易 |
 | `mysql-reconnect.test.js` | MySQL 斷線後哪些指令會重做一次、寫入不重送、交易整筆失敗，以及連線池讓讀取不必等交易 |

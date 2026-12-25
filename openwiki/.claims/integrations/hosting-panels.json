@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4bc3417013704a6598d838d8862d2c5171baa8af9604b828912d89039a7cd27f",
+  "pageVersion": "sha256:3c6a6e72cb409eb72980466ba54e85c96dec8f0e3f228a23e354e3140b57cb88",
   "claims": [
     {
       "id": "claim_e9a8f1861fe64fdab0337d12d6f52418",
@@ -55,7 +55,7 @@
       "statement": "isConfigured 只檢查 URL 與 key 存在，缺設定時伺服器建立可只產生本地 mock 紀錄。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L798-L836",
+          "resource": "repo://src/api.js#L771-L809",
           "version": "repo-lines-v1:sha256:57a3edd5c85814953711c9f86a4a15cb99093cfea5e78b99229f14ba19e3fffd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0YTJhMzg2YmY0ZDdmNWI3OGI2YTIxMjg4MjMxZjc0NDJhNTg3NTY2YjQ0ODU1NzBjZTk3ZmQ3OGVhMTEyNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMjA3ZTBlNTljNjRjMmNhZWI5YzA4Mzg0YmNjM2FlYjc0NGFmYzM5N2EwNmQ4Nzk4OGY3MjgxY2I5NWI3ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZGExZjJjNTdmMzUzOTczOWE3ZDliMzg2OTg4Y2JmOTFlZGFkYTE5ZWVlMGE5Y2E5NjVlMDlhNGRlMTQyMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlZjU1YmM4MDFhM2RlZmY5MDYxYjc5M2RkYWYxM2ViYzQxMDI3MjQwZTk5ZWM5ZGE1NDU1ZjdkYmM2ZTBkMmIifQ"
         },
         {
@@ -69,7 +69,7 @@
       "statement": "已有面板 ID 時，直接切換 provider 或已記錄的非空 URL 會被拒絕。顯式初始化空綁定的資料庫時可切換並停用舊節點與 Egg。",
       "evidence": [
         {
-          "resource": "repo://src/db.js#L281-L312",
+          "resource": "repo://src/db.js#L282-L313",
           "version": "repo-lines-v1:sha256:e9f4f992ad7b330ac661e047bb01cdbed8ae6c451614b3289a47f3999e53d711:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhYjRiZmMxOGNjNzliMTY4MmQ5NDQ4Y2FmYWViMGJjODY4NTViYjFiNGM5Y2ZkYjQ2MWE2Mjg2ZGRhN2Y1NmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzNGI1MzhmODI1YzgwYTU5MjcyZjdkYzM0ZjAyMjk2OWVkYWIyNDE1MTVkOGZhNDkxZGJmMjJlYjZlNjM3NzMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZjRlNjVkZDY1OWQxYjI5OWU4ZGRiYTYyOTFjNDY0MThhNzQ2MWNjNDcxMDY5MTJmYjg4NGVhODJlZjczY2IifQ"
         },
         {
@@ -205,7 +205,7 @@
           "version": "repo-lines-v1:sha256:e36d6fd2886704ad5416faf94ea981be137530284f50df9c05f46b5788bb47ec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZjk4MDEyYzljNTI0ZTYyNzQyNzViNThiYmY0MzhiMzMyNDJkMjc1YTNjYTU5MTkxNjc2M2Y1YmZiNzM5ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4NzhhYTExY2YwMzkyMTFlY2M0OGQxZTZjNDY5MjhmZjAwMjQ4ZGQzNjMxNTY5YTBhMTA2OWE4NTA1MzNkZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmNTQ0NDcwMzI4OWQ1ZmMxNTM2Y2ZlOTNjYmE2NjYxODc3Zjc0M2JjN2ZlNDk0ZTdjZDY0NTJhYjY1NTZmMWMifQ"
         },
         {
-          "resource": "repo://tests/panel-login.test.js#L400-L414",
+          "resource": "repo://tests/panel-login.test.js#L398-L412",
           "version": "repo-lines-v1:sha256:7a5cee8be4f060015b29f076f287557e9b5f1615feb9f1e6fd018b7f031e58eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliMmFhMmNkMDg4MDkxNzZmMDY4NTQzYzBjNzQ1ZDZlZGVkMjA4ODdlNmFmNjQ3YWFhMWMwNzVjMDc0YjY3MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzMmMwOWQ2ODc5NDFjMGZkMTgwZmRhOGZmYjI2NTE0MGYzMTlhODQyMmEyZDU4NzIyOTYxOTQ0MzllMjcyZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3NzUxZmFhNTdjZjc1M2IyYWNhNTQ5MTZlM2MyMGRjMTZhYjI1NWFiZmQ0NGU1YjczYWZiMDYxMzYzOGZmYjkifQ"
         }
       ]
@@ -223,10 +223,20 @@
           "version": "repo-lines-v1:sha256:e2e2551220a1e5c2e50e1e545cf2510653ae9b85310e17c5b4713fdf7d54b889:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkYjlmOWU5YzlhZWMyOTcwYzM1NmRmYTAxM2M0NmNkNWZjYWU2Mjg0YmE1ZGIxMWJhZTRkOTZhYjMyODAwNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE2N2NlMjk2MzNhNjVkMjY3ZDRiMDE5MDA3ODFhYTYyMjhhYTM1YjVmN2VhNDQyYTc1NTBjMzZjZjM4MTA5Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmYzg2MDY2YWQyNGViNzk4NWZhMzY4MzY1NGQwNmRkODlkYjk3NTNhNTFkNDAxMGI2Zjc3YzhjYzQxOTEzMWUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_71b602cdf8f34dddac8e85f0f50bde5f",
+      "statement": "面板 wrapper 的 serverAction 只支援 suspend、unsuspend 與 delete，其他動作回 400；沒有 startup 更新與 reinstall。",
+      "evidence": [
+        {
+          "resource": "repo://src/services/pterodactyl.js#L422-L429",
+          "version": "repo-lines-v1:sha256:b8c1bae2c8d55a40358945333dfc32601d46b28fc7a9b35e8f5d3660c16b2201:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZiYzNmNDQ0ZTBmM2RlMTcwMWYwMjM3YjlkNDg0NjM5YTUwMzE3NTlkOWFkYTM3YTM3NDAxZjJjMWJlOTJkMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTNiMjUwNzAyNjAyYzM1MGRjOGFiOWE4M2RmMzY4YTNiMDM5YWNhZjNkZjczZDM5ZjFjODljNzQ4NmMxYzdiZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDkxZGYzZDMxODYyYmRhYTU1YTkxMTBkNDU5YmYxMjc1ZThkMzJhOWIyNjQ0NGRjNDY4MTk3YTFiMGFhMjM0MSJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-24T15:00:29.297Z"
+    "at": "2026-12-25T11:33:46.880Z"
   }
 }
