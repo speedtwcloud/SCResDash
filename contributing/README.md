@@ -27,6 +27,7 @@ These documents are for contributors and maintainers. For setup, updates, plugin
 | `docs/RELEASE.md` 的發布者流程與金鑰管理 | [PUBLISHING.md](PUBLISHING.md) |
 | `docs/SECURITY.md` 的上線檢查 | [docs/setup/security.md](../docs/setup/security.md) |
 | `docs/ai/` 的 `validation.md`、`docs/` 的三份改版筆記 | 已刪除，內容在 Git 歷史 |
+| `docs/` 裡未提交的 `public-access-plan.md`、`resource-economy-proposal.md` | 擁有者電腦主資料夾的 `notes/` |
 
 找不到檔案時，用檔名搜尋：
 
