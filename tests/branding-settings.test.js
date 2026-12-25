@@ -58,6 +58,32 @@ test('bundled old branding paths migrate once and later choices stay literal', a
   assert.equal((await db.getConfig()).light_hex_color, '#eef7f8');
 });
 
+test('images that no longer ship are replaced once by the closest default', async () => {
+  await db.close();
+  const raw = new DatabaseSync(process.env.DATABASE_PATH);
+  raw.exec("DELETE FROM app_migration WHERE name = 'removed-bundled-images'");
+  raw.exec(`UPDATE config SET ico = '/assets/brand/favicon.png', banner = '/assets/brand/speedcloud-lockup.svg',
+    sidebar_banner = '/assets/custom/header.svg', background = '/assets/brand/speedcloud-logo.png' WHERE id = 1`);
+  raw.close();
+  await db.init();
+  const config = await db.getConfig();
+  assert.equal(config.ico, '/assets/brand/speedcloud-avatar.svg');
+  assert.equal(config.banner, '/assets/brand/speedcloud-header-light.svg');
+  assert.equal(config.sidebar_banner, '/assets/custom/header.svg');
+  assert.equal(config.background, '/assets/brand/speedcloud-logo.svg');
+});
+
+test('only the default brand images ship', () => {
+  const assets = path.join(__dirname, '../public/assets');
+  const images = fs.readdirSync(assets, { recursive: true }).map(String).filter((name) => /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)$/i.test(name));
+  assert.deepEqual(images.map((name) => name.replaceAll('\\', '/')).sort(), [
+    'brand/speedcloud-avatar.svg', 'brand/speedcloud-favicon.svg',
+    'brand/speedcloud-header-dark.svg', 'brand/speedcloud-header-light.svg',
+    'brand/speedcloud-logo.svg', 'brand/speedcloud-mark.svg',
+    'brand/speedcloud-stacked-dark.svg', 'brand/speedcloud-stacked-light.svg',
+  ]);
+});
+
 test('the brand resolver respects saved icon and header paths', () => {
   global.window = global;
   require('../public/assets/brand.js');
