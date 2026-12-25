@@ -200,5 +200,6 @@ npm --silent run environment:panel
    ```
 
 2. 在後台 **系統設定 → 站點外觀與資源設定 → 外觀設定** 的圖片欄位填入 `/images/logo.svg`，確認左側預覽正常後儲存。
+3. 標誌若要跟著淺色與深色切換，準備同名的兩張圖片，檔名結尾分別是 `-light` 與 `-dark`，例如 `logo-light.svg` 和 `logo-dark.svg`。**登入頁標誌** 與 **頁首品牌圖** 填入 `/images/logo-light.svg`，深色模式會自動換成 `logo-dark.svg`。沒有深色版本時，兩種模式都顯示填入的圖片。
 
 資料夾裡的圖片不需登入就能開啟，請勿放入不想公開的檔案。備份站點時請一併備份 `data/images/`，更新前的自動備份只包含 `.env`、資料庫與程式檔案。
