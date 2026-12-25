@@ -42,26 +42,28 @@ test('every bundled example package passes the same validation Dash uses', () =>
   }
 });
 
-test('a theme loads after SpeedCloud, and can leave out its styles but not its script', async () => {
+test('a theme loads after SpeedCloud, which also replaces it when it cannot be used', async () => {
   const builtin = await plugins.themeAssets(plugins.publicTheme());
-  assert.deepEqual(builtin.scripts.map(script => script.base), [true]);
-  assert.ok(builtin.styles.length && builtin.styles.every(url => url.startsWith('/_dash-theme/default/')));
+  assert.equal(builtin.scripts.length, 1);
+  assert.ok(builtin.styles.length);
+  for (const file of [...builtin.styles, ...builtin.scripts]) {
+    assert.equal(file.base, true);
+    assert.match(file.url, /^\/_dash-theme\/default\//);
+  }
 
   const theme = { id: 'layered', version: '1.0.0', styles: ['theme.css'], script: 'theme.js' };
   writePackage(theme.id, theme.version, { 'theme.css': '', 'theme.js': '' });
   const layered = await plugins.themeAssets(theme);
-  assert.deepEqual(layered.styles.slice(0, -1), builtin.styles);
-  assert.match(layered.styles.at(-1), /^\/_dash-theme\/layered\/1\.0\.0\/theme\.css\?v=/);
-  assert.deepEqual(layered.scripts[0], builtin.scripts[0]);
-  assert.match(layered.scripts[1].url, /^\/_dash-theme\/layered\/1\.0\.0\/theme\.js\?v=/);
-  assert.equal(layered.scripts[1].base, false);
-
-  const ownStyles = await plugins.themeAssets({ ...theme, baseStyles: false });
-  assert.deepEqual(ownStyles.styles, layered.styles.slice(-1));
-  assert.deepEqual(ownStyles.scripts, layered.scripts);
-
-  assert.deepEqual(await plugins.themeAssets(plugins.publicTheme(true)), { styles: [], scripts: [] });
+  for (const [key, name] of [['styles', 'theme.css'], ['scripts', 'theme.js']]) {
+    assert.deepEqual(layered[key].slice(0, -1), builtin[key]);
+    assert.equal(layered[key].at(-1).base, false);
+    assert.ok(layered[key].at(-1).url.startsWith(`/_dash-theme/layered/1.0.0/${name}?v=`));
+  }
   fs.rmSync(path.join(packages, theme.id), { recursive: true });
+
+  assert.equal(plugins.publicTheme(true).id, 'default');
+  process.env.DASH_FORCE_DEFAULT_THEME = '1';
+  try { assert.equal(plugins.publicTheme().id, 'default'); } finally { process.env.DASH_FORCE_DEFAULT_THEME = '0'; }
 });
 
 test('manifest errors name the field that needs fixing', () => {

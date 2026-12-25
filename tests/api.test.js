@@ -256,8 +256,7 @@ test('trusted theme packages activate with a default recovery path and language 
   assert.equal((await action({ id: theme.id, action: 'activate' })).body.activeTheme, theme.id);
   assert.equal((await action({ id: theme.id, action: 'remove' })).body.error, 'PLUGIN_IN_USE');
   assert.equal(plugins.publicTheme().id, theme.id);
-  assert.deepEqual(plugins.publicTheme(true).styles, []);
-  assert.equal(plugins.publicTheme(true).script, undefined);
+  assert.equal(plugins.publicTheme(true).id, 'default');
   fs.unlinkSync(path.join(candidate, 'theme.css'));
   assert.equal(plugins.publicTheme().id, 'default');
   const recovery = (await request(endpoint, { headers: sessions[adminId] })).body;

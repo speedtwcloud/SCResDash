@@ -168,7 +168,7 @@ function pluginNotice(catalog) {
   let notice = '';
   if (catalog.forcedDefault) notice = 'forcedDefault';
   else if (catalog.activeTheme !== catalog.configuredTheme) notice = 'fallback';
-  else if (document.body.dataset.siteTheme === '_recovery') notice = 'preview';
+  else if (document.body.dataset.siteTheme !== catalog.activeTheme) notice = 'preview';
   return notice ? `<p class="admin-surface-meta plugin-notice" role="status">${pluginText(notice)}</p>` : '';
 }
 

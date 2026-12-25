@@ -24,7 +24,7 @@
 | 要改的畫面 | 先查的來源與契約 |
 | --- | --- |
 | 站點與路由 | Node.js 原生 HTTP 提供靜態 SPA。由 `public/index.html` 的主題插槽、`public/assets/app/router.js` 的 `render`、`shell.js` 的 `setShellContent` 追到實際頁面。檢查 DOM 中的 `data-site-theme`、`data-theme`、生效的 CSS 與自訂品牌。 |
-| 殼層、登入與會員總覽 | 內建 SpeedCloud 位於 `src/themes/speedcloud/`，由 `plugin.json` 決定 CSS 順序與 `theme.js`。天空色、紙張、雲朵導覽及深色夜空是這套主題的識別。它是所有主題共用的基本版面，外部主題由 `public/assets/app/extend-theme.js` 疊在它上面。`public/assets/default-theme.*` 只是主題故障時的救援介面。 |
+| 殼層、登入與會員總覽 | 內建 SpeedCloud 位於 `src/themes/speedcloud/`，由 `plugin.json` 決定 CSS 順序與 `theme.js`。天空色、紙張、雲朵導覽及深色夜空是這套主題的識別。它是所有主題共用的基本版面，外部主題由 `public/assets/app/extend-theme.js` 疊在它上面，故障時也退回它。 |
 | 後台工作區 | `public/assets/app/admin-*.js` 的頁面函式、`public/assets/styles.css` 的 `.admin-console`、掛在殼層外的 `.admin-modal`。修改共用規則時，表格頁與對話框各看一次。 |
 | 文字、狀態與身分 | 從 `public/locales/{zh-TW,en-US}` 和主題翻譯追查。切回長英文測換行。一般 session、管理員判斷、歸屬及 CSRF 由後端負責；保留現行表單、路由和授權契約。 |
 
@@ -32,7 +32,7 @@
 
 ## 已確認的設計方向
 
-- SpeedCloud 就是 Dash 的基本版面，也是預設主題；想要不同風格的站點自行製作主題。擁有者於 2026-12-25 確認，選擇最簡單的做法。依此原則，改善外觀時直接改 SpeedCloud，並讓主題能只覆寫需要的部分；標語、吉祥物與配色由主題處理，不加後台欄位；救援介面只需能登入、能切換主題。
+- SpeedCloud 就是 Dash 的基本版面，也是預設主題；想要不同風格的站點自行製作主題。擁有者於 2026-12-25 確認，選擇最簡單的做法。依此原則，改善外觀時直接改 SpeedCloud，並讓主題能只覆寫需要的部分；標語、吉祥物與配色由主題處理，不加後台欄位。早期的綠色簡易版面已依擁有者決定移除，不再另做第二套版面。
 - 介面要簡潔、自然、專業，維持適中密度。先用標題、順序、字重、對齊及留白表達分組；只有獨立任務、操作或比較關係才值得一個 Card。短值適合放在同一列。背景、陰影、外框、圓角各自須有可指出的分隔作用。
 - 同一頁先讓人找到主要內容與下一個動作。保留有意義的留白，例如區隔危險操作；檢查大容器中的單一數值、相鄰的重複標題、每組都同樣醒目的卡片，以及只為湊欄數新增的分類。
 - 相同動作、資料單位與回饋維持一致。版面依內容長短、閱讀或編輯的用途決定。討論過的後台頁都要按實際任務驗收；既有外觀本身不足以確立規範。

@@ -80,16 +80,8 @@ test('the page still opens with the configured name when the settings cannot be 
   assert.match(await page(), /<title>SCResDash<\/title>/);
 });
 
-test('only the rescue page is served without SpeedCloud', async () => {
-  const rescue = await (await fetch(`${base}/admin/settings/plugins?theme=default`)).text();
-  assert.match(rescue, /data-site-theme="_recovery"/);
-  assert.match(rescue, /\/assets\/default-theme\.css/);
-  assert.doesNotMatch(rescue, /_dash-theme/);
-  assert.doesNotMatch(await page(), /\/assets\/default-theme\.css/);
-});
-
 test('the page links every theme file with its content hash, so an updated theme is fetched at once', async () => {
-  const urls = [...(await page()).matchAll(/data-theme-(?:asset|base) (?:href|src)="([^"]+)"/g)].map((match) => match[1]);
+  const urls = [...(await page()).matchAll(/(?:href|src)="(\/_dash-theme\/[^"]+)"/g)].map((match) => match[1]);
   assert.ok(urls.some((url) => url.includes('/theme.js?')) && urls.some((url) => url.includes('.css?')));
   for (const url of urls) {
     const [pathname, version] = url.split('?v=');
@@ -99,4 +91,32 @@ test('the page links every theme file with its content hash, so an updated theme
     assert.equal(response.status, 200, url);
     assert.equal(await response.text(), fs.readFileSync(file, 'utf8'), url);
   }
+});
+
+test('a selected theme loads on top of SpeedCloud, and ?theme=default leaves it out', async () => {
+  const plugins = require('../src/services/plugins');
+  const install = async (theme) => {
+    const target = path.join(process.env.DASH_PLUGINS_DIR, 'packages', theme.id, theme.version);
+    fs.mkdirSync(target, { recursive: true });
+    fs.writeFileSync(path.join(target, 'plugin.json'), JSON.stringify({ apiVersion: 1, category: 'theme', name: theme.id, ...theme }));
+    fs.writeFileSync(path.join(target, 'own.css'), '');
+    fs.writeFileSync(path.join(target, 'own.js'), '');
+    await plugins.applyAction({ id: theme.id, action: 'install', version: theme.version });
+    await plugins.applyAction({ id: theme.id, action: 'activate' });
+  };
+
+  await install({ id: 'layered', version: '1.0.0', styles: ['own.css'], script: 'own.js' });
+  const layered = await page();
+  assert.match(layered, /data-site-theme="layered"/);
+  assert.match(layered, /<link rel="stylesheet" data-theme-base href="[^"]+community\.css[^]*<link rel="stylesheet" data-theme-asset href="[^"]+own\.css/);
+  assert.match(layered, /<script src="\/_dash-theme\/default\/[^]*<script data-theme-entry src="[^"]+own\.js/);
+
+  const plain = await (await fetch(`${base}/auth/login?theme=default`)).text();
+  assert.match(plain, /data-site-theme="default"/);
+  assert.doesNotMatch(plain, /layered|data-theme-entry/);
+
+  await install({ id: 'redesign', version: '1.0.0', styles: ['own.css'], script: 'own.js', baseStyles: false });
+  const redesign = await page();
+  assert.match(redesign, /data-theme-base disabled href="[^"]+community\.css/);
+  assert.doesNotMatch(redesign, /data-theme-base href/);
 });

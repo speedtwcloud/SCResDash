@@ -113,7 +113,7 @@ test('the page gets content-hash asset versions and only matching versions are i
   assert.doesNotMatch(html.replace(dialogAssets, ''), /sweetalert2/);
   assert.doesNotMatch(html, /\?v=20\d{6}/, 'hand-written dates are replaced');
   const urls = [...html.matchAll(/(?:href|src)="(\/(?:assets|vendor)\/[^"]+)"/g)].map((match) => match[1]);
-  assert.ok(urls.length >= 7);
+  assert.ok(urls.length >= 6);
   for (const url of urls) assert.match(url, /\?v=[A-Za-z0-9_-]{12}$/, url);
   for (const file of ['public/index.html', 'src/server.js']) {
     assert.doesNotMatch(fs.readFileSync(path.resolve(file), 'utf8'), /\?v=/, `${file} leaves asset versions to the server`);

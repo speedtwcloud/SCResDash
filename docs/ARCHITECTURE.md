@@ -3,7 +3,7 @@
 ## 分層
 
 - `src/server.js`：HTTP 入口、路由分派、靜態檔案與 SPA fallback。
-- `src/lib/http.js`、`src/lib/assets.js`：靜態檔依 `Accept-Encoding` 回傳 Brotli 或 gzip，附 ETag 並支援 304。首頁輸出時把 `/assets/`、`/vendor/` 網址的 `?v=` 換成內容雜湊，版本相符的網址快取一年；`app/i18n.js` 的版本同時涵蓋 `public/locales/`。首頁另寫入 import map 與 `modulepreload`，把 `public/assets/app/` 每個模組對應到附雜湊的網址，模組之間照常用相對路徑匯入；這段內嵌的 import map 由當次回應的 CSP 以 SHA-256 雜湊放行。`index.html` 與 `src/server.js` 插入的網址不寫 `?v=`，由伺服器補上；只有前端自行建立的網址（例如主題回復時載入的 `default-theme.css`）沒有雜湊，會在一小時內重新驗證。SweetAlert2 的 JS 與 CSS 寫在 `index.html` 的 `<template id="dash-dialog-assets">`，網址同樣由伺服器補上版本，不會擋住第一次繪製；`app/dialogs.js` 在頁面畫好後，於瀏覽器閒置或第一次按鍵、點擊時載入它們。對話框若更早開啟就等載入完成，提示訊息最多等 1.5 秒；載入失敗時改用瀏覽器內建對話框與簡易提示，下次開啟再重試。
+- `src/lib/http.js`、`src/lib/assets.js`：靜態檔依 `Accept-Encoding` 回傳 Brotli 或 gzip，附 ETag 並支援 304。首頁輸出時把 `/assets/`、`/vendor/` 網址的 `?v=` 換成內容雜湊，版本相符的網址快取一年；`app/i18n.js` 的版本同時涵蓋 `public/locales/`。首頁另寫入 import map 與 `modulepreload`，把 `public/assets/app/` 每個模組對應到附雜湊的網址，模組之間照常用相對路徑匯入；這段內嵌的 import map 由當次回應的 CSP 以 SHA-256 雜湊放行。`index.html` 與 `src/server.js` 插入的網址不寫 `?v=`，由伺服器補上；只有前端自行建立的網址（例如品牌圖片）沒有雜湊，會在一小時內重新驗證。SweetAlert2 的 JS 與 CSS 寫在 `index.html` 的 `<template id="dash-dialog-assets">`，網址同樣由伺服器補上版本，不會擋住第一次繪製；`app/dialogs.js` 在頁面畫好後，於瀏覽器閒置或第一次按鍵、點擊時載入它們。對話框若更早開啟就等載入完成，提示訊息最多等 1.5 秒；載入失敗時改用瀏覽器內建對話框與簡易提示，下次開啟再重試。
 - `src/db.js`：共用 schema、migration、初始資料與資料存取函式。`src/database/` 提供 SQLite 與 MySQL 連線及 SQL 差異處理。
 - `src/services/auth.js`：Session、CSRF、登入狀態。
 - `src/services/discord.js`：Discord OAuth2 與 Bot API 請求。Bot 請求失敗時丟出帶有 `kind` 的錯誤，訊息不含 token。

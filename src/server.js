@@ -37,24 +37,20 @@ async function siteBrand() {
   return { name: config?.name || env.branding.name, ico: config?.ico || '' };
 }
 
-async function sendIndex(res, recovery) {
-  const theme = plugins.publicTheme(recovery);
+async function sendIndex(res, useDefaultTheme) {
+  const theme = plugins.publicTheme(useDefaultTheme);
   const site = await siteBrand();
-  const themed = theme.id !== '_recovery';
   const files = await plugins.themeAssets(theme);
-  const styles = themed
-    ? files.styles.map(url => `<link rel="stylesheet" data-theme-asset href="${url}" />`)
-    : ['<link rel="stylesheet" href="/assets/default-theme.css" />'];
-  const scripts = files.scripts.map(({ base, url }) => `<script data-theme-${base ? 'base' : 'entry'} src="${url}" defer></script>`);
+  // A switched-off stylesheet is not downloaded until the page turns it on, which it does when the theme fails.
+  const baseStyle = theme.baseStyles === false ? 'data-theme-base disabled' : 'data-theme-base';
+  const styles = files.styles.map(({ base, url }) => `<link rel="stylesheet" ${base ? baseStyle : 'data-theme-asset'} href="${url}" />`);
+  const scripts = files.scripts.map(({ base, url }) => `<script ${base ? '' : 'data-theme-entry '}src="${url}" defer></script>`);
   const name = escapeHtml(site.name);
   const customIcon = !/^(?:\/assets\/brand\/speedcloud-(?:avatar|favicon)\.svg)?$/.test(site.ico);
-  const brand = `<title>${name}</title>${themed ? `\n    <link rel="icon" href="${escapeHtml(site.ico || '/assets/brand/speedcloud-avatar.svg')}" />` : ''}`;
-  let loading = `<p>${name}</p>`;
-  if (themed && site.name.trim().toLowerCase() === 'speedcloud') {
-    loading = '<img data-brand-source="" data-brand-role="stacked" data-brand-surface="page" src="/assets/brand/speedcloud-stacked-light.svg" width="240" height="180" alt="SpeedCloud" />';
-  } else if (themed) {
-    loading = `<img class="boot-mark" src="${escapeHtml(customIcon ? site.ico : '/assets/brand/speedcloud-mark.svg')}" alt="" /><strong class="boot-name">${name}</strong>`;
-  }
+  const brand = `<title>${name}</title>\n    <link rel="icon" href="${escapeHtml(site.ico || '/assets/brand/speedcloud-avatar.svg')}" />`;
+  const loading = site.name.trim().toLowerCase() === 'speedcloud'
+    ? '<img data-brand-source="" data-brand-role="stacked" data-brand-surface="page" src="/assets/brand/speedcloud-stacked-light.svg" width="240" height="180" alt="SpeedCloud" />'
+    : `<img class="boot-mark" src="${escapeHtml(customIcon ? site.ico : '/assets/brand/speedcloud-mark.svg')}" alt="" /><strong class="boot-name">${name}</strong>`;
   const modules = await assets.appModules();
   const html = (await assets.indexTemplate(INDEX_HTML))
     .replace('<!-- dash-app-modules -->', modules.html)

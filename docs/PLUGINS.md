@@ -39,7 +39,7 @@ SpeedCloud 是隨 Dash 提供的預設主題，也是所有主題共用的基本
 
 維運者放入的主題 JavaScript 會在 Dash 網頁同一來源執行，能接觸當前頁面與同源 API，因此請像部署應用程式一樣審核套件。後台上傳只接受資料型的功能外掛和語言包。套件管理寫入沿用管理員 session 和 CSRF 驗證，並寫入操作日誌（含套件 ID 與版本）。
 
-若外部主題缺少必要檔案，或繪製函式拋出錯誤、回傳空白，Dash 會改用內建 SpeedCloud 或救援介面，外掛頁會提示目前的復原狀態。若主題讓畫面無法操作，可直接開啟 `/admin/settings/plugins?theme=default` 進入救援介面，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。在內建 SpeedCloud 那列的選單按「套用主題」，即可將它設為全站主題。
+若外部主題缺少必要檔案，或繪製函式拋出錯誤、回傳空白，Dash 會改用內建 SpeedCloud，外掛頁會提示目前的狀態。若主題讓畫面無法操作，可直接開啟 `/admin/settings/plugins?theme=default` 改用 SpeedCloud，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。在內建 SpeedCloud 那列的選單按「套用主題」，即可將它設為全站主題。
 
 ## 開發套件
 
@@ -158,7 +158,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `renderRedeem(logs)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"` |
 | `renderPage(path, content)` | 包裝其他頁面的核心內容，保留表單和操作所需的 ID 與資料屬性 |
 
-繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用救援介面，避免整站無法操作。
+繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用 SpeedCloud，避免整站無法操作。
 
 `renderPage` 會套用在每個路由，包含 `/admin` 後台。除非刻意改寫後台，請對 `/admin` 開頭的路徑原樣回傳 `content`，讓管理員控制台保有一致版面。文字插入 HTML 前請用 `ui.escapeHtml` 處理。
 
@@ -203,7 +203,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 
 ### 從舊版主題升級
 
-Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那套版面現在只作為救援介面，為舊版製作的主題請檢查：
+Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那套版面已移除，為舊版製作的主題請檢查：
 
 - 純 CSS 主題覆寫的 `--dash-*` 變數不再有作用，改用上方的 SpeedCloud 變數。
 - 含 `script` 且自帶整套樣式的主題，加上 `"baseStyles": false`，維持只載入自己的 CSS。
@@ -230,5 +230,3 @@ Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那
 | `PLUGIN_BUSY` | 另一項套件變更正在進行 | 稍後再試；異常留下的鎖檔 10 分鐘後自動清除 |
 | `PLUGIN_DEFAULT_FORCED` | 伺服器設定了 `DASH_FORCE_DEFAULT_THEME=1` | 取消該設定並重啟後才能切換主題 |
 | `PLUGIN_STATE_INVALID` | 無法讀取 `state.json` | 從備份還原外掛目錄 |
-
-救援介面的設計參考 Damir Sokolovsky 的 [unslop](https://github.com/heydamir/unslop) 方法。
