@@ -7,8 +7,9 @@ data/
 *.sqlite-*
 *.log
 
-# Dependencies, generated artifacts, local attachments, handoff notes and temporary work.
+# Dependencies, generated artifacts, local attachments, handoff notes, planning notes and temporary work.
 HANDOFF.md
+notes/
 node_modules/
 dist/
 tmp/

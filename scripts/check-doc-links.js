@@ -6,10 +6,11 @@ const { marked } = require('marked');
 const root = resolve(__dirname, '..');
 // 部署封包內的 README 以完整網址連回主分支，這些檔案也要存在。
 const REPOSITORY = /^https:\/\/github\.com\/speedtwcloud\/SCResDash\/(?:blob|raw|tree)\/main\//i;
-const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', '*.md'], {
+const list = (...patterns) => execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...patterns], {
   cwd: root,
   encoding: 'utf8',
-}).split('\0').filter(Boolean);
+}).split('\0').filter(file => file && existsSync(resolve(root, file)));
+const files = list('*.md');
 
 const documents = new Map();
 function tokens(file) {
@@ -49,7 +50,6 @@ let checked = 0;
 let broken = 0;
 for (const file of files) {
   const source = resolve(root, file);
-  if (!existsSync(source)) continue;
   marked.walkTokens(tokens(source), (token) => {
     if (token.type !== 'link' && token.type !== 'image') return;
     const { href } = token;
@@ -68,9 +68,24 @@ for (const file of files) {
   });
 }
 
+// 專案規則、代理設定和程式也會直接寫出文件路徑。搬動文件後漏改，agent 就會找不到檔案。
+// 生成的 wiki、各版說明、測試與第三方檔案不檢查；連結已在上方檢查，版本範本 vX.Y.Z 不是實際檔案。
+const DOCUMENT_PATH = /(?<![\w./(-])(?:docs|contributing|openwiki)\/[\w./-]+\.md\b/g;
+const sources = list('*.md', '*.toml', '*.js', '*.json', '*.yml', '*.yaml', ':!openwiki', ':!docs/releases', ':!tests', ':!public/vendor', ':!package-lock.json');
+let mentions = 0;
+for (const file of sources) {
+  for (const [path] of readFileSync(resolve(root, file), 'utf8').matchAll(DOCUMENT_PATH)) {
+    if (path.includes('vX.Y.Z')) continue;
+    mentions++;
+    if (existsSync(resolve(root, path))) continue;
+    console.error(`${file}: ${path}（找不到文字中提到的文件）`);
+    broken++;
+  }
+}
+
 if (broken) {
-  console.error(`有 ${broken} 個 Markdown 連結找不到檔案、目錄或標題。`);
+  console.error(`有 ${broken} 個 Markdown 連結或文件路徑找不到檔案、目錄或標題。`);
   process.exitCode = 1;
 } else {
-  console.log(`已檢查 ${checked} 個 Markdown 連結，檔案與標題均存在。`);
+  console.log(`已檢查 ${checked} 個 Markdown 連結與 ${mentions} 個文件路徑，檔案與標題均存在。`);
 }

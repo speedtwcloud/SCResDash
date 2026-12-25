@@ -130,20 +130,14 @@ Each language folder has a `manifest.json` that lists the JSON files to load. Wh
 
 See [public/locales/README.md](public/locales/README.md) for locale layout and key naming style.
 
-## 驗證與其他文件 / Validation and documentation
+## 文件 / Documentation
 
-在 Codex 中改善介面、啟動隔離預覽或要求獨立設計審查，請見 [AI 開發工作流操作指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/ai/guide.md)。設計原則及共用元件入口見 [SCResDash 設計規範](https://github.com/speedtwcloud/SCResDash/blob/main/DESIGN.md)。
-
-修改後可執行 `npm run check` 檢查 JavaScript、JSON 與雙語語言包，`npm run typecheck` 檢查前端型別，並執行 `npm test` 跑自動化測試；測試使用獨立的本機資料庫與 HTTP 伺服器。
-
-Run `npm run check` for JavaScript, JSON and locale parity, `npm run typecheck` for browser module types, then `npm test` for automated tests. Tests use isolated local databases and HTTP servers.
-
-- [全部文件 / All documents](https://github.com/speedtwcloud/SCResDash/blob/main/docs/README.md)：依安裝、維運、擴充與開發分類的目錄。
+- [全部文件 / All documents](https://github.com/speedtwcloud/SCResDash/blob/main/docs/README.md)：依建置、更新與維運、進階開發分類的目錄。
 - [版本安裝與更新 / Release installation and updates](https://github.com/speedtwcloud/SCResDash/blob/main/docs/RELEASE.md)：手動更新、資料備份與還原。此專案沒有編譯步驟，原始碼即為可執行版本。
 - [一鍵更新 / One-click updates](https://github.com/speedtwcloud/SCResDash/blob/main/docs/UPDATES.md)：在後台檢查並安裝新版本的條件、設定、安全設計與失敗還原。
-- [架構筆記 / Architecture](https://github.com/speedtwcloud/SCResDash/blob/main/docs/development/ARCHITECTURE.md)：服務分層、面板同步與資料儲存。
 - [上線安全檢查 / Security checklist](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/security.md)：公開站點前的檢查項目與內建保護。
 - [回報漏洞 / Security policy](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SECURITY.md)：私下回報安全問題的方式與支援版本。
+- [外掛與主題 / Plugins and themes](https://github.com/speedtwcloud/SCResDash/blob/main/docs/PLUGINS.md)：製作與安裝功能外掛、主題和語言包。
 - [API 文件 / API documentation](https://github.com/speedtwcloud/SCResDash/blob/main/docs/api.md)：外部 API 欄位、單位、範例與限制。
 - [品牌素材 / Brand assets](public/assets/brand/README.md)：內建品牌圖片及選擇規則。
 
@@ -151,7 +145,17 @@ Run `npm run check` for JavaScript, JSON and locale parity, `npm run typecheck` 
 
 從 `main` clone 後，依貢獻指南安裝開發相依、啟動隔離預覽、執行驗證並送出 PR。Coding agent 從專案規則和 OpenWiki 快速導覽開始，按任務讀取相關頁面。[貢獻指南](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md) · [專案規則](https://github.com/speedtwcloud/SCResDash/blob/main/AGENTS.md) · [OpenWiki 快速導覽](https://github.com/speedtwcloud/SCResDash/blob/main/openwiki/quickstart.md)
 
-Use the contributor guide to set up a local preview, validate your changes, and open a pull request. The OpenWiki maintenance guide covers optional integrations and wiki updates. [Contributor guide](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md) · [OpenWiki maintenance](https://github.com/speedtwcloud/SCResDash/blob/main/docs/development/OPENWIKI.md)
+Use the contributor guide to set up a local preview, validate your changes, and open a pull request. The OpenWiki maintenance guide covers optional integrations and wiki updates. [Contributor guide](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md) · [OpenWiki maintenance](https://github.com/speedtwcloud/SCResDash/blob/main/contributing/OPENWIKI.md)
+
+在 Codex 中改善介面、啟動隔離預覽或要求獨立設計審查，請見 [AI 開發工作流操作指南](https://github.com/speedtwcloud/SCResDash/blob/main/contributing/ai/guide.md)。設計原則及共用元件入口見 [SCResDash 設計規範](https://github.com/speedtwcloud/SCResDash/blob/main/DESIGN.md)。
+
+修改後可執行 `npm run check` 檢查 JavaScript、JSON 與雙語語言包，`npm run typecheck` 檢查前端型別，並執行 `npm test` 跑自動化測試；測試使用獨立的本機資料庫與 HTTP 伺服器。
+
+Run `npm run check` for JavaScript, JSON and locale parity, `npm run typecheck` for browser module types, then `npm test` for automated tests. Tests use isolated local databases and HTTP servers.
+
+架構、發布流程與其他內部文件見[開發與維護文件](https://github.com/speedtwcloud/SCResDash/blob/main/contributing/README.md)。
+
+See the [contributor documentation](https://github.com/speedtwcloud/SCResDash/blob/main/contributing/README.md) for the architecture notes and the release process.
 
 ## 開發注意事項 / Development Notes
 
