@@ -2,9 +2,10 @@
 // Code that runs only while a dialog is open can use getSwal(); anything that opens one
 // goes through dialog(), notify() or waitForSwal(), which load SweetAlert2 first.
 
-import { state, icon, escapeHtml } from './core.js';
+import { root, state, icon, escapeHtml } from './core.js';
 import { t } from './i18n.js';
-import { api } from './api.js';
+import { redeemRewards } from './messages.js';
+import { api, navigate } from './api.js';
 
 export function getSwal() {
   if (window.Swal && typeof window.Swal.fire === 'function') return window.Swal;
@@ -138,6 +139,25 @@ export async function confirmDialog(title, text, confirmButtonText = t('common.c
     cancelButtonText: t('common.cancel'),
     ...(danger ? { customClass: { popup: 'speedcloud-modal admin-confirm-danger' } } : {}),
   });
+}
+
+/** Lists what a redemption added, then lets the member open the activity log or carry on. */
+export async function showRedeemResult({ prizes }) {
+  const rewards = redeemRewards(prizes)
+    .map(({ label, amount }) => `<li><span>${escapeHtml(label)}</span> <strong>${escapeHtml(amount)}</strong></li>`).join('');
+  const result = await dialog({
+    icon: 'success',
+    title: t('redeem.success'),
+    html: `<div class="redeem-result">${rewards
+      ? `<p>${t('redeem.received')}</p><ul class="resource-summary-list">${rewards}</ul>`
+      : `<p>${t('redeem.receivedNothing')}</p>`}<p>${t('redeem.logPrompt')}</p></div>`,
+    showCancelButton: true,
+    confirmButtonText: t('redeem.viewLog'),
+    cancelButtonText: t('redeem.continue'),
+    // The page behind was redrawn, so the button that opened the dialog is gone.
+    didClose: () => root.querySelector('#redeem-form button[type="submit"]')?.focus({ preventScroll: true }),
+  });
+  if (result.isConfirmed) await navigate('/logs?type=redeem');
 }
 
 export async function showRootAdminProfileReview() {

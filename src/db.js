@@ -1695,6 +1695,12 @@ async function listAdminLogs(options = {}) {
     .all(...filters.params, filters.limit);
 }
 
+/** 兌換紀錄的說明。只列有入帳的項目，前端的 redeemLogText 依這個格式翻譯。 */
+function redeemLogDetail(code, prizes) {
+  const rewards = Object.entries(prizes).filter(([, amount]) => amount > 0).map(([name, amount]) => `${name} +${amount}`);
+  return `使用兌換碼 ${code}，${rewards.length ? `獲得 ${rewards.join('、')}` : '沒有獲得資源'}`;
+}
+
 async function redeemCodeForUser(discordId, rawCode) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) {
@@ -1743,6 +1749,17 @@ async function redeemCodeForUser(discordId, rawCode) {
       throw error;
     }
 
+    // 入帳、日誌與回應共用同一份數量；管理員之後改了獎勵，紀錄仍是當時拿到的。
+    const prizes = {
+      coin: toInt(item.prize_coin),
+      cpu: toInt(item.prize_cpu),
+      ram: toInt(item.prize_ram),
+      disk: toInt(item.prize_disk),
+      databases: toInt(item.prize_databases),
+      backup: toInt(item.prize_backup),
+      additional_port: toInt(item.prize_port),
+      max_server: toInt(item.prize_server),
+    };
     await db().prepare('INSERT INTO redeem_log (discord_id, redeem_code, redeem_at) VALUES (?, ?, ?)').run(discordId, code, nowIso());
     await db().prepare('UPDATE redeem_code SET used_count = used_count + 1 WHERE code = ?').run(code);
     await db()
@@ -1760,31 +1777,19 @@ async function redeemCodeForUser(discordId, rawCode) {
          WHERE discord_id = ?`
       )
       .run(
-        toInt(item.prize_coin),
-        toInt(item.prize_cpu),
-        toInt(item.prize_ram),
-        toInt(item.prize_disk),
-        toInt(item.prize_databases),
-        toInt(item.prize_backup),
-        toInt(item.prize_port),
-        toInt(item.prize_server),
+        prizes.coin,
+        prizes.cpu,
+        prizes.ram,
+        prizes.disk,
+        prizes.databases,
+        prizes.backup,
+        prizes.additional_port,
+        prizes.max_server,
         nowIso(),
         discordId
       );
-    await logUserAction(discordId, 'redeem', `使用兌換碼 ${code}`);
-    return {
-      code,
-      prizes: {
-        coin: toInt(item.prize_coin),
-        cpu: toInt(item.prize_cpu),
-        ram: toInt(item.prize_ram),
-        disk: toInt(item.prize_disk),
-        databases: toInt(item.prize_databases),
-        backup: toInt(item.prize_backup),
-        additional_port: toInt(item.prize_port),
-        max_server: toInt(item.prize_server),
-      },
-    };
+    await logUserAction(discordId, 'redeem', redeemLogDetail(code, prizes));
+    return { code, prizes };
   });
 }
 

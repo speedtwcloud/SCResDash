@@ -2477,6 +2477,11 @@ html.dialog-loading * {
   display: none;
 }
 
+/* Dash turns SweetAlert2's own button styles off, and their margins with them. */
+.speedcloud-modal .swal2-actions {
+  gap: 10px;
+}
+
 .swal2-popup.swal2-toast.speedcloud-modal {
   grid-template-columns: 38px minmax(0, 1fr);
   align-items: center;
@@ -2576,6 +2581,21 @@ html.dialog-loading * {
   background: var(--surface-2) !important;
   color: var(--text) !important;
   padding: 0 18px !important;
+}
+
+/* What a redemption added, above the choice to open the activity log. */
+.redeem-result {
+  display: grid;
+  gap: 12px;
+}
+
+.redeem-result p,
+.redeem-result .resource-summary-list {
+  margin: 0;
+}
+
+.redeem-result .resource-summary-list {
+  justify-content: center;
 }
 
 .swal-password {

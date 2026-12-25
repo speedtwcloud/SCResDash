@@ -301,6 +301,28 @@ function formatUpgradeLogDetail(detail) {
     .join(', ');
 }
 
+/**
+ * What a redemption added, ready to show: each item's name and its amount with a plus sign and unit.
+ * @param {Record<string, unknown>} prizes
+ */
+export function redeemRewards(prizes) {
+  return Object.entries(prizes || {})
+    .filter(([, amount]) => Number(amount) > 0)
+    .map(([name, amount]) => ({ label: resourceLabel(name, false), amount: `+${resourceAmountLabel(name, amount)}` }));
+}
+
+// A redemption as the server records it: 使用兌換碼 GIFT，獲得 coin +100、cpu +50.
+// Entries from before the amounts were recorded hold only the code, and say so instead of guessing.
+function redeemLogText(text) {
+  const match = text.match(/^(.+?)，(?:獲得 ([a-z_]+ \+\d+(?:、[a-z_]+ \+\d+)*)|沒有獲得資源)$/u);
+  if (!match) return t('logs.detail.redeem', { code: text });
+  if (!match[2]) return t('logs.detail.redeemEmpty', { code: match[1] });
+  const rewards = redeemRewards(Object.fromEntries(match[2].split('、').map((item) => item.split(' +'))));
+  // No-break spaces keep an item's name, amount and unit on one line.
+  const items = rewards.map(({ label, amount }) => `${label} ${amount}`.replaceAll(' ', '\u00a0'));
+  return t('logs.detail.redeemRewards', { code: match[1], rewards: items.join(t('logs.detail.redeemSeparator')) });
+}
+
 // One switch as the server records it, for example 自動加入社群 開啟（自動推算） → 關閉（後台設定）.
 function loginRuleChange(text) {
   const names = { 必須加入社群: 'requireGuild', 自動加入社群: 'autoJoin', 必須有條款身分組: 'requireRole' };
@@ -366,7 +388,7 @@ export function formatLogDetail(log) {
   if (match) return t('logs.detail.serverTypeFailed', { name: match[1], reason: match[2] });
 
   match = detail.match(/^使用兌換碼 (.+)$/u);
-  if (match) return t('logs.detail.redeem', { code: match[1] });
+  if (match) return redeemLogText(match[1]);
 
   match = detail.match(/^(?:Bot|API) 調整代幣 ([+-]?\d+)：(.+)$/u);
   if (match) return t('logs.detail.apiCoinAdjust', { amount: signedNumberLabel(match[1]), reason: match[2] });

@@ -1,7 +1,12 @@
 {
+  "redeem.continue": "不看紀錄，直接繼續",
+  "redeem.logPrompt": "已記在操作日誌，要現在去看嗎？",
   "redeem.placeholder": "輸入兌換代碼",
+  "redeem.received": "你獲得了：",
+  "redeem.receivedNothing": "這個代碼沒有附帶代幣或資源。",
   "redeem.submit": "兌換",
   "redeem.subtitle": "輸入兌換代碼，領取可用的代幣或資源獎勵。",
   "redeem.success": "兌換成功",
-  "redeem.title": "代碼兌換"
+  "redeem.title": "代碼兌換",
+  "redeem.viewLog": "前往查看"
 }

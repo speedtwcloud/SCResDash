@@ -3,7 +3,7 @@
 import { root, state, icon, escapeHtml } from './core.js';
 import { t, loadLocale } from './i18n.js';
 import { localizeApiMessage } from './messages.js';
-import { getSwal, dialog, confirmDialog, notify } from './dialogs.js';
+import { getSwal, dialog, confirmDialog, showRedeemResult, notify } from './dialogs.js';
 import { applyTheme, isHexColor, applyDashboardConfig } from './branding.js';
 import { refreshBootstrap, api, navigate } from './api.js';
 import { number, clientRandomCode } from './format.js';
@@ -777,9 +777,9 @@ export async function handleSubmit(event) {
       const data = await api('/api/redeem', { method: 'POST', body: JSON.stringify(form) });
       state.bootstrap.user = data.user;
       state.bootstrap.resources = data.resources;
-      notify(t('redeem.success'));
       event.target.reset();
       render();
+      await showRedeemResult(data.result);
     } catch (error) {
       notify(error.message, 'error');
     } finally {

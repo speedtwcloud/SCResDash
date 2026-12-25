@@ -1,7 +1,12 @@
 {
+  "redeem.continue": "Skip and continue",
+  "redeem.logPrompt": "It's in your activity log. View it now?",
   "redeem.placeholder": "Enter redeem code",
+  "redeem.received": "You received:",
+  "redeem.receivedNothing": "This code came with no coins or resources.",
   "redeem.submit": "Redeem",
   "redeem.subtitle": "Enter a redeem code to claim available coin or resource rewards.",
   "redeem.success": "Redeemed successfully",
-  "redeem.title": "Redeem Code"
+  "redeem.title": "Redeem Code",
+  "redeem.viewLog": "View log"
 }
