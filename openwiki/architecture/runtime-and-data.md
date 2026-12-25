@@ -5,7 +5,7 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-24T15:00:29.297Z
+    at: 2026-12-25T11:09:53.129Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -43,6 +43,8 @@ sources:
     resource: repo://src/env.js
   - id: openwiki-source-bd45bf780d40f5407cf7e841
     resource: repo://src/externalApi.js
+  - id: openwiki-source-e7d501d16116f90efb944b3f
+    resource: repo://src/lib/siteImages.js
   - id: openwiki-source-a4f5cf3b968431b367b0ab3f
     resource: repo://src/server.js
   - id: openwiki-source-4d4ff4ccf79125b64141240e
@@ -53,6 +55,8 @@ sources:
     resource: repo://src/services/plugins.js
   - id: openwiki-source-80dd8555eb88c281b08eb728
     resource: repo://src/services/update/index.js
+  - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
+    resource: repo://tests/branding-settings.test.js
   - id: openwiki-source-d9fd709f84f72c0ebc81d5c0
     resource: repo://tests/db-transaction.test.js
   - id: openwiki-source-09cd73cada4e0c864c822c9a
@@ -65,7 +69,7 @@ sources:
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
 ---
 
 # 執行架構與資料所有權
@@ -78,9 +82,9 @@ Dash 是 Node.js CommonJS 服務，後端使用內建 HTTP、檔案系統與加�
 
 `npm start` 執行 `src/server.js`。模組載入時就建立 HTTP server 物件，但 `start()` 先等待 `db.init()` 完成才開始監聽。資料層依 `DATABASE_DRIVER` 選擇 SQLite 或 MySQL，再依 `DATABASE_AUTO_INIT` 初始化或檢查既有 schema 和面板綁定。資料庫打不開或檢查失敗時，程序印出錯誤並以代碼 1 結束，不會在沒有資料庫的情況下監聽。
 
-請求進來後，`router` 先套用一鍵更新的維護閘門，再依序分派 `/api/*`、Discord 登入與登出路由、外掛的 `/_dash-theme/` 與 `/_dash-language/` 資產、`public/` 靜態檔，最後由 `sendIndex` 輸出套入主題的 SPA 首頁。
+請求進來後，`router` 先套用一鍵更新的維護閘門，再依序分派 `/api/*`、Discord 登入與登出路由、外掛的 `/_dash-theme/` 與 `/_dash-language/` 資產、站點圖片 `/images/`、`public/` 靜態檔，最後由 `sendIndex` 輸出套入主題的 SPA 首頁。
 
-HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、資料庫種類、Discord 設定狀態與生效的登入規則（`Sign-in rules`，含每項的來源）。需要 Bot 的規則會在背景檢查 Discord 設定，面板 Application API 連線測試也在背景執行，兩者失敗都只輸出警告，不阻擋 HTTP listener。`APP_URL` 與 OAuth「已設定」都不表示外部使用者已能成功連線或登入。最後呼叫更新服務的 `finalizeBoot()`，把上一個程序留下的更新狀態收尾：
+HTTP 開始監聽後，服務先建立放站點圖片的 `data/images/`（建立失敗只輸出警告），再輸出站點名稱、provider、port、APP_URL、資料庫種類、Discord 設定狀態與生效的登入規則（`Sign-in rules`，含每項的來源）。需要 Bot 的規則會在背景檢查 Discord 設定，面板 Application API 連線測試也在背景執行，兩者失敗都只輸出警告，不阻擋 HTTP listener。`APP_URL` 與 OAuth「已設定」都不表示外部使用者已能成功連線或登入。最後呼叫更新服務的 `finalizeBoot()`，把上一個程序留下的更新狀態收尾：
 
 - 狀態是 `restarting` 且目前版本等於目標版本時記為成功，清掉暫存並只保留最近三次備份；版本不符時記為失敗。
 - 狀態仍是 `running` 時代表更新中途程序被停止。已經切換檔案就記為 `interrupted` 並在記錄提示到後台查看，否則記為失敗。
@@ -107,6 +111,7 @@ HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、�
 | `server_records` | Dash 對伺服器的歸屬、配額計算、面板 ID 與狀態紀錄 |
 | API tables | key 雜湊、限流視窗、稽核與 idempotency receipts |
 | `data/plugins/` 或 `DASH_PLUGINS_DIR` | `packages/` 存放套件版本，`state.json` 記錄安裝與啟用狀態。備份時須另存整個外掛目錄，詳見[外掛與主題](../../docs/PLUGINS.md) |
+| `data/images/` | 站長自己的圖片，以 `/images/<檔名>` 顯示。一鍵更新保留整個 `data/`，不動這些檔案 |
 | `data/update/` | 一鍵更新的 `status.json`、暫存資料夾與最近三次更新備份 |
 | `panel_binding` | 既有面板 ID 所屬的 provider 與 URL，避免錯接另一套面板 |
 | 程序記憶體 | 會員速率限制計數、靜態檔與壓縮快取、更新檢查快取；重啟即消失 |
@@ -117,7 +122,7 @@ HTTP 開始監聽後，服務輸出站點名稱、provider、port、APP_URL、�
 
 SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 在同一個程序裡用 mysql2 的 Promise API 連線，並以共用 schema 建立 InnoDB 資料表；第一條連線在啟動時建立，位址或密碼錯誤會在啟動時就回報。連線選項統一由 `src/database/mysqlOptions.js` 產生：未開 TLS 時，只有 `localhost`、`127.0.0.0/8` 或 `::1` 會允許向 MySQL 取得驗證公鑰，讓 MySQL 8 的 `caching_sha2_password` 在首次登入與 MySQL 重啟後仍能連線；遠端主機須使用 TLS。資料層的 API 全部回傳 Promise，等待 MySQL 回應時不會擋住同一程序的其他請求，見[資料層 API 與交易](#資料層-api-與交易)。
 
-`DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、登入需要的欄位（`users.discord_username` 與 `config` 的三個登入規則欄位）、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。缺少這些欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 站與停用自動初始化的 SQLite 站手動升級時要自行執行，一鍵更新會自動執行。新增的登入規則欄位是空的，升級後規則不變。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
+`DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、登入需要的欄位（`users.discord_username` 與 `config` 的三個登入規則欄位）、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。缺少這些欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 站與停用自動初始化的 SQLite 站手動升級時要自行執行，一鍵更新會自動執行。新增的登入規則欄位是空的，升級後規則不變。初始化也會執行一次 `removed-bundled-images` 遷移：站點設定的圖示、標誌、側邊欄標誌或背景若仍指向已不隨附的內建圖片，圖示改為預設雲朵，標誌改為空字串，由前端顯示網站圖示與站名。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
 
 ### MySQL 斷線後的重連
 

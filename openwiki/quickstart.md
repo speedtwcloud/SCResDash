@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T07:28:58.100Z
+    at: 2026-12-25T11:09:53.129Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -19,12 +19,12 @@ sources:
     resource: repo://CLAUDE.md
   - id: openwiki-source-f317ee207e1653d2033c81a4
     resource: repo://CONTRIBUTING.md
+  - id: openwiki-source-3ea662463cfc9f980e930a0e
+    resource: repo://contributing/ai/workflow.md
+  - id: openwiki-source-45ba638bcacd662ebc8941cf
+    resource: repo://contributing/OPENWIKI.md
   - id: openwiki-source-ca9eabc24825e6ff0edc2967
     resource: repo://DESIGN.md
-  - id: openwiki-source-4a6f16f8db2a4b8f05b173e7
-    resource: repo://docs/ai/workflow.md
-  - id: openwiki-source-64243b8b17aab3f6b6ed62b6
-    resource: repo://docs/development/OPENWIKI.md
   - id: openwiki-source-196170e31ff8ec60a116165b
     resource: repo://docs/README.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
@@ -75,7 +75,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
+generated: { by: "claude-code", at: "2026-12-25T11:09:53.129Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -98,18 +98,20 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 | Pterodactyl／Pelican payload、Egg、node、allocation | [託管面板整合](integrations/hosting-panels.md) |
 | 外部服務呼叫、API key、scopes、重試與限流 | [Dash API v1](integrations/dash-api.md) |
 | 新增、修改或審查介面 | [使用者區域與管理員控制台](development/frontend-and-locales.md#使用者區域與管理員控制台) · [分區設計規範](../DESIGN.md#分區設計規範) |
-| AI 協作、隔離預覽、截圖與操作驗收 | [AI 開發工作流與視覺驗收](operations/setup-testing-and-wiki.md#ai-開發工作流與視覺驗收) · [操作指南](../docs/ai/guide.md) |
+| AI 協作、隔離預覽、截圖與操作驗收 | [AI 開發工作流與視覺驗收](operations/setup-testing-and-wiki.md#ai-開發工作流與視覺驗收) · [操作指南](../contributing/ai/guide.md) |
 | 調整站點品牌、UI 文字或多語言 | [前端與多語言](development/frontend-and-locales.md) |
 | 上傳或啟用套件、切換站點主題、復原介面 | [外掛套件、主題與救援](development/plugins-and-themes.md) |
 | 安裝、測試、發布、資料備份與更新 Wiki | [操作與維護](operations/setup-testing-and-wiki.md) |
-| 找人工維護的文件，例如安裝、更新、API 或安全 | [文件目錄](../docs/README.md) |
+| 找站長或套件作者的文件：建置、更新、外掛、Dash API | [使用者文件目錄](../docs/README.md) |
+| 找開發與維護文件：架構、發布、OpenWiki、AI 工作流 | [開發文件目錄](../contributing/README.md) |
+| 找不到檔案，或記得的路徑已不存在 | [文件放在哪裡](operations/setup-testing-and-wiki.md#文件放在哪裡) · [搬移對照](../contributing/README.md#搬移對照) |
 | 開分支、驗證並送出 PR，或判讀 CI | [貢獻指南](../CONTRIBUTING.md) · [貢獻流程與 CI](operations/setup-testing-and-wiki.md#貢獻流程與-ci) |
 
 ## 介面設計與驗收
 
 [專案規則](../AGENTS.md#介面分區設計)要求兩區各自維持一致的設計。先依路由和任務找同區範例。同區用途相同的元件共用外觀與操作方式，改進設計時同步更新並驗收同類頁。會員的 `/dashboard` 以個人資源和下一步為主，管理員的 `/admin` 以查找、比對和操作對象為主。管理員查看自己的儀表板時也使用會員風格。
 
-有實質視覺影響時，按[工作流程與驗收表](../docs/ai/workflow.md)使用隔離資料，比對修改前後的實際畫面並重走操作。共用元件在兩區各選代表頁驗收，包含窄螢幕。已確認的長期偏好統一維護在 [DESIGN.md](../DESIGN.md#設計記憶)。
+有實質視覺影響時，按[工作流程與驗收表](../contributing/ai/workflow.md)使用隔離資料，比對修改前後的實際畫面並重走操作。共用元件在兩區各選代表頁驗收，包含窄螢幕。已確認的長期偏好統一維護在 [DESIGN.md](../DESIGN.md#設計記憶)。
 
 ## 執行與開發入口
 
@@ -126,7 +128,7 @@ npm --silent run environment:setup
 
 從選單設定網站、Discord、連結、Dash API、系統更新、資料庫或初始預設值，也可直接執行各分類指令。`npm run environment:database` 會詢問資料庫類型與是否初始化。全新資料庫確認初始化，已有資料則略過。接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
 
-常用驗證是 `npm run check`、`npm run typecheck`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前四項，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
+常用驗證是 `npm run check`、`npm run typecheck`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前四項，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。`check:docs` 也檢查規則檔、代理設定與程式裡寫到的文件路徑。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
 
 ## 理解系統的三個邊界
 
@@ -158,10 +160,10 @@ npm --silent run environment:setup
 
 ## 使用與更新這份 Wiki
 
-專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../docs/development/OPENWIKI.md#read-first-in-any-coding-agent)。根目錄的 `HANDOFF.md` 是不提交的本機交接檔，[日常任務忽略](../AGENTS.md#交接檔)，只在擁有者要求交接時讀取或撰寫。
+專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../contributing/OPENWIKI.md#read-first-in-any-coding-agent)。根目錄的 `HANDOFF.md` 是不提交的本機交接檔，[日常任務忽略](../AGENTS.md#交接檔)，只在擁有者要求交接時讀取或撰寫。未定案的規劃與筆記放在 `notes/`，同樣不提交，只在擁有者電腦的主資料夾。
 
 `npm run wiki:setup` 同時安裝 Codex 與 Claude Code 的專案 Skill／MCP，產生的設定留在本機且被 Git 忽略。可要求 Codex 或 Claude Code 根據目前程式更新 OpenWiki，保持 `zh-TW`；兩者維護同一份頁面與 Claims，可互相接續。檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
 
 開始任務執行 `npm run wiki:status`，查看累積變更、可能受影響的頁面與進行中的更新。功能 PR 維護人工文件。合併後若目前說明會誤導開發，由負責的本機 agent 在乾淨、與 origin/main 同步的 checkout 執行繁體中文增量更新。小改動留到下次一起核對。一次只由一個工作階段寫入，中斷時回原目錄接續。完成後只提交 `openwiki/` 並註明來源提交，對該提交執行 `npm run wiki:status -- --strict`，通過才推送 `main`；不要為了確認 noop 重跑 update。無法執行時回報待更新頁面。
 
-發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../docs/development/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理，發布步驟見[發布流程](../docs/development/PUBLISHING.md)。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。
+發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../contributing/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理，發布步驟見[發布流程](../contributing/PUBLISHING.md)。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。
