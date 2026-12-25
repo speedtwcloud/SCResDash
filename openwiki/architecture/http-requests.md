@@ -5,10 +5,12 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-25T07:28:58.100Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
+  - id: openwiki-source-d85db9feecf57beff619c54b
+    resource: repo://public/index.html
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-161fed8a20ea72861b968438
@@ -23,6 +25,10 @@ sources:
     resource: repo://src/server.js
   - id: openwiki-source-9cfa8805bc3e9cdef8d5d035
     resource: repo://src/services/auth.js
+  - id: openwiki-source-ae0558ab9d5f1fd2521b9ed7
+    resource: repo://src/services/loginRules.js
+  - id: openwiki-source-2f2b5a5f16a4c394d5a04abd
+    resource: repo://src/services/plugins.js
   - id: openwiki-source-80dd8555eb88c281b08eb728
     resource: repo://src/services/update/index.js
   - id: openwiki-source-829536112e42d19b07f82616
@@ -35,9 +41,11 @@ sources:
     resource: repo://tests/router.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
+  - id: openwiki-source-0fab86ca46c56f584bd4cf54
+    resource: repo://tests/site-brand.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -73,7 +81,7 @@ Dash 只有一個 HTTP handler：`src/server.js` 的 `router`。它依路徑把�
 | 7 | 會員請求先檢查速率限制 | 429 `RATE_LIMITED` |
 | 8 | 會員路由表比對 | 404 `API_NOT_FOUND` |
 
-管理員請求在第 6 步就離開，不套用會員速率限制。讀取面板帳號建議與初始憑證的會員路由另外以 `rejectPanelAccess` 要求未停權、已在 Discord 社群且同意條款。
+管理員請求在第 6 步就離開，不套用會員速率限制。讀取面板帳號建議與初始憑證的會員路由另外以 `rejectPanelAccess` 要求帳號狀態為 `normal`，也就是未停權，而且上次登入記錄的社群與條款旗標都通過。站點不要求的檢查在登入時就記為通過，見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)。
 
 ## 路由表格式
 
@@ -82,6 +90,7 @@ Dash 只有一個 HTTP handler：`src/server.js` 的 `router`。它依路徑把�
 `src/api.js` 有兩張表：
 
 - `adminRoutes`：控制台統計、系統更新、外掛、站點與面板設定、API key、節點與 Egg、用戶、兌換碼、伺服器與日誌。用戶與兌換碼列表接受 `q`、`status`、`type`、`role`、`guild`、`terms`、`order`、`page`、`size`，由資料庫搜尋與分頁後回傳該頁與總數。
+  Discord 登入規則有獨立的路由：`GET /api/admin/settings/discord` 立即回傳規則與遮罩後的設定，不等 Discord；`GET`／`POST /api/admin/settings/discord/check` 回傳 Bot 檢查結果，`POST` 會重新檢查；只有 `POST /api/admin/settings/discord/rules` 能修改規則。
 - `memberRoutes`：個人資料、資源與報價、伺服器建立與操作、兌換碼、語言偏好、面板帳號提示與密碼重設、個人日誌。
 
 handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應表加一列；較具體的路徑要放在可能吃掉它的通用路徑前面。
@@ -112,14 +121,16 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 
 系統更新的路由另外包一層：更新服務的錯誤帶 `code`，訊息中 `: ` 後的技術細節放進 `detail`。
 
-前端 `public/assets/app/messages.js` 以 `apiErrorKeys` 或 `errors.api.<CODE>` 語言鍵翻譯代碼，`params` 與 `retry_after` 成為翻譯變數。`tests/error-codes.test.js` 掃描 `src/api.js`、`src/db.js` 與 `src/lib/http.js`：`new Error()` 不可放中文句子，每個介面可能顯示的代碼都要在 zh-TW 與 en-US 有訊息；登入轉址、不存在的路由、只有外部 API 會碰到的代碼與 `PLUGIN_*` 例外。`/api/v1` 有自己的錯誤格式，不受這套規則影響。
+前端 `public/assets/app/messages.js` 以 `apiErrorKeys` 或 `errors.api.<CODE>` 語言鍵翻譯代碼，`params` 與 `retry_after` 成為翻譯變數。`tests/error-codes.test.js` 掃描 `src/api.js`、`src/db.js`、`src/lib/http.js` 與 `src/services/loginSettings.js`：`new Error()` 不可放中文句子，每個介面可能顯示的代碼都要在 zh-TW 與 en-US 有訊息；登入轉址、不存在的路由、只有外部 API 會碰到的代碼與 `PLUGIN_*` 例外。同一檔案另外要求登入規則的每個錯誤、警告、Discord 檢查結果、拒絕原因與儲存前的確認項目在兩種語言都有說明。`/api/v1` 有自己的錯誤格式，不受這套規則影響。
 
 ## 靜態資產與首頁
 
-首頁由 `sendIndex` 從 `public/index.html` 範本組成：插入 import map 與 `modulepreload`、目前主題的品牌、樣式與腳本，再把 `/assets/`、`/vendor/` 的 `href`／`src` 補上 `?v=<內容雜湊>`。首頁本身 `Cache-Control: no-store`，CSP 以 SHA-256 放行這次輸出的內嵌 import map。
+首頁由 `sendIndex` 從 `public/index.html` 範本組成：插入 import map 與 `modulepreload`、依站點設定的站名與圖示，以及 SpeedCloud 與目前主題的樣式和腳本，再把 `/assets/`、`/vendor/` 的 `href`／`src` 補上 `?v=<內容雜湊>`。首頁本身 `Cache-Control: no-store`，CSP 以 SHA-256 放行這次輸出的內嵌 import map。站名與圖示讀自資料庫，超過 1 秒或讀取失敗時改用 `.env` 的站名，首頁仍會開啟。
 
-- **版本與快取**：版本是檔案 SHA-256 的前 12 碼。`/assets/app/i18n.js` 的版本同時涵蓋 `public/locales/` 下所有檔案，因為它用自己的版本組語言檔網址。網址的 `?v=` 等於目前版本時回 `public, max-age=31536000, immutable`，否則回 `public, max-age=3600` 讓瀏覽器重新驗證。前端自行組出、沒有雜湊的網址（例如主題回復時載入的 `default-theme.css`）走後者。
+- **版本與快取**：版本是檔案 SHA-256 的前 12 碼。`/assets/app/i18n.js` 的版本同時涵蓋 `public/locales/` 下所有檔案，因為它用自己的版本組語言檔網址。網址的 `?v=` 等於目前版本時回 `public, max-age=31536000, immutable`，否則回 `public, max-age=3600` 讓瀏覽器重新驗證。前端自行組出、沒有雜湊的網址（例如品牌圖片）走後者。
+- **主題檔案**：`/_dash-theme/` 的 CSS 與 JS 網址也帶內容雜湊，內容一變網址就變；回應一律是 `public, max-age=3600`。主題內的圖片網址沒有雜湊。
 - **ES 模組**：`public/assets/app/` 每個 `.js` 都在 import map 中對應到帶雜湊的網址，模組之間仍用相對路徑匯入。一個頁面因此不會混用兩個版本的模組，新增模組也不必手寫版本字串。
+- **對話框資產**：SweetAlert2 的 `sweetalert2.min.css` 與 `sweetalert2.min.js` 放在首頁的 `<template id="dash-dialog-assets">` 裡，網址同樣補上版本，但瀏覽器不會在第一次繪製前下載或執行它們；前端在頁面畫好後的閒置時間或第一次需要對話框時才插入，見[前端與多語言開發](../development/frontend-and-locales.md)。
 - **檔案回應**：檔案依大小與修改時間快取（單檔 4 MiB 以下、最多 256 個），以內容雜湊產生弱 ETag，`If-None-Match` 相符回 304。1 KiB 以上的 HTML、CSS、JS、JSON、SVG、文字檔依 `Accept-Encoding` 優先回 Brotli，其次 gzip，壓縮結果依編碼快取並帶 `Vary: Accept-Encoding`；圖片與小檔原樣送出。
 - **路徑安全**：無法解碼的路徑回 400，解析後跑出 `public/` 的路徑回 403；目錄或不存在的檔案交回 SPA fallback。
 - **安全標頭**：所有回應都帶 `nosniff`、`Referrer-Policy`、`Permissions-Policy` 與預設 CSP（只允許同源腳本、`frame-ancestors 'none'`，圖片另允許 Discord CDN）。

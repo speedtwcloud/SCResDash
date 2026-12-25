@@ -1,6 +1,6 @@
 // Settings pages: panel connection, Discord, Dash API keys and site appearance.
 
-import { icon, escapeHtml } from './core.js';
+import { root, icon, escapeHtml } from './core.js';
 import { t } from './i18n.js';
 import { dialog } from './dialogs.js';
 import { isHexColor } from './branding.js';
@@ -10,6 +10,7 @@ import {
   adminHead, adminStatus, adminRouteGroup, adminOption, adminBack, badge, adminTable, adminIconAction,
   adminCollection, adminTabs, adminKeyValues, adminPanel, adminCopy,
 } from './admin-common.js';
+import { adminLoginRules } from './admin-login-rules.js';
 import { render } from './router.js';
 import { adminFormDialog } from './admin-dialogs.js';
 
@@ -44,13 +45,59 @@ function configuredLabel(value) {
   return badge(value, t('admin.discord.configured'), t('admin.discord.missing'));
 }
 
+const discordCheckTones = { ok: 'success', fail: 'danger', unknown: 'warning', skipped: 'neutral' };
+
+function discordCheckItems(items) {
+  return adminKeyValues(items.map(({ key, status, reason, name }) => [t(`admin.discord.check.item.${key}`),
+    `${adminStatus(t(`admin.discord.check.status.${status}`), discordCheckTones[status])}${reason || name
+      ? `<span class="table-note">${escapeHtml(reason ? t(`admin.discord.check.reason.${reason}`) : name)}</span>` : ''}`]));
+}
+
+// Rules that never ask Discord, or that cannot work yet, have nothing to check.
+function adminDiscordCheck(rules) {
+  const idle = rules.blocked ? 'blocked' : rules.requireGuild.enabled ? '' : 'not_needed';
+  return adminPanel(t('admin.discord.check.title'), idle ? `<p class="admin-form-note muted">${escapeHtml(t(`admin.discord.check.state.${idle}`))}</p>` : `
+    <div data-discord-check-items></div>
+    <div class="admin-block-actions admin-panel-connection">
+      <p role="status" data-discord-check-result>${escapeHtml(t('admin.discord.check.running'))}</p>
+      <button type="button" data-discord-check disabled>${icon('refresh')} ${escapeHtml(t('admin.discord.check.run'))}</button>
+    </div>`, 'check');
+}
+
+// Fills in the check after the page is up, so a slow or unreachable Discord never delays it.
+export async function hydrateDiscordCheck({ fresh = false } = {}) {
+  const button = root.querySelector('[data-discord-check]');
+  if (!button) return;
+  const items = root.querySelector('[data-discord-check-items]');
+  const result = root.querySelector('[data-discord-check-result]');
+  button.disabled = true;
+  result.textContent = t('admin.discord.check.running');
+  delete result.dataset.tone;
+  try {
+    const { check } = await api('/api/admin/settings/discord/check', fresh ? { method: 'POST', body: '{}' } : {});
+    items.innerHTML = check.items.length ? discordCheckItems(check.items) : '';
+    const limited = check.state === 'unavailable' && check.retryAfter;
+    result.innerHTML = `${escapeHtml(t(`admin.discord.check.state.${limited ? 'rate_limited' : check.state}`, { seconds: number(check.retryAfter || 0) }))}
+      <small>${escapeHtml(t('admin.discord.check.checkedAt', { time: formatDate(check.checkedAt) }))}</small>`;
+    result.dataset.tone = { ok: 'success', unavailable: 'warning', not_needed: '' }[check.state] ?? 'danger';
+  } catch (error) {
+    if (error.message === 'AUTH_REQUIRED') return;
+    result.textContent = t('admin.discord.check.failed', { message: error.message });
+    result.dataset.tone = 'danger';
+  } finally {
+    button.disabled = false;
+  }
+}
+
 export async function adminDiscordSettingsPage() {
-  const { oauth, discordBot } = await api('/api/admin/settings/discord');
+  const { oauth, discordBot, rules } = await api('/api/admin/settings/discord');
   const publicValue = value => value ? `<code>${escapeHtml(value)}</code> ${adminCopy(value)}` : '-';
   const maskedValue = value => `${value.configured ? `<code>${escapeHtml(value.masked)}</code> ` : ''}${configuredLabel(value.configured)}`;
   return `
     ${adminHead(t('admin.discord.title'), t('admin.discord.subtitle'), adminBack('/admin/settings'))}
     <div class="admin-detail-grid">
+      ${adminLoginRules(rules)}
+      ${adminDiscordCheck(rules)}
       ${adminPanel(t('admin.discord.oauth.title'), adminKeyValues([
         [t('admin.discord.oauth.clientId'), publicValue(oauth.clientId)],
         [t('admin.discord.oauth.clientSecret'), maskedValue(oauth.clientSecret)],
@@ -58,7 +105,6 @@ export async function adminDiscordSettingsPage() {
         [t('admin.discord.oauth.status'), configuredLabel(oauth.configured)],
       ]), 'link')}
       ${adminPanel(t('admin.discord.bot.title'), adminKeyValues([
-        [t('admin.discord.bot.status'), configuredLabel(discordBot.configured)],
         [t('admin.discord.bot.guildId'), publicValue(discordBot.guildId)],
         [t('admin.discord.bot.token'), maskedValue(discordBot.botToken)],
         [t('admin.discord.bot.termsRoleId'), publicValue(discordBot.termsRoleId)],
@@ -213,6 +259,7 @@ export async function showCreatedApiKey(data) {
 }
 
 
+/** @param {string} name @param {unknown} value @param {string} [type] @param {import('./html.js').Markup} [attrs] markup */
 export function input(name, value, type = 'text', attrs = '') {
   return `<input name="${escapeHtml(name)}" type="${escapeHtml(type)}" value="${escapeHtml(value ?? '')}" ${attrs} />`;
 }

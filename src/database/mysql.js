@@ -1,8 +1,9 @@
-const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { MessageChannel, receiveMessageOnPort, Worker } = require('node:worker_threads');
+const { mysqlConnectionOptions } = require('./mysqlOptions');
 const { mysqlQuery } = require('./mysqlSql');
+const { Database, Lock } = require('./connection');
 
+const STATEMENT_TIMEOUT = 15000;
 const LOST_CODES = new Set(['PROTOCOL_CONNECTION_LOST', 'ECONNRESET', 'EPIPE', 'ECONNABORTED', 'ETIMEDOUT']);
 const isLost = (error) => LOST_CODES.has(error.code);
 // Named locks belong to one connection, so a statement that uses them is not a plain read.
@@ -12,123 +13,138 @@ function connectionLost() {
   return Object.assign(new Error('MySQL operation failed (PROTOCOL_CONNECTION_LOST).'), { code: 'PROTOCOL_CONNECTION_LOST' });
 }
 
-// The existing DB interface and its transactions are synchronous. One worker
-// keeps the MySQL connection and runs mysql2 while the caller waits for a reply.
-//
-// MySQL drops the connection when it restarts or after wait_timeout. The next
-// statement then moves to a new connection, but only when that cannot write twice:
-// it was never sent, or it is a plain read. A transaction never changes connection.
-class MysqlDatabase {
-  dialect = 'mysql';
-  inTransaction = false;
+// mysql2 errors carry the SQL and its values. Only the code (and, for a malformed statement,
+// MySQL's message) is passed on.
+function reported(error, operation, lost) {
+  if (error.code === 'PROTOCOL_SEQUENCE_TIMEOUT') {
+    return Object.assign(new Error('MySQL operation timed out. The connection was closed.'), { code: 'PROTOCOL_SEQUENCE_TIMEOUT' });
+  }
+  // mysql2 refuses a command with this message once it has closed the connection itself.
+  const unsent = error.unsent || / closed state$/.test(error.message || '');
+  const code = operation !== 'open' && (lost || error.fatal) ? 'PROTOCOL_CONNECTION_LOST' : error.code || 'DATABASE_ERROR';
+  const action = operation === 'open' ? 'connection' : 'operation';
+  const result = Object.assign(new Error(`MySQL ${action} failed (${code}).`), { code });
+  if (unsent) Object.defineProperty(result, 'unsent', { value: true });
+  if (error.code === 'ER_PARSE_ERROR' || error.code === 'ER_BAD_FIELD_ERROR') Object.defineProperty(result, 'sqlDetail', { value: error.sqlMessage });
+  return result;
+}
 
-  constructor(config, { readOnly = false, create = false } = {}) {
-    this.config = config;
-    this.readOnly = readOnly;
-    this.closed = false;
-    this.lock = `dash:${createHash('sha256').update(config.database.toLowerCase()).digest('hex').slice(0, 56)}`;
-    this.connect(create);
+// One MySQL connection.
+//
+// MySQL drops the connection when it restarts or after wait_timeout. The next statement
+// then moves to a new connection, but only when that cannot write twice: it was never
+// sent, or it is a plain read. A transaction never changes connection.
+class MysqlSession {
+  constructor(driver) {
+    this.driver = driver;
+    this.connection = null;
+    this.lost = false;
+    this.inTransaction = false;
   }
 
   // The server rolled this transaction back with its connection. It stays open here,
   // refusing every statement, until the caller ends it.
   get transactionLost() {
-    return this.inTransaction && !this.worker;
+    return this.inTransaction && !this.connection;
   }
 
-  connect(create = false) {
-    const { port1, port2 } = new MessageChannel();
-    this.port = port1;
-    this.signal = new Int32Array(new SharedArrayBuffer(4));
-    const worker = new Worker(path.join(__dirname, 'mysqlWorker.js'), {
-      workerData: { config: this.config, readOnly: this.readOnly, create, port: port2, signal: this.signal }, transferList: [port2],
-    });
-    this.worker = worker;
-    worker.on('error', () => { if (this.worker === worker) this.dispose(); });
-    worker.unref();
-    try { this.send('open'); } catch (error) { this.dispose(); throw error; }
+  async connect(create = false) {
+    const { config, readOnly } = this.driver;
+    const { createConnection, escapeId } = require('mysql2/promise');
+    const options = mysqlConnectionOptions(config);
+    let connection;
+    try {
+      try {
+        connection = await createConnection({ ...options, database: config.database });
+      } catch (error) {
+        if (!create || readOnly || error.code !== 'ER_BAD_DB_ERROR') throw error;
+        const bootstrap = await createConnection(options);
+        try {
+          await bootstrap.query(`CREATE DATABASE IF NOT EXISTS ${escapeId(config.database, true)} CHARACTER SET utf8mb4 COLLATE utf8mb4_bin`);
+        } finally { await bootstrap.end(); }
+        connection = await createConnection({ ...options, database: config.database });
+      }
+      // Whichever comes first: 'end' when the server just hangs up, 'error' when it sends a
+      // farewell packet before (after wait_timeout).
+      const lost = () => { if (this.connection === connection) this.lost = true; };
+      connection.on('error', lost);
+      connection.on('end', lost);
+      await connection.query('SET SESSION innodb_lock_wait_timeout = 5');
+      await connection.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+      if (readOnly) await connection.query('SET SESSION TRANSACTION READ ONLY');
+    } catch (error) {
+      connection?.destroy();
+      throw reported(error, 'open', false);
+    }
+    this.connection = connection;
+    this.lost = false;
   }
 
-  request(operation, sql, params) {
-    if (this.transactionLost) throw connectionLost();
-    return this.reconnecting(() => this.send(operation, sql, params),
-      (error) => !this.inTransaction && (error.unsent || isRead(sql)));
+  dispose() {
+    this.connection?.destroy();
+    this.connection = null;
+  }
+
+  async send(operation, sql, params) {
+    if (!this.connection) throw connectionLost();
+    if (this.lost) {
+      this.dispose();
+      throw Object.defineProperty(connectionLost(), 'unsent', { value: true });
+    }
+    const connection = this.connection;
+    try {
+      const [rows] = await connection[operation]({ sql, timeout: STATEMENT_TIMEOUT }, params);
+      return rows;
+    } catch (error) {
+      const result = reported(error, operation, this.lost && this.connection === connection);
+      if (isLost(result) || result.code === 'PROTOCOL_SEQUENCE_TIMEOUT') {
+        if (this.connection === connection) this.dispose();
+      }
+      throw result;
+    }
   }
 
   // Runs the action again on a new connection, once, if the connection was lost and
   // canRepeat allows it. A failed connection attempt is reported, not repeated.
-  reconnecting(action, canRepeat) {
-    if (this.closed) throw new Error('MySQL connection is closed.');
-    if (!this.worker) this.connect();
+  async reconnecting(action, canRepeat) {
+    if (!this.connection) await this.connect();
     try {
-      return action();
+      return await action();
     } catch (error) {
       if (!isLost(error) || !canRepeat(error)) throw error;
     }
-    this.connect();
+    await this.connect();
     return action();
   }
 
-  send(operation, sql, params) {
-    Atomics.store(this.signal, 0, 0);
-    this.port.postMessage({ operation, sql, params });
-    if (Atomics.wait(this.signal, 0, 0, 15000) === 'timed-out') {
-      this.dispose();
-      throw new Error('MySQL operation timed out. The connection was closed.');
+  async execute(kind, sql, params) {
+    if (this.transactionLost) throw connectionLost();
+    if (kind === 'exec') {
+      for (const statement of sql.split(';').map((item) => item.trim()).filter(Boolean)) {
+        await this.request('query', mysqlQuery(statement));
+      }
+      return undefined;
     }
-    const response = receiveMessageOnPort(this.port)?.message;
-    if (!response) {
-      this.dispose();
-      throw new Error('No response from the MySQL connection.');
-    }
-    if (response.error) {
-      const { code, detail, unsent } = response.error;
-      const action = operation === 'open' ? 'connection' : 'operation';
-      const error = Object.assign(new Error(`MySQL ${action} failed (${code}).`), { code });
-      if (unsent) Object.defineProperty(error, 'unsent', { value: true });
-      if (detail) Object.defineProperty(error, 'sqlDetail', { value: detail });
-      if (isLost(error)) this.dispose();
-      throw error;
-    }
-    return response.rows;
+    const rows = await this.request('execute', mysqlQuery(sql), params);
+    if (kind === 'get') return rows[0];
+    if (kind === 'all') return rows;
+    return { changes: rows.affectedRows, lastInsertRowid: rows.insertId };
   }
 
-  dispose() {
-    this.port.close();
-    void this.worker?.terminate();
-    this.worker = null;
+  request(operation, sql, params) {
+    if (this.inTransaction) return this.send(operation, sql, params);
+    return this.reconnecting(() => this.send(operation, sql, params), (error) => error.unsent || isRead(sql));
   }
 
-  close() {
-    try { if (this.worker) this.send('close'); } finally {
-      this.closed = true;
-      this.dispose();
-      this.inTransaction = false;
-    }
-  }
-
-  prepare(sql) {
-    const query = mysqlQuery(sql);
-    const run = (...params) => this.request('execute', query, params);
-    return {
-      get: (...params) => run(...params)[0],
-      all: run,
-      run: (...params) => {
-        const result = run(...params);
-        return { changes: result.affectedRows, lastInsertRowid: result.insertId };
-      },
-    };
-  }
-
-  begin() {
+  async begin() {
     // Nothing is written before the transaction starts, and a lost connection gives up
     // its lock, so both steps can be repeated together.
-    this.reconnecting(() => {
+    await this.reconnecting(async () => {
       // Serialize the app's read/modify/write transactions across Dash processes.
-      const [{ acquired }] = this.send('execute', 'SELECT GET_LOCK(?, 5) AS acquired', [this.lock]);
+      const [{ acquired }] = await this.send('execute', 'SELECT GET_LOCK(?, 5) AS acquired', [this.driver.lock]);
       if (acquired !== 1) throw new Error('The Dash MySQL database is busy. Try again.');
       try {
-        this.send('query', 'START TRANSACTION');
+        await this.send('query', 'START TRANSACTION');
       } catch (error) {
         this.dispose();
         throw error;
@@ -137,9 +153,9 @@ class MysqlDatabase {
     this.inTransaction = true;
   }
 
-  finish(statement) {
+  async finish(statement) {
     try {
-      if (!this.transactionLost) this.send('query', statement);
+      if (!this.transactionLost) await this.send('query', statement);
       else if (statement === 'COMMIT') throw connectionLost();
     } catch (error) {
       this.dispose();
@@ -147,19 +163,99 @@ class MysqlDatabase {
     } finally {
       this.inTransaction = false;
     }
-    if (!this.worker) return;
+    if (!this.connection) return;
     // The transaction has ended, so this cannot fail it any more. Closing also gives up the lock.
-    try { this.send('execute', 'SELECT RELEASE_LOCK(?)', [this.lock]); } catch { this.dispose(); }
+    try { await this.send('execute', 'SELECT RELEASE_LOCK(?)', [this.driver.lock]); } catch { this.dispose(); }
   }
 
-  exec(sql) {
-    for (const statement of sql.split(';').map((item) => item.trim()).filter(Boolean)) {
-      if (statement === 'BEGIN' || statement === 'BEGIN IMMEDIATE') this.begin();
-      else if (statement === 'COMMIT' || statement === 'ROLLBACK') {
-        if (this.inTransaction) this.finish(statement);
-      } else this.request('query', mysqlQuery(statement));
+  commit() {
+    return this.finish('COMMIT');
+  }
+
+  rollback() {
+    return this.finish('ROLLBACK');
+  }
+
+  async close() {
+    const connection = this.connection;
+    this.connection = null;
+    if (!connection) return;
+    if (this.lost) {
+      connection.destroy();
+      return;
     }
+    try { await connection.end(); } catch { connection.destroy(); }
   }
 }
 
-module.exports = { MysqlDatabase };
+// Lends out up to config.poolSize connections (MYSQL_POOL_SIZE), opened when first needed.
+// A statement outside a transaction takes any free connection, so reads do not wait for a
+// transaction to finish. The first connection is opened at startup.
+class MysqlDriver {
+  dialect = 'mysql';
+
+  constructor(config, { readOnly = false } = {}) {
+    this.config = config;
+    this.readOnly = readOnly;
+    this.size = Math.max(1, Number(config.poolSize) || 1);
+    this.sessions = [];
+    this.idle = [];
+    this.waiting = [];
+    this.lock = `dash:${createHash('sha256').update(config.database.toLowerCase()).digest('hex').slice(0, 56)}`;
+  }
+
+  async open(create) {
+    const session = new MysqlSession(this);
+    await session.connect(create);
+    this.sessions.push(session);
+    this.idle.push(session);
+  }
+
+  acquire(limit) {
+    const session = this.idle.pop();
+    if (session) return Promise.resolve(session);
+    if (this.sessions.length < this.size) {
+      const created = new MysqlSession(this);
+      this.sessions.push(created);
+      return Promise.resolve(created);
+    }
+    return new Promise((resolve, reject) => {
+      const waiter = { resolve, timer: setTimeout(() => {
+        this.waiting.splice(this.waiting.indexOf(waiter), 1);
+        reject(Object.assign(new Error('The Dash database is busy. Try again.'), { code: 'DATABASE_BUSY' }));
+      }, limit) };
+      this.waiting.push(waiter);
+    });
+  }
+
+  release(session) {
+    const next = this.waiting.shift();
+    if (next) {
+      clearTimeout(next.timer);
+      next.resolve(session);
+    } else this.idle.push(session);
+  }
+
+  async withSession(action, limit) {
+    const session = await this.acquire(limit);
+    try {
+      return await action(session);
+    } finally {
+      this.release(session);
+    }
+  }
+
+  async close() {
+    for (const waiter of this.waiting.splice(0)) clearTimeout(waiter.timer);
+    await Promise.all(this.sessions.map((session) => session.close()));
+  }
+}
+
+async function openMysql(config, { readOnly = false, create = false } = {}) {
+  const driver = new MysqlDriver(config, { readOnly });
+  // Open the first connection now, so a wrong address or password is reported at startup.
+  await driver.open(create);
+  return new Database(driver);
+}
+
+module.exports = { openMysql, MysqlSession };

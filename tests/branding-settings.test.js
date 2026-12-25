@@ -12,18 +12,18 @@ for (const [, name] of fs.readFileSync(path.join(__dirname, '../src/env.js'), 'u
 process.env.DATABASE_PATH = path.join(directory, 'dash.sqlite');
 const db = require('../src/db');
 
-after(() => {
-  db.close();
+after(async () => {
+  await db.close();
   assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-test('bundled old branding paths migrate once and later choices stay literal', () => {
-  db.init();
-  assert.equal(db.getConfig().ico, '/assets/brand/speedcloud-avatar.svg');
-  assert.equal(db.getConfig().sidebar_banner, '/assets/brand/speedcloud-header-light.svg');
-  assert.equal(db.getConfig().light_hex_color, '#f3f7ff');
-  db.close();
+test('bundled old branding paths migrate once and later choices stay literal', async () => {
+  await db.init();
+  assert.equal((await db.getConfig()).ico, '/assets/brand/speedcloud-avatar.svg');
+  assert.equal((await db.getConfig()).sidebar_banner, '/assets/brand/speedcloud-header-light.svg');
+  assert.equal((await db.getConfig()).light_hex_color, '#f3f7ff');
+  await db.close();
   const raw = new DatabaseSync(process.env.DATABASE_PATH);
   raw.exec(`DELETE FROM app_migration WHERE name = 'current-branding-settings'`);
   raw.exec(`UPDATE config SET
@@ -34,28 +34,28 @@ test('bundled old branding paths migrate once and later choices stay literal', (
     WHERE id = 1`);
   raw.close();
 
-  db.init();
-  assert.equal(db.getConfig().ico, '/assets/brand/speedcloud-avatar.svg');
-  assert.equal(db.getConfig().banner, '/assets/brand/speedcloud-header-light.svg');
-  assert.equal(db.getConfig().sidebar_banner, '/assets/brand/speedcloud-header-light.svg');
-  assert.equal(db.getConfig().light_hex_color, '#f3f7ff');
-  assert.equal(db.getConfig().deep_hex_color, '#20243c');
-  db.close();
+  await db.init();
+  assert.equal((await db.getConfig()).ico, '/assets/brand/speedcloud-avatar.svg');
+  assert.equal((await db.getConfig()).banner, '/assets/brand/speedcloud-header-light.svg');
+  assert.equal((await db.getConfig()).sidebar_banner, '/assets/brand/speedcloud-header-light.svg');
+  assert.equal((await db.getConfig()).light_hex_color, '#f3f7ff');
+  assert.equal((await db.getConfig()).deep_hex_color, '#20243c');
+  await db.close();
 
   const custom = new DatabaseSync(process.env.DATABASE_PATH);
   custom.exec(`DELETE FROM app_migration WHERE name = 'current-branding-settings'`);
   custom.exec(`UPDATE config SET ico = '/assets/custom/icon.svg', sidebar_banner = '/assets/custom/header.svg', light_hex_color = '#123456' WHERE id = 1`);
   custom.close();
-  db.init();
-  assert.equal(db.getConfig().ico, '/assets/custom/icon.svg');
-  assert.equal(db.getConfig().sidebar_banner, '/assets/custom/header.svg');
-  assert.equal(db.getConfig().light_hex_color, '#123456');
-  db.updateConfig({ ico: '/assets/brand/speedcloud-logo.png', light_hex_color: '#eef7f8' });
-  db.close();
-  db.init();
-  assert.equal(db.getConfig().ico, '/assets/brand/speedcloud-logo.png');
-  assert.equal(db.getConfig().sidebar_banner, '/assets/custom/header.svg');
-  assert.equal(db.getConfig().light_hex_color, '#eef7f8');
+  await db.init();
+  assert.equal((await db.getConfig()).ico, '/assets/custom/icon.svg');
+  assert.equal((await db.getConfig()).sidebar_banner, '/assets/custom/header.svg');
+  assert.equal((await db.getConfig()).light_hex_color, '#123456');
+  await db.updateConfig({ ico: '/assets/brand/speedcloud-logo.png', light_hex_color: '#eef7f8' });
+  await db.close();
+  await db.init();
+  assert.equal((await db.getConfig()).ico, '/assets/brand/speedcloud-logo.png');
+  assert.equal((await db.getConfig()).sidebar_banner, '/assets/custom/header.svg');
+  assert.equal((await db.getConfig()).light_hex_color, '#eef7f8');
 });
 
 test('the brand resolver respects saved icon and header paths', () => {
@@ -65,4 +65,18 @@ test('the brand resolver respects saved icon and header paths', () => {
   assert.equal(global.SpeedCloudBrand.resolve('/assets/brand/speedcloud-lockup-dark.png', 'lockup', '#ffffff'), '/assets/brand/speedcloud-lockup-dark.png');
   assert.equal(global.SpeedCloudBrand.resolve('/assets/custom/icon.svg', 'favicon', '#ffffff'), '/assets/custom/icon.svg');
   assert.equal(global.SpeedCloudBrand.resolve('/assets/brand/speedcloud-header-light.svg', 'lockup', '#10141f'), '/assets/brand/speedcloud-header-dark.svg');
+});
+
+test('the bundled wordmark is kept for SpeedCloud and chosen images are kept for every site', () => {
+  const { resolve, usesSiteName, markRole } = global.SpeedCloudBrand;
+  const wordmark = '/assets/brand/speedcloud-header-light.svg';
+  assert.equal(usesSiteName(wordmark, 'ExampleHost'), true);
+  assert.equal(usesSiteName('', 'SCResDash'), true);
+  assert.equal(usesSiteName(wordmark, ' speedcloud '), false);
+  assert.equal(usesSiteName('/assets/custom/header.svg', 'ExampleHost'), false);
+  assert.equal(usesSiteName('/assets/brand/speedcloud-lockup.svg', 'ExampleHost'), false);
+  assert.equal(markRole(''), 'mark');
+  assert.equal(markRole('/assets/brand/speedcloud-avatar.svg'), 'mark');
+  assert.equal(markRole('/assets/custom/icon.svg'), 'icon');
+  assert.equal(resolve('/assets/brand/speedcloud-avatar.svg', 'mark', '#ffffff'), '/assets/brand/speedcloud-mark.svg');
 });

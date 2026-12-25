@@ -29,18 +29,18 @@ let base;
 
 before(async () => {
   await fixture.setup();
-  db.init();
+  await db.init();
   for (const id of [adminId, userId, otherId]) {
-    db.upsertUserFromDiscord({ discord_id: id, discord_name: `User ${id.slice(-1)}`, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
+    await db.upsertUserFromDiscord({ discord_id: id, discord_name: `User ${id.slice(-1)}`, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
     const token = crypto.randomBytes(32).toString('base64url');
     const csrf = crypto.randomUUID();
     const sessionId = crypto.randomUUID();
-    db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: csrf,
+    await db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: csrf,
       expiresAt: new Date(Date.now() + 86400000).toISOString() });
-    db.attachSessionUser(sessionId, id);
+    await db.attachSessionUser(sessionId, id);
     sessions[id] = { Cookie: `dash_session=${token}`, 'X-CSRF-Token': csrf };
   }
-  db.updateUserAdmin(adminId, true);
+  await db.updateUserAdmin(adminId, true);
   server = http.createServer((req, res) => {
     handleApi(req, res, new URL(req.url, env.appUrl)).catch(() => { res.writeHead(500); res.end(); });
   });
@@ -50,7 +50,7 @@ before(async () => {
 
 after(async () => {
   if (server) { server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); }
-  db.close();
+  await db.close();
   await fixture.cleanup();
   assert.ok(path.basename(directory).startsWith('dash-rate-limit-test-'));
   fs.rmSync(directory, { recursive: true, force: true });

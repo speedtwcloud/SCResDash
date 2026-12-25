@@ -5,7 +5,7 @@ description: 從管理員控制台管理功能外掛、主題和語言包。說�
 tags: [plugins, themes, locales, recovery, admin]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-25T07:28:58.100Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -13,6 +13,12 @@ sources:
     resource: repo://public/assets/app/admin-plugins.js
   - id: openwiki-source-28438147ed6cbfc26ce25ba9
     resource: repo://public/assets/app/events.js
+  - id: openwiki-source-6676490382e13f8924d89fae
+    resource: repo://public/assets/app/extend-theme.js
+  - id: openwiki-source-09668f81f7c9f6b9883f0f84
+    resource: repo://public/assets/app/startup.js
+  - id: openwiki-source-fc7c8e1a33355a124f21712f
+    resource: repo://public/assets/app/theme.js
   - id: openwiki-source-ac0df4681c932e9fc2083ae6
     resource: repo://scripts/plugin-check.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
@@ -25,9 +31,13 @@ sources:
     resource: repo://src/services/plugins.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
+  - id: openwiki-source-1519b21d5e104e165103c0e0
+    resource: repo://tests/extend-theme.test.js
   - id: openwiki-source-d7c1a75850f60c19e44908ba
     resource: repo://tests/plugins.test.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+  - id: openwiki-source-0fab86ca46c56f584bd4cf54
+    resource: repo://tests/site-brand.test.js
+generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
 ---
 
 # 外掛套件、主題與救援
@@ -53,7 +63,7 @@ generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 - **共通欄位**：`id` 為小寫英文字母開頭、最多 63 字元，`default` 保留給內建主題；`version` 為「主版.次版.修補版」；`apiVersion` 必須是 `1`；`minDashVersion` 選填，高於目前 Dash 版本時可上傳但無法安裝或啟用。
 - **功能外掛**：`dashboardCard` 需有 `title` 與 `body`；提供 `url` 時必須是 http 或 https、不含帳號密碼，且要有 `linkLabel`。
 - **語言包**：`locale.code` 不可使用內建的 `zh-TW`、`en-US`，方向為 `ltr` 或 `rtl`，翻譯 1 到 2200 筆。
-- **主題**：只接受主機目錄中的套件。`styles` 最多 12 個 `.css`，沒有 `script` 時至少一個；`script` 是 `.js` 入口，會先以 `vm.Script` 做語法檢查。資產必須位於套件目錄內、副檔名在允許清單中且不超過 16 MB。`baseStyles` 選填布林值，決定是否先載入基本版面的 CSS。
+- **主題**：只接受主機目錄中的套件。`styles` 最多 12 個 `.css`，沒有 `script` 時至少一個；`script` 是 `.js` 入口，會先以 `vm.Script` 做語法檢查。資產必須位於套件目錄內、副檔名在允許清單中且不超過 16 MB。`baseStyles` 選填布林值，預設 `true`，會先套用 SpeedCloud 的 CSS；整套樣式都自己寫的主題才設為 `false`。
 
 驗證失敗時拋出 `PLUGIN_*` 代碼，並以 `field` 指向出問題的欄位，例如 `dashboardCard.body` 或 `styles[0]`，解析器訊息放在 `detail`。
 
@@ -61,7 +71,7 @@ generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 
 `npm run plugin:check -- <套件目錄或 .zip> [...]` 用同一套規則檢查套件，列出錯誤代碼、欄位與修正提示。套件已放在 `packages/<id>/<version>/` 結構內時，另外核對資料夾名稱與 `plugin.json` 是否一致。加上 `--json` 會輸出機器可讀結果；任一項失敗時結束代碼為 1，可直接用在 CI。
 
-`examples/plugins/` 提供四個範例：只有 `plugin.json` 的 `dashboard-notice`、部分翻譯的 `language-ja`、純 CSS 的 `theme-css-palette`，以及用 `baseStyles` 保留基本版面的腳本主題 `theme-script-starter`。`tests/plugins.test.js` 要求每個範例都通過驗證，修改格式規則時也要讓範例保持有效。
+`examples/plugins/` 提供四個範例：只有 `plugin.json` 的 `dashboard-notice`、部分翻譯的 `language-ja`、只換色彩變數的純 CSS 主題 `theme-css-palette`，以及換掉標語、吉祥物與主色的腳本主題 `theme-script-starter`。`tests/plugins.test.js` 要求每個範例都通過驗證，修改格式規則時也要讓範例保持有效。
 
 ## 套件版本與狀態
 
@@ -77,21 +87,25 @@ generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 
 - **items**：內建 SpeedCloud 與每個可讀取或已安裝的套件，包含已安裝版本、是否啟用、是否使用中、各版本是否相容、最新相容版本與 `updateAvailable`。已安裝版本缺檔或不相容時標為 `unavailable`。
 - **issues**：無法讀取的版本，例如資料夾名稱不符規則、與 `plugin.json` 的 `id`、`version` 不一致、JSON 損毀或主題資產缺漏。每筆附錯誤代碼、欄位與細節。後台在列表上方顯示「N 個套件版本無法讀取」，展開可看到 `packages/<id>/<version>` 路徑與原因。修正檔案後重新整理即可。
-- **主題狀態**：`configuredTheme` 是站點設定的主題，`activeTheme` 是實際使用的主題，`forcedDefault` 表示主機強制救援。
+- **主題狀態**：`configuredTheme` 是站點設定的主題，`activeTheme` 是實際使用的主題，`forcedDefault` 表示主機強制使用 SpeedCloud。
 
 讀取選定套件時以 `plugin.json` 的修改時間與大小做快取，每次寫入後清除。
 
 ## 頁面如何取得套件
 
 - `/api/bootstrap` 的 `pluginCards` 與 `languages` 來自 `publicExtensions()`，只包含已啟用且相容的套件。已啟用的語言包由 `/_dash-language/<id>/<version>/<code>.json` 提供給前端，缺少的鍵沿用英文。啟用語言包前會檢查是否與其他已啟用的語言包同碼，衝突時回傳 `PLUGIN_LANGUAGE_CONFLICT`。
-- `sendIndex` 依站點主題產生 SPA 的 HTML，插入品牌、樣式及主題入口。主題資產使用 `/_dash-theme/<id>/<version>/…`，只提供 manifest 列出的 `styles`、`script`，以及 `assets/` 下非 JS、CSS 的檔案，回應帶一小時快取並以 ETag 重新驗證。主題設定 `baseStyles`，或是沒有 `script` 的純 CSS 主題時，頁面會先載入 `/assets/default-theme.css`。
-- 腳本主題以 `window.SCResDashTheme = function (ui) { … }` 登錄工廠。Dash 在所有前端模組載入後，把凍結的 `ui` 物件傳入，主題回傳的繪製函式與 hooks 合併到基本版面。Dash 的函式不在 `window` 上，主題只能使用 `ui` 提供的部分；`ui` 的內容與復原方式見 [前端與多語言](frontend-and-locales.md#站點品牌與主題)。頁面操作仍沿用核心路由、表單與 API。使用者的明暗選擇是個人偏好。
+- SpeedCloud 是唯一的基本版面，位於 `src/themes/speedcloud/`。`sendIndex` 一律先放入 SpeedCloud 的樣式與腳本，再放站點選用的外部主題；外部主題只提供要改的部分，其餘沿用 SpeedCloud。主題資產使用 `/_dash-theme/<id>/<version>/…`，只提供 manifest 列出的 `styles`、`script`，以及 `assets/` 下非 JS、CSS 的檔案，回應帶一小時快取並以 ETag 重新驗證。首頁連結的樣式與腳本網址另帶內容雜湊，所以內容一變就會重新下載，不必升版。主題設定 `"baseStyles": false` 時，SpeedCloud 的樣式標籤仍在頁面上，但標成 `disabled`，主題故障時才啟用。
+- 腳本主題以 `window.SCResDashTheme = function (ui) { … }` 登錄工廠。Dash 在所有前端模組載入後，把凍結的 `ui` 物件傳入，`extend-theme.js` 把主題回傳的內容疊在 SpeedCloud 上：省略的函式沿用 SpeedCloud，`messages` 逐句合併，`mount` 與 `unmount` 先執行 SpeedCloud 的再執行主題的，`brandAsset` 回傳 `undefined` 的圖片沿用 SpeedCloud。主題自己提供 `renderShell` 時，SpeedCloud 的導覽 hooks 不會沿用。Dash 的函式不在 `window` 上，主題只能使用 `ui` 提供的部分，其中產生標記的函式（例如 `icon`、`pageHead`）回傳一般字串。SweetAlert2 在頁面畫好後才載入，主題初始化時 `window.Swal` 可能還不存在。`ui` 的內容與復原方式見 [前端與多語言](frontend-and-locales.md#站點品牌與主題)。頁面操作仍沿用核心路由、表單與 API。使用者的明暗選擇是個人偏好。
 
 ## 判斷現在在哪一種版面
 
 管理目錄分別回報已設定與實際使用的主題。已選的外部主題缺檔或版本不相容時，站點回到內建 SpeedCloud，管理員仍可查到原本的主題選擇。
 
-若主題在瀏覽器內妨礙操作，可開啟 `/admin/settings/plugins?theme=default`。此參數讓該分頁使用基本版面與核心頁面，站內換頁時會保留，站點設定仍可在目錄裡選擇。若需要整站先以基本版面復原，維運者可設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟；此時套用其他主題會回傳 `PLUGIN_DEFAULT_FORCED`。將內建 SpeedCloud 設回站點主題可在目錄中選擇「套用主題」；解除強制救援後，伺服器會按站點設定載入。
+若主題在瀏覽器內妨礙操作，可開啟 `/admin/settings/plugins?theme=default`。此參數讓該分頁改用 SpeedCloud，站內換頁時會保留，站點設定仍可在目錄裡選擇。繪製函式拋錯或回傳空白時，頁面也會自動改用 SpeedCloud。若需要整站先回到 SpeedCloud，維運者可設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟；此時套用其他主題會回傳 `PLUGIN_DEFAULT_FORCED`。將內建 SpeedCloud 設回站點主題可在目錄中選擇「套用主題」；解除強制設定後，伺服器會按站點設定載入。
+
+## 舊版主題
+
+0.7.0 與更早的版本讓外部主題疊在另一套簡易版面上，那套版面已移除。為舊版製作的主題需要調整，項目見 [docs/PLUGINS.md 的「從舊版主題升級」](../../docs/PLUGINS.md#從舊版主題升級)。
 
 ## 修改與驗證
 
@@ -101,7 +115,9 @@ generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
 
 | 測試 | 涵蓋內容 |
 | --- | --- |
-| `tests/plugins.test.js` | 範例通過驗證、錯誤指向欄位、目錄回報無法讀取的套件與可用更新、過期寫入鎖、`plugin:check` 的目錄與 ZIP 檢查 |
+| `tests/plugins.test.js` | 範例通過驗證、SpeedCloud 先於外部主題載入、錯誤指向欄位、目錄回報無法讀取的套件與可用更新、過期寫入鎖、`plugin:check` 的目錄與 ZIP 檢查 |
+| `tests/extend-theme.test.js` | 外部主題只改一部分時，其餘沿用 SpeedCloud |
+| `tests/site-brand.test.js` | 首頁的主題檔案網址帶內容雜湊、`?theme=default` 不載入外部主題 |
 | `tests/api.test.js` | 權限與 CSRF、ZIP 匯入與大小限制、安裝、啟用、更新與移除、使用中套件的保護、主題復原與語言衝突 |
 
 改到主題頁面時，以隔離環境檢查套用前後的實際畫面與基礎操作。

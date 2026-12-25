@@ -53,8 +53,8 @@ test('menu saves a validated Discord category with hidden prompts and preserves 
   await inTemporaryDirectory(async () => {
     const unchanged = '# Custom comment\r\nAPP_URL=https://dash.example.test\r\nPANEL_PROVIDER=pelican\r\n' +
       'PANEL_APPLICATION_API_KEY=panel-key\r\nCUSTOM_KEY="untouched value"\r\n';
-    fs.writeFileSync('.env', unchanged + 'DISCORD_CLIENT_SECRET=old-secret\r\nDISCORD_BOT_TOKEN=old-bot-token\r\n');
-    const prompts = answers(['2', 'invalid', '123456789012345678', 'new-secret', '', '', '', '-', 'yes']);
+    fs.writeFileSync('.env', unchanged + 'DISCORD_CLIENT_SECRET=old-secret\r\nDISCORD_BOT_TOKEN=old-bot-token\r\nDISCORD_AUTO_JOIN=false\r\n');
+    const prompts = answers(['2', 'invalid', '123456789012345678', 'new-secret', '', '', '', '-', 'maybe', 'n', '-', '', 'yes']);
     await main([], { prompts });
     const result = fs.readFileSync('.env', 'utf8');
     assert(result.startsWith(unchanged));
@@ -64,6 +64,11 @@ test('menu saves a validated Discord category with hidden prompts and preserves 
     assert.equal(env.DISCORD_CLIENT_SECRET, 'new-secret');
     assert.equal(env.DISCORD_BOT_TOKEN, '');
     assert.equal(env.DISCORD_REDIRECT_URI, undefined);
+    // A dash returns a sign-in rule to automatic; an untouched one stays that way.
+    assert.deepEqual([env.DISCORD_REQUIRE_GUILD, env.DISCORD_AUTO_JOIN, env.DISCORD_REQUIRE_ROLE], ['false', '', undefined]);
+    assert.deepEqual(prompts.questions.filter(({ label }) => label.includes('for automatic')).map(({ label }) => label.match(/\((.+)\): $/)[1]), [
+      'automatic', 'automatic', 'false', 'automatic',
+    ]);
     assert(prompts.questions.some(({ label }) => label.includes('https://dash.example.test/auth/discord/callback')));
     assert.deepEqual(prompts.questions.filter(({ secret }) => secret).map(({ label }) => label), [
       'OAuth client secret (saved): ', 'Bot token (saved): ',
@@ -99,7 +104,7 @@ test('the database wizard initializes SQLite only when requested', async () => {
 
 test('skipping MySQL initialization saves the connection with a hidden, exact password', async () => {
   await inTemporaryDirectory(async () => {
-    const prompts = answers(['mysql', 'not-connected.example.invalid', '3307', 'restored_dash', 'dash', ' pass ! ', 'yes', '', 'yes', 'no']);
+    const prompts = answers(['mysql', 'not-connected.example.invalid', '3307', 'restored_dash', 'dash', ' pass ! ', 'yes', '', '4', 'yes', 'no']);
     await main(['database'], { prompts });
     const env = parseEnv(fs.readFileSync('.env', 'utf8'));
     assert.equal(env.DATABASE_DRIVER, 'mysql');
@@ -107,6 +112,7 @@ test('skipping MySQL initialization saves the connection with a hidden, exact pa
     assert.equal(env.MYSQL_DATABASE, 'restored_dash');
     assert.equal(env.MYSQL_PORT, '3307');
     assert.equal(env.MYSQL_TLS, 'true');
+    assert.equal(env.MYSQL_POOL_SIZE, '4');
     assert.equal(env.MYSQL_PASSWORD, ' pass ! ');
     assert.equal(prompts.questions.find(({ secret }) => secret).label, 'Database password (hidden): ');
     assert.deepEqual(fs.readdirSync('.'), ['.env']);

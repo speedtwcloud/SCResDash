@@ -15,6 +15,16 @@ function fail(code, detail = '', extra = {}) {
   return Object.assign(new Error(detail ? `${code}: ${detail}` : code), { code, ...extra });
 }
 
+// GitHub answers 403 or 429 when the request limit is used up and says when to try again.
+function rateLimitedUntil(response) {
+  if (response.status !== 403 && response.status !== 429) return 0;
+  const reset = Number(response.headers.get('x-ratelimit-reset'));
+  if (response.headers.get('x-ratelimit-remaining') === '0' && reset > 0) return reset * 1000;
+  const wait = Number(response.headers.get('retry-after'));
+  if (wait > 0) return Date.now() + wait * 1000;
+  return response.status === 429 ? Date.now() + 60 * 1000 : 0;
+}
+
 function createSource({ repository, token = '', fetchImpl = globalThis.fetch, apiBase = API_BASE, allowedHosts = DOWNLOAD_HOSTS, allowHttp = false } = {}) {
   if (!REPOSITORY.test(String(repository))) throw fail('UPDATE_REPOSITORY_INVALID');
   const hosts = new Set(allowedHosts);
@@ -27,12 +37,27 @@ function createSource({ repository, token = '', fetchImpl = globalThis.fetch, ap
     return url;
   }
   const api = checkUrl(apiBase);
+  let credential = token;
 
-  async function request(target, { accept, maxBytes, timeoutMs, exactBytes = null }) {
+  // A public repository needs no token, so an expired one must not stop updates.
+  // If GitHub also refuses the anonymous request, the token is what the administrator has to fix.
+  async function request(target, options) {
+    try {
+      return await send(target, options, credential);
+    } catch (error) {
+      if (!credential || error.status !== 401) throw error;
+      const result = await send(target, options, '').catch(() => { throw error; });
+      credential = '';
+      console.warn('[Dash] GitHub rejected DASH_UPDATE_GITHUB_TOKEN. Continuing without it; renew or remove it in .env.');
+      return result;
+    }
+  }
+
+  async function send(target, { accept, maxBytes, timeoutMs, exactBytes = null }, authorization) {
     let url = checkUrl(target);
     for (let hop = 0; hop <= REDIRECTS; hop += 1) {
       const headers = { Accept: accept, 'User-Agent': 'SCResDash-Updater', 'X-GitHub-Api-Version': '2022-11-28' };
-      if (token && url.host === api.host) headers.Authorization = `Bearer ${token}`;
+      if (authorization && url.host === api.host) headers.Authorization = `Bearer ${authorization}`;
       let response;
       try {
         response = await fetchImpl(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
@@ -48,6 +73,8 @@ function createSource({ repository, token = '', fetchImpl = globalThis.fetch, ap
       }
       if (!response.ok) {
         await response.body?.cancel().catch(() => {});
+        const retryAt = rateLimitedUntil(response);
+        if (retryAt) throw fail('UPDATE_SOURCE_RATE_LIMITED', `HTTP ${response.status}`, { status: response.status, retryAt });
         const code = response.status === 404 ? 'UPDATE_RELEASE_NOT_FOUND'
           : response.status === 401 || response.status === 403 ? 'UPDATE_SOURCE_FORBIDDEN' : 'UPDATE_SOURCE_UNREACHABLE';
         throw fail(code, `HTTP ${response.status}`, { status: response.status });

@@ -1,6 +1,6 @@
 # 一鍵更新
 
-[建置指南](SETUP.md) · [版本安裝與更新](RELEASE.md) · [安全規劃](SECURITY.md)
+[建置指南](SETUP.md) · [版本安裝與更新](RELEASE.md) · [上線安全檢查](setup/security.md)
 
 管理員可在後台 **系統設定 → 系統更新** 檢查新版本，確認更新說明後按 **更新到 vX.Y.Z**。Dash 會下載 GitHub Release 的封包，驗證 SHA-256 與發布簽章，備份資料後切換程式檔案、更新資料庫結構並試啟動新版本。任何一步失敗都會自動還原成原本的版本。整個過程通常在一分鐘內完成，網站只在切換檔案到重新啟動之間顯示維護頁。
 
@@ -32,7 +32,7 @@ npm --silent run environment:update
 | 設定 | 用途 |
 | --- | --- |
 | `DASH_UPDATE_MODE` | `install`（預設）可檢查並安裝；`check` 只顯示新版本；`off` 完全不連線 GitHub。 |
-| `DASH_UPDATE_GITHUB_TOKEN` | 只有發布儲存庫為私人時需要。使用只讀的細粒度 token，權限為 `Contents: Read`。 |
+| `DASH_UPDATE_GITHUB_TOKEN` | 只有發布儲存庫為私人時需要。使用只讀的細粒度 token，權限為 `Contents: Read`。儲存庫公開時，過期的 token 會自動略過，改用不帶 token 的方式查詢。 |
 | `DASH_UPDATE_REPOSITORY` | 發布來源 `owner/name`。留空使用官方 SCResDash；只有自行維護分支時才修改。 |
 | `DASH_UPDATE_PUBLIC_KEYS` | 額外信任的發布公鑰，以逗號分隔。官方公鑰已內建，不需要填寫。 |
 | `DASH_UPDATE_REQUIRE_SIGNATURE` | 留空或 `true` 時每個版本都必須有有效簽章。只有自行維護、不簽章的分支才設為 `false`。 |
@@ -69,6 +69,8 @@ Dash 保留最近三次更新的備份，較舊的備份會在更新成功後刪
 `RESTORE.txt` 列出這次更新的實際路徑與還原指令。手動還原時先停止服務，以 `dash` 帳號執行指令，再啟動服務。
 
 使用 MySQL 時，自動還原只放回程式檔案，資料庫保留新版本新增的欄位與資料表，舊版本通常仍可使用。完整的 `database.sql` 備份保留在備份資料夾，舊版本無法使用目前的資料庫時，再匯入空的資料庫。
+
+還原到不支援後台登入規則的版本後，舊版不會讀取後台儲存的值，請確認 `.env` 的登入設定符合需要。
 
 ## 安全設計
 

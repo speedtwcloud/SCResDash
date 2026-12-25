@@ -1,6 +1,7 @@
 // The page shell: sign-in, sidebar, resource strip, page heads, feedback and loading states.
 
 import { root, state, icon, escapeHtml } from './core.js';
+import { html, raw } from './html.js';
 import { t } from './i18n.js';
 import { dialog } from './dialogs.js';
 import { number, formatMib, percent } from './format.js';
@@ -8,6 +9,7 @@ import { closeEggPickers } from './member.js';
 import { adminCollections, selectAdminTab } from './admin-common.js';
 import { adminNodeDrafts } from './admin-catalog.js';
 import { syncAdminResourceForm, currentAdminEditForm, adminFormEdits, syncAdminDashboardForm } from './admin-users.js';
+import { syncLoginRulesForm } from './admin-login-rules.js';
 import { syncColorInput } from './events.js';
 import { theme, renderThemeView, mountTheme, unmountTheme } from './theme.js';
 
@@ -30,20 +32,40 @@ async function showAuthDialogIfNeeded() {
     return;
   }
 
+  const invite = links.discord && links.discord !== '#' ? links.discord : '';
+  const termsChannel = links.discordTermsChannel && links.discordTermsChannel !== '#' ? links.discordTermsChannel : '';
+  const body = t(`login.error.${error}.${invite || !['not_in_discord', 'discord_join_failed', 'guild_required'].includes(error) ? 'body' : 'bodyNoInvite'}`);
+
   if (error === 'not_in_discord' || error === 'discord_join_failed') {
-    const hasInvite = links.discord && links.discord !== '#';
     const result = await dialog({
       icon: 'warning',
       title: t(`login.error.${error}.title`),
-      text: t(`login.error.${error}.body`),
-      showDenyButton: hasInvite,
+      text: body,
+      showDenyButton: Boolean(invite),
       showCancelButton: true,
       confirmButtonText: t('login.join'),
       denyButtonText: t('login.inviteFallback'),
       cancelButtonText: t('common.later'),
     });
     if (result.isConfirmed) location.href = '/auth/discord';
-    if (result.isDenied && hasInvite) location.href = links.discord;
+    if (result.isDenied) location.href = invite;
+    return;
+  }
+
+  // Dash adds nobody here: the visitor joins on their own, then signs in again.
+  if (error === 'guild_required') {
+    const result = await dialog({
+      icon: 'info',
+      title: t('login.error.guild_required.title'),
+      text: body,
+      showDenyButton: Boolean(invite),
+      showCancelButton: true,
+      confirmButtonText: t(invite ? 'login.openInvite' : 'login.signInAgain'),
+      denyButtonText: t('login.joined'),
+      cancelButtonText: t('common.later'),
+    });
+    if (result.isConfirmed) location.href = invite || '/auth/discord';
+    if (result.isDenied) location.href = '/auth/discord';
     return;
   }
 
@@ -51,26 +73,46 @@ async function showAuthDialogIfNeeded() {
     const result = await dialog({
       icon: 'info',
       title: t('login.error.terms.title'),
-      text: t('login.error.terms.body'),
-      showDenyButton: true,
+      text: body,
+      showDenyButton: Boolean(termsChannel),
       showCancelButton: true,
       confirmButtonText: t('login.retry'),
       denyButtonText: t('login.openTermsChannel'),
       cancelButtonText: t('common.later'),
     });
     if (result.isConfirmed) location.href = '/auth/discord';
-    if (result.isDenied && links.discordTermsChannel && links.discordTermsChannel !== '#') location.href = links.discordTermsChannel;
+    if (result.isDenied) location.href = termsChannel;
     return;
   }
 
   const title = t(`login.error.${error}.title`);
-  const body = t(`login.error.${error}.body`);
   await dialog({
     icon: 'error',
     title: title.includes('login.error') ? t('login.error.generic.title') : title,
     text: body.includes('login.error') ? t('login.error.generic.body') : body,
     confirmButtonText: t('common.confirm'),
   });
+}
+
+// Dash writes the credit itself, so every theme shows it. A theme can mark another spot with [data-project-credit].
+function placeProjectCredit(main) {
+  let credit = root.querySelector('[data-project-credit]');
+  if (!credit) {
+    credit = document.createElement('footer');
+    if (main) main.after(credit);
+    else root.append(credit);
+  }
+  // The server adds this for a theme with its own credit; it is gone again when that theme fails.
+  const own = document.querySelector('meta[name="dash-credit"]');
+  const text = own ? own.content : t('community.poweredBy');
+  const url = own ? own.dataset.url : 'https://github.com/speedtwcloud/SCResDash';
+  // Inside the site the credit follows the site's name, unless that name is the credit's own.
+  const site = main ? state.bootstrap.config.name || '' : '';
+  const prefix = site && (own || site.trim().toLowerCase() !== 'scresdash') ? `${site} - ` : '';
+  credit.classList.add('project-credit');
+  credit.innerHTML = String(url
+    ? html`${prefix}<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`
+    : html`${prefix}<span>${text}</span>`);
 }
 
 export function renderLogin() {
@@ -85,6 +127,7 @@ export function renderLogin() {
   document.body.classList.remove('menu-open');
   delete root.dataset.shellKey;
   root.innerHTML = renderThemeView("renderLogin");
+  placeProjectCredit();
   mountTheme();
   showAuthDialogIfNeeded();
 }
@@ -283,6 +326,7 @@ export function setShellContent(content, showResources) {
     unmountTheme();
     root.innerHTML = renderThemeView('renderShell', content, showResources);
     root.dataset.shellKey = key;
+    placeProjectCredit(root.querySelector('.main'));
   } else {
     unmountTheme(main);
     main.innerHTML = `${showResources ? resourceStrip() : ''}${content}`;
@@ -301,12 +345,14 @@ export function setShellContent(content, showResources) {
   if (draft && nextEdit?.dataset.path === originalPath) {
     for (const [name, value] of Object.entries(draft)) {
       const field = nextEdit.elements.namedItem(name);
-      field.value = value;
+      if (field.type === 'checkbox') field.checked = value;
+      else field.value = value;
       syncColorInput(field);
     }
     if (nextEdit.id === 'admin-user-resources-form') syncAdminResourceForm(nextEdit);
   }
   if (nextEdit?.id === 'admin-dashboard-settings-form') syncAdminDashboardForm(nextEdit);
+  if (nextEdit?.id === 'admin-login-rules-form') syncLoginRulesForm(nextEdit);
   const activeCollections = new Set([...root.querySelectorAll('[data-admin-collection]')].map(el => el.dataset.adminCollection));
   for (const id of adminCollections.keys()) {
     if (!activeCollections.has(id)) adminCollections.delete(id);
@@ -314,15 +360,19 @@ export function setShellContent(content, showResources) {
   mountTheme(page);
 }
 
+/**
+ * @param {string} title @param {string} subtitle @param {import('./html.js').Markup} [actions]
+ * @param {import('./html.js').Markup} [context] markup shown above the title
+ */
 export function pageHead(title, subtitle, actions = '', context = t(location.pathname.startsWith('/admin') ? 'community.adminSpace' : 'community.yourSpace')) {
-  return `
+  return html`
     <header class="page-head">
       <div>
-        <span class="page-context">${context}</span>
-        <h1 class="page-title">${escapeHtml(title)}</h1>
-        <p class="page-subtitle">${escapeHtml(subtitle)}</p>
+        <span class="page-context">${raw(context)}</span>
+        <h1 class="page-title">${title}</h1>
+        <p class="page-subtitle">${subtitle}</p>
       </div>
-      ${actions}
+      ${raw(actions)}
     </header>
   `;
 }
@@ -346,12 +396,16 @@ export function friendlyEmpty(title, detail, action = '', { kind = 'empty', clas
 }
 
 // Admin feedback stays compact: a status-toned icon, the message and any retry beside it.
+/**
+ * @param {string} kind @param {string} message
+ * @param {{ title?: string, action?: import('./html.js').Markup, className?: string }} [options]
+ */
 export function adminFeedback(kind, message, { title = '', action = '', className = '' } = {}) {
   const classes = ['admin-table-empty', 'admin-feedback', `admin-feedback-${kind}`, className].filter(Boolean).join(' ');
-  const role = kind === 'error' || kind === 'offline' ? ' role="alert"' : '';
-  return `<div class="${classes}"${role}>
+  const role = kind === 'error' || kind === 'offline' ? html` role="alert"` : '';
+  return html`<div class="${classes}"${role}>
     <span class="admin-feedback-icon" aria-hidden="true">${icon(feedbackIcons[kind] || 'inbox')}</span>
-    <span class="admin-feedback-copy">${title ? `<strong>${escapeHtml(title)}</strong>` : ''}<span>${escapeHtml(message)}</span></span>${action}
+    <span class="admin-feedback-copy">${title && html`<strong>${title}</strong>`}<span>${message}</span></span>${raw(action)}
   </div>`;
 }
 

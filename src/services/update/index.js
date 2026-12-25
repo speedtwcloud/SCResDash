@@ -129,16 +129,12 @@ function defaultDatabase() {
       if (config.driver === 'mysql') {
         const { openDatabase } = require('../../database');
         const { writeMysqlBackup } = require('../../database/mysqlBackup');
-        const connection = openDatabase(config);
+        const connection = await openDatabase(config);
         try {
-          connection.exec('BEGIN');
-          writeMysqlBackup(connection, path.join(directory, 'database.sql'));
-          connection.exec('COMMIT');
-        } catch (error) {
-          try { connection.exec('ROLLBACK'); } catch {}
-          throw error;
+          // One transaction, so every table is read from the same snapshot.
+          await connection.transaction(() => writeMysqlBackup(connection, path.join(directory, 'database.sql')));
         } finally {
-          connection.close();
+          await connection.close();
         }
         return 'database.sql';
       }
@@ -153,16 +149,16 @@ function defaultDatabase() {
     },
     // MySQL schema changes are additive, so the old release can keep using the
     // migrated schema. The dump stays in the backup folder for a manual restore.
-    restore(directory) {
+    async restore(directory) {
       if (config.driver === 'mysql') return false;
-      db.close();
+      await db.close();
       const mode = fs.statSync(config.path).mode & 0o777;
       const temporary = `${config.path}.restore-${process.pid}`;
       fs.copyFileSync(path.join(directory, 'database.sqlite'), temporary);
       fs.chmodSync(temporary, mode);
       fs.renameSync(temporary, config.path);
       for (const suffix of ['-wal', '-shm']) fs.rmSync(`${config.path}${suffix}`, { force: true });
-      db.init();
+      await db.init();
       return true;
     },
     restoreCommands(directory) {
@@ -245,7 +241,8 @@ function createUpdater(options = {}) {
   const maintenance = options.maintenance || createMaintenance();
   const exit = options.exit || ((code) => setTimeout(() => process.exit(code), 1500));
   const logAction = options.logAction || ((discordId, type, detail) => {
-    try { require('../../db').logUserAction(discordId, type, detail); } catch (error) { console.warn('[Dash] Update log failed:', error.message); }
+    Promise.resolve().then(() => require('../../db').logUserAction(discordId, type, detail))
+      .catch((error) => console.warn('[Dash] Update log failed:', error.message));
   });
   const platform = options.platform || process.platform;
   const environment = options.environment || process.env;
@@ -321,6 +318,8 @@ function createUpdater(options = {}) {
 
   async function check({ force = false } = {}) {
     if (settings.mode === 'off') return cache;
+    // GitHub asks clients not to retry before the time it gave.
+    if (cache.retryAt > Date.now()) return cache;
     const age = Date.now() - cache.checkedAt;
     const fresh = cache.error ? age < CHECK_RETRY_MS : age < CHECK_TTL_MS;
     if ((fresh && !force) || (force && age < FORCED_CHECK_INTERVAL_MS)) return cache;
@@ -328,7 +327,7 @@ function createUpdater(options = {}) {
       try {
         cache = { checkedAt: Date.now(), release: await releaseSource().latestRelease(), error: null };
       } catch (error) {
-        cache = { checkedAt: Date.now(), release: cache.release, error: error.code || 'UPDATE_SOURCE_UNREACHABLE' };
+        cache = { checkedAt: Date.now(), release: cache.release, error: error.code || 'UPDATE_SOURCE_UNREACHABLE', retryAt: error.retryAt };
       } finally {
         checking = null;
       }
@@ -398,6 +397,7 @@ function createUpdater(options = {}) {
       verification: { sha256: true, signature: settings.requireSignature },
       checkedAt: cache.checkedAt ? new Date(cache.checkedAt).toISOString() : null,
       checkError: cache.error,
+      checkRetryAt: cache.retryAt ? new Date(cache.retryAt).toISOString() : null,
       latest: publicRelease(cache.release),
       available: settings.mode !== 'off' && available(),
       preflight: settings.mode === 'install' ? preflight() : { errors: [], warnings: [] },

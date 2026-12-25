@@ -2,7 +2,7 @@
 
 import { root, state, escapeHtml } from './core.js';
 import { translated } from './i18n.js';
-import { showRootAdminProfileReview, showInitialPanelCredentials, notify } from './dialogs.js';
+import { showRootAdminProfileReview, showInitialPanelCredentials, notify, preloadSwal } from './dialogs.js';
 import { applyTheme } from './branding.js';
 import { refreshBootstrap } from './api.js';
 import { syncShellState, handleKeydown, feedbackKind } from './shell.js';
@@ -14,13 +14,15 @@ import {
 } from './admin-users.js';
 import { render } from './router.js';
 import { handleClick, handleSubmit, handleChange, handleInput } from './events.js';
-import { theme, unmountTheme } from './theme.js';
+import { theme, attachNavigation, unmountTheme } from './theme.js';
+import { resetLoginRulesForm } from './admin-login-rules.js';
 
 export async function start() {
   document.body.classList.toggle('motion-paused', document.hidden);
   applyTheme();
   await refreshBootstrap();
   await render();
+  preloadSwal();
   document.addEventListener('click', handleClick);
   document.addEventListener('toggle', (event) => {
     if (event.target.matches?.('.admin-update-log')) updateView.logOpen = event.target.open;
@@ -38,7 +40,7 @@ export async function start() {
     if (event.target !== firstInvalid) return;
     selectAdminTab(document.getElementById(section.getAttribute('aria-labelledby')));
   }, true);
-  theme.attachNavigation?.();
+  attachNavigation();
   window.matchMedia('(max-width: 980px)').addEventListener('change', () => {
     state.sidebarOpen = false;
     syncShellState();
@@ -50,6 +52,11 @@ export async function start() {
       for (const field of form.querySelectorAll('input')) field.value = field.defaultValue;
       form.querySelector('[data-admin-dashboard-save-error]').hidden = true;
       syncAdminDashboardForm(form);
+      return;
+    }
+    if (form.id === 'admin-login-rules-form') {
+      event.preventDefault();
+      resetLoginRulesForm(form);
       return;
     }
     if (form.id !== 'admin-user-resources-form') return;
@@ -87,6 +94,8 @@ export function showStartupError(error) {
   root.innerHTML = `<main class="boot-screen">${art}<p role="alert">${escapeHtml(error.message)}</p><button id="locale-retry" type="button" class="primary">${retryText}</button></main>`;
   document.getElementById('locale-retry').addEventListener('click', (event) => {
     event.currentTarget.disabled = true;
+    // Without a theme there is nothing to start with; loading the page again fetches it.
+    if (!theme.renderShell) return location.reload();
     start().catch(showStartupError);
   }, { once: true });
 }

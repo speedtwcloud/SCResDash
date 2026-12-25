@@ -1,35 +1,31 @@
-# 安全規劃
+# 安全政策 / Security Policy
 
-## 已實作
+## 回報漏洞
 
-- Prepared statements：避免 SQL injection。
-- CSRF token：保護登入後的 POST/DELETE 類操作，包含登出。`GET /auth/logout` 不會登出，其他網站無法讓使用者被登出。
-- OAuth state：避免 OAuth callback 被偽造。
-- HttpOnly session cookie：降低前端腳本讀取 session token 的風險。
-- 登入成功時換發 session token 與 CSRF token，登入前的 token 立即失效，避免 session fixation。
-- Session 有效期 14 天，使用中每小時至多延長一次並更新 cookie；過期 session 每小時清除一次。
-- 未預期的伺服器錯誤只回傳 `INTERNAL_ERROR` 與參考編號，完整內容只寫入伺服器日誌。
-- 權限檢查：伺服器操作會檢查資料是否屬於目前登入使用者。
-- 外部 API key：256-bit 隨機 secret、SHA-256 雜湊儲存、固定時間驗證、逐項 scopes、到期／撤銷／輪替管理。
-- Key 管理需要有效管理員 session 與 CSRF；建立者被停權、刪除或失去管理員權限時，key 停止授權。
-- `/api/v1/*` 不使用 cookie 驗證。每個 key 的限流存在資料庫，可跨程序與重啟保留。錯誤驗證另依直接 TCP 來源限流，不信任偽造的 forwarded headers。
-- 會員操作依使用者限流：瀏覽器 session API 的寫入每分鐘 60 次；兌換碼每 10 分鐘 10 次，不論成功與否；建立伺服器、更換類型與重灌合計每 10 分鐘 5 次；重設面板密碼每 15 分鐘 3 次。超過時回傳 429、`RATE_LIMITED` 與 `Retry-After`，頁面顯示需要等待多久。價格試算與管理員 API 不計入。計數存在程序記憶體，重啟後歸零，多程序部署時各自計算。
-- API 寫入強制 JSON（64 KiB）與 Idempotency-Key；入帳、日誌及重試紀錄一起提交，24 小時內重試不會重複執行。
-- 對外 API 錯誤不洩漏內部例外；稽核只保存 key ID、endpoint template 與請求中繼資料，保留 90 天。
-- 一鍵更新：只有管理員能啟動，發布來源固定在程式與 `.env`，每個封包都要通過 GitHub 的 SHA-256 與發布者的 Ed25519 簽章，解壓時拒絕連結與越界路徑，失敗自動還原。詳見 [一鍵更新](UPDATES.md#安全設計)。
+發現可能影響站點或使用者安全的問題時，請從 [GitHub 私下回報](https://github.com/speedtwcloud/SCResDash/security/advisories/new)，不要開公開的 Issue、Pull Request 或討論。
 
-## 上線前必要項目
+回報時請寫明：
 
-- 設定 `NODE_ENV=production`、公開的 HTTPS `APP_URL`，並在反向代理提供 HTTPS；production 模式的 session cookie 會自動使用 `Secure`。
-- 設定 `ALLOW_DEV_LOGIN=false`，並確認 Discord OAuth 與所選面板的 Application API URL／key 已填妥，避免使用本機 mock mode。
-- 使用固定且足夠長度的 `SESSION_SECRET`；若未設定，每次啟動會產生新值，使現有 session 與尚未確認的初始面板登入資料失效。
-- 在反向代理層對真實 client IP 限流；程式內的會員限流只以使用者區分。反向代理後方的外部 API 驗證失敗桶會共用代理來源。
-- Discord Bot 權限最小化，只授權檢查 guild member/role 所需權限。
-- Pterodactyl／Pelican Application API key 使用最小可行權限，並定期輪換。
+- 使用的版本、資料庫（SQLite 或 MySQL）與面板（Pterodactyl 或 Pelican）
+- 重現步驟，以及攻擊者需要具備的條件
+- 可能造成的影響
 
-## 後期防濫用方向
+請在自己的測試站驗證，不要測試別人的站點。內容不要附上真實的 token、密碼、`.env` 或使用者資料。
 
-- 依 IP、裝置指紋限制建立伺服器頻率；每個 Discord 帳號的頻率限制已完成。
-- 代幣來源分表記錄，抽獎、聊天、兌換碼都能追蹤來源。
-- 風險分數：新帳號、未驗證 email、短時間多次失敗登入、同 IP 多帳號。
-- 管理員審核隊列：高風險建立伺服器先進 pending 狀態。
+維護者會在同一則回報中回覆，確認問題後發布修正版本，再公開說明。修正發布前請先不要公開細節。
+
+## 支援的版本
+
+安全修正只加進最新的正式版本。使用舊版的站點請先依 [版本安裝與更新](RELEASE.md) 或 [一鍵更新](UPDATES.md) 升級。
+
+## 不屬於漏洞的問題
+
+安裝、設定與一般錯誤請開 [Issue](https://github.com/speedtwcloud/SCResDash/issues)。站長公開站點前，請先完成 [上線安全檢查](setup/security.md)。
+
+## Reporting a vulnerability
+
+Report security problems through [GitHub private vulnerability reporting](https://github.com/speedtwcloud/SCResDash/security/advisories/new). Please do not open a public issue, pull request or discussion.
+
+Include the version, database and panel you use, the steps to reproduce, what an attacker needs, and the possible impact. Test only on your own installation, and leave out real tokens, passwords, `.env` contents and user data.
+
+We reply in the same report, publish a fixed release once the problem is confirmed, and then disclose it. Please keep the details private until the fix is out. Only the latest release receives security fixes.

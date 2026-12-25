@@ -1,6 +1,6 @@
 # OpenWiki
 
-Dash uses [OpenWiki](https://github.com/langchain-ai/openwiki) to maintain a linked Markdown wiki from repository source and tests. Start at [the wiki quickstart](../openwiki/quickstart.md) for architecture and task routing. Existing operator guides in `docs/` remain the reference for installation, API usage and releases.
+Dash uses [OpenWiki](https://github.com/langchain-ai/openwiki) to maintain a linked Markdown wiki from repository source and tests. Start at [the wiki quickstart](../../openwiki/quickstart.md) for architecture and task routing. Existing operator guides in `docs/` remain the reference for installation, API usage and releases.
 
 ## Install the development tools
 
@@ -19,7 +19,7 @@ This setup script uses the installer API from the pinned OpenWiki version. When 
 
 ## Read first in any coding agent
 
-The shared policy in [`AGENTS.md`](../AGENTS.md) requires agents to read `openwiki/quickstart.md` at the start of each repository task, then read the relevant topic pages before project analysis, planning, answers or edits. This owner-authored policy is outside OpenWiki's managed block and explicitly overrides its optional/on-demand startup wording, so regeneration preserves the requirement.
+The shared policy in [`AGENTS.md`](../../AGENTS.md) requires agents to read `openwiki/quickstart.md` at the start of each repository task, then read the relevant topic pages before project analysis, planning, answers or edits. This owner-authored policy is outside OpenWiki's managed block and explicitly overrides its optional/on-demand startup wording, so regeneration preserves the requirement.
 
 | Coding tool | Repository entrypoint |
 | --- | --- |
@@ -74,7 +74,7 @@ The output is written to `dist/openwiki/`, which Git ignores. Static export does
 
 ## Keeping the wiki current
 
-[AGENTS.md](../AGENTS.md#openwiki-維護) decides when the wiki is updated. This section is the procedure. Updates run in a local Codex or Claude Code session through the OpenWiki integration and use that tool's signed-in session. There is no CI generation and no model API key. A completed run records its baseline commit in `openwiki/.last-update.json`; the next run covers every change since that commit, so small changes need no separate backlog.
+[AGENTS.md](../../AGENTS.md#openwiki-維護) decides when the wiki is updated. This section is the procedure. Updates run in a local Codex or Claude Code session through the OpenWiki integration and use that tool's signed-in session. There is no CI generation and no model API key. A completed run records its baseline commit in `openwiki/.last-update.json`; the next run covers every change since that commit, so small changes need no separate backlog.
 
 ### Check the status
 

@@ -4,6 +4,9 @@ const env = require('./env');
 const db = require('./db');
 const auth = require('./services/auth');
 const discord = require('./services/discord');
+const discordCheck = require('./services/discordCheck');
+const loginRules = require('./services/loginRules');
+const loginSettings = require('./services/loginSettings');
 const pterodactyl = require('./services/pterodactyl');
 const panelAccounts = require('./services/panelAccounts');
 const { rootAdminProfileSuggestions } = require('./services/panelIdentity');
@@ -23,25 +26,42 @@ const { contentSecurityPolicy, sendError } = require('./lib/http');
 
 const assets = require('./lib/assets');
 
-async function sendIndex(res, recovery) {
-  const theme = plugins.publicTheme(recovery);
-  const styles = theme.styles.map(name => `<link rel="stylesheet" data-theme-asset href="${plugins.assetUrl(theme, name)}" />`);
-  if (theme.baseStyles ?? !theme.script) styles.unshift('<link rel="stylesheet" href="/assets/default-theme.css" />');
-  const script = theme.script ? `<script data-theme-entry src="${plugins.assetUrl(theme, theme.script)}" defer></script>` : '';
-  const speedCloud = theme.builtin || theme.id === 'speedcloud';
-  const brand = speedCloud
-    ? '<title>SpeedCloud</title>\n    <link rel="icon" href="/assets/brand/speedcloud-avatar.svg" type="image/svg+xml" />'
-    : '<title>SCResDash</title>';
-  const loading = speedCloud
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+
+// The page still opens when the database is slow or down; the app then explains the failure.
+async function siteBrand() {
+  let timer;
+  const timeout = new Promise((resolve) => { timer = setTimeout(resolve, 1000); });
+  const config = await Promise.race([db.getConfig().catch(() => null), timeout]);
+  clearTimeout(timer);
+  return { name: config?.name || env.branding.name, ico: config?.ico || '' };
+}
+
+async function sendIndex(res, useDefaultTheme) {
+  const theme = plugins.publicTheme(useDefaultTheme);
+  const site = await siteBrand();
+  const files = await plugins.themeAssets(theme);
+  // A switched-off stylesheet is not downloaded until the page turns it on, which it does when the theme fails.
+  const baseStyle = theme.baseStyles === false ? 'data-theme-base disabled' : 'data-theme-base';
+  const styles = files.styles.map(({ base, url }) => `<link rel="stylesheet" ${base ? baseStyle : 'data-theme-asset'} href="${url}" />`);
+  const scripts = files.scripts.map(({ base, url }) => `<script ${base ? '' : 'data-theme-entry '}src="${url}" defer></script>`);
+  if (theme.credit) {
+    const url = theme.credit.url ? ` data-url="${escapeHtml(theme.credit.url)}"` : '';
+    styles.push(`<meta name="dash-credit" data-theme-asset content="${escapeHtml(theme.credit.text)}"${url} />`);
+  }
+  const name = escapeHtml(site.name);
+  const customIcon = !/^(?:\/assets\/brand\/speedcloud-(?:avatar|favicon)\.svg)?$/.test(site.ico);
+  const brand = `<title>${name}</title>\n    <link rel="icon" href="${escapeHtml(site.ico || '/assets/brand/speedcloud-avatar.svg')}" />`;
+  const loading = site.name.trim().toLowerCase() === 'speedcloud'
     ? '<img data-brand-source="" data-brand-role="stacked" data-brand-surface="page" src="/assets/brand/speedcloud-stacked-light.svg" width="240" height="180" alt="SpeedCloud" />'
-    : '<p>SCResDash</p>';
+    : `<img class="boot-mark" src="${escapeHtml(customIcon ? site.ico : '/assets/brand/speedcloud-mark.svg')}" alt="" /><strong class="boot-name">${name}</strong>`;
   const modules = await assets.appModules();
   const html = (await assets.indexTemplate(INDEX_HTML))
     .replace('<!-- dash-app-modules -->', modules.html)
-    .replace('<!-- dash-theme-brand -->', brand)
-    .replace('<!-- dash-theme-styles -->', styles.join('\n    '))
-    .replace('<!-- dash-theme-script -->', script)
-    .replace('<!-- dash-theme-loading -->', loading)
+    .replace('<!-- dash-theme-brand -->', () => brand)
+    .replace('<!-- dash-theme-styles -->', () => styles.join('\n    '))
+    .replace('<!-- dash-theme-script -->', scripts.join('\n    '))
+    .replace('<!-- dash-theme-loading -->', () => loading)
     .replace('data-site-theme="default"', `data-site-theme="${theme.id}"`);
   send(res, 200, await assets.withAssetVersions(html), {
     'Content-Type': 'text/html; charset=utf-8',
@@ -69,32 +89,17 @@ function devProfile() {
   };
 }
 
-async function completeLogin(profile, flags, session, res, options = {}) {
-  let user = db.upsertUserFromDiscord(profile, flags);
+async function completeLogin(profile, rules, member, session, res, options = {}) {
+  const known = await db.getUser(profile.discord_id);
+  const decision = loginRules.decide(rules, { member, banned: Boolean(known && db.isBanActive(known)) });
+  let user = await db.upsertUserFromDiscord(profile, decision.flags);
   let reviewPanelProfile = false;
 
-  if (db.isBanActive(user)) {
-    auth.clearSessionUser(session);
-    redirectAuthError(
-      res,
-      'banned',
-      {
-        reason: user.ban_reason || '未提供',
-        expiry: user.ban_expiry || 'never',
-      }
-    );
-    return;
-  }
-
-  if (!flags.inDiscord) {
-    auth.clearSessionUser(session);
-    redirectAuthError(res, 'not_in_discord');
-    return;
-  }
-
-  if (!flags.agreeTerms) {
-    auth.clearSessionUser(session);
-    redirectAuthError(res, 'terms');
+  if (!decision.allowed) {
+    await auth.clearSessionUser(session);
+    redirectAuthError(res, decision.reason, decision.reason === 'banned'
+      ? { reason: user.ban_reason || '未提供', expiry: user.ban_expiry || 'never' }
+      : {});
     return;
   }
 
@@ -102,45 +107,55 @@ async function completeLogin(profile, flags, session, res, options = {}) {
     try {
       const panelUser = await panelAccounts.ensurePanelUser(user);
       reviewPanelProfile = Boolean(rootAdminProfileSuggestions(panelUser, user, env.panelProvider));
-      user = db.getUser(user.discord_id);
+      user = await db.getUser(user.discord_id);
     } catch (error) {
       console.error('Panel user sync failed:', error);
-      auth.clearSessionUser(session);
+      await auth.clearSessionUser(session);
       redirectAuthError(res, 'panel_sync_failed');
       return;
     }
   }
 
-  auth.loginSession(session, user.discord_id, res);
-  db.logUserAction(user.discord_id, 'login', '登入 Dash');
+  await auth.loginSession(session, user.discord_id, res);
+  await db.logUserAction(user.discord_id, 'login', '登入 Dash');
   redirect(res, reviewPanelProfile ? '/dashboard?review-panel-profile=1' : '/dashboard');
 }
 
+// A check that was asked for but cannot run refuses everyone, administrators included.
+function refuseBlockedRules(rules, res) {
+  if (!rules.blocked) return false;
+  loginSettings.logBlocked(rules);
+  redirectAuthError(res, 'login_rules_invalid');
+  return true;
+}
+
 async function handleAuthStart(req, res) {
-  const session = auth.getOrCreateSession(req, res);
-  if (session.discord_id && db.getUser(session.discord_id)) {
+  const session = await auth.getOrCreateSession(req, res);
+  if (session.discord_id && await db.getUser(session.discord_id)) {
     redirect(res, '/dashboard');
     return;
   }
+
+  const rules = await loginSettings.current();
+  if (refuseBlockedRules(rules, res)) return;
 
   if (!discord.isConfigured()) {
     if (!env.allowDevLogin || env.isProduction) {
       redirectAuthError(res, 'oauth_not_configured');
       return;
     }
-    await completeLogin(devProfile(), { inDiscord: true, agreeTerms: true }, session, res, {
-      skipPanelSync: true,
-    });
+    // Development sign-in never asks Discord, so no membership rule applies to it.
+    await completeLogin(devProfile(), loginRules.resolveRules(), null, session, res, { skipPanelSync: true });
     return;
   }
 
   const state = auth.randomToken(24);
-  auth.setOAuthState(session, state);
-  redirect(res, discord.authorizationUrl(state));
+  await auth.setOAuthState(session, state);
+  redirect(res, discord.authorizationUrl(state, rules));
 }
 
 async function handleAuthCallback(req, res, url) {
-  const session = auth.getOrCreateSession(req, res);
+  const session = await auth.getOrCreateSession(req, res);
   const oauthError = url.searchParams.get('error') || '';
   if (oauthError) {
     redirectAuthError(res, oauthError === 'access_denied' ? 'oauth_denied' : 'discord_oauth_failed');
@@ -153,6 +168,10 @@ async function handleAuthCallback(req, res, url) {
     redirectAuthError(res, 'oauth_state');
     return;
   }
+
+  // The rules may have changed since this sign-in started.
+  const rules = await loginSettings.current();
+  if (refuseBlockedRules(rules, res)) return;
 
   let token;
   try {
@@ -172,19 +191,21 @@ async function handleAuthCallback(req, res, url) {
     return;
   }
 
-  let flags;
-  try {
-    flags = await discord.fetchGuildMember(profile.discord_id);
-  } catch (error) {
-    console.error('Discord guild member check failed:', error);
-    redirectAuthError(res, 'discord_check_failed');
-    return;
+  let member = null;
+  if (rules.requireGuild) {
+    try {
+      member = await discord.fetchGuildMember(profile.discord_id);
+    } catch (error) {
+      console.error('Discord guild member check failed:', error);
+      redirectAuthError(res, 'discord_check_failed');
+      return;
+    }
   }
 
-  if (flags.checked && !flags.inDiscord) {
+  if (rules.autoJoin && !member) {
     try {
       await discord.addGuildMember(profile.discord_id, token.access_token);
-      flags = await discord.fetchGuildMember(profile.discord_id);
+      member = await discord.fetchGuildMember(profile.discord_id);
     } catch (error) {
       console.error('Discord guild auto-join failed:', error);
       redirectAuthError(res, 'discord_join_failed');
@@ -192,17 +213,17 @@ async function handleAuthCallback(req, res, url) {
     }
   }
 
-  await completeLogin(profile, flags, session, res);
+  await completeLogin(profile, rules, member, session, res);
 }
 
 // Only a page of this site can send the CSRF header, so another site cannot sign anyone out.
 // A request whose session is already gone leaves the cookies alone: a cross-site POST arrives
 // without the session cookie and looks the same.
-function handleLogout(req, res) {
-  const session = auth.getSession(req);
+async function handleLogout(req, res) {
+  const session = await auth.getSession(req);
   if (session) {
     if (!auth.verifyCsrf(req, res, session)) return;
-    auth.destroySession(req, res);
+    await auth.destroySession(req, res);
   }
   sendJson(res, 200, { ok: true });
 }
@@ -233,7 +254,7 @@ async function router(req, res) {
     }
 
     if (url.pathname === '/auth/logout' && req.method === 'POST') {
-      handleLogout(req, res);
+      await handleLogout(req, res);
       return;
     }
 
@@ -268,8 +289,6 @@ async function router(req, res) {
   }
 }
 
-db.init();
-
 function isNonLocalAppUrl() {
   try {
     const hostname = new URL(env.appUrl).hostname.toLowerCase();
@@ -289,49 +308,65 @@ function panelCheckFailure(error) {
 
 const server = http.createServer(router);
 
-if (trialNonce) {
-  // An update is checking that this release starts. Answer the updating process and stay off the public port.
-  const stop = () => server.close(() => {
-    db.close();
-    process.exit(0);
-  });
-  process.once('SIGTERM', stop);
-  process.once('disconnect', stop);
-  server.listen(0, '127.0.0.1', () => {
-    process.send?.({ type: 'scresdash:trial-ready', nonce: trialNonce, version: DASH_VERSION, port: server.address().port });
-  });
-} else server.listen(env.port, () => {
-  const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
-  const name = String(db.getConfig()?.name || env.branding.name).replace(/[\x00-\x1f\x7f]/g, ' ').trim() || 'Dash';
-  console.log(`[Dash] Service: ${name} (${provider} panel)`);
-  console.log(`[Dash] HTTP: listening on port ${server.address().port} (NODE_ENV=${env.nodeEnv})`);
-  console.log(`[Dash] APP_URL: ${env.appUrl} (configured; external access not checked)`);
-  console.log(`[Dash] ${env.database.driver === 'mysql' ? 'MySQL' : 'SQLite'}: connected`);
-  if (!env.isProduction && isNonLocalAppUrl()) {
-    console.warn('[Dash] WARNING: APP_URL is not local while NODE_ENV is not production; set NODE_ENV=production before deployment.');
-  }
-  if (discord.isConfigured()) {
-    console.log('[Dash] Discord OAuth: configured (sign-in not checked)');
-  } else if (env.isProduction || !env.allowDevLogin) {
-    console.warn('[Dash] WARNING: Discord OAuth is not configured; sign-in is unavailable.');
-  } else {
-    console.warn('[Dash] WARNING: Discord OAuth is not configured; development login is enabled.');
-  }
-  if (pterodactyl.isConfigured()) {
-    console.log(`[Dash] Panel: checking ${provider} Application API...`);
-    void pterodactyl.testConnection().then(() => {
-      console.log(`[Dash] Panel: ${provider} Application API reachable`);
-    }).catch((error) => {
-      console.warn(`[Dash] WARNING: ${provider} Application API check failed (${panelCheckFailure(error)}); panel features may fail.`);
+// Opens the database, then listens. A database that cannot be opened stops the process.
+async function start() {
+  await db.init();
+  if (trialNonce) {
+    // An update is checking that this release starts. Answer the updating process and stay off the public port.
+    const stop = () => server.close(() => {
+      db.close().catch(() => {}).finally(() => process.exit(0));
     });
-  } else {
-    console.warn(`[Dash] WARNING: Panel mock mode (${provider} URL or API key is missing).`);
-  }
-  try {
-    const update = updater().finalizeBoot();
-    if (update?.state === 'succeeded') console.log(`[Dash] Update: now running v${DASH_VERSION} (from v${update.from})`);
-    else if (update?.state === 'interrupted') console.warn('[Dash] WARNING: The last update was interrupted. Check Admin Console -> Settings -> System update.');
-  } catch (error) {
-    console.warn('[Dash] WARNING: Could not read the update status:', error.message);
-  }
+    process.once('SIGTERM', stop);
+    process.once('disconnect', stop);
+    server.listen(0, '127.0.0.1', () => {
+      process.send?.({ type: 'scresdash:trial-ready', nonce: trialNonce, version: DASH_VERSION, port: server.address().port });
+    });
+  } else server.listen(env.port, async () => {
+    const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
+    const name = String((await db.getConfig())?.name || env.branding.name).replace(/[\x00-\x1f\x7f]/g, ' ').trim() || 'Dash';
+    console.log(`[Dash] Service: ${name} (${provider} panel)`);
+    console.log(`[Dash] HTTP: listening on port ${server.address().port} (NODE_ENV=${env.nodeEnv})`);
+    console.log(`[Dash] APP_URL: ${env.appUrl} (configured; external access not checked)`);
+    console.log(`[Dash] ${env.database.driver === 'mysql' ? 'MySQL' : 'SQLite'}: connected`);
+    if (!env.isProduction && isNonLocalAppUrl()) {
+      console.warn('[Dash] WARNING: APP_URL is not local while NODE_ENV is not production; set NODE_ENV=production before deployment.');
+    }
+    if (discord.isConfigured()) {
+      console.log('[Dash] Discord OAuth: configured (sign-in not checked)');
+    } else if (env.isProduction || !env.allowDevLogin) {
+      console.warn('[Dash] WARNING: Discord OAuth is not configured; sign-in is unavailable.');
+    } else {
+      console.warn('[Dash] WARNING: Discord OAuth is not configured; development login is enabled.');
+    }
+    const rules = await loginSettings.current();
+    await loginSettings.logRules(rules);
+    if (rules.requireGuild && !rules.blocked) {
+      console.log('[Dash] Discord: checking the sign-in setup...');
+      void discordCheck.check(rules).then(discordCheck.logResult).catch(() => {
+        console.warn('[Dash] WARNING: The Discord sign-in setup could not be checked.');
+      });
+    }
+    if (pterodactyl.isConfigured()) {
+      console.log(`[Dash] Panel: checking ${provider} Application API...`);
+      void pterodactyl.testConnection().then(() => {
+        console.log(`[Dash] Panel: ${provider} Application API reachable`);
+      }).catch((error) => {
+        console.warn(`[Dash] WARNING: ${provider} Application API check failed (${panelCheckFailure(error)}); panel features may fail.`);
+      });
+    } else {
+      console.warn(`[Dash] WARNING: Panel mock mode (${provider} URL or API key is missing).`);
+    }
+    try {
+      const update = updater().finalizeBoot();
+      if (update?.state === 'succeeded') console.log(`[Dash] Update: now running v${DASH_VERSION} (from v${update.from})`);
+      else if (update?.state === 'interrupted') console.warn('[Dash] WARNING: The last update was interrupted. Check Admin Console -> Settings -> System update.');
+    } catch (error) {
+      console.warn('[Dash] WARNING: Could not read the update status:', error.message);
+    }
+  });
+}
+
+start().catch((error) => {
+  console.error(error);
+  process.exit(1);
 });

@@ -1,7 +1,7 @@
 {
   "admin.dashboardSettings.brand.background": "Background image",
   "admin.dashboardSettings.brand.banner": "Login page logo",
-  "admin.dashboardSettings.brand.bannerHelp": "Shown at the top of the login page; this does not change the large cloud illustration.",
+  "admin.dashboardSettings.brand.bannerHelp": "Shown at the top of the login page; this does not change the large cloud illustration. Without a custom image, the site icon and name are shown.",
   "admin.dashboardSettings.brand.deepColor": "Background dark hex",
   "admin.dashboardSettings.brand.icon": "Site icon",
   "admin.dashboardSettings.brand.iconHelp": "Used for the browser icon, left menu and login card.",
@@ -9,7 +9,7 @@
   "admin.dashboardSettings.brand.lightColor": "Background light hex",
   "admin.dashboardSettings.brand.name": "Organization name",
   "admin.dashboardSettings.brand.sidebarBanner": "Header brand image",
-  "admin.dashboardSettings.brand.sidebarBannerHelp": "Shown above the desktop dashboard and in the mobile header; placement changes with screen width.",
+  "admin.dashboardSettings.brand.sidebarBannerHelp": "Shown above the desktop dashboard and in the mobile header; placement changes with screen width. Without a custom image, the site icon and name are shown.",
   "admin.dashboardSettings.brand.title": "Site Appearance",
   "admin.dashboardSettings.colorPicker": "Choose color",
   "admin.dashboardSettings.appearance.backgroundBlur": "Background blur (%)",

@@ -16,29 +16,29 @@ const { samePanelIdentity } = require('../src/services/panelIdentity');
 const nativeFetch = globalThis.fetch;
 let serial = 0;
 
-after(() => {
+after(async () => {
   globalThis.fetch = nativeFetch;
-  db.close();
+  await db.close();
   assert.equal(path.dirname(path.resolve(root)), path.resolve(os.tmpdir()));
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-function fixture(t, provider = 'pelican') {
+async function fixture(t, provider = 'pelican') {
   const directory = path.join(root, String(serial++));
   fs.mkdirSync(directory);
   const databasePath = path.join(directory, 'dash.sqlite');
   env.database.path = databasePath;
   env.panelProvider = 'pterodactyl';
   env.activePanel = { panelUrl: 'https://old.example.test', apiKey: 'old-key' };
-  db.init();
+  await db.init();
   for (const [id, name, username] of [['123', 'Member', 'member'], ['456', 'Other Member', 'other.member']]) {
-    db.upsertUserFromDiscord({ discord_id: id, discord_name: name, discord_username: username, email: `${id}@example.test` });
-    db.updateUserPanelId(id, id === '123' ? 1 : 2);
+    await db.upsertUserFromDiscord({ discord_id: id, discord_name: name, discord_username: username, email: `${id}@example.test` });
+    await db.updateUserPanelId(id, id === '123' ? 1 : 2);
   }
-  db.createServerRecord({ discord_id: '123', ptero_server_id: 7, uuid: 'persistent-uuid', identifier: 'old-id', name: 'Keep me',
+  await db.createServerRecord({ discord_id: '123', ptero_server_id: 7, uuid: 'persistent-uuid', identifier: 'old-id', name: 'Keep me',
     egg_id: 31, node_id: 4, cpu: 100, ram: 1024, disk: 4096 });
-  db.savePanelCredentials('123', { id: 'pending', panelId: 1, encrypted: 'opaque', expiresAt: '2099-01-01' });
-  db.close();
+  await db.savePanelCredentials('123', { id: 'pending', panelId: 1, encrypted: 'opaque', expiresAt: '2099-01-01' });
+  await db.close();
   const local = new DatabaseSync(databasePath);
   local.prepare("UPDATE users SET coin = 432, cpu = 300, admin = 1 WHERE discord_id = '123'").run();
   local.exec("INSERT INTO nodes(ptero_node_id, name) VALUES (4, 'Old node'); INSERT INTO egg(egg_id, egg_name) VALUES (31, 'Old egg')");
@@ -91,18 +91,18 @@ const prepare = (f) => migration.prepareMigration(f.databasePath, f.config, 'Bra
 const backupDir = (f) => path.join(f.directory, `backup-${serial++}`);
 
 test('Pelican preflight is read-only and apply remaps verified IDs, preserves resources, backs up and permits restart', async (t) => {
-  const f = fixture(t);
-  const before = migration.readSnapshot(f.databasePath);
+  const f = await fixture(t);
+  const before = await migration.readSnapshot(f.databasePath);
   const plan = await prepare(f);
   assert.equal(plan.config.provider, 'pelican');
   assert.equal(plan.users.length, 2);
   assert.equal(plan.servers[0].panelId, 70);
   assert.equal(f.state.requests.every((item) => item.method === 'GET'), true);
-  assert.deepEqual(migration.readSnapshot(f.databasePath), before);
+  assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
   const directory = backupDir(f);
   await migration.applyMigration(f.databasePath, plan, directory);
-  assert.deepEqual(migration.readSnapshot(path.join(directory, 'dash.sqlite')), before);
-  const actual = migration.readSnapshot(f.databasePath);
+  assert.deepEqual(await migration.readSnapshot(path.join(directory, 'dash.sqlite')), before);
+  const actual = await migration.readSnapshot(f.databasePath);
   const member = actual.users.find((item) => item.discord_id === '123');
   assert.equal(member.panel_id, 11);
   assert.equal(member.panel_username, 'member');
@@ -118,15 +118,15 @@ test('Pelican preflight is read-only and apply remaps verified IDs, preserves re
   assert.equal(actual.eggs.length, 0);
   assert.equal(actual.credentials.length, 0);
   env.panelProvider = 'pelican'; env.activePanel = f.config;
-  db.init();
-  assert.equal(db.getUser('123').panel_id, 11);
-  db.close();
+  await db.init();
+  assert.equal((await db.getUser('123')).panel_id, 11);
+  await db.close();
   // A repeated run does not rewrite already correct accounts.
   assert.equal((await prepare(f)).users.some((item) => item.update), false);
 });
 
 test('Pterodactyl detection renames to Discord usernames and stores the Discord ID in last_name', async (t) => {
-  const f = fixture(t, 'pterodactyl');
+  const f = await fixture(t, 'pterodactyl');
   const plan = await prepare(f);
   assert.equal(plan.config.provider, 'pterodactyl');
   await migration.applyMigration(f.databasePath, plan, backupDir(f));
@@ -138,7 +138,7 @@ test('Pterodactyl detection renames to Discord usernames and stores the Discord 
 });
 
 test('Pelican migration rebinds verified root admins and their servers without editing the admin profile', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const admin = f.state.users[0];
   Object.assign(admin, { root_admin: true, external_id: null, username: 'panel-admin' });
   const database = new DatabaseSync(f.databasePath);
@@ -151,7 +151,7 @@ test('Pelican migration rebinds verified root admins and their servers without e
   await migration.applyMigration(f.databasePath, plan, backupDir(f));
   assert.deepEqual(admin, before);
   assert.deepEqual(f.state.requests.filter((item) => item.method === 'PATCH').map((item) => item.path), ['/api/application/users/12']);
-  const migrated = migration.readSnapshot(f.databasePath);
+  const migrated = await migration.readSnapshot(f.databasePath);
   assert.equal(migrated.users[0].panel_id, admin.id);
   assert.equal(migrated.users[0].panel_username, admin.username);
   assert.equal(migrated.users[0].panel_managed_externally, 0);
@@ -162,54 +162,54 @@ test('Pelican migration rebinds verified root admins and their servers without e
 });
 
 test('promotion after preflight requires a fresh plan before editing the account', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const plan = await prepare(f);
   f.state.users[0].root_admin = true;
   await assert.rejects(() => migration.applyMigration(f.databasePath, plan, backupDir(f)), /root admin status after preflight/);
   assert.ok(f.state.requests.every((item) => item.method === 'GET'));
-  assert.equal(migration.readSnapshot(f.databasePath).binding[0].provider, 'pterodactyl');
+  assert.equal((await migration.readSnapshot(f.databasePath)).binding[0].provider, 'pterodactyl');
 });
 
 test('migrates legacy SQLite without the new account columns and keeps names of users without a Discord username', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const database = new DatabaseSync(f.databasePath);
   database.exec('ALTER TABLE users DROP COLUMN panel_username; ALTER TABLE users DROP COLUMN panel_managed_externally; ALTER TABLE users DROP COLUMN discord_username');
   database.close();
   await migration.applyMigration(f.databasePath, await prepare(f), backupDir(f));
-  const migrated = migration.readSnapshot(f.databasePath);
+  const migrated = await migration.readSnapshot(f.databasePath);
   assert.equal(migrated.users[0].panel_managed_externally, 1);
   assert.deepEqual(migrated.users.map((user) => user.panel_username), ['123', '456']);
   assert.ok(f.state.requests.filter((item) => item.method === 'PATCH').every((item) => ['123', '456'].includes(item.body.username)));
 });
 
 test('db:init adds the Discord username column and logins without one keep the stored value', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const database = new DatabaseSync(f.databasePath);
   database.exec('ALTER TABLE users DROP COLUMN discord_username');
   database.close();
-  assert.throws(() => db.init({ initialize: false }), /schema is outdated/);
-  db.init({ initialize: true });
+  await assert.rejects(async () => await db.init({ initialize: false }), /schema is outdated/);
+  await db.init({ initialize: true });
   try {
-    assert.equal(db.getUser('123').discord_username, '');
-    db.upsertUserFromDiscord({ discord_id: '123', discord_name: 'Member', discord_username: ' New.Name ', email: '123@example.test' });
-    assert.equal(db.getUser('123').discord_username, 'new.name');
-    db.upsertUserFromDiscord({ discord_id: '123', discord_name: 'Renamed', email: '123@example.test' });
-    assert.equal(db.getUser('123').discord_username, 'new.name');
-  } finally { db.close(); }
+    assert.equal((await db.getUser('123')).discord_username, '');
+    await db.upsertUserFromDiscord({ discord_id: '123', discord_name: 'Member', discord_username: ' New.Name ', email: '123@example.test' });
+    assert.equal((await db.getUser('123')).discord_username, 'new.name');
+    await db.upsertUserFromDiscord({ discord_id: '123', discord_name: 'Renamed', email: '123@example.test' });
+    assert.equal((await db.getUser('123')).discord_username, 'new.name');
+  } finally { await db.close(); }
 });
 
 test('a username held by another panel account falls back to the Discord ID suffix', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   f.state.users.push({ id: 13, external_id: 'outsider', username: 'other.member', email: 'outsider@example.test' });
   const plan = await prepare(f);
   assert.equal(plan.users.find((user) => user.discordId === '456').desired.username, 'other.member-456');
   await migration.applyMigration(f.databasePath, plan, backupDir(f));
-  assert.equal(migration.readSnapshot(f.databasePath).users[1].panel_username, 'other.member-456');
+  assert.equal((await migration.readSnapshot(f.databasePath)).users[1].panel_username, 'other.member-456');
   assert.equal((await prepare(f)).users.some((item) => item.update), false);
 });
 
 test('UUID/owner mismatch and usernames taken with their fallback fail before any writes', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   f.state.servers[0].uuid = 'another-server-with-same-numeric-id';
   await assert.rejects(() => prepare(f), /not found by UUID/);
   f.state.servers[0].uuid = 'persistent-uuid';
@@ -231,7 +231,7 @@ test('UUID/owner mismatch and usernames taken with their fallback fail before an
 });
 
 test('external IDs override email and mutable names never prove identity', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   f.state.users[0].external_id = 'someone-else';
   await assert.rejects(() => prepare(f), /No verified target account/);
   assert.equal(samePanelIdentity({ username: 'Member', email: 'other@example.test' }, { discord_id: '123', discord_name: 'Member', email: '123@example.test' }), false);
@@ -239,23 +239,23 @@ test('external IDs override email and mutable names never prove identity', async
 });
 
 test('partial remote failure rolls local changes back and can be resumed without changing passwords', async (t) => {
-  const f = fixture(t);
-  const before = migration.readSnapshot(f.databasePath);
+  const f = await fixture(t);
+  const before = await migration.readSnapshot(f.databasePath);
   f.state.failId = 12;
   await assert.rejects(() => prepare(f).then((plan) => migration.applyMigration(f.databasePath, plan, backupDir(f))), /Simulated write failure/);
-  assert.deepEqual(migration.readSnapshot(f.databasePath), before);
+  assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
   assert.equal(f.state.users[0].is_managed_externally, true);
   f.state.failId = null;
   await migration.applyMigration(f.databasePath, await prepare(f), backupDir(f));
-  assert.equal(migration.readSnapshot(f.databasePath).binding[0].provider, 'pelican');
+  assert.equal((await migration.readSnapshot(f.databasePath)).binding[0].provider, 'pelican');
 });
 
 test('unsupported external management and locally changed data refuse to commit', async (t) => {
-  const f = fixture(t);
-  const before = migration.readSnapshot(f.databasePath);
+  const f = await fixture(t);
+  const before = await migration.readSnapshot(f.databasePath);
   f.state.ignoreManaged = true;
   await assert.rejects(() => prepare(f).then((plan) => migration.applyMigration(f.databasePath, plan, backupDir(f))), /did not retain/);
-  assert.deepEqual(migration.readSnapshot(f.databasePath), before);
+  assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
   f.state.ignoreManaged = false;
   const plan = await prepare(f);
   const database = new DatabaseSync(f.databasePath);
@@ -267,13 +267,13 @@ test('unsupported external management and locally changed data refuse to commit'
 });
 
 test('an account reassigned after preflight is not overwritten', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const plan = await prepare(f);
   f.state.users[0].external_id = 'another-discord-id';
   f.state.requests.length = 0;
   await assert.rejects(() => migration.applyMigration(f.databasePath, plan, backupDir(f)), /changed identity after preflight/);
   assert.equal(f.state.requests.some((item) => item.method === 'PATCH'), false);
-  assert.equal(migration.readSnapshot(f.databasePath).binding[0].provider, 'pterodactyl');
+  assert.equal((await migration.readSnapshot(f.databasePath)).binding[0].provider, 'pterodactyl');
 });
 
 test('detection refuses forbidden, HTML and ambiguous responses', async (t) => {
@@ -286,7 +286,7 @@ test('detection refuses forbidden, HTML and ambiguous responses', async (t) => {
 });
 
 test('npm script entrypoint previews, then backs up .env and persists the detected provider', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const originalCwd = process.cwd();
   const originalEnv = '# keep comment\r\nSESSION_SECRET=keep-secret\r\nPANEL_PROVIDER=pterodactyl\r\n';
   fs.writeFileSync(path.join(f.directory, '.env'), originalEnv);
@@ -323,7 +323,7 @@ function scriptedPrompts(answers) {
 }
 
 test('interactive Pelican wizard collects a hidden key and writes common settings only after confirmation', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const cwd = process.cwd();
   const originalEnv = '# Keep other settings\nSESSION_SECRET=untouched\nPANEL_PROVIDER=pterodactyl\nPANEL_URL=https://old.example.test\nPTERODACTYL_PANEL_URL=https://old.example.test\nPTERODACTYL_APPLICATION_API_KEY=old-key\nPELICAN_PANEL_URL=https://unused.example.test\nPELICAN_APPLICATION_API_KEY=unused-key\nPANEL_DEFAULT_LOCATION_ID=1\n';
   fs.writeFileSync(path.join(f.directory, '.env'), originalEnv);
@@ -344,13 +344,13 @@ test('interactive Pelican wizard collects a hidden key and writes common setting
     assert.equal(prompts.labels.some((item) => item.label.includes('Location')), false);
     assert.equal(prompts.labels.find((item) => item.label.includes('API Key')).type, 'secret');
     assert.equal(fs.readFileSync(path.join('backups', fs.readdirSync('backups')[0], '.env'), 'utf8'), originalEnv);
-    assert.equal(migration.readSnapshot(f.databasePath).binding[0].provider, 'pelican');
+    assert.equal((await migration.readSnapshot(f.databasePath)).binding[0].provider, 'pelican');
     assert.equal(prompts.closed, true);
   } finally { process.chdir(cwd); }
 });
 
 test('interactive Pterodactyl setup validates its Location and saves the provider-specific common field', async (t) => {
-  const f = fixture(t, 'pterodactyl');
+  const f = await fixture(t, 'pterodactyl');
   const cwd = process.cwd();
   fs.writeFileSync(path.join(f.directory, '.env'), 'PANEL_PROVIDER=pelican\nPELICAN_APPLICATION_API_KEY=unused\n');
   const prompts = scriptedPrompts(['bad address', 'https://target.example.test', 'test-key', '999', '9', '', 'yes']);
@@ -367,46 +367,46 @@ test('interactive Pterodactyl setup validates its Location and saves the provide
 });
 
 test('wizard cancellation and failed API checks preserve .env and SQLite without creating backups', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const cwd = process.cwd();
   const originalEnv = 'PANEL_PROVIDER=pterodactyl\n';
   fs.writeFileSync(path.join(f.directory, '.env'), originalEnv);
-  const before = migration.readSnapshot(f.databasePath);
+  const before = await migration.readSnapshot(f.databasePath);
   t.mock.method(console, 'log', () => {});
   process.chdir(f.directory);
   try {
     await main([], { prompts: scriptedPrompts(['https://target.example.test', 'test-key', '', 'no']) });
     assert.equal(fs.readFileSync('.env', 'utf8'), originalEnv);
-    assert.deepEqual(migration.readSnapshot(f.databasePath), before);
+    assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
     assert.equal(fs.existsSync('backups'), false);
     const prompts = scriptedPrompts(['https://target.example.test', 'test-key']);
     globalThis.fetch = async () => new Response('{"message":"Invalid key test-key"}', { status: 403 });
     await assert.rejects(() => main([], { prompts }), /Invalid key \[redacted\]/);
     assert.equal(prompts.closed, true);
     assert.equal(fs.readFileSync('.env', 'utf8'), originalEnv);
-    assert.deepEqual(migration.readSnapshot(f.databasePath), before);
+    assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
     assert.equal(fs.existsSync('backups'), false);
   } finally { process.chdir(cwd); }
 });
 
 test('interactive dry-run remains read-only without a final apply question', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const cwd = process.cwd();
   fs.writeFileSync(path.join(f.directory, '.env'), 'PANEL_PROVIDER=pterodactyl\n');
-  const before = migration.readSnapshot(f.databasePath);
+  const before = await migration.readSnapshot(f.databasePath);
   const prompts = scriptedPrompts(['https://target.example.test', 'test-key', 'yes']);
   t.mock.method(console, 'log', () => {});
   process.chdir(f.directory);
   try {
     await main(['--dry-run'], { prompts });
     assert.equal(fs.existsSync('backups'), false);
-    assert.deepEqual(migration.readSnapshot(f.databasePath), before);
+    assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
     assert.equal(prompts.labels.some((item) => item.label.includes('Stop ALL')), false);
   } finally { process.chdir(cwd); }
 });
 
 test('blank answers display and retain all existing settings without printing the API key', async (t) => {
-  const f = fixture(t, 'pterodactyl');
+  const f = await fixture(t, 'pterodactyl');
   const cwd = process.cwd();
   env.activePanel = { ...f.config, defaultLocationId: 9, startOnCompletion: false };
   fs.writeFileSync(path.join(f.directory, '.env'), 'PANEL_PROVIDER=pterodactyl\nPANEL_URL=https://target.example.test\nPANEL_APPLICATION_API_KEY=test-key\nPANEL_DEFAULT_LOCATION_ID=9\nPANEL_SERVER_START_ON_COMPLETION=false\n');
@@ -431,7 +431,7 @@ test('blank answers display and retain all existing settings without printing th
 });
 
 test('changing only the address keeps a blank API key and start option unchanged', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const cwd = process.cwd();
   env.activePanel = { panelUrl: 'https://old.example.test', apiKey: 'test-key', startOnCompletion: false };
   fs.writeFileSync(path.join(f.directory, '.env'), 'PANEL_PROVIDER=pterodactyl\n');
@@ -448,7 +448,7 @@ test('changing only the address keeps a blank API key and start option unchanged
 });
 
 test('an unavailable saved Location is shown and blank input does not silently select another', async (t) => {
-  const f = fixture(t, 'pterodactyl');
+  const f = await fixture(t, 'pterodactyl');
   const cwd = process.cwd();
   env.activePanel = { ...f.config, defaultLocationId: 99, startOnCompletion: true };
   fs.writeFileSync(path.join(f.directory, '.env'), 'PANEL_PROVIDER=pterodactyl\n');
@@ -465,11 +465,11 @@ test('an unavailable saved Location is shown and blank input does not silently s
 });
 
 test('cancellation received while checking the panel prevents application even with --apply', async (t) => {
-  const f = fixture(t);
+  const f = await fixture(t);
   const cwd = process.cwd();
   const text = 'PANEL_PROVIDER=pterodactyl\n';
   fs.writeFileSync(path.join(f.directory, '.env'), text);
-  const before = migration.readSnapshot(f.databasePath);
+  const before = await migration.readSnapshot(f.databasePath);
   const prompts = scriptedPrompts(['https://target.example.test', 'test-key', 'yes']);
   prompts.assertActive = () => { throw new Error('Panel setup cancelled.'); };
   t.mock.method(console, 'log', () => {});
@@ -478,6 +478,6 @@ test('cancellation received while checking the panel prevents application even w
     await assert.rejects(() => main(['--apply'], { prompts }), /setup cancelled/);
     assert.equal(fs.readFileSync('.env', 'utf8'), text);
     assert.equal(fs.existsSync('backups'), false);
-    assert.deepEqual(migration.readSnapshot(f.databasePath), before);
+    assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
   } finally { process.chdir(cwd); }
 });

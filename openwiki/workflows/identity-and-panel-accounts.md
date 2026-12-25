@@ -1,11 +1,11 @@
 ---
 type: workflow
 title: Discord 登入與面板帳號生命週期
-description: 從 Discord OAuth 與社群條款檢查到 Dash session、面板帳號同步、初始密碼加密提示與密碼重設的完整流程。
-tags: [authentication, discord, sessions, credentials, panel-accounts]
+description: 從登入規則的三個開關、Discord OAuth 與社群條款檢查，到 Dash session、面板帳號同步、初始密碼加密提示與密碼重設的完整流程。
+tags: [authentication, discord, login-rules, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
@@ -25,6 +25,12 @@ sources:
     resource: repo://src/services/auth.js
   - id: openwiki-source-6450d2b5adc72542a799fb62
     resource: repo://src/services/discord.js
+  - id: openwiki-source-0ead3f7f24626ff91b4399d4
+    resource: repo://src/services/discordCheck.js
+  - id: openwiki-source-ae0558ab9d5f1fd2521b9ed7
+    resource: repo://src/services/loginRules.js
+  - id: openwiki-source-106b62dbf8cb52e43bf39181
+    resource: repo://src/services/loginSettings.js
   - id: openwiki-source-4d4ff4ccf79125b64141240e
     resource: repo://src/services/panelAccounts.js
   - id: openwiki-source-6ae08db54919e432c4129074
@@ -33,8 +39,12 @@ sources:
     resource: repo://src/services/panelMigration.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
+  - id: openwiki-source-cf7807c320abc5e94824a3a5
+    resource: repo://tests/discord-login.test.js
   - id: openwiki-source-dfc22266e92bac2ec793eb2e
     resource: repo://tests/discord.test.js
+  - id: openwiki-source-d8b085aed90aa9be0951fb3b
+    resource: repo://tests/login-rules.test.js
   - id: openwiki-source-3b302ee6628ea5b3ef28f0b1
     resource: repo://tests/logout.test.js
   - id: openwiki-source-d1eebe3dab1883dac31296c9
@@ -45,7 +55,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -55,18 +65,54 @@ Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。
 ## OAuth 到登入完成
 
 1. `GET /auth/discord` 取得或建立匿名 session。已登入且本地使用者仍存在時，直接導向 dashboard。
-2. 正常 OAuth 流程產生隨機 state，存在 session，再導向 Discord，要求 identify、email、guilds.join scopes。
-3. Callback 核對 code 與 session 中的 state，交換 access token 並取得 Discord 使用者。`discord_name` 保存顯示名稱（`global_name`，沒有時用 `username`），`discord_username` 保存小寫的 Discord 使用者名稱，後者用來命名面板帳號。
-4. 用 Bot 查詢 guild member 與 terms role。已設定且查出未加入時，嘗試用 OAuth token 加入 guild，再重新查詢。查詢丟出錯誤導向 `discord_check_failed`，加入或重新查詢失敗導向 `discord_join_failed`。
-5. `completeLogin()` 更新本地使用者，先拒絕有效停權、未加入社群或未同意條款者；面板已設定時同步帳號，成功才綁定 session、記錄登入並導向 `/dashboard`。
+2. 讀取目前的[登入規則](#登入規則)。規則無法執行時以 `login_rules_invalid` 拒絕。正常流程產生隨機 state，存在 session，再導向 Discord，要求 identify 與 email scopes；只有自動加入生效時才加上 guilds.join。
+3. Callback 核對 code 與 session 中的 state，並重新讀取規則，因為登入途中規則可能已改變。接著交換 access token 並取得 Discord 使用者。`discord_name` 保存顯示名稱（`global_name`，沒有時用 `username`），`discord_username` 保存小寫的 Discord 使用者名稱，後者用來命名面板帳號。
+4. 只有規則要求加入社群時才用 Bot 查詢成員。查無成員且自動加入開啟時，用使用者的 OAuth token 加入社群，再重新查詢。查詢丟出錯誤導向 `discord_check_failed`，加入或重新查詢失敗導向 `discord_join_failed`，這兩種情況都不寫入使用者資料。
+5. `completeLogin()` 以 `decide()` 判定結果並更新本地使用者與旗標。依序拒絕有效停權（`banned`）、不在社群（自動加入開啟時為 `not_in_discord`，關閉時為 `guild_required`）與缺少條款身分組（`terms`）。面板已設定時同步帳號，成功才綁定 session、記錄登入並導向 `/dashboard`。
 
-OAuth 交換、使用者讀取、社群查詢、加入社群與面板同步失敗有不同錯誤碼，導回登入頁交由前端顯示。面板同步失敗會清除 session 的使用者綁定，不會假裝完成登入。
+拒絕原因放在登入頁網址的 `auth_error`，由前端顯示對應說明。OAuth 交換、使用者讀取與面板同步失敗也有各自的錯誤碼。面板同步失敗會清除 session 的使用者綁定，不會假裝完成登入。
 
-`fetchGuildMember()` 在沒有 guild ID 或 Bot token 時回傳未檢查且允許通過的 flags；只填 terms role 不會自動啟用完整檢查。正式站點必須核對這組設定，不能把 flags 通過當作一定問過 Discord。
+`fetchGuildMember()` 在使用者是成員時回傳 `{ roles }`，不在社群時回傳 `null`，是否符合規則由 `decide()` 判斷。Discord 的成員查詢回 404 時依錯誤碼區分兩種情況：Unknown Member（或沒有錯誤碼）代表使用者不在社群；Unknown Guild（10004）代表 Bot 不在設定的社群，屬於站點設定錯誤，丟出錯誤而導向 `discord_check_failed`，不會再嘗試自動加入。其他失敗同樣丟出錯誤。所有 Bot 請求都經過 `botRequest()`，錯誤帶有 `kind`（例如 `unauthorized`、`rate_limited`、`timeout`），訊息不含 token。
 
-Discord 的成員查詢回 404 時，`fetchGuildMember()` 讀取錯誤碼區分兩種情況：Unknown Member（或沒有錯誤碼）代表使用者不在社群，回傳未加入的 flags；Unknown Guild（10004）代表 Bot 不在設定的社群，屬於站點設定錯誤，丟出錯誤而導向 `discord_check_failed`，不會再嘗試自動加入。其他非 2xx 回應同樣丟出錯誤，訊息附 HTTP 狀態碼，例如 Bot token 無效時的 401。
+沒有 OAuth 設定時，僅允許非 production 且 `ALLOW_DEV_LOGIN=true` 使用固定 Demo profile。這條路徑不詢問 Discord 也略過面板同步，但規則無法執行時同樣會被擋下。正式服務應關閉開發登入並設定真正 OAuth。
 
-沒有 OAuth 設定時，僅允許非 production 且 `ALLOW_DEV_LOGIN=true` 使用固定 Demo profile；這條路徑略過面板同步。正式服務應關閉開發登入並設定真正 OAuth。
+## 登入規則
+
+三個開關決定誰能登入。`src/services/loginRules.js` 只負責判斷，不讀環境變數、資料庫或網路；`src/services/loginSettings.js` 提供這個站點目前生效的規則。
+
+| 開關 | `.env` 設定 | 開啟時 | 沒有設定時 |
+| --- | --- | --- | --- |
+| `requireGuild` | `DISCORD_REQUIRE_GUILD` | 必須是社群成員 | 社群 ID 與 Bot Token 都有填，或明確要求身分組時開啟 |
+| `autoJoin` | `DISCORD_AUTO_JOIN` | 不在社群時由 Dash 代為加入 | 要求加入社群時開啟 |
+| `requireRole` | `DISCORD_REQUIRE_ROLE` | 必須有條款身分組 | 要求加入社群，且社群 ID、Bot Token、身分組 ID 都有填時開啟 |
+
+每個開關各自依「後台儲存的值、`.env`、自動推算」的順序取值，三項都沒有設定時，行為與沒有這些設定的舊版相同。`current()` 在每次登入重新讀取資料庫，所以後台與主機指令的變更從下次登入生效，不需重新啟動；`.env` 的變更仍需重新啟動。
+
+- **要求的檢查無法執行時，所有人都不能登入，包含管理員。** 例如開啟社群檢查卻沒有社群 ID 或 Bot Token、要求身分組卻沒有身分組 ID 或關閉了社群檢查，或 `.env` 填了無法辨識的值。`resolveRules()` 把這些列為 `errors` 並標示 `blocked`，登入開始與 callback 各擋一次。訪客只看到 `login_rules_invalid`，原因寫在伺服器日誌（每分鐘最多一次）與後台。
+- **不要求加入社群時，任何 Discord 帳號都能登入並領取預設資源。** 這時不呼叫 Bot，`in_dc_server` 與 `agree_terms` 仍記為通過，不能當成使用者真的加入或同意。後台與 [Dash API](../integrations/dash-api.md#endpoint-與-scope) 以 `requirements` 標示站點是否要求該項檢查。只填了部分 Discord 設定時也屬於這種情況，啟動日誌與後台會警告設定不完整。
+- **規則變嚴只在下次登入生效。** 登入後不會重新檢查社群與身分組，已登入的 session 可繼續使用。
+- **帳號狀態有共用定義。** `accountState()` 依停權與兩個旗標得出 `banned`、`incomplete` 或 `normal`，介面、對外 API 與 `rejectPanelAccess` 共用。`db.listAdminUserPage()` 用 SQL 重複同一套條件來篩選，修改時兩處要一起改。
+
+### Discord 設定檢查
+
+`src/services/discordCheck.js` 確認目前規則在 Discord 端能否運作，只檢查規則需要的項目：Bot Token 是否有效、Bot 是否在社群、身分組是否存在；自動加入開啟時另查 Bot 與 OAuth 是否為同一個 Application，以及 Bot 是否有建立邀請權限。結果區分設定錯誤（`problem`）與暫時無法確認（`unavailable`），不含任何密鑰。
+
+啟動時在背景執行一次並寫入日誌，後台的 Discord 設定頁也會顯示。單次請求逾時 5 秒，結果保留 60 秒，暫時失敗保留 15 秒，相同規則的同時請求共用一次檢查。被 Discord 限流時，等期限過後才會再送出，手動重新檢查也一樣。檢查結果不影響登入本身，登入時仍即時查詢 Discord。
+
+### 在後台修改
+
+管理員只能透過 `POST /api/admin/settings/discord/rules` 修改規則，儲存站點設定不會影響登入。社群 ID、身分組 ID 與 Bot Token 仍只在 `.env`。`loginSettings.save()` 依序處理：
+
+1. 拒絕格式錯誤或互相矛盾的組合（`LOGIN_RULES_INVALID`）。請求附上畫面讀到的原值，與資料庫不同時回 `LOGIN_RULES_CHANGED`，寫入交易內會再比對一次。
+2. 會擋住所有人的規則不儲存（`LOGIN_RULES_INCOMPLETE`）。
+3. 有檢查從關閉變成開啟時，略過快取重新檢查 Discord，不是全部正常就拒絕（`LOGIN_RULES_CHECK_FAILED` 或 `LOGIN_RULES_CHECK_UNAVAILABLE`）。只放寬規則時不需要 Discord 回應，Bot 失效也能儲存。
+4. 不再要求加入社群，或操作者本人不符合新規則時，先回 `LOGIN_RULES_CONFIRM_REQUIRED` 與影響項目，請求在 `confirmed` 帶回這些項目後才儲存。只關閉自動加入而查不到操作者的成員狀態時，同樣要先確認。
+
+儲存後三項都以後台的值為準。`rules: null` 會清除後台的值，恢復沿用 `.env`。每次變更寫入 `admin_login_rules_update` 日誌，包含改前與改後的值和來源。
+
+### 從主機恢復登入
+
+沒有人能登入時，在主機執行 `npm run login:rules:open` 可關閉全部檢查，`npm run login:rules:env` 可清除後台儲存的值。指令與注意事項見[無法登入時的主機指令](../operations/setup-testing-and-wiki.md#無法登入時的主機指令)。
 
 ## Session 與 CSRF
 
@@ -120,8 +166,8 @@ Root 管理員的密碼須在託管面板重設。Dash 確認面板帳號為 roo
 
 ## 測試與修改入口
 
-`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 或測試 MySQL，搭配模擬 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 OAuth 測試驗證兩種面板使用 Discord 使用者名稱、改顯示名稱不會更新面板、撞名後綴與後續登入不再 PATCH、未知使用者名稱保留原名、Pterodactyl 的短名稱與頭尾符號，以及 Pelican 改名時外部管理保存與初始密碼不變；`tests/panel-identity.test.js` 直接驗證名稱候選與更新判斷。`tests/discord.test.js` 以模擬的 Discord 回應直接驗證 `fetchGuildMember()` 的請求網址與 Bot 授權標頭、terms role 判斷、Unknown Member 視為未加入，以及 Unknown Guild 與 401 丟出錯誤。它們證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
+`tests/panel-login.test.js` 以本機 HTTP、臨時 SQLite 或測試 MySQL，搭配模擬 Discord／面板服務檢查首次交付、回訪不改密碼、本人與 CSRF 限制、帳號匹配、上游失敗遮密、重設成功／失敗、資料庫重開、過期／損壞及社群／條款拒絕。另有 OAuth 測試驗證兩種面板使用 Discord 使用者名稱、改顯示名稱不會更新面板、撞名後綴與後續登入不再 PATCH、未知使用者名稱保留原名、Pterodactyl 的短名稱與頭尾符號，以及 Pelican 改名時外部管理保存與初始密碼不變；`tests/panel-identity.test.js` 直接驗證名稱候選與更新判斷。`tests/discord.test.js` 以模擬的 Discord 回應直接驗證 `fetchGuildMember()` 的請求網址、Bot 授權標頭與回傳的身分組、Unknown Member 視為未加入、Unknown Guild 與 401 丟出錯誤、錯誤分類與不洩漏 token，以及 scope 只在自動加入時包含 guilds.join。`tests/login-rules.test.js` 驗證規則的純判斷，`tests/discord-login.test.js` 在網路層模擬 Discord，走完三個開關、設定檢查、後台儲存與主機指令的流程。它們證明測試替身下的控制流，不能取代真實 OAuth callback、Bot 權限或面板登入驗證。
 
-改帳號流程時需同時追蹤 `server.js`、`discord.js`、`auth.js`、`panelAccounts.js`、wrapper 與 `src/api.js` 的憑證 endpoint。不要只改前端提示而忽略未完成登入及憑證清理的分支。
+改帳號流程時需同時追蹤 `server.js`、`loginRules.js`、`loginSettings.js`、`discord.js`、`auth.js`、`panelAccounts.js`、wrapper 與 `src/api.js` 的憑證 endpoint。不要只改前端提示而忽略未完成登入及憑證清理的分支。
 
 相關主題：[面板整合](../integrations/hosting-panels.md)、[Dash API](../integrations/dash-api.md)、[安裝與測試](../operations/setup-testing-and-wiki.md)。

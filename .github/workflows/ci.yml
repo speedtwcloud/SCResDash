@@ -32,6 +32,9 @@ jobs:
       - name: 檢查程式與語言包
         run: npm run check
 
+      - name: 檢查前端型別
+        run: npm run typecheck
+
       - name: 執行自動測試
         run: npm test
 

@@ -1,19 +1,24 @@
-/* CSS-only themes load after the basic layout, so overriding its tokens is enough. */
+/* Themes load after SpeedCloud, the basic layout, so overriding its colour tokens is enough.
+   Page, panel and sidebar colours come from the dashboard settings and are left to the site owner. */
 body[data-theme] {
-  --dash-canvas: #f2f6f9;
-  --dash-subtle: #e6eef4;
-  --dash-line: #d3dee7;
-  --dash-accent: #1f5f8b;
-  --dash-accent-hover: #184c70;
-  --dash-focus: #2f7fb5;
+  --club-accent: #2b6a97;
+  --club-accent-hover: #205478;
+}
+
+body[data-theme="light"] {
+  --text: #22384a;
+  --muted: #546a7b;
+  --club-sky: #dcecf6;
+  --club-lilac: #dfeaf0;
+  --club-pink: #f3ecdf;
+  --club-ink: #1f5f8b;
+  --community-sky: #1f5f8b;
 }
 
 body[data-theme="dark"] {
-  --dash-canvas: #121a21;
-  --dash-surface: #1a242d;
-  --dash-subtle: #22303b;
-  --dash-line: #33434f;
-  --dash-accent: #8cc7ee;
-  --dash-accent-hover: #a9d6f3;
-  --dash-focus: #8cc7ee;
+  --club-sky: #21435a;
+  --club-lilac: #2b4150;
+  --club-pink: #4a4436;
+  --club-ink: #a9d6f3;
+  --community-sky: #a9d6f3;
 }

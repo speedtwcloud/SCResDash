@@ -1,6 +1,8 @@
+// @ts-check
 // Redeem codes and the admin log page.
 
-import { icon, escapeHtml } from './core.js';
+import { icon } from './core.js';
+import { html, raw } from './html.js';
 import { t } from './i18n.js';
 import { logTypeLabel, formatLogDetail } from './messages.js';
 import { api } from './api.js';
@@ -23,17 +25,17 @@ function codeRewards(code) {
     ['prize_server', 'resources.server', ''],
   ].filter(([key]) => Number(code[key]) > 0)
     .map(([key, label, unit]) => `${t(label)} ${number(code[key])}${unit}`);
-  if (!rewards.length) return `<span class="muted">${t('admin.codes.noReward')}</span>`;
-  const overflow = rewards.length > 2 ? `<button type="button" data-admin-text-title="${escapeHtml(t('admin.ui.rewards'))}" data-admin-text="${escapeHtml(rewards.join('\n'))}">${escapeHtml(t('admin.ui.moreRewards', { count: number(rewards.length - 2) }))}</button>` : '';
-  return `<div class="code-rewards">${rewards.slice(0, 2).map(value => `<span>${escapeHtml(value)}</span>`).join('')}${overflow}</div>`;
+  if (!rewards.length) return html`<span class="muted">${t('admin.codes.noReward')}</span>`;
+  const overflow = rewards.length > 2 && html`<button type="button" data-admin-text-title="${t('admin.ui.rewards')}" data-admin-text="${rewards.join('\n')}">${t('admin.ui.moreRewards', { count: number(rewards.length - 2) })}</button>`;
+  return html`<div class="code-rewards">${rewards.slice(0, 2).map(value => html`<span>${value}</span>`)}${overflow}</div>`;
 }
 
 function codeWindow(code) {
   const from = code.valid_from ? formatDate(code.valid_from) : '';
   const until = code.valid_until ? formatDate(code.valid_until) : '';
-  const start = from ? t('admin.codes.startsAt', { time: escapeHtml(from) }) : t('admin.codes.startsImmediately');
-  const end = until ? t('admin.codes.endsAt', { time: escapeHtml(until) }) : t('admin.codes.unlimitedPeriod');
-  return `<div class="code-period"><span>${start}</span><span>${end}</span></div>`;
+  const start = from ? t('admin.codes.startsAt', { time: from }) : t('admin.codes.startsImmediately');
+  const end = until ? t('admin.codes.endsAt', { time: until }) : t('admin.codes.unlimitedPeriod');
+  return html`<div class="code-period"><span>${start}</span><span>${end}</span></div>`;
 }
 
 function codeTypeLabel(code) {
@@ -72,11 +74,11 @@ export async function adminCodesPage() {
   const view = adminListView('codes');
   const first = await load(view);
   view.page = first.page;
-  const create = `<button class="primary" type="button" data-admin-code-create>${icon('plus')} ${t('admin.codes.create')}</button>`;
+  const create = html`<button class="primary" type="button" data-admin-code-create>${icon('plus')} ${t('admin.codes.create')}</button>`;
   const table = rows => adminTable(t('admin.codes.title'),
     ['admin.codes.code', 'admin.codes.reward', 'admin.codes.use', 'admin.codes.period', 'admin.codes.type', 'admin.codes.status', 'admin.codes.createdAt', 'admin.codes.actions'],
     rows, adminCodeCells, { actions: true, kind: 'codes', numeric: [2] });
-  return `
+  return html`
     ${adminHead(t('admin.codes.title'), t('admin.codes.subtitle'), adminPageActions('/admin', create))}
     <section class="admin-table-panel">
       ${adminCollection('codes', first.items, table, {
@@ -92,19 +94,18 @@ export async function adminCodesPage() {
 
 function adminCodeCells(code) {
   const active = code.is_active === 1;
-  const codeValue = escapeHtml(code.code);
   return [
-    `<strong>${codeValue}</strong>`,
+    html`<strong>${code.code}</strong>`,
     codeRewards(code),
-    `${number(code.used_count)} / ${code.max_uses === 0 ? t('admin.codes.unlimited') : number(code.max_uses)}`,
+    html`${number(code.used_count)} / ${code.max_uses === 0 ? t('admin.codes.unlimited') : number(code.max_uses)}`,
     codeWindow(code),
-    codeTypeLabel(code),
+    html`${codeTypeLabel(code)}`,
     codeStatusBadge(code),
-    formatDate(code.created_at),
-    `<div class="table-actions">
-      ${adminIconAction(active ? 'pause' : 'play', t(active ? 'admin.codes.disable' : 'admin.codes.enable'), code.code, `data-admin-code-toggle data-code="${codeValue}" data-active="${active ? '1' : '0'}"`)}
-      ${adminIconAction('pencil', t('admin.codes.edit'), code.code, `data-admin-code-edit data-code="${codeValue}"`)}
-      ${adminIconAction('trash', t('admin.codes.delete'), code.code, `data-admin-code-delete data-code="${codeValue}"`, { danger: true })}
+    html`${formatDate(code.created_at)}`,
+    html`<div class="table-actions">
+      ${adminIconAction(active ? 'pause' : 'play', t(active ? 'admin.codes.disable' : 'admin.codes.enable'), code.code, html`data-admin-code-toggle data-code="${code.code}" data-active="${active ? '1' : '0'}"`)}
+      ${adminIconAction('pencil', t('admin.codes.edit'), code.code, html`data-admin-code-edit data-code="${code.code}"`)}
+      ${adminIconAction('trash', t('admin.codes.delete'), code.code, html`data-admin-code-delete data-code="${code.code}"`, { danger: true })}
     </div>`,
   ];
 }
@@ -116,16 +117,16 @@ export async function adminLogsPage() {
     const operation = logTypeLabel(log.operate_type);
     const description = formatLogDetail(log);
     return [
-      `<a class="log-actor" href="${url}" data-nav="${url}">${escapeHtml(log.actor_name || log.discord_name || log.email || log.discord_id || '-')}</a>
-        <small class="table-note"><bdi>${escapeHtml(log.discord_id || '')}</bdi></small>`,
+      html`<a class="log-actor" href="${url}" data-nav="${url}">${log.actor_name || log.discord_name || log.email || log.discord_id || '-'}</a>
+        <small class="table-note"><bdi>${log.discord_id || ''}</bdi></small>`,
       adminStatus(operation, 'info'),
       description ? adminLongText(description, operation) : '-',
-      `<time>${formatDate(log.operate_at)}</time>`,
+      html`<time>${formatDate(log.operate_at)}</time>`,
     ];
   }, { kind: 'logs' });
-  return `
+  return html`
     ${adminHead(t('admin.logs.title'), t('admin.logs.subtitle'), adminBack())}
     <section class="admin-table-panel">
-      ${adminCollection('logs', logs, table, { toolbar: adminLogFilterForm(), limited: true })}
+      ${adminCollection('logs', logs, table, { toolbar: raw(adminLogFilterForm()), limited: true })}
     </section>`;
 }

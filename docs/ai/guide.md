@@ -4,19 +4,17 @@
 
 先從 [OpenWiki 快速導覽](../../openwiki/quickstart.md) 找到相關主題。介面任務依[分區設計規範](../../DESIGN.md#分區設計規範)選擇同區範例。以日誌為例，會員在 `/logs` 回顧自己的操作，管理員在 `/admin/logs` 查核不同帳號。修改兩區共用的功能時，分別走完這兩條路徑。
 
-建置時實測的客戶端版本、畫面、操作、獨立審查與已知問題，見[建置驗收紀錄](validation.md)。
-
 ## 專案入口
 
 | 位置 | 什麼時候使用 |
 | --- | --- |
 | [AGENTS.md](../../AGENTS.md) | 所有專案任務都適用的意圖、範圍、分工與完成條件；保留原有 OpenWiki 啟動及 Git 規範。Codex 從專案根目錄走到工作目錄載入指示，同層的 `AGENTS.override.md` 優先。異動後開新工作階段重新載入。 |
-| [DESIGN.md](../../DESIGN.md) | UI 任務才讀取，包含 SpeedCloud、基本主題、後台、共用 helper、跨頁契約與設計記憶。 |
+| [DESIGN.md](../../DESIGN.md) | UI 任務才讀取，包含 SpeedCloud（基本版面）、後台、共用 helper、跨頁契約與設計記憶。 |
 | [工作流程與驗收表](workflow.md) | 依任務規模選取十階段流程、五類尺寸及可重現的驗收標準。 |
 | [scresdash-design](../../.agents/skills/scresdash-design/SKILL.md) | 規劃介面、比較方案與整理已確認偏好。設計與記憶共用同一份規範。 |
 | [scresdash-visual-review](../../.agents/skills/scresdash-visual-review/SKILL.md) | 實際開頁、讀圖、操作、唯讀 UI Audit 及改後複驗。用同一份畫面證據完成取證與審查。 |
 | [.codex/agents](../../.codex/agents) | `ui_designer` 找設計根因、比較方案；`ui_reviewer` 獨立審查像素與互動；`code_reviewer` 查資料、權限、相容性、失敗處理與測試。 |
-| `.codex/config.toml` 與既有 `.agents/skills/openwiki/` | 此 checkout 的本機 OpenWiki 整合。新 clone 需要使用其 MCP 時執行 `npm run wiki:setup`。專案規範也可直接從 Markdown 讀取。[OpenWiki 指南](../OPENWIKI.md) |
+| `.codex/config.toml` 與既有 `.agents/skills/openwiki/` | 此 checkout 的本機 OpenWiki 整合。新 clone 需要使用其 MCP 時執行 `npm run wiki:setup`。專案規範也可直接從 Markdown 讀取。[OpenWiki 指南](../development/OPENWIKI.md) |
 
 Skills 的名稱與 description 供客戶端選擇，適用時才載入全文。一般需求可直接用自然語言；要強制選定時，在輸入框輸入 `$scresdash-design` 或 `$scresdash-visual-review`。主代理由當前對話擔任，負責作決策與實作。三個角色採唯讀工作約定，依 Codex 的權限模型繼承主代理權限；有硬性隔離需求時，應在父工作階段選唯讀權限。[Skills](https://learn.chatgpt.com/docs/build-skills) · [自訂代理](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [AGENTS.md 載入](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 

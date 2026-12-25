@@ -15,7 +15,7 @@ import {
 import { updateAdminCollection, selectAdminTab } from './admin-common.js';
 import { refreshUpdatePage, startAdminUpdate } from './admin-update.js';
 import { pluginText, pluginView, showPluginDetails, updatePlugin } from './admin-plugins.js';
-import { showAdminApiKeyCreate, showCreatedApiKey, normalizeHexColor, syncRangeInput } from './admin-settings.js';
+import { showAdminApiKeyCreate, showCreatedApiKey, normalizeHexColor, syncRangeInput, hydrateDiscordCheck } from './admin-settings.js';
 import { adminNodeDrafts, setNodeInputsPending, syncNodeDraft } from './admin-catalog.js';
 import { showAdminOrphanServers } from './admin-servers.js';
 import {
@@ -29,6 +29,7 @@ import {
   showAdminCodeDialog,
 } from './admin-dialogs.js';
 import { theme } from './theme.js';
+import { saveLoginRules, syncLoginRulesForm } from './admin-login-rules.js';
 
 export let dashboardSettingsSaving = false;
 
@@ -421,6 +422,8 @@ const clickActions = [
       pteroTest.disabled = false;
     }
   }],
+  ['[data-discord-check]', () => hydrateDiscordCheck({ fresh: true })],
+  ['[data-login-rules-restore]', control => saveLoginRules(control.form, { restore: true })],
   ['[data-sync-nodes]', async (syncNodes) => {
     syncNodes.disabled = true;
     try {
@@ -660,6 +663,11 @@ export async function handleSubmit(event) {
     await saveAdminResources(event.target);
     return;
   }
+  if (event.target.id === 'admin-login-rules-form') {
+    event.preventDefault();
+    await saveLoginRules(event.target);
+    return;
+  }
   if (event.target.matches('.admin-dialog-form')) {
     event.preventDefault();
     getSwal()?.clickConfirm();
@@ -710,7 +718,6 @@ export async function handleSubmit(event) {
         state.bootstrap.config = {
           ...state.bootstrap.config,
           ...data.config,
-          sidebar_banner: data.config.sidebar_banner || data.config.ico || state.bootstrap.config.sidebar_banner,
         };
       }
       if (data.prices) state.bootstrap.prices = data.prices;
@@ -857,6 +864,8 @@ export function handleInput(event) {
     updateAdminCollection(event.target, view => { view.query = event.target.value; view.page = 1; });
     return;
   }
+  const rules = event.target.closest('#admin-login-rules-form');
+  if (rules) { syncLoginRulesForm(rules); return; }
   const edit = event.target.closest('#admin-user-resources-form');
   if (edit) {
     edit.querySelector('[data-admin-edit-error]').hidden = true;

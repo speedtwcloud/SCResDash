@@ -5,17 +5,21 @@ description: Dash API v1 的金鑰、scopes、驗證順序、持久化限流、�
 tags: [api, authentication, scopes, idempotency, rate-limiting]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-19T06:45:11.877Z
+    at: 2026-12-24T15:00:29.297Z
 sources:
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-25d6cfb900dcbe8fcfd5dabe
     resource: repo://src/apiStore.js
+  - id: openwiki-source-bc54553407bd9d41598f97b4
+    resource: repo://src/database/connection.js
   - id: openwiki-source-bd45bf780d40f5407cf7e841
     resource: repo://src/externalApi.js
   - id: openwiki-source-b24d56f76a6e141fa06dfd86
     resource: repo://src/services/apiKeys.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+  - id: openwiki-source-106b62dbf8cb52e43bf39181
+    resource: repo://src/services/loginSettings.js
+generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
 ---
 
 # Dash 對外 API 與金鑰授權
@@ -52,6 +56,8 @@ Token 包含隨機 ID 與 32-byte 隨機 secret。驗證會檢查格式、固定
 | 建立兌換碼 | `POST /redeem-codes` | `redeem-codes:write` |
 | 寫入活動紀錄 | `POST /logs` | `logs:write` |
 
+`GET /users/{discord_id}` 的 `flags.in_dc_server` 與 `flags.agree_terms` 是使用者上次登入時的檢查結果。網站不要求的檢查不會執行，旗標仍記為 `true`。同名的 `requirements` 欄位表示網站目前是否要求該項檢查，值為 `false` 時不能把旗標當成使用者已加入社群或已同意條款。`status.key` 依旗標與停權狀態計算，與 Dash 介面共用 `accountState()`，見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)。
+
 沒有以對外 v1 建立面板伺服器或管理 API key 的 endpoint。使用者與伺服器回應採明確序列化，省略 email、上游敏感資料與 key secret。伺服器狀態來自 Dash 紀錄，不保證是當下的遠端狀態。
 
 完整欄位、範例與單位請查 [API 指南](../../docs/api.md) 與 [OpenAPI](../../src/openapi.json)。Discord ID 應保持字串，不轉成可能失去精度的 JavaScript number。
@@ -66,7 +72,7 @@ CORS 只回應同站或已設定的 origin，preflight 有 method 與 header 白
 
 POST 必須有 8–128 字元、符合允許格式的 `Idempotency-Key`，以及最多 64 KiB 的 JSON object。上傳讀完後會再驗證 key，避免上傳期間已撤銷或過期的權限繼續執行。
 
-系統由 method、path 與穩定排序的 JSON 計算 fingerprint。以 key ID 加 Idempotency-Key 查找 24 小時內的 receipt：相同內容回傳既有結果並加 `Idempotency-Replayed: true`，不同內容回 409。沒有 receipt 時，業務寫入、receipt 與成功稽核在同一個資料庫交易中提交；失敗則回復，不留下成功 receipt。`apiStore.transaction()` 使用 `src/database/transaction.js` 的共用交易 helper，外層已在交易中時改用 savepoint，見[交易](../architecture/runtime-and-data.md#交易)。
+系統由 method、path 與穩定排序的 JSON 計算 fingerprint。以 key ID 加 Idempotency-Key 查找 24 小時內的 receipt：相同內容回傳既有結果並加 `Idempotency-Replayed: true`，不同內容回 409。沒有 receipt 時，業務寫入、receipt 與成功稽核在同一個資料庫交易中提交；失敗則回復，不留下成功 receipt。`apiStore.transaction()` 使用 `src/database/transaction.js` 的共用交易 helper，外層已在交易中時改用 savepoint；action 是 async 函式，`await` 之後的指令仍在同一筆交易，見[資料層 API 與交易](../architecture/runtime-and-data.md#資料層-api-與交易)。
 
 代幣調整只接受非零安全整數並限制單次幅度；不可藉數字字串或溢位繞過。重試仍需有效 key，並會經過限流。
 

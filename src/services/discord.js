@@ -8,12 +8,13 @@ function isConfigured() {
   return Boolean(env.discord.clientId && env.discord.clientSecret && env.discord.redirectUri);
 }
 
-function authorizationUrl(state) {
+// guilds.join lets Dash add the user to the server, so it is only asked for when Dash will do that.
+function authorizationUrl(state, { autoJoin = false } = {}) {
   const params = new URLSearchParams({
     client_id: env.discord.clientId,
     redirect_uri: env.discord.redirectUri,
     response_type: 'code',
-    scope: 'identify email guilds.join',
+    scope: `identify email${autoJoin ? ' guilds.join' : ''}`,
     state,
   });
   return `${DISCORD_API}/oauth2/authorize?${params.toString()}`;
@@ -62,70 +63,81 @@ async function fetchCurrentUser(accessToken) {
   };
 }
 
-async function fetchGuildMember(discordId) {
-  if (!env.discord.guildId || !env.discord.botToken) {
-    return { checked: false, inDiscord: true, agreeTerms: true };
+function discordError(kind, message, details = {}) {
+  return Object.assign(new Error(message), { kind, ...details });
+}
+
+const KIND_BY_STATUS = { 401: 'unauthorized', 403: 'forbidden', 404: 'not_found', 429: 'rate_limited' };
+
+// Every request made with the bot token. Failures carry a `kind` so callers can tell a setup
+// problem from Discord being unreachable. fetch errors can quote the request headers, so
+// only their type is passed on and the token never reaches a log.
+async function botRequest(endpoint, { method = 'GET', body, timeoutMs = 12000 } = {}) {
+  let response;
+  let payload = null;
+  try {
+    response = await fetch(`${DISCORD_API}${endpoint}`, {
+      method,
+      headers: { Authorization: `Bot ${env.discord.botToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (response.ok && method !== 'GET') return null;
+    payload = await response.json().catch((error) => {
+      if (error?.name === 'TimeoutError' || response.ok) throw error;
+      return null; // Discord may send an empty body with an error.
+    });
+  } catch (error) {
+    if (error?.name === 'TimeoutError') throw discordError('timeout', 'Discord did not answer in time.');
+    const code = /^[A-Z][A-Z0-9_]+$/.test(error?.cause?.code) ? ` (${error.cause.code})` : '';
+    throw discordError('network', `Discord could not be reached${code}.`);
   }
-  const response = await fetch(`${DISCORD_API}/guilds/${env.discord.guildId}/members/${discordId}`, {
-    headers: { Authorization: `Bot ${env.discord.botToken}` },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (response.status === 404) {
-    // 404 Unknown Member means the user is not in the guild. 404 Unknown Guild means the
-    // bot is not in the configured guild: a setup problem, not a missing member.
-    const payload = await response.json().catch(() => null);
-    if (payload?.code !== UNKNOWN_GUILD) return { checked: true, inDiscord: false, agreeTerms: false };
-    throw new Error('Unable to check Discord guild membership: the bot is not in the configured guild.');
+  if (response.ok) return payload;
+  const { status } = response;
+  const retryAfter = Math.ceil(Number(payload?.retry_after ?? response.headers.get('retry-after')));
+  throw discordError(KIND_BY_STATUS[status] || (status >= 500 ? 'unavailable' : 'rejected'),
+    `Discord answered HTTP ${status}${payload?.message ? `: ${payload.message}` : ''}`,
+    { status, code: payload?.code, ...(status === 429 ? { retryAfter: retryAfter > 0 ? retryAfter : 1 } : {}) });
+}
+
+const guildPath = () => `/guilds/${encodeURIComponent(env.discord.guildId)}`;
+
+// The member's roles, or null for someone outside the server.
+async function fetchGuildMember(discordId, options) {
+  try {
+    const member = await botRequest(`${guildPath()}/members/${discordId}`, options);
+    return { roles: Array.isArray(member?.roles) ? member.roles : [] };
+  } catch (error) {
+    if (error.kind === 'not_found' && error.code !== UNKNOWN_GUILD) return null;
+    // 404 Unknown Guild means the bot is not in the configured server: a setup problem, not a missing member.
+    error.message = error.code === UNKNOWN_GUILD
+      ? 'Unable to check Discord guild membership: the bot is not in the configured guild.'
+      : `Unable to check Discord guild membership: ${error.message}`;
+    throw error;
   }
-  if (!response.ok) {
-    throw new Error(`Unable to check Discord guild membership (HTTP ${response.status}).`);
-  }
-  const member = await response.json();
-  const roles = Array.isArray(member.roles) ? member.roles : [];
-  return {
-    checked: true,
-    inDiscord: true,
-    agreeTerms: env.discord.termsRoleId ? roles.includes(env.discord.termsRoleId) : true,
-  };
 }
 
 async function addGuildMember(discordId, accessToken) {
-  if (!env.discord.guildId || !env.discord.botToken) {
-    return { checked: false, joined: false };
-  }
-
-  const response = await fetch(`${DISCORD_API}/guilds/${env.discord.guildId}/members/${discordId}`, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bot ${env.discord.botToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ access_token: accessToken }),
-    signal: AbortSignal.timeout(12000),
-  });
-
-  if (response.status === 201 || response.status === 204) {
-    return { checked: true, joined: true };
-  }
-
-  let message = 'Unable to add Discord guild member.';
   try {
-    const payload = await response.json();
-    if (payload?.message) message = `Unable to add Discord guild member: ${payload.message}`;
+    await botRequest(`${guildPath()}/members/${discordId}`, { method: 'PUT', body: { access_token: accessToken } });
   } catch (error) {
-    // Discord may return an empty body for some failed responses.
+    error.message = `Unable to add Discord guild member: ${error.message}`;
+    throw error;
   }
-
-  const error = new Error(message);
-  error.statusCode = response.status;
-  throw error;
 }
+
+const fetchApplication = (options) => botRequest('/applications/@me', options);
+const fetchBotUser = (options) => botRequest('/users/@me', options);
+const fetchGuild = (options) => botRequest(guildPath(), options);
 
 module.exports = {
   addGuildMember,
   authorizationUrl,
   exchangeCode,
+  fetchApplication,
+  fetchBotUser,
   fetchCurrentUser,
+  fetchGuild,
   fetchGuildMember,
   isConfigured,
 };

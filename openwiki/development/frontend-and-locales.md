@@ -5,8 +5,10 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-23T10:32:43.544Z
+    at: 2026-12-25T07:28:58.100Z
 sources:
+  - id: openwiki-source-164e2da859b5277df81c7d94
+    resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-8037e2358a2c4f9b2c722a11
     resource: repo://AGENTS.md
   - id: openwiki-source-ca9eabc24825e6ff0edc2967
@@ -19,12 +21,18 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-4f36985a3b2374df173c3ae4
     resource: repo://public/assets/app.js
+  - id: openwiki-source-6c3393206526ae104fd7e47a
+    resource: repo://public/assets/app/admin-catalog.js
   - id: openwiki-source-dee4962315892b84c3da99b0
     resource: repo://public/assets/app/admin-codes.js
   - id: openwiki-source-b70f33ce1ae5185b6173874f
     resource: repo://public/assets/app/admin-common.js
+  - id: openwiki-source-fdac3351e1304ae79019688c
+    resource: repo://public/assets/app/admin-login-rules.js
   - id: openwiki-source-2de5970ab1841f0fb3a5a4a6
     resource: repo://public/assets/app/admin-plugins.js
+  - id: openwiki-source-62e74ab0fe461f562af2532d
+    resource: repo://public/assets/app/admin-servers.js
   - id: openwiki-source-b3b8b9744cc88c7459d913c3
     resource: repo://public/assets/app/admin-settings.js
   - id: openwiki-source-261e33991f4372711fb98924
@@ -33,10 +41,18 @@ sources:
     resource: repo://public/assets/app/admin-users.js
   - id: openwiki-source-21baae8c8525552d570d9c90
     resource: repo://public/assets/app/api.js
+  - id: openwiki-source-a9759771ef995dc073bda38d
+    resource: repo://public/assets/app/branding.js
+  - id: openwiki-source-d682d6a17abafaab694f92f7
+    resource: repo://public/assets/app/core.js
   - id: openwiki-source-44d1da6768925a08d72ec023
     resource: repo://public/assets/app/dialogs.js
   - id: openwiki-source-28438147ed6cbfc26ce25ba9
     resource: repo://public/assets/app/events.js
+  - id: openwiki-source-6676490382e13f8924d89fae
+    resource: repo://public/assets/app/extend-theme.js
+  - id: openwiki-source-f6b7f13cd8d8ef8acddb40ab
+    resource: repo://public/assets/app/html.js
   - id: openwiki-source-a870c58e1801b9cd617308de
     resource: repo://public/assets/app/i18n.js
   - id: openwiki-source-295bf0caa3ebc85735b0f842
@@ -49,6 +65,8 @@ sources:
     resource: repo://public/assets/app/startup.js
   - id: openwiki-source-fc7c8e1a33355a124f21712f
     resource: repo://public/assets/app/theme.js
+  - id: openwiki-source-dae0e985836841ebf9f7c264
+    resource: repo://public/assets/brand.js
   - id: openwiki-source-2aa8e1d4ccb563b3e93c5736
     resource: repo://public/assets/styles.css
   - id: openwiki-source-d85db9feecf57beff619c54b
@@ -71,20 +89,27 @@ sources:
     resource: repo://src/themes/speedcloud/theme.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
-generated: { by: "claude-code", at: "2026-12-23T10:32:43.544Z" }
+  - id: openwiki-source-a94a36156bbc3f372dde56f7
+    resource: repo://tests/html-template.test.js
+  - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
+    resource: repo://tests/static-assets.test.js
+  - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
+    resource: repo://tsconfig.json
+generated: { by: "claude-code", at: "2026-12-25T07:28:58.100Z" }
 ---
 
 # 前端、分區設計與多語言開發
 
-Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，插入站點主題的品牌、樣式、腳本與載入畫面，並放入前端模組的 import map 與 `modulepreload`。共用層載入 SweetAlert2、`brand.js`、`default-theme.js`，最後以 `<script type="module">` 載入 `/assets/app.js`。資產網址的 `?v=` 由伺服器依內容雜湊自動產生，不要手動修改版本 query，詳見 [HTTP 請求](../architecture/http-requests.md#靜態資產與首頁)。
+Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只做型別檢查，不產生檔案。`src/server.js` 的 `sendIndex` 以 `public/index.html` 為範本，依站點設定的站名與圖示插入標題與載入畫面，接著放入主題的樣式與腳本，以及前端模組的 import map 與 `modulepreload`。共用層載入 `brand.js`，接著是 SpeedCloud 的 `theme.js` 與站點選用的外部主題，最後以 `<script type="module">` 載入 `/assets/app.js`。SweetAlert2 不在第一次繪製的路徑上，見[對話框與 SweetAlert2](#對話框與-sweetalert2)。資產網址的 `?v=` 由伺服器依內容雜湊自動產生，不要手動修改版本 query，詳見 [HTTP 請求](../architecture/http-requests.md#靜態資產與首頁)。
 
 ## 模組分工
 
-瀏覽器程式位於 `public/assets/app/`，每個檔案是一個原生 ES 模組。入口 `public/assets/app.js` 只做兩件事：所有模組載入後呼叫 `loadTheme()`，再執行 `start()`，啟動失敗時交給 `showStartupError()`。
+瀏覽器程式位於 `public/assets/app/`，每個檔案是一個原生 ES 模組。入口 `public/assets/app.js` 只做兩件事：所有模組載入後呼叫 `loadTheme()`，再執行 `start()`，任一步失敗時交給 `showStartupError()`。SpeedCloud 的腳本沒有載入時（例如連線中斷），畫面顯示提示與「再試一次」，按下後重新載入頁面。
 
 | 模組 | 負責內容 |
 | --- | --- |
-| `core.js` | 共用 `state`、`#app` 根節點、圖示、`escapeHtml()` 與會員導覽項目。 |
+| `core.js` | 共用 `state`、`#app` 根節點、圖示（`icon()` 回傳 `SafeHtml`）、`escapeHtml()` 與會員導覽項目。 |
+| `html.js` | 會自動跳脫插入值的 `html` 樣板、`raw()` 與 `SafeHtml`，見[組合 HTML](#組合-html)。 |
 | `api.js` | `refreshBootstrap()`、共用 `api()` helper 與 `navigate()`。 |
 | `router.js` | 頁面路由表 `pageRoutes`、舊網址改寫與 `render()`。 |
 | `startup.js` | `start()` 註冊文件層級事件、`popstate`、離頁確認，以及登入後提示。 |
@@ -92,16 +117,31 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 | `shell.js` | `setShellContent()`、頁首、資源列、載入與錯誤回饋元件。 |
 | `theme.js` | 載入站點主題、交給主題的 `ui` 介面、主題失敗時的復原。 |
 | `i18n.js`、`messages.js` | 語言包載入與 `t()`；後端錯誤代碼與狀態文字的翻譯。 |
-| `dialogs.js` | SweetAlert2 包裝、通知，以及登入後的面板帳號提示。 |
+| `dialogs.js` | SweetAlert2 的延後載入與包裝、通知，以及登入後的面板帳號提示。 |
 | `member.js` | 會員頁：儀表板、建立伺服器、資源、兌換、伺服器詳情與日誌。 |
 | `admin-common.js` | 後台共用元件：頁首與麵包屑、分組入口列、表格、列操作、可搜尋列表與頁籤。 |
-| `admin-*.js` | 各後台頁：用戶、伺服器、代碼與日誌、面板目錄、設定、外掛、系統更新、後台對話框。 |
+| `admin-login-rules.js` | Discord 設定頁的登入規則表單：開關連動、儲存檢查結果與後果確認。 |
+| 其他 `admin-*.js` | 各後台頁：用戶、伺服器、代碼與日誌、面板目錄、設定、外掛、系統更新、後台對話框。 |
 
 模組之間直接互相 import。新增頁面時，在對應的頁面模組寫頁面函式，在 `router.js` 加一筆路由，需要點擊行為時在 `events.js` 的動作表加一列，新增文字則同步兩種語言。
 
+## 組合 HTML
+
+頁面以字串組成 HTML 後交給 `innerHTML`。`public/assets/app/html.js` 提供 `html` 樣板標籤，避免忘記跳脫：
+
+- `` html`<p>${text}</p>` `` 會跳脫每個插入的值（`&`、`<`、`>`、引號），使用者、伺服器或面板給的文字無法加入標記。屬性值仍要放在引號內；外部來的網址另外檢查。
+- 另一個 `html` 樣板的結果與 `raw()` 標記過的內容原樣插入，陣列會串接，`null`、`undefined` 與 `false` 不輸出（`0` 會輸出），所以 ``${ready && html`...`}`` 可以直接寫。`raw()` 只用在圖示或尚未改寫、已確定安全的標記，不要包外部文字。
+- 結果是 `SafeHtml`，放到需要字串的地方（`innerHTML`、一般樣板字串、`+`、`join`）時會變成它的標記，所以還在組字串的程式可以直接使用。
+
+目前 `admin-common.js`、`admin-codes.js`、`admin-catalog.js` 與 `shell.js` 的 `pageHead`、`adminFeedback` 用 `html` 樣板；其他模組仍以 `escapeHtml()` 組字串，可以逐步改寫。`admin-common.js` 的輔助函式會跳脫文字參數，JSDoc 標成 markup 的參數（actions、cells、links、content、toolbar）原樣插入，請傳 `html` 結果。交給主題的 `ui.icon` 與 `ui.pageHead` 仍回傳字串，`renderThemeView()` 也會先把 `SafeHtml` 參數轉成字串，外部主題不受影響。`tests/html-template.test.js` 驗證跳脫、原樣插入、空值與字串轉換。
+
+## 型別檢查
+
+`npm run typecheck` 以 TypeScript（devDependency）依根目錄的 `tsconfig.json` 檢查 `public/assets/app/`，不輸出檔案。`checkJs` 關閉，只有第一行寫 `// @ts-check` 的模組會被檢查，型別以 JSDoc 描述；未標註的參數維持 `any`。目前加入的是 `html.js`、`core.js`、`format.js`、`messages.js`、`admin-common.js`、`admin-codes.js`、`admin-catalog.js` 與 `admin-servers.js`。CI 在 `npm run check` 之後執行這一步。改寫一個模組時可順便加上 `// @ts-check` 並補 JSDoc。
+
 ## 路由與渲染
 
-`pageRoutes` 集中列出所有頁面。每筆以 `path` 比對完整路徑，或以 `prefix` 比對開頭；`page` 產生內容，`resources` 在旁邊保留資源列，`parent` 是後台麵包屑的上一層，`loading` 取代預設載入畫面，`after` 在頁面上屏後執行（例如儀表板載入伺服器狀態）。`legacyPagePaths` 把舊的 `/admin/settings/pterodactyl*` 網址改寫為 `/admin/settings/panel`、`/panel/nodes` 與 `/panel/eggs`。
+`pageRoutes` 集中列出所有頁面。每筆以 `path` 比對完整路徑，或以 `prefix` 比對開頭；`page` 產生內容，`resources` 在旁邊保留資源列，`parent` 是後台麵包屑的上一層，`loading` 取代預設載入畫面，`after` 在頁面上屏後執行（例如儀表板載入伺服器狀態、Discord 設定頁載入 Bot 檢查結果）。`legacyPagePaths` 把舊的 `/admin/settings/pterodactyl*` 網址改寫為 `/admin/settings/panel`、`/panel/nodes` 與 `/panel/eggs`。
 
 `render()` 以遞增的 `renderId` 丟棄過時的渲染。流程依序是：需要時取得 bootstrap，未登入時改到 `/auth/login`，改寫舊網址，找不到路由時改到 `/dashboard`。等待內容時，後台頁顯示後台載入狀態，會員頁沿用目前殼層或顯示會員載入狀態。非管理員開啟 `/admin` 路徑時，`pageContent()` 直接回傳鎖定頁。頁面拋錯時依區域顯示後台或會員的錯誤回饋與重試按鈕；`AUTH_REQUIRED` 不另外顯示錯誤，因為 `api()` 已切回登入頁。
 
@@ -109,13 +149,24 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 
 ## 事件處理
 
-`start()` 在第一次渲染後，對 `document` 一次性註冊 click、submit、change、input、keydown、focusin、invalid 與 reset 監聽，頁面重新渲染時不需重新綁定。
+`start()` 在第一次渲染後呼叫 `preloadSwal()`，再對 `document` 一次性註冊 click、submit、change、input、keydown、focusin、invalid 與 reset 監聽，頁面重新渲染時不需重新綁定。
 
 `clickActions` 是有順序的動作表。陣列項目 `[selector, handler]` 依序比對被點擊元素或其祖先，第一個符合的處理器執行後就結束這次點擊。純函式項目會對每次點擊執行，用來關閉點在外面的選單，之後繼續比對下一項。新增按鈕時，加上專屬的 `data-*` 屬性並在表中插入對應位置；較具體的選擇器要排在較寬的之前。表單提交則由 `handleSubmit()` 依表單 `id` 或 class 分派。
 
-後台編輯表單有未儲存的變更時，`beforeunload` 會請瀏覽器確認離開，瀏覽器返回會先詢問並在取消時回到原頁，`navigate()` 換頁前也會呼叫 `confirmAdminEdits()`。
+後台編輯表單有未儲存的變更時，`beforeunload` 會請瀏覽器確認離開，瀏覽器返回會先詢問並在取消時回到原頁，`navigate()` 換頁前也會呼叫 `confirmAdminEdits()`。這套處理涵蓋用戶資源、站點外觀與資源、Discord 登入規則三個表單，由 `admin-users.js` 的 `currentAdminEditForm()` 與 `adminFormEdits()` 判斷；新增同類表單時要加進這兩個函式，並在 `startup.js` 的 `reset` 監聽處理捨棄。
 
 登出由 `[data-logout]` 的動作處理：先以 `confirmAdminEdits()` 確認未儲存的變更，再送出 `POST /auth/logout`，成功後前往 `/auth/login`。伺服器回 `CSRF_TOKEN_INVALID` 時（例如在另一個分頁登出再登入）會更新 bootstrap 並重試一次；仍失敗或連不上伺服器時顯示提示，保留登入狀態。舊主題的 `a[href="/auth/logout"]` 在頁面內點擊也走同一個動作。
+
+## 對話框與 SweetAlert2
+
+畫頁面不需要 SweetAlert2。它的 CSS 與 JS 放在 `public/index.html` 的 `<template id="dash-dialog-assets">` 裡，網址同樣由伺服器補上內容雜湊；template 的內容是惰性的，瀏覽器不會在第一次繪製前下載或執行。`dialogs.js` 依下列時機插入它們：
+
+- **閒置預載**：`start()` 第一次渲染後呼叫 `preloadSwal()`，在瀏覽器閒置時（`requestIdleCallback`，最多等 4 秒；不支援時 1.5 秒後）載入。
+- **點擊保底**：第一次按下指標、觸控或按鍵時立即載入，不必等閒置。
+- **開啟時等待**：`dialog()`、`confirmDialog()` 與其他會開對話框的程式先 `await waitForSwal()`。尚未載入完時等最多 8 秒，期間 `<html>` 加上 `dialog-loading`，游標顯示忙碌；仍載不到時改用瀏覽器的 `confirm`／`alert`。`notify()` 只等 1.5 秒，之後改用頁面上的簡易通知。
+- 載入失敗會移除失敗的元素，下一次呼叫重新嘗試。只在對話框已開啟時執行的程式（例如 `didOpen` 內）可以直接用 `getSwal()`。
+
+新增會開對話框的程式時經過 `dialog()`、`confirmDialog()` 或 `notify()`，不要直接讀 `window.Swal`。`tests/static-assets.test.js` 檢查 SweetAlert2 的網址只出現在這個 template 內，且帶有內容雜湊。
 
 ## 使用者區域與管理員控制台
 
@@ -128,11 +179,13 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟。`src/server.js` 的 `se
 
 從 `router.js` 的 `pageContent` 追蹤路由，再看 `shell.js` 的 `setShellContent` 如何更新主題殼層。路徑為 `/admin` 或其子頁時，`setShellContent` 在 `.main` 加上 `.admin-console` 並記下 `data-admin-path`。外掛目錄同樣位於 `.admin-console` 內，以 `.admin-table-panel.plugin-catalog` 呈現。在後台路徑開啟的 SweetAlert2 對話框，由 `dialog()` 加上 `.admin-modal` 與 `.admin-modal-overlay`，並提供關閉鈕。修改單區樣式時限制在對應容器，例如 `:is(.admin-console, .admin-modal)`，避免全域改動 `.page-head` 或 `.panel`。
 
-SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶入口搬到手機頁首。切換會員頁或放大視窗時，殼層同步會搬回原位。後台對話框沿用 SweetAlert2，系統開啟減少動態時，`.swal2-popup.admin-modal` 的動畫與轉場直接停用，因為 SweetAlert2 只要任一時間長度為正就會等待結束事件；如此關閉和回焦可立即完成。
+SpeedCloud 在 980px 以下（含 980px）把帳戶入口搬到手機頁首，會員頁與後台相同，放大視窗時搬回原位。後台對話框沿用 SweetAlert2，系統開啟減少動態時，`.swal2-popup.admin-modal` 的動畫與轉場直接停用，因為 SweetAlert2 只要任一時間長度為正就會等待結束事件；如此關閉和回焦可立即完成。
 
 控制台首頁（營運與系統兩組）、系統設定（外部整合與站點設定兩組）、`/admin/settings/dashboard-management` 與面板設定都用 `adminRouteGroup` 與 `adminOption` 顯示分組入口列。每組是一個帶標題的 `<nav>`，共用外框，目的地以細線分隔，整列連結使用相同的圖示位置、文案層級、箭頭及 `:focus-visible` 樣式。兩組並排顯示，控制台容器寬度在 560px 以下時改成單欄，依閱讀順序堆疊。
 
 系統設定的外部整合組連到面板、API 與 Discord，站點設定組連到站點外觀與資源設定、外掛與系統更新。`/admin/settings/dashboard` 的表單分成外觀、資源預設、價格與日誌四個頁籤，切換頁籤時保留輸入，並以 `data-dirty` 與無障礙標籤標示修改過的頁籤。修改後才顯示捨棄與儲存，儲存時把所有頁籤的 `config.*` 與 `prices.*` 欄位一次送到 `/api/admin/settings/dashboard`。若無效欄位位於隱藏的頁籤，送出時會先切到那個頁籤。窄版使用鍵盤走到被黏底動作列遮擋的欄位時，會把欄位移到可視範圍。
+
+`/admin/settings/discord` 先顯示登入規則與遮罩後的設定，頁面上屏後才由 `hydrateDiscordCheck()` 補上 Bot 檢查結果，Discord 變慢時仍能看到規則。規則表單（`#admin-login-rules-form`）關閉「要求加入社群」時，會一併關閉並鎖住另外兩個開關，重新開啟後恢復原本的選擇。儲存時送出畫面讀到的原值；後端回 `LOGIN_RULES_CONFIRM_REQUIRED` 時，前端列出影響項目，管理員確認後才重送。規則已被其他人改過時重新載入目前的值並說明原因。規則會擋住所有人時，沒有修改也能按儲存，把畫面上的值存成明確的設定。
 
 例如會員在 `/logs` 回顧本人的操作列表，管理員在 `/admin/logs` 用執行者篩選和分頁表格查核紀錄。共用功能變動時，分別以會員和管理員在桌機、手機重走任務，與同區同類頁對照。[操作指南](../../docs/ai/guide.md)提供這兩條路徑的擷取命令。[工作流程與驗收表](../../docs/ai/workflow.md)說明如何比對截圖、檢查互動及判斷是否需要獨立審查。經確認的長期偏好記在 [DESIGN.md](../../DESIGN.md#設計記憶) 的對應規範。
 
@@ -157,9 +210,11 @@ SpeedCloud 在 980px 以下（含 980px）的管理員路由把同一個帳戶�
 
 `refreshBootstrap()` 以 `no-store` 取得 `/api/bootstrap`，內容包含可公開的站點設定、目前使用者、資源、語言清單、價格與 session 的 CSRF token。初始面板密碼不在這份資料中，必須由另外的本人專用 endpoint 取得。載入目前語言後，會在背景預先載入其他可用語言。
 
-共用 `api()` helper 在需要時設定 JSON content type，對 GET、HEAD、OPTIONS 以外的方法加入 bootstrap 中的 `x-csrf-token`，GET 使用 `no-store`。收到 401 時清空前端使用者狀態、切回登入頁並拋出 `AUTH_REQUIRED`。其他失敗經 `localizeApiMessage()` 轉譯後拋出，錯誤物件另附後端的 `code` 與 `field`，交由頁面或對話框處理。連線中斷時統一拋出翻譯過的網路錯誤，不顯示各瀏覽器不同的原始訊息。
+共用 `api()` helper 在需要時設定 JSON content type，對 GET、HEAD、OPTIONS 以外的方法加入 bootstrap 中的 `x-csrf-token`，GET 使用 `no-store`。收到 401 時清空前端使用者狀態、切回登入頁並拋出 `AUTH_REQUIRED`。其他失敗經 `localizeApiMessage()` 轉譯後拋出，錯誤物件另附後端的 `code`、`field` 與 `params`，交由頁面或對話框處理。連線中斷時統一拋出翻譯過的網路錯誤，不顯示各瀏覽器不同的原始訊息。
 
 `navigate()` 以 History API 更新網址後呼叫 `render()`，瀏覽器返回／前進則由 `popstate` 處理。目前網址帶 `theme=default` 時，換頁會保留這個參數。開啟另一個後台頁時，畫面捲回頂端，焦點移到 `.main.admin-console`。
+
+登入失敗時，後端把原因放在登入頁網址的 `auth_error`，`shell.js` 以 `login.error.<原因>` 的標題與說明顯示對話框。`guild_required` 表示網站要求加入社群而 Dash 不會代為加入，對話框提供社群邀請與重新登入的按鈕。沒有設定邀請連結或條款頻道時不顯示對應按鈕，文案也改用不提邀請的版本。原因與規則的對應見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)。
 
 Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，前端移除該參數並讀取本人面板帳號的建議值。回應抵達後會再確認帳號和路徑都沒有改變；有差異才顯示可關閉的雙語對話框，提供面板連結和可複製的建議值。重新整理儀表板時不會再次彈出。
 
@@ -192,11 +247,15 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 站點設定從資料庫的 `config` 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
 
+站點標誌由 `branding.js` 的 `brandLockup()` 產生：站長選了圖片就顯示該圖片，否則顯示網站圖示與站名。內建字標寫的是 SpeedCloud，所以只在站名為 SpeedCloud 時使用。`config.sidebar_banner` 為空字串代表沒有選圖片，後端不再代入網站圖示。
+
+每頁頁尾的署名由 `shell.js` 的 `placeProjectCredit()` 寫入，不屬於任何主題。站內頁接在 `.main` 之後並加上站名，登入頁放在最後；主題可用 `<footer data-project-credit></footer>` 指定位置。
+
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；另一項測試檢查品牌 resolver 尊重已儲存的 icon/header。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
 
-`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList` 等共用函式，先交給 `window.SCResDashDefaultTheme`，再交給站點主題的 `window.SCResDashTheme`。主題回傳的繪製函式覆蓋基本主題的同名函式。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、改用基本樣式並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
+`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList` 等共用函式，先交給 SpeedCloud 的 `window.SCResDashBaseTheme`，再交給站點主題的 `window.SCResDashTheme`。`extend-theme.js` 的 `extendTheme()` 把站點主題疊在 SpeedCloud 上，主題只需提供要改的部分。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、移除它的樣式、改用 SpeedCloud 並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
 
-站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 使用基本版面的救援介面，再確認或切換全站主題。套件安裝、資產載入與復原流程見[外掛套件、主題與救援](plugins-and-themes.md)。
+站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 改用 SpeedCloud，再確認或切換全站主題。套件安裝、資產載入與復原流程見[外掛套件、主題與救援](plugins-and-themes.md)。
 
 ## 面板設定提示
 
@@ -204,6 +263,6 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 ## 延伸與驗證邊界
 
-新增完整功能通常需一起調整 `src/api.js` 的資料合約與權限檢查、`router.js` 的路由、頁面模組、`events.js` 的動作，以及兩種語言。`npm run check` 驗證語法與部分語言合約；`npm test` 中的 `tests/static-assets.test.js` 檢查每個模組都有內容雜湊網址、被預載且符合 CSP。這些檢查不會開啟瀏覽器，也不會證明手機版、鍵盤操作或 live Discord 登入可用。
+新增完整功能通常需一起調整 `src/api.js` 的資料合約與權限檢查、`router.js` 的路由、頁面模組、`events.js` 的動作，以及兩種語言。`npm run check` 驗證語法與部分語言合約；`npm run typecheck` 只檢查加了 `// @ts-check` 的模組；`npm test` 中的 `tests/static-assets.test.js` 檢查每個模組都有內容雜湊網址、被預載且符合 CSP。這些檢查不會開啟瀏覽器，也不會證明手機版、鍵盤操作或 live Discord 登入可用。
 
 相關主題：[專案導覽](../quickstart.md)、[HTTP 請求](../architecture/http-requests.md)、[登入流程](../workflows/identity-and-panel-accounts.md)、[維護與測試](../operations/setup-testing-and-wiki.md)。
