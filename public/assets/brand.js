@@ -44,9 +44,25 @@
     return luminance > 0.179;
   }
 
+  function isDefaultLockup(value) {
+    const url = value == null ? '' : String(value);
+    return url.trim() === '' || url === `${base}speedcloud-header-light.svg`;
+  }
+
+  // The bundled wordmark spells SpeedCloud, so any other site shows its icon and name instead.
+  function usesSiteName(value, siteName) {
+    return isDefaultLockup(value) && String(siteName || '').trim().toLowerCase() !== 'speedcloud';
+  }
+
+  // The bundled icon has a tile behind the cloud; next to a name the bare cloud reads better.
+  function markRole(icon) {
+    return /^(?:\/assets\/brand\/speedcloud-(?:avatar|favicon)\.svg)?$/.test(String(icon || '').trim()) ? 'mark' : 'icon';
+  }
+
   function resolve(value, role, surfaceColor) {
     const url = value == null ? '' : String(value);
-    const useDefault = url.trim() === '' || (role === 'lockup' && url === `${base}speedcloud-header-light.svg`);
+    if (role === 'mark') return `${base}speedcloud-mark.svg`;
+    const useDefault = url.trim() === '' || (role === 'lockup' && isDefaultLockup(url));
     if (!useDefault) return url;
     if (role === 'icon') return `${base}speedcloud-avatar.svg`;
     if (role === 'favicon') return `${base}speedcloud-favicon.svg`;
@@ -56,5 +72,5 @@
     return url;
   }
 
-  global.SpeedCloudBrand = Object.freeze({ resolve, isLight, composite });
+  global.SpeedCloudBrand = Object.freeze({ resolve, isLight, composite, usesSiteName, markRole });
 })(window);

@@ -1,7 +1,7 @@
 (function register() {
   "use strict";
   const base = new URL(".", document.currentScript.src);
-  const bundledBrand = new Set(["speedcloud-avatar.svg","speedcloud-favicon.svg","speedcloud-logo.svg","speedcloud-header-light.svg","speedcloud-header-dark.svg","speedcloud-stacked-light.svg","speedcloud-stacked-dark.svg"]);
+  const bundledBrand = new Set(["speedcloud-avatar.svg","speedcloud-favicon.svg","speedcloud-logo.svg","speedcloud-mark.svg","speedcloud-header-light.svg","speedcloud-header-dark.svg","speedcloud-stacked-light.svg","speedcloud-stacked-dark.svg"]);
   const messages = {
     "en-US": {
       "community.yourSpace": "MY CLUB DAYS",
@@ -9,6 +9,7 @@
       "community.sidebarLabel": "A little cloud. All the things we love.",
       "community.join": "Meet us on Discord",
       "community.footer": "Collect the moments you love",
+      "community.poweredBy": "Powered by SCResDash",
       "community.panelTitle": "Your people are here.",
       "community.panelCopy": "Show off a creation, start a game, or chat about your latest obsession. Pull up a chair and bring an idea.",
       "login.navigation": "Website navigation",
@@ -61,12 +62,12 @@
       "dashboard.account": "My club profile",
       "club.memberPass": "MEMBER PASS / CLOUD CLUB",
       "club.posterNote": "Our story starts with “what if we tried?”",
-      "club.posterBrand": "SPEEDCLOUD / CLOUD CLUB",
+      "club.posterBrand": "{name} / CLOUD CLUB",
       "club.sceneWordOne": "CLOUD",
       "club.sceneWordTwo": "CLUB.",
       "club.sidebarStamp": "CLOUD CLUB",
       "club.welcomeSticker": "HELLO!",
-      "club.about": "What you can do at SpeedCloud",
+      "club.about": "What you can do at {name}",
       "club.noteOne": "A place for the worlds you love",
       "club.noteOneCopy": "Game servers, bots, and personal creations.",
       "club.noteTwo": "Find people on your wavelength",
@@ -89,6 +90,7 @@
       "community.sidebarLabel": "小小雲端，大大的喜歡。",
       "community.join": "到 Discord 找大家",
       "community.footer": "收藏每一個喜歡的瞬間",
+      "community.poweredBy": "由SCResDash提供支持",
       "community.panelTitle": "同好集合，缺你一位。",
       "community.panelCopy": "分享新作品、揪團開服，或單純聊聊今天的喜歡。帶著你的點子來坐坐吧。",
       "login.navigation": "網站導覽",
@@ -141,12 +143,12 @@
       "dashboard.account": "我的社團名片",
       "club.memberPass": "MEMBER PASS / 社團入場券",
       "club.posterNote": "從一個「好想試試看」，開始我們的故事。",
-      "club.posterBrand": "SPEEDCLOUD / 雲端社團",
+      "club.posterBrand": "{name} / 雲端社團",
       "club.sceneWordOne": "雲端",
       "club.sceneWordTwo": "社團。",
       "club.sidebarStamp": "雲端社團",
       "club.welcomeSticker": "嗨！",
-      "club.about": "在 SpeedCloud 可以做什麼",
+      "club.about": "在 {name} 可以做什麼",
       "club.noteOne": "為喜歡的世界，留一個位置",
       "club.noteOneCopy": "遊戲伺服器、機器人與你的創作。",
       "club.noteTwo": "和頻率相同的人，相遇",
@@ -165,7 +167,7 @@
     }
   };
   window.SCResDashTheme = function createTheme(ui) {
-    const { root, state, t, icon, escapeHtml, brandImage, communityLink, navItems, avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading, formatShortDate, pageHead, logList, navigate, syncShellState } = ui;
+    const { root, state, t, icon, escapeHtml, brandImage, brandLockup, communityLink, navItems, avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading, formatShortDate, pageHead, logList, navigate, syncShellState } = ui;
 
     const communityMotion = new Map();
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -434,17 +436,34 @@
       return typeof url === 'string' && Boolean(url.trim()) && url.trim() !== '#';
     }
 
+    // A page that is loading keeps the height of the page before it, so the credit does not jump up and back down.
+    let pageHeight = 0;
+    function rememberPageHeight(scope) {
+      if (scope?.matches?.('.main')) pageHeight = scope.offsetHeight;
+    }
+    function holdPageHeight(scope) {
+      if (!scope?.matches?.('.main')) return;
+      const loading = scope.querySelector(':scope > [aria-busy="true"], .plugin-catalog > .loading-state');
+      scope.style.minHeight = loading ? `${pageHeight}px` : '';
+    }
+
+    function projectCredit(siteName = '') {
+      const name = siteName.trim().toLowerCase() === 'scresdash' ? '' : siteName;
+      return `<footer class="project-credit">${name ? `${escapeHtml(name)} - ` : ''}<a href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${t('community.poweredBy')}</a></footer>`;
+    }
+
     function renderLogin() {
       const config = state.bootstrap.config;
       const links = config.links;
       const textLink = key => `<a href="${escapeHtml(links[key])}">${t('login.' + key)}</a>`;
       const policies = ['terms', 'privacy'].filter(key => configuredLink(links[key])).map(textLink);
       const community = communityLink('community-text-link');
+      const siteName = config.name || 'SCResDash';
       return `
         <div class="login-page community-login">
           <header class="login-nav">
             <a class="brand community-brand" href="/auth/login" aria-label="${escapeHtml(config.name)}">
-              ${brandImage(config.banner, 'lockup', 'page', 'brand-lockup', config.name)}
+              ${brandLockup(config.banner, 'page', 'brand-lockup', config)}
             </a>
             <nav class="login-links" aria-label="${t('login.navigation')}">
               ${['official', 'panel', 'docs'].filter(key => configuredLink(links[key])).map(textLink).join('')}
@@ -453,7 +472,7 @@
           </header>
           <main class="login-main community-login-main">
             <section class="login-showcase">
-              <div class="club-poster-meta"><span>${t('club.posterBrand')}</span><span aria-hidden="true">✦ · ✧</span></div>
+              <div class="club-poster-meta"><span>${t('club.posterBrand', { name: escapeHtml(siteName.toUpperCase()) })}</span><span aria-hidden="true">✦ · ✧</span></div>
               <span class="community-kicker"><span class="kicker-dot"></span>${t('login.communityLabel')}</span>
               <h1 class="login-hero-title">${t('login.heroLineOne')}<br /><span>${t('login.heroLineTwo')}</span></h1>
               <p class="login-hero-copy">${t('login.heroCopy')}</p>
@@ -481,12 +500,13 @@
               ${policies.length ? `<p class="terms-line">${t('login.agree.prefix')} ${policies.join(' ' + t('login.agree.middle') + ' ')}</p>` : ''}
             </section>
           </main>
-          <section class="club-login-notes" aria-label="${t('club.about')}">
+          <section class="club-login-notes" aria-label="${t('club.about', { name: escapeHtml(siteName) })}">
             <div><span class="club-note-number" aria-hidden="true">01</span><div><strong>${t('club.noteOne')}</strong><p>${t('club.noteOneCopy')}</p></div>${icon('server')}</div>
             <div><span class="club-note-number" aria-hidden="true">02</span><div><strong>${t('club.noteTwo')}</strong><p>${t('club.noteTwoCopy')}</p></div>${icon('discord')}</div>
             <div><span class="club-note-number" aria-hidden="true">03</span><div><strong>${t('club.noteThree')}</strong><p>${t('club.noteThreeCopy')}</p></div>${icon('gift')}</div>
           </section>
-          <footer class="login-footer"><span>${escapeHtml(config.name)} · ${t('community.footer')}</span><span>${t('login.footerNote')}</span></footer>
+          <footer class="login-footer"><span>${escapeHtml(siteName)} · ${t('community.footer')}</span><span>${t('login.footerNote')}</span></footer>
+          ${projectCredit()}
           <div class="toast-host" id="toast-host"></div>
         </div>
       `;
@@ -555,7 +575,7 @@
           <span class="orbit-caption">${t('orbit.caption')}</span>
           <section class="sidebar-brand-card">
             <a class="sidebar-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">
-              ${brandImage(config.sidebar_banner || config.ico, 'lockup', 'sidebar', 'sidebar-brand-image', config.name)}
+              ${brandLockup(config.sidebar_banner || config.ico, 'sidebar', 'sidebar-brand-image', config)}
             </a>
             <button type="button" class="sidebar-close-button icon-button" data-sidebar-close aria-label="${t('shell.closeMenu')}">${icon('close')}</button>
             <span class="sidebar-community-label">${t('community.sidebarLabel')}</span>
@@ -598,13 +618,14 @@
             <header class="mobile-topbar">
               <button type="button" class="icon-button orbit-mobile-trigger" data-sidebar-toggle="true" aria-label="${t('orbit.toggle')}" aria-controls="community-sidebar" aria-expanded="${state.sidebarOpen}">${brandImage(config.ico, 'icon', 'page', 'orbit-mobile-logo')}<span>${t('shell.menu')}</span></button>
               <a class="mobile-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">
-                ${brandImage(config.sidebar_banner || config.banner, 'lockup', 'panel', 'mobile-brand-lockup', config.name)}
+                ${brandLockup(config.sidebar_banner || config.banner, 'panel', 'mobile-brand-lockup', config)}
               </a>
             </header>
             <main id="main-content" class="main" tabindex="-1">
               ${showResources ? resourceStrip() : ''}
               ${content}
             </main>
+            ${projectCredit(config.name)}
           </div>
         </div>
         <div class="toast-host" id="toast-host"></div>
@@ -617,7 +638,7 @@
       const { user, config } = state.bootstrap;
       return `
         <section class="dashboard-page">
-          <div class="club-page-masthead"><a class="dashboard-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(state.bootstrap.config.name)}">${brandImage(state.bootstrap.config.sidebar_banner || state.bootstrap.config.banner, 'lockup', 'page', 'dashboard-brand-lockup', state.bootstrap.config.name)}</a><span>${t('club.dashboardNote')}</span></div>
+          <div class="club-page-masthead"><a class="dashboard-brand" href="/dashboard" data-nav="/dashboard" aria-label="${escapeHtml(config.name)}">${brandLockup(config.sidebar_banner || config.banner, 'page', 'dashboard-brand-lockup', config)}</a><span>${t('club.dashboardNote')}</span></div>
           <div class="club-dashboard-intro">
           <header class="dashboard-welcome">
             <div><span class="community-kicker">${t('community.yourSpace')}</span><h1>${t('dashboard.welcome', { name: escapeHtml(user.discord_name) })}</h1><p>${t('dashboard.welcomeCopy')}</p><div class="welcome-actions"><button type="button" class="primary" data-nav="/servers/create">${icon('plus')}${t('dashboard.addServer')}</button><button type="button" class="ghost" data-nav="/redeem">${icon('gift')}${t('nav.redeem')}</button></div></div>
@@ -916,7 +937,8 @@
 
     return {
       messages, renderLogin, renderShell: shell, renderDashboard, renderRedeem, onKeydown, attachNavigation,
-      mount: initCommunityMotion, unmount: cleanupCommunityMotion, cancelNavigation: cancelRouteFlight,
+      mount: (scope) => { holdPageHeight(scope); initCommunityMotion(scope); },
+      unmount: (scope) => { rememberPageHeight(scope); cleanupCommunityMotion(scope); }, cancelNavigation: cancelRouteFlight,
       syncNavigation: syncOrbitMenu, openNavigation: openOrbitMenu, stepNavigation: stepOrbitMenu, closeNavigation: stopOrbitScroll,
       navigateFromMenu(link) {
         if (!link.closest(".orbit-menu")) return false;

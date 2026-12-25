@@ -71,7 +71,20 @@ export function brandImage(value, role, surface, className, alt = '') {
   return `<img class="${className}" data-brand-source="${escapeHtml(value || '')}" data-brand-role="${role}" data-brand-surface="${surface}" src="${escapeHtml(cacheSafeAssetUrl(brandAssetUrl(value, role, surface)))}" alt="${escapeHtml(alt)}" />`;
 }
 
+const lockupTone = (surface) => window.SpeedCloudBrand.isLight(brandSurface(surface)) ? 'light' : 'dark';
+
+// The site's logo: the image chosen in the dashboard settings, or the site icon and name when none is set.
+export function brandLockup(value, surface, className, config) {
+  const name = config.name || 'SCResDash';
+  if (!window.SpeedCloudBrand.usesSiteName(value, name)) return brandImage(value, 'lockup', surface, className, name);
+  const mark = brandImage(config.ico, window.SpeedCloudBrand.markRole(config.ico), surface, 'site-lockup-mark');
+  return `<span class="${className} site-lockup" data-brand-lockup="${surface}" data-brand-tone="${lockupTone(surface)}">${mark}<span class="site-lockup-name">${escapeHtml(name)}</span></span>`;
+}
+
 export function refreshBrandImages() {
+  root.querySelectorAll('[data-brand-lockup]').forEach((lockup) => {
+    lockup.dataset.brandTone = lockupTone(lockup.dataset.brandLockup);
+  });
   root.querySelectorAll('img[data-brand-role]').forEach((img) => {
     const url = cacheSafeAssetUrl(brandAssetUrl(img.dataset.brandSource, img.dataset.brandRole, img.dataset.brandSurface));
     if (img.getAttribute('src') !== url) img.src = url;

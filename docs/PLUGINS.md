@@ -173,6 +173,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `pageHead(title, subtitle, actions)` | 標準頁首 |
 | `navItems` | 會員導覽項目清單（路徑、翻譯鍵、圖示） |
 | `brandImage(value, role, surface, className, alt)`、`refreshBrandImages()` | 繪製或更新品牌圖片 |
+| `brandLockup(value, surface, className, config)` | 繪製站點標誌。站長選了圖片就顯示該圖片，否則顯示網站圖示與站名 |
 | `communityLink(className)` | 社群（Discord）連結按鈕；未設定時回傳空字串 |
 | `avatar(user)`、`greeting()` | 使用者頭像與依時段的問候語 |
 | `resourceStrip()`、`resourceDefinitions(resources)`、`resourceCard(item, index)` | 資源用量條與卡片 |
