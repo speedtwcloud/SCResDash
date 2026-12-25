@@ -1,7 +1,7 @@
 const { createHash } = require('node:crypto');
 const { mysqlConnectionOptions } = require('./mysqlOptions');
 const { mysqlQuery } = require('./mysqlSql');
-const { Database, Lock } = require('./connection');
+const { Database } = require('./connection');
 
 const STATEMENT_TIMEOUT = 15000;
 const LOST_CODES = new Set(['PROTOCOL_CONNECTION_LOST', 'ECONNRESET', 'EPIPE', 'ECONNABORTED', 'ETIMEDOUT']);

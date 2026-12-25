@@ -169,9 +169,7 @@ test('first OAuth login creates a usable random panel password and privately del
   assert.ok(!JSON.stringify(await db.getUser(profile.discord_id)).includes(initial.password));
   const logs = await inspection.prepare('SELECT * FROM user_log WHERE discord_id = ?').all(profile.discord_id);
   assert.ok(!JSON.stringify(logs).includes(initial.password));
-  for (const endpoint of ['/api/me', '/api/bootstrap']) {
-    assert.ok(!JSON.stringify((await request(endpoint, session)).body).includes(initial.password));
-  }
+  assert.ok(!JSON.stringify((await request('/api/bootstrap', session)).body).includes(initial.password));
   assert.deepEqual(await credentials(session), initial, 'Refreshing does not discard the password');
 });
 
@@ -302,7 +300,7 @@ test('failed creation does not log in or retain a password and errors redact sub
   assert.ok((await credentials(retry)).password);
 });
 
-test('password reset discards the original hint only after the panel accepts the new password', async (t) => {
+test('password reset discards the original hint only after the panel accepts the new password', async () => {
   const session = await login();
   const initial = await credentials(session);
   rejectPasswordWrite = true;

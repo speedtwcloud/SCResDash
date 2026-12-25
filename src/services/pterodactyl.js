@@ -419,23 +419,11 @@ async function updateServerBuild(server, values) {
   return attrs(payload);
 }
 
-async function updateServerStartup(server, egg) {
-  const payload = await request('PATCH', `/servers/${server.ptero_server_id}/startup`, {
-    startup: egg.startup_command,
-    environment: parseJsonObject(egg.environment),
-    egg: Number(egg.egg_id),
-    image: firstDockerImage(egg),
-    skip_scripts: false,
-  });
-  return attrs(payload);
-}
-
 async function serverAction(server, action) {
   const id = server.ptero_server_id;
   if (!id) throw new PterodactylError('Server does not have a panel id.', 400);
   if (action === 'suspend') return request('POST', `/servers/${id}/suspend`);
   if (action === 'unsuspend') return request('POST', `/servers/${id}/unsuspend`);
-  if (action === 'reinstall') return request('POST', `/servers/${id}/reinstall`);
   if (action === 'delete') return request('DELETE', `/servers/${id}`);
   throw new PterodactylError('Unsupported server action.', 400);
 }
@@ -456,5 +444,4 @@ module.exports = {
   testConnection,
   updateServerBuild,
   updateServerDetails,
-  updateServerStartup,
 };

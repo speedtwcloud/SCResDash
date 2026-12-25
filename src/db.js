@@ -1343,10 +1343,6 @@ async function pruneDeletedServerRecords() {
   return (await db().prepare("DELETE FROM server_records WHERE status = 'deleted'").run()).changes || 0;
 }
 
-async function markServerDeleted(serverId) {
-  return await deleteServerRecord(serverId);
-}
-
 async function acceptPendingServer(serverId, status = 'running', suspended = 0) {
   await db()
     .prepare(
@@ -1802,27 +1798,6 @@ const RESOURCE_COLUMNS = new Set([
   'max_server',
 ]);
 
-async function upgradeResource(discordId, column, amount, price) {
-  if (!RESOURCE_COLUMNS.has(column)) {
-    const error = new Error('RESOURCE_UNSUPPORTED');
-    error.statusCode = 400;
-    throw error;
-  }
-  return await transaction(db(), async () => {
-    const user = await getUser(discordId, true);
-    if (!user || user.coin < price) {
-      const error = new Error('NOT_ENOUGH_COINS');
-      error.statusCode = 409;
-      throw error;
-    }
-    await db()
-      .prepare(`UPDATE users SET coin = coin - ?, ${column} = ${column} + ?, updated_at = ? WHERE discord_id = ?`)
-      .run(price, amount, nowIso(), discordId);
-    await logUserAction(discordId, 'resource_upgrade', `花費 ${price} 代幣擴充 ${column} +${amount}`);
-    return await getUser(discordId);
-  });
-}
-
 async function upgradeResources(discordId, changes, price) {
   const entries = Object.entries(changes || {})
     .map(([column, amount]) => [column, toInt(amount)])
@@ -1987,7 +1962,6 @@ module.exports = {
   listServersForUser,
   listUserLogs,
   logUserAction,
-  markServerDeleted,
   pruneDeletedServerRecords,
   pruneExpiredSessions,
   pruneLogs,
@@ -2018,7 +1992,6 @@ module.exports = {
   updateUserResources,
   upsertEggFromPanel,
   upsertNodeFromPanel,
-  upgradeResource,
   upgradeResources,
   upsertUserFromDiscord,
 };

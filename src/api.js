@@ -20,16 +20,6 @@ const PUBLIC_ROOT = path.resolve(process.cwd(), 'public');
 const { sendError } = require('./lib/http');
 const { createRouter } = require('./lib/router');
 
-const UPGRADE_PLANS = [
-  { id: 'cpu-50', resource: 'cpu', amount: 50, price: 30, title: '+50% CPU', detail: '適合需要更穩定 TPS 或短時間尖峰的服務。' },
-  { id: 'ram-512', resource: 'ram', amount: 512, price: 40, title: '+512 MiB RAM', detail: 'Minecraft、Bot 或資料庫快取都很常用。' },
-  { id: 'disk-1024', resource: 'disk', amount: 1024, price: 25, title: '+1 GiB 磁碟', detail: '用於世界檔、插件、備份暫存與 log。' },
-  { id: 'database-1', resource: 'databases', amount: 1, price: 60, title: '+1 資料庫', detail: '給需要 MySQL 的插件或網站使用。' },
-  { id: 'backup-1', resource: 'backup', amount: 1, price: 50, title: '+1 備份槽', detail: '讓重要服務能保留更多恢復點。' },
-  { id: 'port-1', resource: 'additional_port', amount: 1, price: 50, title: '+1 額外 Port', detail: '適合 Voice、Query、Map 或多服務端口。' },
-  { id: 'server-1', resource: 'max_server', amount: 1, price: 150, title: '+1 伺服器上限', detail: '建立另一個獨立服務或測試環境。' },
-];
-
 const RESOURCE_UPGRADE_ITEMS = [
   { resource: 'cpu', label: 'CPU', unitLabel: '%', priceLabel: '每 100%', order: 1 },
   { resource: 'ram', label: '記憶體', unitLabel: 'MiB', priceLabel: '每 1024 MiB', order: 2 },
@@ -39,19 +29,6 @@ const RESOURCE_UPGRADE_ITEMS = [
   { resource: 'backup', label: '備份', unitLabel: '個', priceLabel: '每個', order: 6 },
   { resource: 'databases', label: '資料庫', unitLabel: '個', priceLabel: '每個', order: 7 },
 ];
-
-async function pricedPlans() {
-  const prices = await db.getResourcePrices();
-  const priceFor = (resource, amount) => {
-    const item = prices[resource];
-    if (!item) return UPGRADE_PLANS.find((plan) => plan.resource === resource && plan.amount === amount)?.price || 0;
-    return Math.max(Math.ceil((Number(item.price) * amount) / Math.max(Number(item.unit_amount), 1)), 0);
-  };
-  return UPGRADE_PLANS.map((plan) => ({
-    ...plan,
-    price: priceFor(plan.resource, plan.amount),
-  }));
-}
 
 async function resourcePriceList() {
   const prices = await db.getResourcePrices();
@@ -520,7 +497,6 @@ async function serializeOrphanServer(panelServer) {
     uuid: panelServer.uuid,
     owner_last_name: panelServer.owner_username || panelServer.owner_last_name || matchedUser?.discord_name || '未設定',
     owner_panel_id: panelServer.owner_panel_id,
-    match_label: matchedUser ? '找到' : '未找到',
     matched_user: matchedUser
       ? {
           identity: adminUserIdentity(matchedUser),
@@ -617,8 +593,6 @@ function serializeConfig(config) {
     links: env.links,
     panel_provider: env.panelProvider,
     sidebar_banner: config.sidebar_banner,
-    pterodactyl_configured: pterodactyl.isConfigured(),
-    dev_login_enabled: env.allowDevLogin && !pterodactyl.isConfigured(),
   };
 }
 
@@ -686,7 +660,7 @@ function memberRateRules(method, pathname) {
   if (['GET', 'HEAD', 'OPTIONS'].includes(method) || pathname.endsWith('/quote')) return [];
   if (pathname === '/api/redeem') return ['write', 'redeem'];
   if (pathname === '/api/servers') return ['write', 'server.create'];
-  if (/^\/api\/servers\/[^/]+\/(?:egg|reinstall)$/.test(pathname)) return ['write', 'server.rebuild'];
+  if (/^\/api\/servers\/[^/]+\/egg$/.test(pathname)) return ['write', 'server.rebuild'];
   if (pathname === '/api/panel/reset-password') return ['write', 'panel.password'];
   return ['write'];
 }
@@ -709,7 +683,6 @@ async function publicBootstrap(session) {
     resources: user ? await db.getResourceUsage(user.discord_id) : null,
     languages: listLanguages(extensions.languages),
     pluginCards: extensions.cards,
-    upgradePlans: await pricedPlans(),
     resourcePrices: await resourcePriceList(),
   };
 }
@@ -836,7 +809,7 @@ async function createServer(user, body) {
       suspended: 0,
     });
   await db.logUserAction(user.discord_id, 'server_create', `建立伺服器 ${request.name}`);
-    return { ...record, create_price: quote.total_price };
+    return record;
   } catch (error) {
     if (charged) {
       try {
@@ -1070,39 +1043,21 @@ async function updateUserServerResources(user, identity, body) {
   return payload;
 }
 
-async function handleServerAction(user, serverId, action) {
+async function deleteUserServer(user, serverId) {
   const server = await db.getServerForUser(user.discord_id, serverId);
   if (!server) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
-  const allowed = new Set(['suspend', 'unsuspend', 'reinstall', 'delete']);
-  if (!allowed.has(action)) {
-    throw Object.assign(new Error('SERVER_ACTION_UNSUPPORTED'), { statusCode: 400 });
-  }
 
-  let panelMissing = false;
   if (pterodactyl.isConfigured() && server.ptero_server_id) {
     try {
-      await pterodactyl.serverAction(server, action);
+      await pterodactyl.serverAction(server, 'delete');
     } catch (error) {
-      if (action === 'delete' && isPanelMissingError(error)) {
-        panelMissing = true;
-      } else {
-        throw error;
-      }
+      if (!isPanelMissingError(error)) throw error;
     }
   }
 
-  if (action === 'delete') {
-    await db.deleteServerRecord(server.id);
-  } else if (action === 'suspend') {
-    await db.updateServerStatus(server.id, 'suspended', 1);
-  } else if (action === 'unsuspend') {
-    await db.updateServerStatus(server.id, 'running', 0);
-  } else if (action === 'reinstall') {
-    await db.updateServerStatus(server.id, 'installing', server.suspended);
-  }
-
-  await db.logUserAction(user.discord_id, `server_${action}`, `對伺服器 ${server.name} 執行 ${action}`);
-  return await db.getServerForUser(user.discord_id, server.id) || { ...server, status: 'deleted' };
+  await db.deleteServerRecord(server.id);
+  await db.logUserAction(user.discord_id, 'server_delete', `對伺服器 ${server.name} 執行 delete`);
+  return { ...server, status: 'deleted' };
 }
 
 async function handleServerInherit(user, serverId) {
@@ -1640,9 +1595,6 @@ function rejectPanelAccess(res, user) {
 
 // Member API: signed-in users, after CSRF and rate-limit checks.
 const memberRoutes = createRouter([
-  ['GET', '/api/me', async ({ res, user }) => {
-    sendJson(res, 200, { user: serializeUser(user) });
-  }],
   ['GET', '/api/resources', async ({ res, user }) => {
     sendJson(res, 200, { resources: await db.getResourceUsage(user.discord_id), prices: await resourcePriceList() });
   }],
@@ -1699,8 +1651,8 @@ const memberRoutes = createRouter([
       resources: await db.getResourceUsage(user.discord_id),
     });
   }],
-  ['POST', '/api/servers/:id(\\d+)/:action(suspend|unsuspend|reinstall|delete)', async ({ res, user, params }) => {
-    const server = await handleServerAction(user, params.id, params.action);
+  ['POST', '/api/servers/:id(\\d+)/delete', async ({ res, user, params }) => {
+    const server = await deleteUserServer(user, params.id);
     sendJson(res, 200, {
       server,
       resources: await db.getResourceUsage(user.discord_id),
@@ -1721,16 +1673,8 @@ const memberRoutes = createRouter([
   }],
   ['POST', '/api/resources/upgrade', async ({ req, res, user }) => {
     const body = await readJson(req);
-    let updated;
-    let quote = null;
-    if (body.plan_id) {
-      const plan = (await pricedPlans()).find((item) => item.id === body.plan_id);
-      if (!plan) throw Object.assign(new Error('UPGRADE_PLAN_NOT_FOUND'), { statusCode: 400 });
-      updated = await db.upgradeResource(user.discord_id, plan.resource, plan.amount, plan.price);
-    } else {
-      quote = await resourceUpgradeQuote(body, user);
-      updated = await db.upgradeResources(user.discord_id, quote.resources, quote.total_price);
-    }
+    const quote = await resourceUpgradeQuote(body, user);
+    const updated = await db.upgradeResources(user.discord_id, quote.resources, quote.total_price);
     sendJson(res, 200, {
       user: serializeUser(updated),
       resources: await db.getResourceUsage(user.discord_id),
@@ -1817,6 +1761,5 @@ async function handleApi(req, res, url) {
 }
 
 module.exports = {
-  UPGRADE_PLANS,
   handleApi,
 };
