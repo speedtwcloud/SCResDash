@@ -201,6 +201,8 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 
 殼層使用 `data-nav` 前往站內頁面、`data-sidebar-toggle`／`data-sidebar-close` 管理共用側欄、`data-user-toggle`／`data-language-menu`／`data-language-option` 管理帳戶選單，`data-theme-toggle` 切換明暗，以及 `data-logout` 登出。登出須用按鈕，例如 `<button type="button" data-logout>`，Dash 會送出帶 CSRF token 的 POST。舊主題的 `/auth/logout` 連結在頁面內點擊仍可登出，直接開啟該網址只會回到儀表板。沿用 API、驗證與表單合約才能保持現有站點功能。
 
+切換明暗時，Dash 會讓新配色從按下的 `data-theme-toggle` 按鈕暈開到整個畫面，每套主題都適用，主題不必另做動畫。`brandAsset` 依 `ui.state.theme` 回傳不同圖片時，Dash 會先等圖片載入（最多 0.3 秒）再開始，讓標誌與畫面一起變化。
+
 頁尾的署名由 Dash 寫入，每套主題都會顯示，主題不必自己加。預設接在 `.main` 之後，登入頁則放在最後；要換位置時，在標記中放一個 `<footer data-project-credit></footer>`，樣式用 `.project-credit` 覆寫。
 
 ### 從舊版主題升級
