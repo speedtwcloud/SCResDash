@@ -2,7 +2,9 @@
 @property --orbit-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --orbit-radius { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .app-content { margin-left: 104px; }
-.app-content .main { padding-bottom: 120px; }
+.app-content .main { padding-bottom: 64px; }
+/* The credit line shares the space kept clear for the avatar. */
+.app-content > .project-credit { padding-bottom: 30px; }
 .orbit-menu.sidebar {
   --orbit-scale: 1;
   inset: 50% auto auto 18px;
@@ -164,6 +166,7 @@
 .orbit-user .language-popover button:hover { background: var(--club-sky); }
 @media (max-width: 640px) {
   .orbit-user.sidebar-user-area { right: 17px; bottom: 19px; }
+  .app-content > .project-credit { padding-inline: 88px; }
   .orbit-user .user-main { width: 62px; height: 62px; min-height: 62px; }
   .orbit-user .avatar, .orbit-user .avatar-fallback { width: 46px; height: 46px; }
   .orbit-user.expanded .dock-actions > button { transform: translate(-173px,0) scale(1); }

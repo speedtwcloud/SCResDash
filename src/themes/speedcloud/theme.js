@@ -8,6 +8,8 @@
       "community.adminSpace": "COMMUNITY ADMIN",
       "community.sidebarLabel": "A little cloud. All the things we love.",
       "community.join": "Meet us on Discord",
+      "community.footer": "Collect the moments you love",
+      "community.poweredBy": "Powered by SCResDash",
       "community.panelTitle": "Your people are here.",
       "community.panelCopy": "Show off a creation, start a game, or chat about your latest obsession. Pull up a chair and bring an idea.",
       "login.navigation": "Website navigation",
@@ -24,7 +26,7 @@
       "login.stat.panel": "Create and manage your own servers",
       "login.stat.coins": "Grow your space with community coins",
       "login.stat.oauth": "Easy sign-in with your Discord account",
-      "login.poweredBy": "Powered by SCResDash",
+      "login.footerNote": "It all starts with a little idea.",
       "dashboard.welcome": "Welcome back, {name}!",
       "dashboard.welcomeCopy": "Save yesterday’s inspiration. Start today’s little adventure. Your worlds are right here.",
       "dashboard.resources": "Adventure supplies",
@@ -87,6 +89,8 @@
       "community.adminSpace": "社群管理",
       "community.sidebarLabel": "小小雲端，大大的喜歡。",
       "community.join": "到 Discord 找大家",
+      "community.footer": "收藏每一個喜歡的瞬間",
+      "community.poweredBy": "由SCResDash提供支持",
       "community.panelTitle": "同好集合，缺你一位。",
       "community.panelCopy": "分享新作品、揪團開服，或單純聊聊今天的喜歡。帶著你的點子來坐坐吧。",
       "login.navigation": "網站導覽",
@@ -103,7 +107,7 @@
       "login.stat.panel": "建立、管理自己的伺服器",
       "login.stat.coins": "用社群代幣擴充資源",
       "login.stat.oauth": "使用 Discord 帳號輕鬆登入",
-      "login.poweredBy": "由SCResDash提供支持",
+      "login.footerNote": "從一個小點子，開始。",
       "dashboard.welcome": "歡迎回來，{name}！",
       "dashboard.welcomeCopy": "存檔昨天的靈感，開啟今天的小冒險。你的雲端小世界，一直都在。",
       "dashboard.resources": "冒險補給站",
@@ -432,6 +436,10 @@
       return typeof url === 'string' && Boolean(url.trim()) && url.trim() !== '#';
     }
 
+    function projectCredit() {
+      return `<footer class="project-credit"><a href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${t('community.poweredBy')}</a></footer>`;
+    }
+
     function renderLogin() {
       const config = state.bootstrap.config;
       const links = config.links;
@@ -439,7 +447,6 @@
       const policies = ['terms', 'privacy'].filter(key => configuredLink(links[key])).map(textLink);
       const community = communityLink('community-text-link');
       const siteName = config.name || 'SCResDash';
-      const siteIsDash = siteName.trim().toLowerCase() === 'scresdash';
       return `
         <div class="login-page community-login">
           <header class="login-nav">
@@ -486,7 +493,8 @@
             <div><span class="club-note-number" aria-hidden="true">02</span><div><strong>${t('club.noteTwo')}</strong><p>${t('club.noteTwoCopy')}</p></div>${icon('discord')}</div>
             <div><span class="club-note-number" aria-hidden="true">03</span><div><strong>${t('club.noteThree')}</strong><p>${t('club.noteThreeCopy')}</p></div>${icon('gift')}</div>
           </section>
-          <footer class="login-footer"><span>${siteIsDash ? '' : `${escapeHtml(siteName)} - `}<a href="https://github.com/speedtwcloud/SCResDash" target="_blank" rel="noopener noreferrer">${t('login.poweredBy')}</a></span></footer>
+          <footer class="login-footer"><span>${escapeHtml(siteName)} · ${t('community.footer')}</span><span>${t('login.footerNote')}</span></footer>
+          ${projectCredit()}
           <div class="toast-host" id="toast-host"></div>
         </div>
       `;
@@ -605,6 +613,7 @@
               ${showResources ? resourceStrip() : ''}
               ${content}
             </main>
+            ${projectCredit()}
           </div>
         </div>
         <div class="toast-host" id="toast-host"></div>

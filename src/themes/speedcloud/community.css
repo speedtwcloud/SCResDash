@@ -116,7 +116,11 @@ a { text-underline-offset: 4px; }
 .community-kicker::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: currentColor; }
 
 /* A calm, persistent home for navigation. */
-.app-content { margin-left: 240px; }
+.app-content { margin-left: 240px; min-height: 100vh; }
+/* On short pages the sticky offset pushes the credit to the bottom of the window. */
+.project-credit { position: sticky; top: 100vh; padding: 0 24px 22px; font-size: .72rem; line-height: 1.6; color: var(--muted); text-align: center; }
+.project-credit a { display: inline-block; padding-block: 4px; color: inherit; text-decoration: none; }
+.project-credit a:hover, .project-credit a:focus-visible { text-decoration: underline; }
 .sidebar { width: 240px; padding: 28px 15px 16px; gap: 26px; box-shadow: none; border-color: var(--sidebar-line); }
 .sidebar-brand-card { padding: 0 8px 26px; position: relative; }
 .sidebar-close-button { display: none; }
@@ -222,8 +226,6 @@ body.menu-open { overflow: hidden; }
 .discord-login > .icon:first-child { width: 21px; height: 21px; margin-right: 4px; }
 .login-footer { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; padding: 18px 24px 29px; font-size: .71rem; color: var(--muted); text-align: center; }
 .login-footer span { min-width: 0; overflow-wrap: anywhere; }
-.login-footer a { color: inherit; text-decoration: none; }
-.login-footer a:hover, .login-footer a:focus-visible { text-decoration: underline; }
 
 /* Dashboard: welcome, resources, then the projects that matter. */
 .dashboard-page { gap: 26px; }
