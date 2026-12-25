@@ -356,6 +356,7 @@ export async function adminDashboardSettingsPage() {
         <div class="panel-title-row">
           <h2>${icon('settings')} ${t('admin.dashboardSettings.brand.title')}</h2>
         </div>
+        <p class="admin-form-note muted">${t('admin.dashboardSettings.brand.imagesHelp')}</p>
         <div class="form-grid">
           <label>${t('admin.dashboardSettings.brand.name')} ${input('config.name', config.name)}</label>
           <label>${t('admin.dashboardSettings.brand.icon')} ${imagePathInput('config.ico', config.ico)}<small>${t('admin.dashboardSettings.brand.iconHelp')}</small></label>

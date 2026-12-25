@@ -5,6 +5,7 @@
   "admin.dashboardSettings.brand.deepColor": "深色背景",
   "admin.dashboardSettings.brand.icon": "網站圖示",
   "admin.dashboardSettings.brand.iconHelp": "用於瀏覽器與選單圖示。",
+  "admin.dashboardSettings.brand.imagesHelp": "自己的圖片請放在 Dash 的 data/images 資料夾，路徑填 /images/檔名，更新時會保留。",
   "admin.dashboardSettings.imageUnavailable": "無法載入這張圖片。請確認路徑正確；站外網址只支援 Discord CDN。",
   "admin.dashboardSettings.brand.lightColor": "淺色背景",
   "admin.dashboardSettings.brand.name": "組織名稱",

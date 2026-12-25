@@ -58,6 +58,7 @@ Object.assign(process.env, {
   DASH_UPDATE_MODE: 'off',
 });
 const env = require('../src/env');
+require('../src/lib/siteImages'); // 站點圖片同樣留在預覽目錄。
 process.chdir(root);
 globalThis.fetch = () => { throw new Error('隔離預覽已停用伺服器對外請求。'); };
 

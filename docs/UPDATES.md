@@ -57,6 +57,8 @@ npm --silent run environment:update
 
 Dash 保留最近三次更新的備份，較舊的備份會在更新成功後刪除。
 
+**自己的圖片請放在 `data/images/`。** 更新會整個換掉 `public/`，放在裡面的圖片會被移到備份資料夾，網站上就看不到了。做法見[使用自己的圖片](setup/configuration.md#使用自己的圖片)。
+
 ## 失敗與還原
 
 | 狀態 | 意義與處理 |

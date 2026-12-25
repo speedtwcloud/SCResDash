@@ -2,7 +2,8 @@
 
 These eight SVG files are the default images of the interface, taken from the
 user-provided brand kit. No other image belongs in `public/assets`: `.gitignore`
-skips new ones and a test checks the list.
+skips new ones and a test checks the list. A site keeps its own images in `data/images`,
+served as `/images/<file>` by `src/lib/siteImages.js`, because an update replaces `public/`.
 
 - `speedcloud-avatar.svg`: compact menu and membership icons.
 - `speedcloud-header-light.svg` / `speedcloud-header-dark.svg`: outlined gradient
