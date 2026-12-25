@@ -22,7 +22,7 @@
    npm run release:verify -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z
    ```
 
-7. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256` 三個檔案，不要改名。摘要檔讓新站在解壓前用 `sha256sum -c` 核對下載內容。用有權限的 token 下載驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
+7. 推送版本提交與標籤，建立同標籤的 GitHub Release。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256` 三個檔案，不要改名。摘要檔讓新站在解壓前用 `sha256sum -c` 核對下載內容。不登入、不帶 token 重新下載並驗證 SHA-256，並在發布頁記錄資產 ID、SHA-256 和下載方式。
 8. 在一個測試站從上一版按 **系統設定 → 系統更新** 更新，確認進度跑完、版本號正確，再公告新版本。
 
 只建立正式 Release。草稿、預先發布和不符合 `vX.Y.Z` 的標籤不會出現在一鍵更新。

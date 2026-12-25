@@ -1,6 +1,6 @@
 # 參與 SCResDash 開發
 
-準備 Git、Node.js 24 以上與儲存庫讀取權限。Coding agent 每次先讀專案規則和 OpenWiki 快速導覽，再讀與任務有關的頁面，並以原始碼和測試核對行為。這些 Markdown 隨 clone 提供。需要在 Codex 或 Claude Code 裡透過 MCP 查詢或維護 Wiki 時，再執行 `npm run wiki:setup` 並重新開啟專案對話；兩者維護同一份 Wiki。[專案規則](AGENTS.md) · [OpenWiki 快速導覽](openwiki/quickstart.md) · [OpenWiki 維護](docs/development/OPENWIKI.md)
+準備 Git 與 Node.js 24 以上。Coding agent 每次先讀專案規則和 OpenWiki 快速導覽，再讀與任務有關的頁面，並以原始碼和測試核對行為。這些 Markdown 隨 clone 提供。需要在 Codex 或 Claude Code 裡透過 MCP 查詢或維護 Wiki 時，再執行 `npm run wiki:setup` 並重新開啟專案對話；兩者維護同一份 Wiki。[專案規則](AGENTS.md) · [OpenWiki 快速導覽](openwiki/quickstart.md) · [OpenWiki 維護](docs/development/OPENWIKI.md)
 
 ## 建立分支與本機預覽
 

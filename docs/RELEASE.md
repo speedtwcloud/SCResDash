@@ -2,7 +2,7 @@
 
 Dash 是 Node.js 服務，`public/` 是隨程式提供的靜態前端。Release 的 `dash.tar.gz` 由該版 Git 標籤打包，根目錄直接包含 `package.json` 和程式檔案，不含站點自己的 `.env` 和資料庫。安裝與維護文件可在 GitHub 儲存庫查閱。
 
-此儲存庫目前為**私人儲存庫**。下載者必須擁有儲存庫讀取權限，並使用可讀取此儲存庫的 GitHub token；細粒度 personal access token 至少需要 `Contents: Read`。不要把 token 放進網址、文件、Shell 歷史或交給其他使用者。沒有權限的 `curl` 下載會失敗。
+儲存庫公開，下載不需要 GitHub 帳號或 token。
 
 新站可從 [開始與安裝](setup/getting-started.md) 依序完成依賴、Dash 設定、systemd 與 [網頁伺服器配置](setup/webserver.md)。既有站點依下方步驟更新。
 
