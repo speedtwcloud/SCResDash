@@ -101,8 +101,8 @@ function schemaSql() {
       id INTEGER PRIMARY KEY CHECK (id = 1),
       name TEXT NOT NULL,
       ico TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-avatar.svg',
-      banner TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-header-light.svg',
-      sidebar_banner TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-header-light.svg',
+      banner TEXT NOT NULL DEFAULT '',
+      sidebar_banner TEXT NOT NULL DEFAULT '',
       background TEXT NOT NULL DEFAULT '',
       default_language TEXT NOT NULL DEFAULT 'zh-TW',
       light_hex_color TEXT NOT NULL DEFAULT '#f3f7ff',
@@ -331,7 +331,7 @@ async function migrateSchema() {
   await ensureColumn('config', 'panel_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c1628'");
   await ensureColumn('config', 'sidebar_light_hex_color', "TEXT NOT NULL DEFAULT '#0a1020'");
   await ensureColumn('config', 'sidebar_deep_hex_color', "TEXT NOT NULL DEFAULT '#070d1a'");
-  await ensureColumn('config', 'sidebar_banner', "TEXT NOT NULL DEFAULT '/assets/brand/speedcloud-header-light.svg'");
+  await ensureColumn('config', 'sidebar_banner', "TEXT NOT NULL DEFAULT ''");
   await ensureColumn('config', 'user_dock_light_hex_color', "TEXT NOT NULL DEFAULT '#10233d'");
   await ensureColumn('config', 'user_dock_deep_hex_color', "TEXT NOT NULL DEFAULT '#0c2436'");
   await ensureColumn('config', 'user_dock_light_text_hex_color', "TEXT NOT NULL DEFAULT '#f4f8ff'");
@@ -464,12 +464,12 @@ async function migrateBrandingDefaults() {
       ) THEN '/assets/brand/speedcloud-avatar.svg' ELSE ico END,
       banner = CASE WHEN banner IN (
         '', '/assets/banner.svg', '/assets/brand/login-banner.png'
-      ) THEN '/assets/brand/speedcloud-header-light.svg' ELSE banner END,
+      ) THEN '' ELSE banner END,
       sidebar_banner = CASE WHEN sidebar_banner IN (
         '', '/assets/banner.svg', '/assets/brand/login-banner.png', '/assets/brand/speedcloud.png',
         '/assets/brand/speedcloud-lockup.png', '/assets/brand/speedcloud-lockup-dark.png',
         '/assets/brand/speedcloud-lockup.svg', '/assets/brand/speedcloud-lockup-dark.svg'
-      ) THEN '/assets/brand/speedcloud-header-light.svg' ELSE sidebar_banner END,
+      ) THEN '' ELSE sidebar_banner END,
       light_hex_color = CASE WHEN light_hex_color IN ('#eef7f8', '#f4f7fb') THEN '#f3f7ff' ELSE light_hex_color END,
       deep_hex_color = CASE WHEN deep_hex_color IN ('#071316', '#10141f') THEN '#20243c' ELSE deep_hex_color END,
       panel_deep_hex_color = CASE WHEN panel_deep_hex_color = '#0c1628' THEN '#2b304d' ELSE panel_deep_hex_color END,
@@ -483,14 +483,17 @@ async function migrateBrandingDefaults() {
   });
 }
 
-// Bundled images that no longer ship. A site that chose one gets the closest default instead of a broken image.
+// Bundled images that no longer ship. A site that still names one gets the matching default instead of
+// a broken image: a cloud icon, or nothing for the logos, which then show the site's icon and name.
 const REMOVED_IMAGES = {
   '/assets/brand/speedcloud-logo.svg': ['/assets/brand/speedcloud-logo.png'],
   '/assets/brand/speedcloud-avatar.svg': [
     '/assets/favicon.svg', '/assets/brand/favicon.svg', '/assets/brand/favicon.png', '/assets/brand/icon.png',
-    '/assets/brand/speedcloud-avatar.png',
+    '/assets/brand/speedcloud-avatar.png', '/assets/brand/speedcloud-favicon.svg',
   ],
-  '/assets/brand/speedcloud-header-light.svg': [
+  '': [
+    '/assets/brand/speedcloud-header-light.svg', '/assets/brand/speedcloud-header-dark.svg',
+    '/assets/brand/speedcloud-stacked-light.svg', '/assets/brand/speedcloud-stacked-dark.svg',
     '/assets/banner.svg', '/assets/brand/login-banner.png', '/assets/brand/speedcloud.png',
     '/assets/brand/speedcloud-lockup.png', '/assets/brand/speedcloud-lockup.svg',
     '/assets/brand/speedcloud-lockup-dark.png', '/assets/brand/speedcloud-lockup-dark.svg',
