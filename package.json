@@ -1,6 +1,6 @@
 {
   "name": "scresdash",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Discord OAuth2 resource dashboard for Pterodactyl and Pelican hosting panels.",
   "main": "src/server.js",

@@ -14,7 +14,7 @@
 | [scresdash-design](../../.agents/skills/scresdash-design/SKILL.md) | 規劃介面、比較方案與整理已確認偏好。設計與記憶共用同一份規範。 |
 | [scresdash-visual-review](../../.agents/skills/scresdash-visual-review/SKILL.md) | 實際開頁、讀圖、操作、唯讀 UI Audit 及改後複驗。用同一份畫面證據完成取證與審查。 |
 | [.codex/agents](../../.codex/agents) | `ui_designer` 找設計根因、比較方案；`ui_reviewer` 獨立審查像素與互動；`code_reviewer` 查資料、權限、相容性、失敗處理與測試。 |
-| `.codex/config.toml` 與既有 `.agents/skills/openwiki/` | 此 checkout 的本機 OpenWiki 整合。新 clone 需要使用其 MCP 時執行 `npm run wiki:setup`。專案規範也可直接從 Markdown 讀取。[OpenWiki 指南](../OPENWIKI.md) |
+| `.codex/config.toml` 與既有 `.agents/skills/openwiki/` | 此 checkout 的本機 OpenWiki 整合。新 clone 需要使用其 MCP 時執行 `npm run wiki:setup`。專案規範也可直接從 Markdown 讀取。[OpenWiki 指南](../development/OPENWIKI.md) |
 
 Skills 的名稱與 description 供客戶端選擇，適用時才載入全文。一般需求可直接用自然語言；要強制選定時，在輸入框輸入 `$scresdash-design` 或 `$scresdash-visual-review`。主代理由當前對話擔任，負責作決策與實作。三個角色採唯讀工作約定，依 Codex 的權限模型繼承主代理權限；有硬性隔離需求時，應在父工作階段選唯讀權限。[Skills](https://learn.chatgpt.com/docs/build-skills) · [自訂代理](https://learn.chatgpt.com/docs/agent-configuration/subagents) · [AGENTS.md 載入](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 
