@@ -25,6 +25,7 @@ const INDEX_HTML = path.join(PUBLIC_ROOT, 'index.html');
 const { contentSecurityPolicy, sendError } = require('./lib/http');
 
 const assets = require('./lib/assets');
+const { prepareSiteImages, serveSiteImage } = require('./lib/siteImages');
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
 
@@ -271,6 +272,7 @@ async function router(req, res) {
 
     if (url.pathname.startsWith('/_dash-theme/')) return await plugins.serveAsset(res, url.pathname, req);
     if (url.pathname.startsWith('/_dash-language/')) return plugins.serveLanguage(res, url.pathname);
+    if (await serveSiteImage(req, res, url.pathname)) return;
     if (url.pathname === '/index.html') return await sendIndex(res, url.searchParams.get('theme') === 'default');
 
     const servedStatic = await serveStatic(req, res, PUBLIC_ROOT, url.pathname, {
@@ -322,6 +324,7 @@ async function start() {
       process.send?.({ type: 'scresdash:trial-ready', nonce: trialNonce, version: DASH_VERSION, port: server.address().port });
     });
   } else server.listen(env.port, async () => {
+    prepareSiteImages();
     const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
     const name = String((await db.getConfig())?.name || env.branding.name).replace(/[\x00-\x1f\x7f]/g, ' ').trim() || 'Dash';
     console.log(`[Dash] Service: ${name} (${provider} panel)`);

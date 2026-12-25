@@ -188,3 +188,17 @@ npm --silent run environment:panel
 4. 檢查初始化帶入的預設項目，包含 `WELCOME` 兌換碼。依站點政策保留或停用，並在後台核對新使用者配額與資源價格。
 5. 用具有足夠配額的測試帳號建立一台伺服器。到託管面板核對擁有者、節點與 Egg，確認安裝成功，並依設定檢查能否啟動。
 6. 從主機外確認 HTTPS 可用，而且無法直接連入 Dash 的 TCP 3000。若啟用了 HTTP 轉向，也要確認會轉向 HTTPS。其他檢查見 [上線安全檢查](security.md)。
+
+## 使用自己的圖片
+
+網站圖示、標誌與背景可以換成自己的圖片。圖片放在 Dash 目錄的 `data/images/`，與程式內建的圖片分開，更新時會保留。Dash 啟動時會建立這個資料夾。
+
+1. 將圖片複製到資料夾，並讓執行服務的帳號可以讀取。支援 SVG、PNG、JPG、WebP、AVIF、GIF 與 ICO。
+
+   ```bash
+   sudo install -o dash -g dash -m 640 logo.svg /var/www/scresdash/data/images/logo.svg
+   ```
+
+2. 在後台 **系統設定 → 站點外觀與資源設定 → 外觀設定** 的圖片欄位填入 `/images/logo.svg`，確認左側預覽正常後儲存。
+
+資料夾裡的圖片不需登入就能開啟，請勿放入不想公開的檔案。備份站點時請一併備份 `data/images/`，更新前的自動備份只包含 `.env`、資料庫與程式檔案。

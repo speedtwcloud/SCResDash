@@ -5,6 +5,7 @@
   "admin.dashboardSettings.brand.deepColor": "Background dark hex",
   "admin.dashboardSettings.brand.icon": "Site icon",
   "admin.dashboardSettings.brand.iconHelp": "Used for the browser icon, left menu and login card.",
+  "admin.dashboardSettings.brand.imagesHelp": "Put your own images in the data/images folder of Dash and enter /images/file-name as the path. Updates keep them.",
   "admin.dashboardSettings.imageUnavailable": "This image could not be loaded. Check the path. External addresses must be on the Discord CDN.",
   "admin.dashboardSettings.brand.lightColor": "Background light hex",
   "admin.dashboardSettings.brand.name": "Organization name",
