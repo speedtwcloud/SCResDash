@@ -4192,11 +4192,12 @@ html.dialog-loading * {
   .admin-console .admin-data-table .table-actions > .table-icon-button { width: 40px; min-width: 40px; min-height: 40px; }
 }
 
-/* The approved extension catalog supplies the layout and palette for admin work. */
+/* The site background stays visible behind admin pages, a little softer than in the member area. Admin blocks keep an opaque fill. */
 body:has(.main.admin-console)::after {
-  opacity: calc(var(--dashboard-background-opacity, 0) * .1);
+  opacity: calc(var(--dashboard-background-opacity, 0) * .7);
 }
 
+/* The approved extension catalog supplies the layout and palette for admin work. */
 :is(.admin-console, .admin-modal) {
   --admin-bg: var(--bg);
   --admin-surface: color-mix(in srgb, var(--surface-solid) 93%, var(--admin-bg));
