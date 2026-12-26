@@ -72,6 +72,19 @@ test('a site name is inserted as text, including replacement patterns', async ()
   assert.ok(!html.includes('<script>x'));
 });
 
+test('the page applies the dark mode before its stylesheets load, and its policy allows each inline script', async () => {
+  const response = await fetch(`${base}/auth/login`);
+  const html = await response.text();
+  const colorMode = html.indexOf("<script>if (localStorage.getItem('dash.theme') === 'dark')");
+  assert.ok(colorMode > 0 && colorMode < html.indexOf('<link rel="stylesheet"'));
+  const inline = [...html.matchAll(/<script(?: type="importmap")?>([^]*?)<\/script>/g)].map((match) => match[1]);
+  assert.equal(inline.length, 2);
+  const policy = response.headers.get('content-security-policy');
+  for (const code of inline) {
+    assert.ok(policy.includes(`'sha256-${crypto.createHash('sha256').update(code).digest('base64')}'`), code.slice(0, 60));
+  }
+});
+
 test('the page still opens with the configured name when the settings cannot be read', async (t) => {
   t.mock.method(db, 'getConfig', async () => { throw new Error('database down'); });
   assert.match(await page(), /<title>SCResDash<\/title>/);

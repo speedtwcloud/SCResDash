@@ -63,10 +63,12 @@ async function withAssetVersions(html) {
   });
 }
 
+// The Content-Security-Policy source that allows one inline script.
+const scriptHash = (code) => `sha256-${crypto.createHash('sha256').update(code).digest('base64')}`;
+
 // The app's modules import each other by plain relative URLs. The import map points each
 // one at its content-hash URL, so modules are cached for a year like other assets and one
 // page never mixes modules from two releases; modulepreload fetches them all at once.
-// scriptHash is the Content-Security-Policy source that allows the inline map.
 async function appModules() {
   const imports = {};
   for (const file of await treeFiles(MODULE_DIRECTORY)) {
@@ -78,9 +80,21 @@ async function appModules() {
   const preloads = Object.values(imports).map((url) => `<link rel="modulepreload" href="${url}" />`);
   return {
     html: [`<script type="importmap">${map}</script>`, ...preloads].join('\n    '),
-    scriptHash: `sha256-${crypto.createHash('sha256').update(map).digest('base64')}`,
+    scriptHash: scriptHash(map),
   };
 }
+
+// The page is light until the app starts, so a visitor who chose dark would see a bright flash on every load.
+// This sets the mode as soon as <body> exists. It stands before the stylesheets, because a script after them
+// waits until they have loaded, and the browser may paint first. core.js reads the same setting.
+const COLOR_MODE_SCRIPT = `if (localStorage.getItem('dash.theme') === 'dark') {
+      new MutationObserver((changes, observer) => {
+        if (!document.body) return;
+        document.body.dataset.theme = 'dark';
+        observer.disconnect();
+      }).observe(document.documentElement, { childList: true });
+    }`;
+const colorMode = { html: `<script>${COLOR_MODE_SCRIPT}</script>`, scriptHash: scriptHash(COLOR_MODE_SCRIPT) };
 
 // The page template, read again only when the file changes.
 async function indexTemplate(filePath = path.join(PUBLIC_ROOT, 'index.html')) {
@@ -90,4 +104,4 @@ async function indexTemplate(filePath = path.join(PUBLIC_ROOT, 'index.html')) {
   return template.html;
 }
 
-module.exports = { appModules, assetVersion, cacheControl, indexTemplate, withAssetVersions };
+module.exports = { appModules, assetVersion, cacheControl, colorMode, indexTemplate, withAssetVersions };
