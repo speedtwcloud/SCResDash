@@ -609,6 +609,11 @@ const clickActions = [
       serverDetailSave.disabled = false;
     }
   }],
+  ['[data-redeem-again]', async () => {
+    state.redeemed = null;
+    await render();
+    root.querySelector('#redeem-form [name="code"]')?.focus();
+  }],
   ['[data-server-action]', async (action) => {
     const verb = action.dataset.serverAction;
     if (verb === 'delete') {
@@ -645,7 +650,16 @@ export async function handleClick(event) {
   }
 }
 
-/** Points the member to the log on the same page, which lists what they received. */
+/** Moves to the receipt that replaced the form. False when the site's theme draws the redeem page without one. */
+function openRedeemReceipt() {
+  const receipt = root.querySelector('[data-redeem-receipt]');
+  if (!receipt) return false;
+  receipt.querySelector('h2')?.focus({ preventScroll: true });
+  receipt.scrollIntoView({ block: 'nearest' });
+  return true;
+}
+
+/** For themes without a receipt: points the member to the log on the same page, which lists what they received. */
 function showRedeemSuccess() {
   return dialog({
     icon: 'success',
@@ -791,9 +805,11 @@ export async function handleSubmit(event) {
       const data = await api('/api/redeem', { method: 'POST', body: JSON.stringify(form) });
       state.bootstrap.user = data.user;
       state.bootstrap.resources = data.resources;
-      event.target.reset();
-      render();
-      await showRedeemSuccess();
+      state.redeemed = data.result;
+      await render();
+      // The member may have opened another page while the code was checked.
+      if (location.pathname !== '/redeem') notify(t('redeem.success'));
+      else if (!openRedeemReceipt()) await showRedeemSuccess();
     } catch (error) {
       notify(error.message, 'error');
     } finally {

@@ -2,7 +2,7 @@
 
 import { root, state, icon, escapeHtml } from './core.js';
 import { t, resourceLabel } from './i18n.js';
-import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText, redeemLogRewards } from './messages.js';
+import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText, redeemLogRewards, redeemRewards } from './messages.js';
 import { dialog, notify } from './dialogs.js';
 import { api } from './api.js';
 import { formatDate, number, formatMib } from './format.js';
@@ -577,7 +577,33 @@ export async function resourcesPage() {
 
 export async function redeemPage() {
   const logs = await api("/api/logs");
-  return renderThemeView("renderRedeem", logs);
+  return renderThemeView("renderRedeem", logs, state.redeemed && redeemRewards(state.redeemed));
+}
+
+function rewardList(rewards) {
+  const icons = Object.fromEntries([['coin', 'coin'], ...resourcePurchaseItems().map((item) => [item.resource, item.icon])]);
+  return `
+    <ul class="reward-list">
+      ${rewards.map(({ name, label, amount }) => `<li>${icon(icons[name])}<span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong></li>`).join('')}
+    </ul>
+  `;
+}
+
+/** What a code just gave, shown in place of the redeem form until the member enters another one or leaves the page. */
+export function redeemReceipt({ code, rewards }) {
+  const [first] = rewards;
+  const title = rewards.length > 1 ? t('redeem.receivedMany', { count: number(rewards.length) })
+    // Chinese sets no space between a measure word and the noun: 1 台伺服器.
+    : first ? t('redeem.receivedOne', { label: first.label, amount: first.amount.slice(1) }).replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu, '$1')
+      : t('redeem.success');
+  return `
+    <div class="redeem-receipt" data-redeem-receipt>
+      <h2 tabindex="-1">${icon('check')}${escapeHtml(title)}</h2>
+      <p>${escapeHtml(t(first ? 'logs.detail.redeemCode' : 'logs.detail.redeemEmpty', { code }))}</p>
+      ${rewards.length > 1 ? rewardList(rewards) : ''}
+      <button class="primary" type="button" data-redeem-again>${icon('gift')}${escapeHtml(t('redeem.again'))}</button>
+    </div>
+  `;
 }
 
 function serverEggSelect(eggs, currentEggId) {
@@ -690,16 +716,13 @@ function logFilterForm(admin = false) {
 function logDetail(log) {
   const redeemed = redeemLogRewards(log);
   if (!redeemed) return `<span>${escapeHtml(logDetailText(log))}</span>`;
-  const icons = Object.fromEntries([['coin', 'coin'], ...resourcePurchaseItems().map((item) => [item.resource, item.icon])]);
   return `
     <details class="log-rewards">
       <summary>
         <span>${escapeHtml(t('logs.detail.redeemCode', { code: redeemed.code }))}</span>
         <span class="log-rewards-toggle">${escapeHtml(t('logs.rewards', { count: number(redeemed.rewards.length) }))}${icon('chevron')}</span>
       </summary>
-      <ul>
-        ${redeemed.rewards.map(({ name, label, amount }) => `<li>${icon(icons[name])}<span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong></li>`).join('')}
-      </ul>
+      ${rewardList(redeemed.rewards)}
     </details>
   `;
 }

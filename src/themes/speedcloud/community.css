@@ -387,6 +387,7 @@ body[data-theme="light"] .resource-buy-card { background: var(--community-soft);
 .redeem-content { min-width: 0; }
 .redeem-content h2 { margin: 0 0 13px; font-size: 1.5rem; line-height: 1.45; }
 .redeem-content p { font-size: .9rem; color: var(--muted); line-height: 1.85; margin: 0 0 22px; }
+.redeem-content .redeem-receipt > :is(h2, p) { margin: 0; }
 .redeem-box { gap: 10px; }
 .redeem-box input { min-height: 49px; }
 .redeem-feature + .panel { margin-top: 22px; }

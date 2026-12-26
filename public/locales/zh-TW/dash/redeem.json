@@ -1,7 +1,10 @@
 {
+  "redeem.again": "再兌換一組",
   "redeem.done": "確定",
   "redeem.logHint": "獲得內容列在下方的操作日誌。",
   "redeem.placeholder": "輸入兌換代碼",
+  "redeem.receivedMany": "兌換成功，獲得 {count} 項",
+  "redeem.receivedOne": "獲得 {amount} {label}",
   "redeem.submit": "兌換",
   "redeem.subtitle": "輸入兌換代碼，領取可用的代幣或資源獎勵。",
   "redeem.success": "兌換成功",

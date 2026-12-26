@@ -158,7 +158,7 @@
   };
   // The base every other theme builds on; see public/assets/app/extend-theme.js.
   window.SCResDashBaseTheme = function createTheme(ui) {
-    const { root, state, t, icon, escapeHtml, brandImage, brandLockup, communityLink, navItems, avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading, formatShortDate, pageHead, logList, navigate, syncShellState } = ui;
+    const { root, state, t, icon, escapeHtml, brandImage, brandLockup, communityLink, navItems, avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading, formatShortDate, pageHead, logList, redeemReceipt, navigate, syncShellState } = ui;
 
     const communityMotion = new Map();
     const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -666,16 +666,16 @@
       `;
     }
 
-    function renderRedeem(logs) {
+    function renderRedeem(logs, receipt) {
       return `
         ${pageHead(t('redeem.title'), t('redeem.subtitle'))}
-        <section class="panel redeem-feature">
+        <section class="panel redeem-feature${receipt ? ' redeem-done' : ''}">
           <div class="redeem-illustration" aria-hidden="true">${brandImage('', 'mascot', 'panel', 'redeem-cloud')}<span>${icon('gift')}</span></div>
-          <div class="redeem-content"><span class="community-kicker">${t('redeem.kicker')}</span><h2>${t('redeem.featureTitle')}</h2><p>${t('redeem.featureCopy')}</p>
+          <div class="redeem-content">${receipt ? redeemReceipt(receipt) : `<span class="community-kicker">${t('redeem.kicker')}</span><h2>${t('redeem.featureTitle')}</h2><p>${t('redeem.featureCopy')}</p>
             <form id="redeem-form" class="redeem-box" novalidate>
               <label class="sr-only" for="redeem-code">${t('redeem.placeholder')}</label><input id="redeem-code" name="code" placeholder="${t('redeem.placeholder')}" autocomplete="one-time-code" required />
               <button class="primary" type="submit">${icon('gift')}${t('redeem.submit')}</button>
-            </form>
+            </form>`}
           </div>
         </section>
         <section class="panel">

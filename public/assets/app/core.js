@@ -24,6 +24,8 @@ export const state = {
   catalog: null,
   lastAuthDialogKey: '',
   localePrefetchDone: false,
+  /** @type {{ code: string, prizes: Record<string, number> } | null} The redemption the redeem page shows a receipt for. */
+  redeemed: null,
   renderId: 0,
 };
 

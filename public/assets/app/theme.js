@@ -8,7 +8,7 @@ import { clampPercent, brandImage, brandLockup, refreshBrandImages, communityLin
 import { navigate } from './api.js';
 import { greeting, formatShortDate, number, avatar } from './format.js';
 import { resourceDefinitions, resourceCard, resourceStrip, syncShellState, pageHead } from './shell.js';
-import { dashboardServerLoading, logList } from './member.js';
+import { dashboardServerLoading, logList, redeemReceipt } from './member.js';
 
 /** @type {Record<string, any>} */
 export let theme = {};
@@ -21,7 +21,7 @@ let navigationAttached = false;
 const themeContext = () => Object.freeze({
   root, state, t, icon: (name) => String(icon(name)), escapeHtml, clampPercent, brandImage, brandLockup, refreshBrandImages, communityLink, navItems,
   avatar, greeting, number, resourceStrip, resourceDefinitions, resourceCard, dashboardServerLoading,
-  formatShortDate, pageHead: (title, subtitle, actions, context) => String(pageHead(title, subtitle, actions, context)), logList, navigate, syncShellState,
+  formatShortDate, pageHead: (title, subtitle, actions, context) => String(pageHead(title, subtitle, actions, context)), logList, redeemReceipt, navigate, syncShellState,
 });
 
 function recoverTheme(error) {

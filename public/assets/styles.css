@@ -2475,31 +2475,108 @@ body[data-theme="light"] .create-cost-summary {
   transform: none;
 }
 
-.log-rewards ul {
+.log-rewards .reward-list {
   max-width: 360px;
-  margin: 14px 0 0;
+  margin-top: 14px;
+}
+
+.log-rewards .reward-list li:first-child {
+  border-top: 1px dashed var(--line);
+}
+
+/* What a code gave, one item to a line: in an opened log entry and on the receipt. */
+.reward-list {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.log-rewards li {
+.reward-list li {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 9px 0;
+}
+
+.reward-list li + li {
   border-top: 1px dashed var(--line);
 }
 
-.log-rewards li .icon {
+.reward-list li .icon {
   width: 16px;
   height: 16px;
   color: var(--primary-strong);
 }
 
-.log-rewards li strong {
+.reward-list li strong {
   margin-inline-start: auto;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* The receipt takes the place of the redeem form. */
+.redeem-receipt {
+  display: grid;
+  gap: 14px;
+  scroll-margin-block: 96px 32px;
+  animation: feedbackAppear 0.35s ease both;
+}
+
+.redeem-receipt > h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.redeem-receipt > h2:focus {
+  outline: none;
+}
+
+.redeem-receipt > h2 .icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 50%;
+  color: #fff;
+  background: #3f8f5b;
+  stroke-width: 3;
+}
+
+.redeem-receipt > p {
+  overflow-wrap: anywhere;
+}
+
+.redeem-receipt .reward-list {
+  display: grid;
+  overflow: hidden;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-solid);
+}
+
+/* A long list takes two columns where there is room. */
+.redeem-receipt .reward-list:has(> :nth-child(5)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  column-gap: 36px;
+}
+
+/* Every line has a rule above it; the one above the first row falls under the edge of the box. */
+.redeem-receipt .reward-list li {
+  gap: 10px;
+  margin-top: -1px;
+  padding: 12px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.redeem-receipt .reward-list strong {
+  font-size: 1.05rem;
+}
+
+.redeem-receipt > button {
+  justify-self: start;
 }
 
 .empty {
@@ -3384,8 +3461,12 @@ html.dialog-loading * {
     padding-block: 7px;
   }
 
-  .log-rewards ul {
+  .log-rewards .reward-list {
     max-width: none;
+  }
+
+  .redeem-receipt > button {
+    justify-self: stretch;
   }
 
   .info-list div {

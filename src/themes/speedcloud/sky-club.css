@@ -209,10 +209,12 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
 .resource-buy-card:nth-child(even) { border-top-color: var(--club-lilac); }
 .resource-buy-icon { color: var(--club-ink); }
 .resource-subtotal { border-radius: 20px; background: color-mix(in srgb, var(--club-lilac) 25%, var(--surface-solid)); }
-.redeem-feature { max-width: 960px; margin: 0 auto 30px; grid-template-columns: 1fr 1.3fr; min-height: 340px; background: linear-gradient(110deg, var(--club-lilac), var(--surface-solid)); border: 1px dashed var(--line-strong); border-radius: 24px; }
-.redeem-illustration { background: color-mix(in srgb, var(--club-paper) 65%, transparent); border-radius: 50%; aspect-ratio: 1; width: min(240px, 100%); justify-self: center; }
+/* As wide as the other blocks of the page; the mascot and the form stay together in its middle 1040px. */
+.redeem-feature { margin: 0 0 30px; grid-template-columns: minmax(220px, 8fr) minmax(0, 17fr); gap: 48px; min-height: 320px; padding: 34px max(38px, (100% - 1040px) / 2); background: linear-gradient(110deg, var(--club-lilac), var(--surface-solid)); border: 1px dashed var(--line-strong); border-radius: 24px; }
+.redeem-illustration { background: color-mix(in srgb, var(--club-paper) 65%, transparent); border-radius: 50%; aspect-ratio: 1; width: min(220px, 100%); justify-self: center; }
 .redeem-illustration img { filter: drop-shadow(0 5px 0 #ffffffa0); }
 .redeem-content h2 { line-height: 1.5; letter-spacing: .01em; }
+.redeem-content :is(.redeem-box, .redeem-receipt) { max-width: 640px; }
 .admin-section > h2 { padding-bottom: 16px; border-bottom: 1px dashed var(--line); }
 .server-table th { background: color-mix(in srgb, var(--club-lilac) 22%, var(--surface-solid)); }
 .log-filter-form { border: 1px solid var(--line); background: var(--surface); }
@@ -266,6 +268,9 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
   html:lang(en) .chip-one { display: none; }
   .club-scene-sun { width: 160px; height: 160px; top: 35px; }
   .club-scene-ring { width: 180px; height: 180px; top: 25px; }
+  .redeem-feature { grid-template-columns: 180px minmax(0, 1fr); gap: 32px; }
+  .redeem-illustration { width: 180px; }
+  .redeem-illustration img { width: 150px; height: 145px; }
 }
 @media (max-width: 760px) {
   .resource-strip.dashboard-metrics { grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 10px; gap: 9px 0; }
@@ -295,9 +300,9 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
   .club-resource-board .dashboard-metrics > .metric-card { grid-column: span 2; }
   .club-resource-board .dashboard-metrics > .metric-secondary { grid-column: span 3; }
   .create-flow-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .redeem-feature { grid-template-columns: 1fr; gap: 24px; }
-  .redeem-illustration { width: 175px; }
-  .redeem-illustration img { width: 150px; height: 145px; }
+  .redeem-feature { grid-template-columns: 1fr; gap: 24px; padding: 25px; }
+  .redeem-illustration { width: 144px; }
+  .redeem-illustration img { width: 122px; height: 112px; }
 }
 @media (max-width: 640px) {
   .main { padding: 23px 17px 40px; }
@@ -369,7 +374,14 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
   .form-section-heading { gap: 12px; }
   .form-section-heading h2 { font-size: .87rem; }
   .form-section-heading p { font-size: .8125rem; }
-  .redeem-feature { min-height: auto; padding: 25px; }
+  .redeem-feature { min-height: auto; }
+  /* The receipt matters more than the mascot here, and both fit the first screen. */
+  .redeem-done { gap: 16px; }
+  .redeem-done .redeem-illustration { width: 104px; }
+  .redeem-done .redeem-illustration img { width: 82px; height: 74px; }
+  .redeem-done .redeem-illustration > span { display: none; }
+  .redeem-receipt { scroll-margin-top: 220px; }
+  .redeem-content :is(.community-kicker, h2) { display: flex; justify-content: center; }
 }
 /* Loading keeps the mascot flying in place, trailing the same wind strokes as the cloud route tow. */
 .cloud-loader { position: relative; display: block; width: 144px; height: 96px; }
