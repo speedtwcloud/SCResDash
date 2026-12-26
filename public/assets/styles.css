@@ -1784,9 +1784,63 @@ body[data-theme="light"] .resource-subtotal {
   width: 100%;
 }
 
-.resource-confirm-box {
-  display: grid;
-  gap: 16px;
+.cost-receipt {
+  width: min(100%, 320px);
+  margin: 0 auto;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-receipt > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 3px 0;
+}
+
+.cost-receipt dt {
+  color: var(--muted);
+}
+
+.cost-receipt dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cost-receipt .cost-receipt-total {
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.cost-receipt-total dt {
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.cost-receipt-total dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.cost-receipt-total .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--primary-strong);
+}
+
+.cost-rate-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 
 .danger-text {
@@ -3323,12 +3377,6 @@ html.dialog-loading * {
   .create-cost-summary button {
     min-width: 0;
     width: 100%;
-  }
-
-  .resource-summary-list li,
-  .resource-total-line,
-  .resource-balance-line {
-    align-items: flex-start;
   }
 
   .form-grid,

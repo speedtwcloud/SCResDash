@@ -270,7 +270,7 @@ function actionLabel(action) {
   return hasLocaleKey(key) ? t(key) : String(action || '-');
 }
 
-function resourceAmountLabel(resource, value) {
+export function resourceAmountLabel(resource, value) {
   const raw = String(resource || '').trim().toLowerCase();
   const cleaned = String(value || '').replace(/^\+/, '').trim();
   const numeric = Number(cleaned);

@@ -3,7 +3,6 @@
   "upgrade.balance": "目前持有",
   "upgrade.buy": "購買",
   "upgrade.buyResources": "購買資源",
-  "upgrade.chargeRate": "計費比例",
   "upgrade.confirmBuy": "確認購買",
   "upgrade.confirmSpend": "本次將花費",
   "upgrade.confirmTitle": "確認擴充資源",
@@ -16,6 +15,7 @@
   "upgrade.price.max_server": "每台",
   "upgrade.price.additional_port": "每個",
   "upgrade.price.ram": "每 1024 MiB",
+  "upgrade.rateNote": "定價合計 {subtotal}，以 {rate}% 計費",
   "upgrade.resource.backup": "備份 (個)",
   "upgrade.resource.cpu": "CPU (%)",
   "upgrade.resource.databases": "資料庫 (個)",
@@ -24,7 +24,6 @@
   "upgrade.resource.additional_port": "額外端口 (個)",
   "upgrade.resource.ram": "記憶體 (MiB)",
   "upgrade.subtitle": "使用代幣增加可用的 CPU、記憶體、硬碟與其他資源額度。",
-  "upgrade.subtotal": "定價合計",
   "upgrade.success": "資源已成功擴充",
   "upgrade.summary": "小計",
   "upgrade.title": "擴充資源"

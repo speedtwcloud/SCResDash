@@ -3,7 +3,6 @@
   "upgrade.balance": "Current balance",
   "upgrade.buy": "Buy",
   "upgrade.buyResources": "Buy resources",
-  "upgrade.chargeRate": "Charge rate",
   "upgrade.confirmBuy": "Confirm purchase",
   "upgrade.confirmSpend": "This purchase costs",
   "upgrade.confirmTitle": "Confirm Resource Upgrade",
@@ -16,6 +15,7 @@
   "upgrade.price.max_server": "Each server",
   "upgrade.price.additional_port": "Each",
   "upgrade.price.ram": "Per 1024 MiB",
+  "upgrade.rateNote": "{rate}% of the {subtotal} list price",
   "upgrade.resource.backup": "Backups",
   "upgrade.resource.cpu": "CPU (%)",
   "upgrade.resource.databases": "Databases",
@@ -24,7 +24,6 @@
   "upgrade.resource.additional_port": "Extra ports",
   "upgrade.resource.ram": "Memory (MiB)",
   "upgrade.subtitle": "Use coins to increase available CPU, memory, disk, and other resources.",
-  "upgrade.subtotal": "List price total",
   "upgrade.success": "Resources upgraded",
   "upgrade.summary": "Summary",
   "upgrade.title": "Resources"

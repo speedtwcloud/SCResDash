@@ -2,7 +2,7 @@
 
 import { root, state, icon, escapeHtml } from './core.js';
 import { t, resourceLabel } from './i18n.js';
-import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText, redeemLogRewards } from './messages.js';
+import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText, resourceAmountLabel, redeemLogRewards } from './messages.js';
 import { dialog, notify } from './dialogs.js';
 import { api } from './api.js';
 import { formatDate, number, formatMib } from './format.js';
@@ -357,7 +357,6 @@ function resourcePurchasePayload(form = document.getElementById('resource-upgrad
 
 function localResourceQuote(resources) {
   const prices = resourcePriceMap();
-  const labels = Object.fromEntries(resourcePurchaseItems().map((item) => [item.resource, item.label.replace(/ \(.+\)$/, '')]));
   const items = Object.entries(resources || {})
     .map(([resource, amount]) => {
       const value = Math.max(Math.trunc(Number(amount) || 0), 0);
@@ -366,7 +365,6 @@ function localResourceQuote(resources) {
       const unitAmount = Math.max(Number(price.unit_amount || 1), 1);
       return {
         resource,
-        label: labels[resource] || resource,
         amount: value,
         price: Math.max(Math.ceil((Number(price.price || 0) * value) / unitAmount), 0),
       };
@@ -382,7 +380,6 @@ const CREATE_SERVER_PRICE_RESOURCES = ['cpu', 'ram', 'disk', 'additional_port', 
 
 function localCreateServerQuote(form = document.getElementById('create-server-form'), fallback = {}) {
   const prices = resourcePriceMap();
-  const labels = Object.fromEntries(resourcePurchaseItems().map((item) => [item.resource, item.label.replace(/ \(.+\)$/, '')]));
   const percent = Math.min(Math.max(Math.trunc(Number(state.bootstrap.config?.server_create_price_percent || 0)), 0), 100);
   const valueFor = (name) => Math.max(Math.trunc(Number(form?.elements?.[name]?.value ?? fallback[name] ?? 0) || 0), 0);
   const resources = {
@@ -400,7 +397,6 @@ function localCreateServerQuote(form = document.getElementById('create-server-fo
     if (!amount) return null;
     return {
       resource,
-      label: labels[resource] || resource,
       amount,
       price: Math.max(Math.ceil((Number(price.price || 0) * amount) / unitAmount), 0),
     };
@@ -414,20 +410,11 @@ function localCreateServerQuote(form = document.getElementById('create-server-fo
   };
 }
 
-/** Shows how item prices become the total when the site charges only a share of them. */
-function costRateLines(quote) {
+/** Says how item prices become the total when the site charges only a share of them. */
+function costRateNote(quote) {
   const rate = Number(quote.percent ?? 100);
   if (rate === 100 || !quote.items?.length) return '';
-  return `
-    <div class="resource-balance-line">
-      <span>${t('upgrade.subtotal')}</span>
-      <strong>${icon('coin')} ${number(quote.subtotal_price)}</strong>
-    </div>
-    <div class="resource-balance-line">
-      <span>${t('upgrade.chargeRate')}</span>
-      <strong>${number(rate)}%</strong>
-    </div>
-  `;
+  return `<small class="cost-rate-note">${t('upgrade.rateNote', { subtotal: number(quote.subtotal_price), rate: number(rate) })}</small>`;
 }
 
 function createServerCostHtml(quote, coin, canCreate = true) {
@@ -436,11 +423,10 @@ function createServerCostHtml(quote, coin, canCreate = true) {
   return `
     <div class="create-cost-heading">
       ${icon('coin')}
-      <strong>${t('create.createFee')}</strong>
+      <div><strong>${t('create.createFee')}</strong>${costRateNote(quote)}</div>
     </div>
     <div class="create-cost-actions">
       <div class="resource-summary-totals">
-        ${costRateLines(quote)}
         <div class="resource-total-line">
           <span>${t('upgrade.needCoins')}</span>
           <strong class="${!enough && total > 0 ? 'danger-text' : ''}">${icon('coin')} ${number(total)}</strong>
@@ -476,7 +462,7 @@ function resourceSubtotalHtml(quote, coin) {
   const enough = Number(coin || 0) >= total;
   const rows = items.length
     ? items
-        .map((item) => `<li><span>${escapeHtml(item.label)} +${number(item.amount)}</span><strong>${icon('coin')} ${number(item.price)}</strong></li>`)
+        .map((item) => `<li><span>${escapeHtml(quoteItemText(item))}</span><strong>${icon('coin')} ${number(item.price)}</strong></li>`)
         .join('')
     : `<li class="muted">${t('upgrade.noneSelected')}</li>`;
   return `
@@ -505,35 +491,21 @@ export function updateResourceSubtotal() {
   updateSummaryMarkup(host, resourceSubtotalHtml(quote, state.bootstrap.user?.coin || 0));
 }
 
-function resourceQuoteRows(quote) {
-  const itemLabels = Object.fromEntries(resourcePurchaseItems().map((item) => [item.resource, item.label]));
-  return (quote.items || [])
-    .map((item) => {
-      const label = itemLabels[item.resource] || resourceLabel(item.resource);
-      const unitLabel = ['cpu', 'ram', 'disk'].includes(item.resource) ? item.unit_label || '' : '';
-      return `
-        <li>
-          <span>${escapeHtml(label)} +${number(item.amount)}${unitLabel ? ` ${escapeHtml(unitLabel)}` : ''}</span>
-          <strong>${icon('coin')} ${number(item.price)}</strong>
-        </li>
-      `;
-    })
-    .join('');
+/** The name and added amount of a quoted resource, such as 「記憶體 +1,024 MiB」. */
+function quoteItemText(item) {
+  return `${resourceLabel(item.resource, false)} +${resourceAmountLabel(item.resource, item.amount)}`;
 }
 
-/** Items, rate and total of a quote, for the dialogs that confirm a charge. */
+/** Items and total of a quote laid out as a receipt, for the dialogs that confirm a charge. */
 export function resourceConfirmHtml(quote) {
   return `
-    <div class="resource-confirm-box">
-      <ul class="resource-summary-list">${resourceQuoteRows(quote)}</ul>
-      <div class="resource-summary-totals">
-        ${costRateLines(quote)}
-        <div class="resource-total-line">
-          <span>${t('upgrade.confirmSpend')}</span>
-          <strong>${icon('coin')} ${number(quote.total_price)}</strong>
-        </div>
+    <dl class="cost-receipt">
+      ${(quote.items || []).map((item) => `<div><dt>${escapeHtml(quoteItemText(item))}</dt><dd>${number(item.price)}</dd></div>`).join('')}
+      <div class="cost-receipt-total">
+        <dt>${t('upgrade.confirmSpend')}${costRateNote(quote)}</dt>
+        <dd>${icon('coin')} ${number(quote.total_price)}</dd>
       </div>
-    </div>
+    </dl>
   `;
 }
 
