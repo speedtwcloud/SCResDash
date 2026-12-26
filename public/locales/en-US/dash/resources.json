@@ -15,7 +15,7 @@
   "upgrade.price.max_server": "Each server",
   "upgrade.price.additional_port": "Each",
   "upgrade.price.ram": "Per 1024 MiB",
-  "upgrade.rateNote": "{rate}% of the {subtotal} list price",
+  "upgrade.rateNote": "List price {subtotal} × {rate}%",
   "upgrade.resource.backup": "Backups",
   "upgrade.resource.cpu": "CPU (%)",
   "upgrade.resource.databases": "Databases",

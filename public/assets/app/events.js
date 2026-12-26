@@ -10,7 +10,7 @@ import { number, clientRandomCode } from './format.js';
 import { syncShellState, loadingState } from './shell.js';
 import {
   hydrateDashboardServers, closeEggPickers, applyEggMinimums, updateCreateServerCost, updateResourceSubtotal,
-  resourceConfirmHtml, buyResources,
+  updateServerResourceCost, buyResources,
 } from './member.js';
 import { updateAdminCollection, selectAdminTab } from './admin-common.js';
 import { refreshUpdatePage, startAdminUpdate } from './admin-update.js';
@@ -567,16 +567,12 @@ const clickActions = [
           notify(t('errors.resources.notEnoughCoins'), 'error');
           return;
         }
-        if (quote.total_price > 0) {
-          const result = await dialog({
-            icon: 'question',
-            title: t('manage.resourceChangeConfirmTitle'),
-            html: resourceConfirmHtml(quote),
-            showCancelButton: true,
-            confirmButtonText: t('manage.resourceChangeConfirm'),
-            cancelButtonText: t('common.cancel'),
-          });
-          if (!result.isConfirmed) return;
+        // Never charge an amount the member has not seen: prices can change while the page is open.
+        if (quote.total_price !== Number(serverDetailSave.dataset.shownCost)) {
+          await refreshBootstrap();
+          updateServerResourceCost();
+          notify(t('manage.costChanged'), 'error');
+          return;
         }
       }
       const data = await api(`/api/servers/${encodeURIComponent(uid)}/${endpoint}`, {
@@ -869,5 +865,8 @@ export function handleInput(event) {
   }
   if (event.target.closest('#create-server-form')) {
     updateCreateServerCost();
+  }
+  if (event.target.closest('[data-server-detail]')) {
+    updateServerResourceCost();
   }
 }

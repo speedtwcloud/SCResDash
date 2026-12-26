@@ -104,7 +104,7 @@ test('raising server resources charges exactly the quoted share of the list pric
     const larger = { cpu: 150, ram: 2048, disk: 1024, databases: 0, backup: 0, additional_port: 0 };
     const { quote } = (await send(`/api/servers/${record.identifier}/resources/quote`, larger)).body;
     assert.deepEqual(quote.items.map((item) => [item.resource, item.amount, item.price]), [['cpu', 50, 30], ['ram', 1024, 80]]);
-    // The dialog shows these three values, so members can follow how the items become the total.
+    // The server page shows these values, so members can follow how the items become the total.
     assert.deepEqual([quote.subtotal_price, quote.percent, quote.total_price], [110, percent, total]);
     assert.equal(await coins(), 1000, 'a quote is free');
 

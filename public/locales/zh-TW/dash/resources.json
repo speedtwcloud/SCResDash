@@ -15,7 +15,7 @@
   "upgrade.price.max_server": "每台",
   "upgrade.price.additional_port": "每個",
   "upgrade.price.ram": "每 1024 MiB",
-  "upgrade.rateNote": "定價合計 {subtotal}，以 {rate}% 計費",
+  "upgrade.rateNote": "定價 {subtotal} × {rate}%",
   "upgrade.resource.backup": "備份 (個)",
   "upgrade.resource.cpu": "CPU (%)",
   "upgrade.resource.databases": "資料庫 (個)",

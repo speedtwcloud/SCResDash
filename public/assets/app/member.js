@@ -198,7 +198,7 @@ export async function createPage() {
         <label>${t('create.backups')}<input name="backup" type="number" min="0" value="0" /></label>
         <label>${t('resources.databases')}<input name="databases" type="number" min="0" value="0" /></label>
         <div class="full create-cost-summary" data-create-server-cost>
-          ${createServerCostHtml(localCreateServerQuote(null, { ...minimums, additional_port: 0, backup: 0, databases: 0 }), state.bootstrap.user?.coin || 0, canCreate)}
+          ${createServerCostHtml(localCreateServerQuote(null, { ...minimums, additional_port: 0, backup: 0, databases: 0 }), canCreate)}
         </div>
       </form>
     </section>
@@ -376,22 +376,14 @@ function localResourceQuote(resources) {
   };
 }
 
-const CREATE_SERVER_PRICE_RESOURCES = ['cpu', 'ram', 'disk', 'additional_port', 'backup', 'databases'];
+const SERVER_PRICE_RESOURCES = ['cpu', 'ram', 'disk', 'additional_port', 'backup', 'databases'];
 
-function localCreateServerQuote(form = document.getElementById('create-server-form'), fallback = {}) {
+/** Prices resources added to a server the way the API charges them. `amountFor` gives the added amount of a resource. */
+function localServerQuote(amountFor) {
   const prices = resourcePriceMap();
   const percent = Math.min(Math.max(Math.trunc(Number(state.bootstrap.config?.server_create_price_percent || 0)), 0), 100);
-  const valueFor = (name) => Math.max(Math.trunc(Number(form?.elements?.[name]?.value ?? fallback[name] ?? 0) || 0), 0);
-  const resources = {
-    cpu: valueFor('cpu'),
-    ram: valueFor('ram'),
-    disk: valueFor('disk'),
-    additional_port: valueFor('additional_port'),
-    backup: valueFor('backup'),
-    databases: valueFor('databases'),
-  };
-  const items = CREATE_SERVER_PRICE_RESOURCES.map((resource) => {
-    const amount = resources[resource];
+  const items = SERVER_PRICE_RESOURCES.map((resource) => {
+    const amount = Math.max(Math.trunc(Number(amountFor(resource)) || 0), 0);
     const price = prices[resource] || {};
     const unitAmount = Math.max(Number(price.unit_amount || 1), 1);
     if (!amount) return null;
@@ -410,35 +402,50 @@ function localCreateServerQuote(form = document.getElementById('create-server-fo
   };
 }
 
+function localCreateServerQuote(form = document.getElementById('create-server-form'), fallback = {}) {
+  return localServerQuote((resource) => form?.elements?.[resource]?.value ?? fallback[resource]);
+}
+
 /** Says how item prices become the total when the site charges only a share of them. */
 function costRateNote(quote) {
-  const rate = Number(quote.percent ?? 100);
-  if (rate === 100 || !quote.items?.length) return '';
+  const rate = quote.percent;
+  if (!rate || rate === 100 || !quote.subtotal_price) return '';
   return `<small class="cost-rate-note">${t('upgrade.rateNote', { subtotal: number(quote.subtotal_price), rate: number(rate) })}</small>`;
 }
 
-function createServerCostHtml(quote, coin, canCreate = true) {
-  const total = Number(quote.total_price || 0);
-  const enough = Number(coin || 0) >= total;
+/** Cost, balance and the button that spends the coins, for the pages that create or change a server. */
+function serverCostHtml(title, quote, button) {
+  const total = quote.total_price;
+  const coin = Number(state.bootstrap.user?.coin || 0);
   return `
     <div class="create-cost-heading">
       ${icon('coin')}
-      <div><strong>${t('create.createFee')}</strong>${costRateNote(quote)}</div>
+      <div><strong>${title}</strong>${costRateNote(quote)}</div>
     </div>
     <div class="create-cost-actions">
       <div class="resource-summary-totals">
         <div class="resource-total-line">
           <span>${t('upgrade.needCoins')}</span>
-          <strong class="${!enough && total > 0 ? 'danger-text' : ''}">${icon('coin')} ${number(total)}</strong>
+          <strong class="${total > coin ? 'danger-text' : ''}">${icon('coin')} ${number(total)}</strong>
         </div>
         <div class="resource-balance-line">
           <span>${t('upgrade.balance')}</span>
-          <strong>${icon('coin')} ${number(coin || 0)}</strong>
+          <strong>${icon('coin')} ${number(coin)}</strong>
         </div>
       </div>
-      <button class="primary" type="submit" ${canCreate ? '' : 'disabled'}>${icon('check')} ${t('create.submit')}</button>
+      ${button}
     </div>
   `;
+}
+
+function createServerCostHtml(quote, canCreate) {
+  return serverCostHtml(t('create.createFee'), quote,
+    `<button class="primary" type="submit" ${canCreate ? '' : 'disabled'}>${icon('check')} ${t('create.submit')}</button>`);
+}
+
+function resourceChangeCostHtml(quote) {
+  return serverCostHtml(t('manage.changeFee'), quote,
+    `<button type="button" class="primary" data-server-detail-save="resources" data-shown-cost="${quote.total_price}">${icon('refresh')} ${t('manage.changeResources')}</button>`);
 }
 
 // Avoid replacing a focused action on blur when the input event already rendered the same quote.
@@ -453,7 +460,27 @@ export function updateCreateServerCost() {
   if (!host) return;
   const form = host.closest('form');
   const canCreate = Boolean(form?.elements?.egg_id?.value && form?.elements?.node_id?.value);
-  updateSummaryMarkup(host, createServerCostHtml(localCreateServerQuote(), state.bootstrap.user?.coin || 0, canCreate));
+  updateSummaryMarkup(host, createServerCostHtml(localCreateServerQuote(), canCreate));
+}
+
+/** Prices the resources typed on the server page: a note beside each changed field, and the total beside the button. */
+export function updateServerResourceCost() {
+  const panel = document.querySelector('[data-server-detail]');
+  if (!panel) return;
+  // The default value of each field is what the server has now.
+  const added = (resource) => {
+    const input = panel.querySelector(`input[name="${resource}"]`);
+    return Math.trunc(Number(input.value) || 0) - Number(input.defaultValue);
+  };
+  const quote = localServerQuote(added);
+  for (const resource of SERVER_PRICE_RESOURCES) {
+    const item = quote.items.find((entry) => entry.resource === resource);
+    let note = '';
+    if (quote.percent && item) note = t('manage.raiseNote', { amount: resourceAmountLabel(resource, item.amount), price: number(item.price) });
+    if (quote.percent && added(resource) < 0) note = t('manage.lowerNote');
+    panel.querySelector(`[data-cost-note="${resource}"]`).textContent = note;
+  }
+  updateSummaryMarkup(panel.querySelector('[data-server-resource-cost]'), resourceChangeCostHtml(quote));
 }
 
 function resourceSubtotalHtml(quote, coin) {
@@ -496,13 +523,13 @@ function quoteItemText(item) {
   return `${resourceLabel(item.resource, false)} +${resourceAmountLabel(item.resource, item.amount)}`;
 }
 
-/** Items and total of a quote laid out as a receipt, for the dialogs that confirm a charge. */
-export function resourceConfirmHtml(quote) {
+/** Items and total of a quote laid out as a receipt, for the dialog that confirms a purchase. */
+function resourceConfirmHtml(quote) {
   return `
     <dl class="cost-receipt">
       ${(quote.items || []).map((item) => `<div><dt>${escapeHtml(quoteItemText(item))}</dt><dd>${number(item.price)}</dd></div>`).join('')}
       <div class="cost-receipt-total">
-        <dt>${t('upgrade.confirmSpend')}${costRateNote(quote)}</dt>
+        <dt>${t('upgrade.confirmSpend')}</dt>
         <dd>${icon('coin')} ${number(quote.total_price)}</dd>
       </div>
     </dl>
@@ -582,7 +609,7 @@ function serverEggSelect(eggs, currentEggId) {
 function serverDetailInput(label, name, value) {
   return `
     <label class="server-detail-field">
-      <span>${escapeHtml(label)}</span>
+      <span class="server-detail-label"><span>${escapeHtml(label)}</span><small data-cost-note="${escapeHtml(name)}"></small></span>
       <div class="server-detail-input">
         <input name="${escapeHtml(name)}" type="number" min="${['cpu', 'ram', 'disk'].includes(name) ? '1' : '0'}" value="${escapeHtml(value)}" />
       </div>
@@ -592,7 +619,8 @@ function serverDetailInput(label, name, value) {
 
 export async function serverDetailPage(path) {
   const uid = decodeURIComponent(path.split('/').pop() || '');
-  const [detail, catalog] = await Promise.all([api(`/api/servers/${encodeURIComponent(uid)}`), api('/api/catalog')]);
+  const [detail, catalog, resourceData] = await Promise.all([api(`/api/servers/${encodeURIComponent(uid)}`), api('/api/catalog'), api('/api/resources')]);
+  state.bootstrap.resourcePrices = resourceData.prices || state.bootstrap.resourcePrices || [];
   const server = detail.server;
   const panelButton = server.panel_url
     ? `<a class="button" href="${escapeHtml(server.panel_url)}" target="_blank" rel="noopener">${icon('external')} ${t('dashboard.openPanel')}</a>`
@@ -634,9 +662,9 @@ export async function serverDetailPage(path) {
         ${serverDetailInput(t('upgrade.resource.backup'), 'backup', server.backup)}
         ${serverDetailInput(t('upgrade.resource.databases'), 'databases', server.databases)}
       </div>
+      <div class="create-cost-summary" data-server-resource-cost>${resourceChangeCostHtml(localServerQuote(() => 0))}</div>
 
       <div class="server-detail-actions">
-        <button type="button" class="primary" data-server-detail-save="resources">${icon('refresh')} ${t('manage.changeResources')}</button>
         ${panelButton}
         <button type="button" class="danger" data-server-action="delete" data-server-id="${server.id}" data-after-delete="/dashboard">${icon('trash')} ${t('manage.deleteServer')}</button>
       </div>
