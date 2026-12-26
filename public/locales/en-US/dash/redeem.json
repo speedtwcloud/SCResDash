@@ -1,10 +1,9 @@
 {
-  "redeem.continue": "Skip and continue",
-  "redeem.logPrompt": "What you received is in your activity log. View it now?",
+  "redeem.done": "OK",
+  "redeem.logHint": "What you received is listed in the activity log below.",
   "redeem.placeholder": "Enter redeem code",
   "redeem.submit": "Redeem",
   "redeem.subtitle": "Enter a redeem code to claim available coin or resource rewards.",
   "redeem.success": "Redeemed successfully",
-  "redeem.title": "Redeem Code",
-  "redeem.viewLog": "View log"
+  "redeem.title": "Redeem Code"
 }

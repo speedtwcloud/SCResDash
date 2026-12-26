@@ -645,22 +645,16 @@ export async function handleClick(event) {
   }
 }
 
-/** Tells the member that the log holds what they received, then opens it or lets them carry on. */
-async function showRedeemSuccess() {
-  const result = await dialog({
+/** Points the member to the log on the same page, which lists what they received. */
+function showRedeemSuccess() {
+  return dialog({
     icon: 'success',
     title: t('redeem.success'),
-    text: t('redeem.logPrompt'),
-    showCancelButton: true,
-    confirmButtonText: t('redeem.viewLog'),
-    cancelButtonText: t('redeem.continue'),
+    text: t('redeem.logHint'),
+    confirmButtonText: t('redeem.done'),
     // The page behind was redrawn, so the button that opened the dialog is gone.
     didClose: () => root.querySelector('#redeem-form button[type="submit"]')?.focus({ preventScroll: true }),
   });
-  if (!result.isConfirmed) return;
-  await navigate('/logs?type=redeem');
-  // The newest entry is the one they came for.
-  root.querySelector('.log-row:first-child .log-rewards')?.setAttribute('open', '');
 }
 
 export async function handleSubmit(event) {
