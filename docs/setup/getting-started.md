@@ -67,7 +67,7 @@ sudo ufw status verbose
 ```bash
 sudo useradd --system --user-group \
   --home-dir /var/www/scresdash/data --shell /usr/sbin/nologin dash &&
-  sudo install -d -m 0750 -o dash -g dash /var/www/scresdash /var/www/scresdash/data
+  sudo install -d -m 0750 -o dash -g dash /var/www/scresdash /var/www/scresdash/data /var/www/scresdash/data/images
 ```
 
 ## 取得 Dash 並安裝依賴

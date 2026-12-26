@@ -1,7 +1,11 @@
 .env
 .env.*
 !.env.example
-/data/
+# Site data stays on this computer. Only the empty folder for a site's own images is in Git.
+/data/*
+!/data/images/
+/data/images/*
+!/data/images/.gitkeep
 node_modules/
 dist/
 npm-debug.log*

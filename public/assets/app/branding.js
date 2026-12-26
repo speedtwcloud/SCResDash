@@ -62,13 +62,13 @@ function brandSurface(surface = 'page') {
   return window.SpeedCloudBrand.composite(style.getPropertyValue(variable).trim() || background, background);
 }
 
-function brandAssetUrl(value, role = 'icon') {
-  const resolved = window.SpeedCloudBrand.resolve(value, role);
+function brandAssetUrl(value, role = 'icon', surface = 'page') {
+  const resolved = window.SpeedCloudBrand.resolve(value, role, brandSurface(surface));
   return theme?.brandAsset?.(resolved, role, value) ?? resolved;
 }
 
 export function brandImage(value, role, surface, className, alt = '') {
-  return `<img class="${className}" data-brand-source="${escapeHtml(value || '')}" data-brand-role="${role}" data-brand-surface="${surface}" src="${escapeHtml(cacheSafeAssetUrl(brandAssetUrl(value, role)))}" alt="${escapeHtml(alt)}" />`;
+  return `<img class="${className}" data-brand-source="${escapeHtml(value || '')}" data-brand-role="${role}" data-brand-surface="${surface}" src="${escapeHtml(cacheSafeAssetUrl(brandAssetUrl(value, role, surface)))}" alt="${escapeHtml(alt)}" />`;
 }
 
 const lockupTone = (surface) => window.SpeedCloudBrand.isLight(brandSurface(surface)) ? 'light' : 'dark';
@@ -86,10 +86,17 @@ export function refreshBrandImages() {
     lockup.dataset.brandTone = lockupTone(lockup.dataset.brandLockup);
   });
   root.querySelectorAll('img[data-brand-role]').forEach((img) => {
-    const url = cacheSafeAssetUrl(brandAssetUrl(img.dataset.brandSource, img.dataset.brandRole));
+    const url = cacheSafeAssetUrl(brandAssetUrl(img.dataset.brandSource, img.dataset.brandRole, img.dataset.brandSurface));
     if (img.getAttribute('src') !== url) img.src = url;
   });
 }
+
+// A logo may have no dark version. The image the site chose is shown then.
+root.addEventListener('error', ({ target }) => {
+  if (!(target instanceof HTMLImageElement) || target.dataset.brandRole !== 'lockup') return;
+  const chosen = cacheSafeAssetUrl(target.dataset.brandSource);
+  if (chosen && target.getAttribute('src') !== chosen) target.src = chosen;
+}, true);
 
 export function communityLink(className = 'button ghost') {
   const url = state.bootstrap?.config?.links?.discord;
