@@ -59,15 +59,21 @@ function passClick(event) {
   document.elementFromPoint(event.clientX, event.clientY)?.dispatchEvent(new MouseEvent('click', event));
 }
 
-// A theme may use other images in each colour mode. The old page stays visible while they load, but not for long.
+// A logo or a theme may have another image for each colour mode. The old page stays visible while they load,
+// but not for long.
 async function brandImagesLoaded() {
   const loading = [...root.querySelectorAll('img[data-brand-role]')].filter((img) => !img.complete);
   if (!loading.length) return;
   await Promise.race([
-    Promise.all(loading.map((img) => new Promise((resolve) => {
-      img.addEventListener('load', resolve, { once: true });
-      img.addEventListener('error', resolve, { once: true });
-    }))),
+    Promise.all(loading.map(async (img) => {
+      // A logo without a dark version fails once and then loads the chosen image.
+      while (!img.complete) {
+        await new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        });
+      }
+    })),
     new Promise((resolve) => setTimeout(resolve, 300)),
   ]);
 }
