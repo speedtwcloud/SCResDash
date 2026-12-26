@@ -92,6 +92,18 @@ test('the brand resolver respects saved icon and header paths', () => {
   }
 });
 
+test('a site logo saved as -light switches to its -dark version on dark surfaces only', () => {
+  const { resolve } = global.SpeedCloudBrand;
+  const logo = '/images/speedcloud-header-light.svg';
+  assert.equal(resolve(logo, 'lockup', '#f3f7ff'), logo);
+  assert.equal(resolve(logo, 'lockup', '#20243c'), '/images/speedcloud-header-dark.svg');
+  assert.equal(resolve(logo, 'lockup'), logo);
+  assert.equal(resolve(logo, 'icon', '#20243c'), logo);
+  assert.equal(resolve('/images/logo.svg', 'lockup', '#20243c'), '/images/logo.svg');
+  assert.equal(resolve('https://example.com/logo-light.svg', 'lockup', '#20243c'), 'https://example.com/logo-light.svg');
+  assert.equal(resolve('', 'lockup', '#20243c'), '/assets/brand/speedcloud-mark.svg');
+});
+
 test('a site without its own logo shows its icon and name, whatever it is called', () => {
   const { resolve, usesSiteName, markRole } = global.SpeedCloudBrand;
   assert.equal(usesSiteName(''), true);
