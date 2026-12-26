@@ -2424,6 +2424,84 @@ body[data-theme="light"] .create-cost-summary {
   white-space: nowrap;
 }
 
+/* A redemption entry: the code on the row, what it added in a list that opens below it. */
+.log-rewards {
+  min-width: 0;
+}
+
+.log-rewards summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.log-rewards summary::-webkit-details-marker {
+  display: none;
+}
+
+.log-rewards summary:focus-visible {
+  outline: 2px solid var(--primary-strong);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.log-row .log-rewards-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: -5px;
+  padding: 4px 8px 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.log-rewards summary:hover .log-rewards-toggle {
+  border-color: var(--line-strong);
+}
+
+.log-rewards-toggle .icon {
+  width: 15px;
+  height: 15px;
+  transform: rotate(180deg);
+  transition: transform 0.18s ease;
+}
+
+.log-rewards[open] .log-rewards-toggle .icon {
+  transform: none;
+}
+
+.log-rewards ul {
+  max-width: 360px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log-rewards li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.log-rewards li .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--primary-strong);
+}
+
+.log-rewards li strong {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .empty {
   padding: 24px;
   color: var(--muted);
@@ -2581,21 +2659,6 @@ html.dialog-loading * {
   background: var(--surface-2) !important;
   color: var(--text) !important;
   padding: 0 18px !important;
-}
-
-/* What a redemption added, above the choice to open the activity log. */
-.redeem-result {
-  display: grid;
-  gap: 12px;
-}
-
-.redeem-result p,
-.redeem-result .resource-summary-list {
-  margin: 0;
-}
-
-.redeem-result .resource-summary-list {
-  justify-content: center;
 }
 
 .swal-password {
@@ -3314,6 +3377,15 @@ html.dialog-loading * {
   .log-row time {
     justify-self: start;
     white-space: normal;
+  }
+
+  .log-row .log-rewards-toggle {
+    margin-block: 0;
+    padding-block: 7px;
+  }
+
+  .log-rewards ul {
+    max-width: none;
   }
 
   .info-list div {

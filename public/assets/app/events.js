@@ -2,7 +2,7 @@
 
 import { root, state, icon, escapeHtml } from './core.js';
 import { t, loadLocale } from './i18n.js';
-import { localizeApiMessage, redeemRewards } from './messages.js';
+import { localizeApiMessage } from './messages.js';
 import { getSwal, dialog, confirmDialog, notify } from './dialogs.js';
 import { applyTheme, isHexColor, applyDashboardConfig } from './branding.js';
 import { refreshBootstrap, api, navigate } from './api.js';
@@ -643,23 +643,22 @@ export async function handleClick(event) {
   }
 }
 
-/** Lists what a redemption added, then lets the member open the activity log or carry on. */
-async function showRedeemResult({ prizes }) {
-  const rewards = redeemRewards(prizes)
-    .map(({ label, amount }) => `<li><span>${escapeHtml(label)}</span> <strong>${escapeHtml(amount)}</strong></li>`).join('');
+/** Tells the member that the log holds what they received, then opens it or lets them carry on. */
+async function showRedeemSuccess() {
   const result = await dialog({
     icon: 'success',
     title: t('redeem.success'),
-    html: `<div class="redeem-result">${rewards
-      ? `<p>${t('redeem.received')}</p><ul class="resource-summary-list">${rewards}</ul>`
-      : `<p>${t('redeem.receivedNothing')}</p>`}<p>${t('redeem.logPrompt')}</p></div>`,
+    text: t('redeem.logPrompt'),
     showCancelButton: true,
     confirmButtonText: t('redeem.viewLog'),
     cancelButtonText: t('redeem.continue'),
     // The page behind was redrawn, so the button that opened the dialog is gone.
     didClose: () => root.querySelector('#redeem-form button[type="submit"]')?.focus({ preventScroll: true }),
   });
-  if (result.isConfirmed) await navigate('/logs?type=redeem');
+  if (!result.isConfirmed) return;
+  await navigate('/logs?type=redeem');
+  // The newest entry is the one they came for.
+  root.querySelector('.log-row:first-child .log-rewards')?.setAttribute('open', '');
 }
 
 export async function handleSubmit(event) {
@@ -798,7 +797,7 @@ export async function handleSubmit(event) {
       state.bootstrap.resources = data.resources;
       event.target.reset();
       render();
-      await showRedeemResult(data.result);
+      await showRedeemSuccess();
     } catch (error) {
       notify(error.message, 'error');
     } finally {

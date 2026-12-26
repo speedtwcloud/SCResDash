@@ -302,25 +302,18 @@ function formatUpgradeLogDetail(detail) {
 }
 
 /**
- * What a redemption added, ready to show: each item's name and its amount with a plus sign and unit.
- * @param {Record<string, unknown>} prizes
+ * The code and the received items of a redemption entry, for example 使用兌換碼 GIFT，獲得 coin +100、cpu +50.
+ * Null for any other entry, for a code without rewards and for entries from before the amounts were recorded.
+ * @param {{ detailed?: string }} log
  */
-export function redeemRewards(prizes) {
-  return Object.entries(prizes || {})
-    .filter(([, amount]) => Number(amount) > 0)
-    .map(([name, amount]) => ({ label: resourceLabel(name, false), amount: `+${resourceAmountLabel(name, amount)}` }));
-}
-
-// A redemption as the server records it: 使用兌換碼 GIFT，獲得 coin +100、cpu +50.
-// Entries from before the amounts were recorded hold only the code, and say so instead of guessing.
-function redeemLogText(text) {
-  const match = text.match(/^(.+?)，(?:獲得 ([a-z_]+ \+\d+(?:、[a-z_]+ \+\d+)*)|沒有獲得資源)$/u);
-  if (!match) return t('logs.detail.redeem', { code: text });
-  if (!match[2]) return t('logs.detail.redeemEmpty', { code: match[1] });
-  const rewards = redeemRewards(Object.fromEntries(match[2].split('、').map((item) => item.split(' +'))));
-  // No-break spaces keep an item's name, amount and unit on one line.
-  const items = rewards.map(({ label, amount }) => `${label} ${amount}`.replaceAll(' ', '\u00a0'));
-  return t('logs.detail.redeemRewards', { code: match[1], rewards: items.join(t('logs.detail.redeemSeparator')) });
+export function redeemLogRewards(log) {
+  const match = String(log.detailed || '').match(/^使用兌換碼 (.+?)，獲得 ([a-z_]+ \+\d+(?:、[a-z_]+ \+\d+)*)$/u);
+  if (!match) return null;
+  const rewards = match[2].split('、').map((item) => {
+    const [name, amount] = item.split(' +');
+    return { name, label: resourceLabel(name, false), amount: `+${resourceAmountLabel(name, amount)}` };
+  });
+  return { code: match[1], rewards };
 }
 
 // One switch as the server records it, for example 自動加入社群 開啟（自動推算） → 關閉（後台設定）.
@@ -387,8 +380,17 @@ export function formatLogDetail(log) {
   match = detail.match(/^更改 (.+) 類型失敗。原因：(.+)$/u);
   if (match) return t('logs.detail.serverTypeFailed', { name: match[1], reason: match[2] });
 
+  const redeemed = redeemLogRewards(log);
+  if (redeemed) {
+    // No-break spaces keep an item's name, amount and unit on one line.
+    const items = redeemed.rewards.map(({ label, amount }) => `${label} ${amount}`.replaceAll(' ', '\u00a0'));
+    return t('logs.detail.redeemRewards', { code: redeemed.code, rewards: items.join(t('logs.detail.redeemSeparator')) });
+  }
+  match = detail.match(/^使用兌換碼 (.+)，沒有獲得資源$/u);
+  if (match) return t('logs.detail.redeemEmpty', { code: match[1] });
+  // Entries from before the amounts were recorded hold only the code, and say so instead of guessing.
   match = detail.match(/^使用兌換碼 (.+)$/u);
-  if (match) return redeemLogText(match[1]);
+  if (match) return t('logs.detail.redeem', { code: match[1] });
 
   match = detail.match(/^(?:Bot|API) 調整代幣 ([+-]?\d+)：(.+)$/u);
   if (match) return t('logs.detail.apiCoinAdjust', { amount: signedNumberLabel(match[1]), reason: match[2] });

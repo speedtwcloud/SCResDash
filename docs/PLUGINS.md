@@ -155,7 +155,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `renderLogin()` | 登入頁，保留 `/auth/discord` 等登入入口 |
 | `renderShell(content, showResources)` | 共用殼層，主內容使用 `id="main-content"` 和 `.main`，讓單頁路由可更新它 |
 | `renderDashboard(resources, pluginCards)` | 儀表板。`[data-dashboard-servers]` 接收伺服器列表，`pluginCards` 是已由 Dash 產生的外掛卡片 |
-| `renderRedeem(logs)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"`。紀錄用 `ui.logList` 顯示，會列出翻譯後的獲得項目與數量；兌換成功的對話框由 Dash 顯示 |
+| `renderRedeem(logs)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"`。紀錄用 `ui.logList` 顯示，會員可展開查看翻譯後的獲得項目與數量；兌換成功的對話框由 Dash 顯示 |
 | `renderPage(path, content)` | 包裝其他頁面的核心內容，保留表單和操作所需的 ID 與資料屬性 |
 
 繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用 SpeedCloud，避免整站無法操作。

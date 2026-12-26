@@ -79,6 +79,17 @@ test('the log and the response state exactly what was added to the account', asy
     'Redeemed code EVERYTHING and received Coins +12,500, CPU +150%, Memory +4,096 MiB, Disk +10,240 MiB, Databases +2, Backups +3, Extra ports +1, Servers +1');
 });
 
+test('only entries with recorded amounts open to a list of rewards', () => {
+  show('zh-TW', '');
+  assert.deepEqual(messages.redeemLogRewards({ detailed: '使用兌換碼 GIFT_1，獲得 coin +1500、additional_port +2' }), {
+    code: 'GIFT_1',
+    rewards: [{ name: 'coin', label: '代幣', amount: '+1,500' }, { name: 'additional_port', label: '額外端口', amount: '+2 個' }],
+  });
+  for (const detailed of ['使用兌換碼 GIFT_1', '使用兌換碼 GIFT_1，沒有獲得資源', '花費 5 代幣擴充 cpu +100', '']) {
+    assert.equal(messages.redeemLogRewards({ detailed }), null, detailed);
+  }
+});
+
 test('changing a code later leaves the recorded amounts alone', async () => {
   await db.createRedeemCode({ code: 'EDITED', type: 'reusable', max_uses: 0, prize_coin: 100, prize_cpu: 50 });
   await db.redeemCodeForUser(memberId, 'EDITED');
