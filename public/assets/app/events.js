@@ -4,7 +4,7 @@ import { root, state, icon, escapeHtml } from './core.js';
 import { t, loadLocale } from './i18n.js';
 import { localizeApiMessage } from './messages.js';
 import { getSwal, dialog, confirmDialog, notify } from './dialogs.js';
-import { applyTheme, isHexColor, applyDashboardConfig } from './branding.js';
+import { applyTheme, revealTheme, isHexColor, applyDashboardConfig } from './branding.js';
 import { refreshBootstrap, api, navigate } from './api.js';
 import { number, clientRandomCode } from './format.js';
 import { syncShellState, loadingState } from './shell.js';
@@ -305,15 +305,17 @@ const clickActions = [
       notify(error.message, 'error');
     }
   }],
-  ['[data-theme-toggle]', () => {
+  ['[data-theme-toggle]', (toggle) => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('dash.theme', state.theme);
-    applyTheme();
-    root.querySelectorAll('[data-theme-toggle]').forEach(button => {
-      const themeIcon = icon(state.theme === 'dark' ? 'sun' : 'moon');
-      button.innerHTML = button.closest('.sidebar-user-area')
-        ? `${themeIcon}<span>${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</span>`
-        : themeIcon;
+    revealTheme(toggle, () => {
+      applyTheme();
+      root.querySelectorAll('[data-theme-toggle]').forEach(button => {
+        const themeIcon = icon(state.theme === 'dark' ? 'sun' : 'moon');
+        button.innerHTML = button.closest('.sidebar-user-area')
+          ? `${themeIcon}<span>${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</span>`
+          : themeIcon;
+      });
     });
   }],
   ['[data-admin-user-servers]', async (adminUserServers) => {

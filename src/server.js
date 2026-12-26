@@ -57,6 +57,7 @@ async function sendIndex(res, useDefaultTheme) {
   const modules = await assets.appModules();
   const html = (await assets.indexTemplate(INDEX_HTML))
     .replace('<!-- dash-app-modules -->', modules.html)
+    .replace('<!-- dash-color-mode -->', assets.colorMode.html)
     .replace('<!-- dash-theme-brand -->', () => brand)
     .replace('<!-- dash-theme-styles -->', () => styles.join('\n    '))
     .replace('<!-- dash-theme-script -->', scripts.join('\n    '))
@@ -65,7 +66,7 @@ async function sendIndex(res, useDefaultTheme) {
   send(res, 200, await assets.withAssetVersions(html), {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Content-Security-Policy': contentSecurityPolicy({ scriptHashes: [modules.scriptHash] }),
+    'Content-Security-Policy': contentSecurityPolicy({ scriptHashes: [modules.scriptHash, assets.colorMode.scriptHash] }),
   });
 }
 

@@ -3312,6 +3312,44 @@ html.dialog-loading * {
   }
 }
 
+/* Switching between light and dark: the new mode grows from the pressed button as a circle with a soft edge.
+   branding.js sets the class, the centre and the radius. */
+@property --theme-reveal-size {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Buttons and rows fade their own colours on hover; here they have to change with everything else. */
+.theme-reveal,
+.theme-reveal *,
+.theme-reveal *::before,
+.theme-reveal *::after {
+  transition: none !important;
+}
+
+.theme-reveal::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-reveal::view-transition-new(root) {
+  --theme-reveal-edge: 240px;
+  mix-blend-mode: normal;
+  mask-image: radial-gradient(
+    circle at var(--theme-reveal-x) var(--theme-reveal-y),
+    #000 calc(var(--theme-reveal-size) - var(--theme-reveal-edge)),
+    transparent var(--theme-reveal-size)
+  );
+  animation: themeReveal 650ms cubic-bezier(0.35, 0.1, 0.3, 1) both;
+}
+
+@keyframes themeReveal {
+  to {
+    --theme-reveal-size: calc(var(--theme-reveal-radius) + var(--theme-reveal-edge));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
