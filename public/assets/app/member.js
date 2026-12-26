@@ -2,7 +2,7 @@
 
 import { root, state, icon, escapeHtml } from './core.js';
 import { t, resourceLabel } from './i18n.js';
-import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText } from './messages.js';
+import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText, redeemLogRewards } from './messages.js';
 import { dialog, notify } from './dialogs.js';
 import { api } from './api.js';
 import { formatDate, number, formatMib } from './format.js';
@@ -686,6 +686,24 @@ function logFilterForm(admin = false) {
   `;
 }
 
+// A redemption opens to a list of what it added; every other entry is one line of text.
+function logDetail(log) {
+  const redeemed = redeemLogRewards(log);
+  if (!redeemed) return `<span>${escapeHtml(logDetailText(log))}</span>`;
+  const icons = Object.fromEntries([['coin', 'coin'], ...resourcePurchaseItems().map((item) => [item.resource, item.icon])]);
+  return `
+    <details class="log-rewards">
+      <summary>
+        <span>${escapeHtml(t('logs.detail.redeemCode', { code: redeemed.code }))}</span>
+        <span class="log-rewards-toggle">${escapeHtml(t('logs.rewards', { count: number(redeemed.rewards.length) }))}${icon('chevron')}</span>
+      </summary>
+      <ul>
+        ${redeemed.rewards.map(({ name, label, amount }) => `<li>${icon(icons[name])}<span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong></li>`).join('')}
+      </ul>
+    </details>
+  `;
+}
+
 export function logList(logs, { filtered = false } = {}) {
   if (!logs.length) return friendlyEmpty('', t(filtered ? 'logs.noResults' : 'common.none'), '', { kind: filtered ? 'search' : 'empty', className: 'empty feedback-compact' });
   return `
@@ -695,7 +713,7 @@ export function logList(logs, { filtered = false } = {}) {
           (log) => `
             <article class="log-row">
               <strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>
-              <span>${escapeHtml(logDetailText(log))}</span>
+              ${logDetail(log)}
               <time class="muted">${formatDate(log.operate_at)}</time>
             </article>
           `

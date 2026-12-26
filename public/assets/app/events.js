@@ -645,6 +645,18 @@ export async function handleClick(event) {
   }
 }
 
+/** Points the member to the log on the same page, which lists what they received. */
+function showRedeemSuccess() {
+  return dialog({
+    icon: 'success',
+    title: t('redeem.success'),
+    text: t('redeem.logHint'),
+    confirmButtonText: t('redeem.done'),
+    // The page behind was redrawn, so the button that opened the dialog is gone.
+    didClose: () => root.querySelector('#redeem-form button[type="submit"]')?.focus({ preventScroll: true }),
+  });
+}
+
 export async function handleSubmit(event) {
   if (event.target.id === 'admin-user-resources-form') {
     event.preventDefault();
@@ -779,9 +791,9 @@ export async function handleSubmit(event) {
       const data = await api('/api/redeem', { method: 'POST', body: JSON.stringify(form) });
       state.bootstrap.user = data.user;
       state.bootstrap.resources = data.resources;
-      notify(t('redeem.success'));
       event.target.reset();
       render();
+      await showRedeemSuccess();
     } catch (error) {
       notify(error.message, 'error');
     } finally {
