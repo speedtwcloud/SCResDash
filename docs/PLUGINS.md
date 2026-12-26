@@ -155,7 +155,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `renderLogin()` | 登入頁，保留 `/auth/discord` 等登入入口 |
 | `renderShell(content, showResources)` | 共用殼層，主內容使用 `id="main-content"` 和 `.main`，讓單頁路由可更新它 |
 | `renderDashboard(resources, pluginCards)` | 儀表板。`[data-dashboard-servers]` 接收伺服器列表，`pluginCards` 是已由 Dash 產生的外掛卡片 |
-| `renderRedeem(logs)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"` |
+| `renderRedeem(logs)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"`。紀錄用 `ui.logList` 顯示，會員可展開查看翻譯後的獲得項目與數量；兌換成功的對話框由 Dash 顯示，會請會員看下方的紀錄，所以紀錄要放在表單下方 |
 | `renderPage(path, content)` | 包裝其他頁面的核心內容，保留表單和操作所需的 ID 與資料屬性 |
 
 繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用 SpeedCloud，避免整站無法操作。
@@ -200,6 +200,8 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 ### 殼層合約
 
 殼層使用 `data-nav` 前往站內頁面、`data-sidebar-toggle`／`data-sidebar-close` 管理共用側欄、`data-user-toggle`／`data-language-menu`／`data-language-option` 管理帳戶選單，`data-theme-toggle` 切換明暗，以及 `data-logout` 登出。登出須用按鈕，例如 `<button type="button" data-logout>`，Dash 會送出帶 CSRF token 的 POST。舊主題的 `/auth/logout` 連結在頁面內點擊仍可登出，直接開啟該網址只會回到儀表板。沿用 API、驗證與表單合約才能保持現有站點功能。
+
+切換明暗時，Dash 會讓新配色從按下的 `data-theme-toggle` 按鈕暈開到整個畫面，每套主題都適用，主題不必另做動畫。`brandAsset` 依 `ui.state.theme` 回傳不同圖片時，Dash 會先等圖片載入（最多 0.3 秒）再開始，讓標誌與畫面一起變化。
 
 頁尾的署名由 Dash 寫入，每套主題都會顯示，主題不必自己加。預設接在 `.main` 之後，登入頁則放在最後；要換位置時，在標記中放一個 `<footer data-project-credit></footer>`，樣式用 `.project-credit` 覆寫。
 

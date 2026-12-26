@@ -13,8 +13,9 @@ and a test checks the list. A site keeps its own images in `data/images`, served
 
 `../brand.js` exposes `SpeedCloudBrand`:
 
-- `resolve(value, role)` returns the site's own image, or the default for an empty value.
-  Roles are `icon`, `favicon`, `mascot`, `mark` and `lockup`.
+- `resolve(value, role, surfaceColor)` returns the site's own image, or the default for an empty value.
+  Roles are `icon`, `favicon`, `mascot`, `mark` and `lockup`. On a dark surface a logo saved as
+  `/images/<name>-light.*` becomes `<name>-dark.*`; without that file the chosen image is shown.
 - `usesSiteName(value)` is true until an administrator chooses a logo image. Every site then shows
   its icon and name (`brandLockup` in `../app/branding.js`).
 - `markRole(icon)` picks the bare cloud beside the name when the site uses the default icon.

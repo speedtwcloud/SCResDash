@@ -56,10 +56,12 @@
     return /^(?:\/assets\/brand\/speedcloud-(?:avatar|favicon)\.svg)?$/.test(String(icon || '').trim()) ? 'mark' : 'icon';
   }
 
-  // The image a role shows: the site's own choice, or the default cloud icon.
-  function resolve(value, role) {
+  // The image a role shows: the site's own choice, or the default cloud icon. A logo the site saved as
+  // /images/<name>-light.* is swapped for <name>-dark.* on a dark surface.
+  function resolve(value, role, surfaceColor) {
     const url = value == null ? '' : String(value);
     if (role === 'mark' || (role === 'lockup' && usesSiteName(url))) return `${base}speedcloud-mark.svg`;
+    if (role === 'lockup' && surfaceColor && !isLight(surfaceColor)) return url.replace(/^(\/images\/.+)-light(\.\w+)$/i, '$1-dark$2');
     if (url.trim() !== '') return url;
     if (role === 'icon' || role === 'favicon') return `${base}speedcloud-avatar.svg`;
     if (role === 'mascot') return `${base}speedcloud-logo.svg`;

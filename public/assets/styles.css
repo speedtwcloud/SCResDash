@@ -2424,6 +2424,84 @@ body[data-theme="light"] .create-cost-summary {
   white-space: nowrap;
 }
 
+/* A redemption entry: the code on the row, what it added in a list that opens below it. */
+.log-rewards {
+  min-width: 0;
+}
+
+.log-rewards summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.log-rewards summary::-webkit-details-marker {
+  display: none;
+}
+
+.log-rewards summary:focus-visible {
+  outline: 2px solid var(--primary-strong);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.log-row .log-rewards-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: -5px;
+  padding: 4px 8px 4px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+.log-rewards summary:hover .log-rewards-toggle {
+  border-color: var(--line-strong);
+}
+
+.log-rewards-toggle .icon {
+  width: 15px;
+  height: 15px;
+  transform: rotate(180deg);
+  transition: transform 0.18s ease;
+}
+
+.log-rewards[open] .log-rewards-toggle .icon {
+  transform: none;
+}
+
+.log-rewards ul {
+  max-width: 360px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log-rewards li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px dashed var(--line);
+}
+
+.log-rewards li .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--primary-strong);
+}
+
+.log-rewards li strong {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .empty {
   padding: 24px;
   color: var(--muted);
@@ -2475,6 +2553,11 @@ html.dialog-loading * {
 .swal2-popup.speedcloud-modal .swal2-success-circular-line-right,
 .swal2-popup.speedcloud-modal .swal2-success-fix {
   display: none;
+}
+
+/* Dash turns SweetAlert2's own button styles off, and their margins with them. */
+.speedcloud-modal .swal2-actions {
+  gap: 10px;
 }
 
 .swal2-popup.swal2-toast.speedcloud-modal {
@@ -3296,6 +3379,15 @@ html.dialog-loading * {
     white-space: normal;
   }
 
+  .log-row .log-rewards-toggle {
+    margin-block: 0;
+    padding-block: 7px;
+  }
+
+  .log-rewards ul {
+    max-width: none;
+  }
+
   .info-list div {
     grid-template-columns: 1fr;
     gap: 4px;
@@ -3309,6 +3401,44 @@ html.dialog-loading * {
 
   .info-list dd.coin-value {
     justify-content: flex-start;
+  }
+}
+
+/* Switching between light and dark: the new mode grows from the pressed button as a circle with a soft edge.
+   branding.js sets the class, the centre and the radius. */
+@property --theme-reveal-size {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Buttons and rows fade their own colours on hover; here they have to change with everything else. */
+.theme-reveal,
+.theme-reveal *,
+.theme-reveal *::before,
+.theme-reveal *::after {
+  transition: none !important;
+}
+
+.theme-reveal::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.theme-reveal::view-transition-new(root) {
+  --theme-reveal-edge: 240px;
+  mix-blend-mode: normal;
+  mask-image: radial-gradient(
+    circle at var(--theme-reveal-x) var(--theme-reveal-y),
+    #000 calc(var(--theme-reveal-size) - var(--theme-reveal-edge)),
+    transparent var(--theme-reveal-size)
+  );
+  animation: themeReveal 650ms cubic-bezier(0.35, 0.1, 0.3, 1) both;
+}
+
+@keyframes themeReveal {
+  to {
+    --theme-reveal-size: calc(var(--theme-reveal-radius) + var(--theme-reveal-edge));
   }
 }
 

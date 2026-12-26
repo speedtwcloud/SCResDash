@@ -301,6 +301,21 @@ function formatUpgradeLogDetail(detail) {
     .join(', ');
 }
 
+/**
+ * The code and the received items of a redemption entry, for example 使用兌換碼 GIFT，獲得 coin +100、cpu +50.
+ * Null for any other entry, for a code without rewards and for entries from before the amounts were recorded.
+ * @param {{ detailed?: string }} log
+ */
+export function redeemLogRewards(log) {
+  const match = String(log.detailed || '').match(/^使用兌換碼 (.+?)，獲得 ([a-z_]+ \+\d+(?:、[a-z_]+ \+\d+)*)$/u);
+  if (!match) return null;
+  const rewards = match[2].split('、').map((item) => {
+    const [name, amount] = item.split(' +');
+    return { name, label: resourceLabel(name, false), amount: `+${resourceAmountLabel(name, amount)}` };
+  });
+  return { code: match[1], rewards };
+}
+
 // One switch as the server records it, for example 自動加入社群 開啟（自動推算） → 關閉（後台設定）.
 function loginRuleChange(text) {
   const names = { 必須加入社群: 'requireGuild', 自動加入社群: 'autoJoin', 必須有條款身分組: 'requireRole' };
@@ -365,6 +380,15 @@ export function formatLogDetail(log) {
   match = detail.match(/^更改 (.+) 類型失敗。原因：(.+)$/u);
   if (match) return t('logs.detail.serverTypeFailed', { name: match[1], reason: match[2] });
 
+  const redeemed = redeemLogRewards(log);
+  if (redeemed) {
+    // No-break spaces keep an item's name, amount and unit on one line.
+    const items = redeemed.rewards.map(({ label, amount }) => `${label} ${amount}`.replaceAll(' ', '\u00a0'));
+    return t('logs.detail.redeemRewards', { code: redeemed.code, rewards: items.join(t('logs.detail.redeemSeparator')) });
+  }
+  match = detail.match(/^使用兌換碼 (.+)，沒有獲得資源$/u);
+  if (match) return t('logs.detail.redeemEmpty', { code: match[1] });
+  // Entries from before the amounts were recorded hold only the code, and say so instead of guessing.
   match = detail.match(/^使用兌換碼 (.+)$/u);
   if (match) return t('logs.detail.redeem', { code: match[1] });
 

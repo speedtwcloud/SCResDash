@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
+const { spawnSync } = require('node:child_process');
 const { prepareSiteImages, serveSiteImage } = require('../src/lib/siteImages');
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-site-images-test-'));
@@ -33,6 +34,15 @@ after(async () => {
   await new Promise((resolve) => server.close(resolve));
   assert.ok(path.basename(root).startsWith('dash-site-images-test-'));
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+// Release packages leave out .gitattributes and .gitignore, so this only runs in a checkout.
+test('Git keeps the empty image folder, ignores site data and leaves both out of release packages', { skip: !fs.existsSync(path.join(__dirname, '../.git')) }, () => {
+  const git = (...args) => spawnSync('git', args, { cwd: path.join(__dirname, '..'), encoding: 'utf8' }).stdout.trim();
+  assert.equal(git('ls-files', 'data'), 'data/images/.gitkeep');
+  const siteFiles = ['data/dash.sqlite', 'data/images/logo.svg', 'data/images/event/a.webp', 'data/backups/x/dash.sql'];
+  assert.deepEqual(git('check-ignore', '--no-index', ...siteFiles).split(/\r?\n/), siteFiles);
+  assert.match(git('check-attr', 'export-ignore', 'data'), /export-ignore: set$/);
 });
 
 // node:http sends the path as written, unlike fetch, which removes "..".

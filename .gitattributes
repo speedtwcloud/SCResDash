@@ -11,6 +11,8 @@
 /CLAUDE.md export-ignore
 /GEMINI.md export-ignore
 /contributing export-ignore
+# One-click update refuses a package that contains data/. Dash creates data/images itself.
+/data export-ignore
 /docs export-ignore
 /openwiki export-ignore
 /scripts/check-fresh-install.js export-ignore

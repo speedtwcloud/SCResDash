@@ -9,6 +9,75 @@ export function applyTheme() {
   if (state.bootstrap) applyDashboardConfig(state.bootstrap.config);
 }
 
+let themeReveal = null;
+
+// Shows a colour mode change as a soft circle that grows from the pressed button until it covers the page.
+// The browser keeps a picture of the old page underneath, so background, panels, text and logos change together.
+// `update` makes the change. Browsers without view transitions, and reduced motion, only run that.
+export function revealTheme(button, update) {
+  if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    update();
+    return;
+  }
+  const page = document.documentElement;
+  const bounds = button.getBoundingClientRect();
+  const x = bounds.left + bounds.width / 2;
+  const y = bounds.top + bounds.height / 2;
+  const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  page.style.setProperty('--theme-reveal-x', `${x}px`);
+  page.style.setProperty('--theme-reveal-y', `${y}px`);
+  page.style.setProperty('--theme-reveal-radius', `${Math.ceil(radius)}px`);
+  page.classList.add('theme-reveal');
+  const transition = document.startViewTransition(async () => {
+    update();
+    await brandImagesLoaded();
+  });
+  themeReveal = transition;
+  const endEarly = (event) => {
+    if (event.target !== page) return;
+    event.preventDefault(); // Keeps the focus where it is, so an open menu does not close.
+    transition.skipTransition();
+    document.addEventListener('click', passClick, { capture: true, once: true });
+  };
+  document.addEventListener('mousedown', endEarly, true);
+  const finish = () => {
+    document.removeEventListener('mousedown', endEarly, true);
+    if (themeReveal !== transition) return;
+    themeReveal = null;
+    page.classList.remove('theme-reveal');
+  };
+  // Rejects when the animation is cut short, for example because the page is hidden; the new mode still applies.
+  transition.ready.catch(() => {});
+  transition.finished.then(finish, finish);
+}
+
+// During the animation the browser shows pictures of the page, so a press lands on <html> instead of a control.
+// The press ends the animation, and its click goes on to what is really there.
+function passClick(event) {
+  if (event.target !== document.documentElement) return;
+  event.stopImmediatePropagation();
+  document.elementFromPoint(event.clientX, event.clientY)?.dispatchEvent(new MouseEvent('click', event));
+}
+
+// A logo or a theme may have another image for each colour mode. The old page stays visible while they load,
+// but not for long.
+async function brandImagesLoaded() {
+  const loading = [...root.querySelectorAll('img[data-brand-role]')].filter((img) => !img.complete);
+  if (!loading.length) return;
+  await Promise.race([
+    Promise.all(loading.map(async (img) => {
+      // A logo without a dark version fails once and then loads the chosen image.
+      while (!img.complete) {
+        await new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        });
+      }
+    })),
+    new Promise((resolve) => setTimeout(resolve, 300)),
+  ]);
+}
+
 export function isHexColor(value) {
   return /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(value || '').trim());
 }
@@ -62,13 +131,13 @@ function brandSurface(surface = 'page') {
   return window.SpeedCloudBrand.composite(style.getPropertyValue(variable).trim() || background, background);
 }
 
-function brandAssetUrl(value, role = 'icon') {
-  const resolved = window.SpeedCloudBrand.resolve(value, role);
+function brandAssetUrl(value, role = 'icon', surface = 'page') {
+  const resolved = window.SpeedCloudBrand.resolve(value, role, brandSurface(surface));
   return theme?.brandAsset?.(resolved, role, value) ?? resolved;
 }
 
 export function brandImage(value, role, surface, className, alt = '') {
-  return `<img class="${className}" data-brand-source="${escapeHtml(value || '')}" data-brand-role="${role}" data-brand-surface="${surface}" src="${escapeHtml(cacheSafeAssetUrl(brandAssetUrl(value, role)))}" alt="${escapeHtml(alt)}" />`;
+  return `<img class="${className}" data-brand-source="${escapeHtml(value || '')}" data-brand-role="${role}" data-brand-surface="${surface}" src="${escapeHtml(cacheSafeAssetUrl(brandAssetUrl(value, role, surface)))}" alt="${escapeHtml(alt)}" />`;
 }
 
 const lockupTone = (surface) => window.SpeedCloudBrand.isLight(brandSurface(surface)) ? 'light' : 'dark';
@@ -86,10 +155,17 @@ export function refreshBrandImages() {
     lockup.dataset.brandTone = lockupTone(lockup.dataset.brandLockup);
   });
   root.querySelectorAll('img[data-brand-role]').forEach((img) => {
-    const url = cacheSafeAssetUrl(brandAssetUrl(img.dataset.brandSource, img.dataset.brandRole));
+    const url = cacheSafeAssetUrl(brandAssetUrl(img.dataset.brandSource, img.dataset.brandRole, img.dataset.brandSurface));
     if (img.getAttribute('src') !== url) img.src = url;
   });
 }
+
+// A logo may have no dark version. The image the site chose is shown then.
+root.addEventListener('error', ({ target }) => {
+  if (!(target instanceof HTMLImageElement) || target.dataset.brandRole !== 'lockup') return;
+  const chosen = cacheSafeAssetUrl(target.dataset.brandSource);
+  if (chosen && target.getAttribute('src') !== chosen) target.src = chosen;
+}, true);
 
 export function communityLink(className = 'button ghost') {
   const url = state.bootstrap?.config?.links?.discord;
