@@ -403,7 +403,11 @@ function localServerQuote(amountFor) {
 }
 
 function localCreateServerQuote(form = document.getElementById('create-server-form'), fallback = {}) {
-  return localServerQuote((resource) => form?.elements?.[resource]?.value ?? fallback[resource]);
+  // The API raises an amount below the minimum of the chosen type, so the price counts that minimum too.
+  return localServerQuote((resource) => {
+    const input = form?.elements?.[resource];
+    return input ? Math.max(Number(input.value) || 0, Number(input.min) || 0) : fallback[resource];
+  });
 }
 
 /** Says how item prices become the total when the site charges only a share of them. */
@@ -525,28 +529,61 @@ function quoteItemText(item) {
   return `${resourceLabel(item.resource, false)} +${resourceAmountLabel(item.resource, item.amount)}`;
 }
 
-export async function buyResources() {
-  const resources = resourcePurchasePayload();
-  const shown = localResourceQuote(resources).total_price;
-  const { quote } = await api('/api/resources/upgrade/quote', {
-    method: 'POST',
-    body: JSON.stringify({ resources }),
-  });
-  // Never charge an amount the member has not seen: prices can change while the page is open.
-  if (quote.total_price !== shown) {
-    await refreshBootstrap();
-    for (const { resource, price } of state.bootstrap.resourcePrices || []) {
-      const label = document.querySelector(`[data-unit-price="${resource}"]`);
-      if (label) label.textContent = number(price);
-    }
-    updateResourceSubtotal();
-    notify(t('upgrade.costChanged'), 'error');
-    return;
+/** Puts the current prices on the page after the API refused a price that was no longer right. */
+export async function showCurrentPrices() {
+  await refreshBootstrap();
+  for (const { resource, price } of state.bootstrap.resourcePrices || []) {
+    const label = document.querySelector(`[data-unit-price="${resource}"]`);
+    if (label) label.textContent = number(price);
   }
-  const data = await api('/api/resources/upgrade', {
+  updateResourceSubtotal();
+  // A change made on the panel meanwhile moves what an increase counts from. Amounts the member typed stay.
+  const detail = document.querySelector('[data-server-detail]');
+  if (detail instanceof HTMLElement) {
+    const { server } = await api(`/api/servers/${encodeURIComponent(detail.dataset.serverUid || '')}`);
+    for (const resource of SERVER_PRICE_RESOURCES) detail.querySelector(`input[name="${resource}"]`)?.setAttribute('value', server[resource]);
+  }
+  updateServerResourceCost();
+  // The minimum of a type is part of the price of a new server.
+  const picked = document.querySelector('#create-server-form [data-egg-input]');
+  if (picked instanceof HTMLInputElement) {
+    state.catalog = await api('/api/catalog');
+    applyEggMinimums(picked.value);
+  }
+  updateCreateServerCost();
+}
+
+/**
+ * Sends a request that may spend coins. Until it is answered the form is out of reach, so nothing can be edited or
+ * sent twice. The API charges only the price the member saw; when prices changed meanwhile, the page shows the new one.
+ * @template T
+ * @param {HTMLElement} form @param {() => Promise<T>} request
+ */
+export async function sendOnce(form, request) {
+  const focused = document.activeElement;
+  form.inert = true;
+  try {
+    return await request();
+  } catch (error) {
+    if (error.code === 'COST_CHANGED') await showCurrentPrices();
+    throw error;
+  } finally {
+    form.inert = false;
+    if (focused instanceof HTMLElement && focused.isConnected && document.activeElement === document.body) focused.focus({ preventScroll: true });
+  }
+}
+
+/** The price the create page shows for the amounts in its form. */
+export const shownCreatePrice = () => localCreateServerQuote().total_price;
+
+export async function buyResources() {
+  const form = document.getElementById('resource-upgrade-form');
+  if (!form || form.inert) return;
+  const resources = resourcePurchasePayload(form);
+  const data = await sendOnce(form, () => api('/api/resources/upgrade', {
     method: 'POST',
-    body: JSON.stringify({ resources }),
-  });
+    body: JSON.stringify({ resources, expected_price: localResourceQuote(resources).total_price }),
+  }));
   state.bootstrap.user = data.user;
   state.bootstrap.resources = data.resources;
   notify(t('upgrade.success'));
@@ -591,9 +628,17 @@ export async function resourcesPage() {
   `;
 }
 
+/** @type {{ logs: any[] } | null} The records the redeem page loaded last. */
+let redeemLogs = null;
+
 export async function redeemPage() {
-  const logs = await api("/api/logs");
-  return renderThemeView("renderRedeem", logs, state.redeemed && redeemRewards(state.redeemed));
+  try {
+    redeemLogs = await api("/api/logs");
+  } catch (error) {
+    // The code is already used, so its receipt must appear. The list below it stays as it was.
+    if (!state.redeemed || !redeemLogs || error.message === 'AUTH_REQUIRED') throw error;
+  }
+  return renderThemeView("renderRedeem", redeemLogs, state.redeemed && redeemRewards(state.redeemed));
 }
 
 function rewardList(rewards, attributes = '') {

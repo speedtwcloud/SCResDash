@@ -10,7 +10,7 @@ import { number, clientRandomCode } from './format.js';
 import { syncShellState, loadingState } from './shell.js';
 import {
   hydrateDashboardServers, closeEggPickers, applyEggMinimums, updateCreateServerCost, updateResourceSubtotal,
-  updateServerResourceCost, buyResources,
+  updateServerResourceCost, buyResources, sendOnce, shownCreatePrice,
 } from './member.js';
 import { updateAdminCollection, selectAdminTab } from './admin-common.js';
 import { refreshUpdatePage, startAdminUpdate } from './admin-update.js';
@@ -553,32 +553,15 @@ const clickActions = [
       for (const key of ['cpu', 'ram', 'disk', 'additional_port', 'backup', 'databases']) {
         payload[key] = panel.querySelector(`input[name="${key}"]`)?.value || '0';
       }
+      payload.expected_price = Number(serverDetailSave.dataset.shownCost);
     }
     const endpoint = mode === 'name' ? 'name' : mode === 'egg' ? 'egg' : 'resources';
     serverDetailSave.disabled = true;
     try {
-      if (mode === 'resources') {
-        const quoteData = await api(`/api/servers/${encodeURIComponent(uid)}/resources/quote`, {
-          method: 'POST',
-          body: JSON.stringify(payload),
-        });
-        const quote = quoteData.quote || { items: [], total_price: 0 };
-        if (quote.total_price > 0 && quote.enough_coin === false) {
-          notify(t('errors.resources.notEnoughCoins'), 'error');
-          return;
-        }
-        // Never charge an amount the member has not seen: prices can change while the page is open.
-        if (quote.total_price !== Number(serverDetailSave.dataset.shownCost)) {
-          await refreshBootstrap();
-          updateServerResourceCost();
-          notify(t('upgrade.costChanged'), 'error');
-          return;
-        }
-      }
-      const data = await api(`/api/servers/${encodeURIComponent(uid)}/${endpoint}`, {
+      const data = await sendOnce(panel, () => api(`/api/servers/${encodeURIComponent(uid)}/${endpoint}`, {
         method: 'POST',
         body: JSON.stringify(payload),
-      });
+      }));
       if (data.user) state.bootstrap.user = data.user;
       if (data.resources) state.bootstrap.resources = data.resources;
       if (mode === 'egg' && data.server?.identifier) {
@@ -779,7 +762,8 @@ export async function handleSubmit(event) {
       ]) {
         if (Number(form[field] || 0) <= 0) throw new Error(t('errors.create.resourcePositive', { resource: label }));
       }
-      await api('/api/servers', { method: 'POST', body: JSON.stringify(form) });
+      form.expected_price = shownCreatePrice();
+      await sendOnce(event.target, () => api('/api/servers', { method: 'POST', body: JSON.stringify(form) }));
       await refreshBootstrap();
       notify(t('create.success'));
       navigate('/dashboard');

@@ -249,7 +249,7 @@ test('the admin list, its status filter, the external API and panel access agree
 
       await db.attachSessionUser(session.id, id);
       const credentials = await nativeFetch(`${base}/api/panel/initial-credentials`, { headers: { Cookie: cookie } });
-      assert.equal(credentials.status, state === 'normal' ? 200 : 403, `${ban} ${inDiscord} ${agreeTerms}`);
+      assert.equal(credentials.status, { normal: 200, incomplete: 403, banned: 401 }[state], `${ban} ${inDiscord} ${agreeTerms}`);
     }
   }
   await db.attachSessionUser(session.id, adminId);

@@ -106,10 +106,7 @@ test('redeem attempts are limited per user with a Retry-After the page can show'
   assert.equal((await request('/api/admin', adminId, { method: 'GET' })).status, 200);
 });
 
-test('member writes share a ceiling while price quotes stay free', async () => {
-  for (let i = 0; i < 70; i += 1) {
-    assert.notEqual((await request('/api/resources/upgrade/quote', userId, { body: { cpu: 0 } })).status, 429);
-  }
+test('member writes share a ceiling', async () => {
   for (let i = 0; i < 60; i += 1) {
     assert.equal((await request('/api/preferences', userId)).status, 200, `write ${i + 1}`);
   }

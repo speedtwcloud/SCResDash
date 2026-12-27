@@ -640,8 +640,10 @@ function listLanguages(extensions = plugins.publicExtensions().languages) {
   return [...languages.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
 
+// A ban ends every session; the check also covers a sign-in that was under way when the ban was set.
 async function currentUser(session) {
-  return session.discord_id ? await db.getUser(session.discord_id) : null;
+  const user = session.discord_id ? await db.getUser(session.discord_id) : null;
+  return user && !db.isBanActive(user) ? user : null;
 }
 
 async function requireCurrentUser(res, session) {
@@ -655,9 +657,8 @@ async function requireCurrentUser(res, session) {
 
 const rateLimit = require('./lib/rateLimit');
 
-// Quotes only calculate a price, so they are left out like reads.
 function memberRateRules(method, pathname) {
-  if (['GET', 'HEAD', 'OPTIONS'].includes(method) || pathname.endsWith('/quote')) return [];
+  if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return [];
   if (pathname === '/api/redeem') return ['write', 'redeem'];
   if (pathname === '/api/servers') return ['write', 'server.create'];
   if (/^\/api\/servers\/[^/]+\/egg$/.test(pathname)) return ['write', 'server.rebuild'];
@@ -751,6 +752,37 @@ async function assertResourceUpdateCapacity(user, server, request) {
   }
 }
 
+// Checking a member's quota and using it are far apart, with calls to the panel in between. Requests that
+// create, change or remove servers therefore run one after another for each member, so that two at the same
+// time cannot both take the last free resources. An administrator's change to the member's servers, quota or
+// account waits for its turn too, because a request already under way was checked against the old values.
+const memberQueues = new Map();
+
+async function inMemberQueue(user, action) {
+  const id = user.discord_id;
+  const turn = (memberQueues.get(id) || Promise.resolve()).then(action);
+  const settled = turn.catch(() => {});
+  memberQueues.set(id, settled);
+  try {
+    return await turn;
+  } finally {
+    if (memberQueues.get(id) === settled) memberQueues.delete(id);
+  }
+}
+
+// A member's own request may have waited: by its turn the account can be banned or deleted, or hold fewer coins.
+const inMemberTurn = (user, action) => inMemberQueue(user, async () => {
+  const member = await db.getUser(user.discord_id);
+  if (!member || db.isBanActive(member)) throw Object.assign(new Error('AUTH_REQUIRED'), { statusCode: 401 });
+  return action(member);
+});
+
+// The page sends the price it showed. When prices changed meanwhile, nothing is charged and the page shows the new one.
+function assertShownPrice(body, quote) {
+  if (body?.expected_price === undefined || Number(body.expected_price) === quote.total_price) return;
+  throw Object.assign(new Error('COST_CHANGED'), { statusCode: 409 });
+}
+
 async function createServer(user, body) {
   const egg = await db.getEgg(body.egg_id);
   if (!egg) throw Object.assign(new Error('EGG_UNAVAILABLE'), { statusCode: 400 });
@@ -759,6 +791,7 @@ async function createServer(user, body) {
   const request = validateServerRequest(body, egg);
   await assertResourceCapacity(user, request);
   const quote = await serverCreateQuote(request, user);
+  assertShownPrice(body, quote);
   if (quote.total_price > 0 && !quote.enough_coin) {
     throw Object.assign(new Error('NOT_ENOUGH_COINS'), { statusCode: 409 });
   }
@@ -789,9 +822,10 @@ async function createServer(user, body) {
     throw error;
   }
 
+  let record;
   try {
     const uuid = pteroServer?.uuid || crypto.randomUUID();
-    const record = await db.createServerRecord({
+    record = await db.createServerRecord({
       discord_id: user.discord_id,
       ptero_server_id: pteroServer?.id || null,
       uuid,
@@ -808,9 +842,9 @@ async function createServer(user, body) {
       status: pteroServer ? 'installing' : 'running',
       suspended: 0,
     });
-  await db.logUserAction(user.discord_id, 'server_create', `建立伺服器 ${request.name}`);
-    return record;
   } catch (error) {
+    // Without a record nobody could manage the server, so it does not stay on the panel.
+    if (pteroServer) await pterodactyl.serverAction({ ptero_server_id: pteroServer.id }, 'delete').catch(() => {});
     if (charged) {
       try {
         await db.refundUserCoins(user.discord_id, quote.total_price);
@@ -820,6 +854,8 @@ async function createServer(user, body) {
     }
     throw error;
   }
+  await db.logUserAction(user.discord_id, 'server_create', `建立伺服器 ${request.name}`);
+  return record;
 }
 
 async function createPteroServerWithRetry(user, egg, node, request, attempts = 3) {
@@ -885,6 +921,11 @@ async function updateUserServerName(user, identity, body) {
 
 async function updateUserServerEgg(user, identity, body) {
   const server = await requireEditableServer(user, identity);
+  // A rebuilt server starts active, so rebuilding would lift a suspension.
+  const refuseSuspended = (suspended) => {
+    if (suspended) throw Object.assign(new Error('SERVER_SUSPENDED'), { statusCode: 409 });
+  };
+  refuseSuspended(Number(server.suspended) === 1 || server.status === 'suspended');
   const egg = await db.getEgg(body.egg_id);
   const previousEgg = await db.getEgg(server.egg_id);
   if (!egg) throw Object.assign(new Error('EGG_UNAVAILABLE'), { statusCode: 400 });
@@ -903,6 +944,7 @@ async function updateUserServerEgg(user, identity, body) {
     updated = await db.updateServerEgg(server.id, egg.egg_id);
   } else {
     const panelServer = await pterodactyl.getServer(server.ptero_server_id);
+    refuseSuspended(panelServer.suspended);
     const allocationId = toInt(panelServer.allocation_id);
     if (!allocationId) {
       throw Object.assign(new Error('SERVER_ALLOCATION_MISSING'), { statusCode: 409 });
@@ -1012,7 +1054,10 @@ async function updateUserServerResources(user, identity, body) {
     throw Object.assign(new Error('SERVER_BELOW_EGG_MINIMUM'), { statusCode: 409 });
   }
   await assertResourceUpdateCapacity(user, server, values);
-  const quote = await serverResourceUpdateQuote(server, values, user);
+  // The page counts from what the panel reports, which differs from the record after a change made on the panel.
+  const [current] = await serializeUserServers([server]);
+  const quote = await serverResourceUpdateQuote(current, values, user);
+  assertShownPrice(body, quote);
   if (quote.total_price > 0 && !quote.enough_coin) {
     throw Object.assign(new Error('NOT_ENOUGH_COINS'), { statusCode: 409 });
   }
@@ -1312,7 +1357,12 @@ async function claimOrphanServer(adminUser, pteroServerId) {
   if (!targetUser) {
     throw Object.assign(new Error('CLAIM_USER_NOT_FOUND'), { statusCode: 404 });
   }
-  const record = await db.createServerRecord(serverRecordFromPanel(panelServer, targetUser.discord_id));
+  const record = await inMemberQueue(targetUser, async () => {
+    if (await db.getActiveServerByPteroId(pteroServerId)) {
+      throw Object.assign(new Error('SERVER_ALREADY_LINKED'), { statusCode: 409 });
+    }
+    return db.createServerRecord(serverRecordFromPanel(panelServer, targetUser.discord_id));
+  });
   await db.logUserAction(adminUser.discord_id, 'admin_server_claim', `將伺服器 ${panelServer.name} 歸戶給 ${targetUser.discord_name}`);
   return { record, targetUser };
 }
@@ -1475,7 +1525,7 @@ const adminRoutes = createRouter([
     const target = await requireAdminTarget(params.identity);
     const body = await readJson(req);
     // Checked and saved in one transaction, so a server created in between cannot exceed the new quota.
-    const updated = await db.atomic(async () => {
+    const updated = await inMemberQueue(target, () => db.atomic(async () => {
       const used = (await db.getResourceUsage(target.discord_id)).used;
       const minimums = {
         cpu: used.cpu,
@@ -1494,7 +1544,7 @@ const adminRoutes = createRouter([
       const saved = await db.updateUserResources(target.discord_id, body);
       await db.logUserAction(user.discord_id, 'admin_user_resources_update', `更新 ${target.discord_name} 的資源配額`);
       return saved;
-    });
+    }));
     sendJson(res, 200, await serializeAdminUserDetail(updated));
   }],
   ['POST', '/api/admin/users/:identity/ban', async ({ req, res, user, params }) => {
@@ -1513,7 +1563,7 @@ const adminRoutes = createRouter([
   ['POST', '/api/admin/users/:identity/delete', async ({ res, user, params }) => {
     const target = await requireAdminTarget(params.identity);
     if (target.discord_id === user.discord_id) throw Object.assign(new Error('ADMIN_CANNOT_DELETE_SELF'), { statusCode: 409 });
-    await db.deleteUserAccount(target.discord_id);
+    await inMemberQueue(target, () => db.deleteUserAccount(target.discord_id));
     await db.logUserAction(user.discord_id, 'admin_user_delete', `刪除 Dash 帳號 ${target.discord_name} (${target.discord_id})`);
     sendJson(res, 200, { deleted: true });
   }],
@@ -1564,7 +1614,9 @@ const adminRoutes = createRouter([
   ['POST', '/api/admin/servers/:id(\\d+)/:action(suspend|unsuspend|delete)', async ({ req, res, user, params }) => {
     const action = params.action;
     const body = action === 'suspend' ? await readJson(req) : {};
-    const server = await handleAdminServerAction(user, params.id, action, body);
+    const target = await db.getAdminServer(params.id);
+    if (!target) throw Object.assign(new Error('SERVER_NOT_FOUND'), { statusCode: 404 });
+    const server = await inMemberQueue(target, () => handleAdminServerAction(user, params.id, action, body));
     sendJson(res, 200, { server });
   }],
   ['GET', '/api/admin/logs', async ({ res, url }) => {
@@ -1606,7 +1658,7 @@ const memberRoutes = createRouter([
   }],
   ['POST', '/api/servers', async ({ req, res, user }) => {
     const body = await readJson(req);
-    const server = await createServer(user, body);
+    const server = await inMemberTurn(user, (member) => createServer(member, body));
     sendJson(res, 201, {
       server,
       resources: await db.getResourceUsage(user.discord_id),
@@ -1616,28 +1668,18 @@ const memberRoutes = createRouter([
     sendJson(res, 200, { server: await userServerPayload(user, decodePathPart(params.id)) });
   }],
   ['POST', '/api/servers/:id/name', async ({ req, res, user, params }) => {
-    const server = await updateUserServerName(user, decodePathPart(params.id), await readJson(req));
+    const body = await readJson(req);
+    const server = await inMemberTurn(user, (member) => updateUserServerName(member, decodePathPart(params.id), body));
     sendJson(res, 200, { server, resources: await db.getResourceUsage(user.discord_id) });
   }],
   ['POST', '/api/servers/:id/egg', async ({ req, res, user, params }) => {
-    const server = await updateUserServerEgg(user, decodePathPart(params.id), await readJson(req));
+    const body = await readJson(req);
+    const server = await inMemberTurn(user, (member) => updateUserServerEgg(member, decodePathPart(params.id), body));
     sendJson(res, 200, { server, resources: await db.getResourceUsage(user.discord_id) });
   }],
-  ['POST', '/api/servers/:id/resources/quote', async ({ req, res, user, params }) => {
-    const server = await requireEditableServer(user, decodePathPart(params.id));
-    const values = validateServerResourceBody(await readJson(req));
-    const egg = await db.getEgg(server.egg_id);
-    if (egg && (values.cpu < toInt(egg.min_cpu) || values.ram < toInt(egg.min_ram) || values.disk < toInt(egg.min_disk))) {
-      throw Object.assign(new Error('SERVER_BELOW_EGG_MINIMUM'), { statusCode: 409 });
-    }
-    await assertResourceUpdateCapacity(user, server, values);
-    sendJson(res, 200, {
-      quote: await serverResourceUpdateQuote(server, values, user),
-      user: serializeUser(await db.getUser(user.discord_id)),
-    });
-  }],
   ['POST', '/api/servers/:id/resources', async ({ req, res, user, params }) => {
-    const server = await updateUserServerResources(user, decodePathPart(params.id), await readJson(req));
+    const body = await readJson(req);
+    const server = await inMemberTurn(user, (member) => updateUserServerResources(member, decodePathPart(params.id), body));
     sendJson(res, 200, {
       server,
       user: serializeUser(await db.getUser(user.discord_id)),
@@ -1645,14 +1687,14 @@ const memberRoutes = createRouter([
     });
   }],
   ['POST', '/api/servers/:id(\\d+)/inherit', async ({ res, user, params }) => {
-    const server = await handleServerInherit(user, params.id);
+    const server = await inMemberTurn(user, (member) => handleServerInherit(member, params.id));
     sendJson(res, 200, {
       server,
       resources: await db.getResourceUsage(user.discord_id),
     });
   }],
   ['POST', '/api/servers/:id(\\d+)/delete', async ({ res, user, params }) => {
-    const server = await deleteUserServer(user, params.id);
+    const server = await inMemberTurn(user, (member) => deleteUserServer(member, params.id));
     sendJson(res, 200, {
       server,
       resources: await db.getResourceUsage(user.discord_id),
@@ -1667,13 +1709,10 @@ const memberRoutes = createRouter([
       resources: await db.getResourceUsage(user.discord_id),
     });
   }],
-  ['POST', '/api/resources/upgrade/quote', async ({ req, res, user }) => {
-    const quote = await resourceUpgradeQuote(await readJson(req), user);
-    sendJson(res, 200, { quote, user: serializeUser(await db.getUser(user.discord_id)) });
-  }],
   ['POST', '/api/resources/upgrade', async ({ req, res, user }) => {
     const body = await readJson(req);
     const quote = await resourceUpgradeQuote(body, user);
+    assertShownPrice(body, quote);
     const updated = await db.upgradeResources(user.discord_id, quote.resources, quote.total_price);
     sendJson(res, 200, {
       user: serializeUser(updated),

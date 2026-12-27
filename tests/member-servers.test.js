@@ -16,6 +16,7 @@ Object.assign(process.env, {
 });
 const db = require('../src/db');
 const env = require('../src/env');
+const pterodactyl = require('../src/services/pterodactyl');
 const { handleApi } = require('../src/api');
 
 const ownerId = '400000000000000001';
@@ -24,18 +25,22 @@ const sessions = {};
 let server;
 let base;
 
+async function signIn(id) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const csrf = crypto.randomUUID();
+  const sessionId = crypto.randomUUID();
+  await db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: csrf,
+    expiresAt: new Date(Date.now() + 86400000).toISOString() });
+  await db.attachSessionUser(sessionId, id);
+  sessions[id] = { Cookie: `dash_session=${token}`, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' };
+}
+
 before(async () => {
   await fixture.setup();
   await db.init();
   for (const id of [ownerId, otherId]) {
     await db.upsertUserFromDiscord({ discord_id: id, discord_name: `User ${id.slice(-1)}`, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
-    const token = crypto.randomBytes(32).toString('base64url');
-    const csrf = crypto.randomUUID();
-    const sessionId = crypto.randomUUID();
-    await db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: csrf,
-      expiresAt: new Date(Date.now() + 86400000).toISOString() });
-    await db.attachSessionUser(sessionId, id);
-    sessions[id] = { Cookie: `dash_session=${token}`, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' };
+    await signIn(id);
   }
   server = http.createServer((req, res) => {
     handleApi(req, res, new URL(req.url, env.appUrl)).catch(() => { res.writeHead(500); res.end(); });
@@ -97,18 +102,15 @@ async function priceSetup(percent) {
 
 const coins = async () => Number((await db.getUser(ownerId)).coin);
 
-test('raising server resources charges exactly the quoted share of the list price', async () => {
+test('raising server resources charges exactly the shown share of the list price', async () => {
   for (const [percent, total] of [[50, 55], [100, 110], [0, 0]]) {
     await priceSetup(percent);
     const record = await createRecord(`rate-${percent}`);
     const larger = { cpu: 150, ram: 2048, disk: 1024, databases: 0, backup: 0, additional_port: 0 };
-    const { quote } = (await send(`/api/servers/${record.identifier}/resources/quote`, larger)).body;
-    assert.deepEqual(quote.items.map((item) => [item.resource, item.amount, item.price]), [['cpu', 50, 30], ['ram', 1024, 80]]);
-    // The server page shows these values, so members can follow how the items become the total.
-    assert.deepEqual([quote.subtotal_price, quote.percent, quote.total_price], [110, percent, total]);
-    assert.equal(await coins(), 1000, 'a quote is free');
+    const outdated = await send(`/api/servers/${record.identifier}/resources`, { ...larger, expected_price: total + 1 });
+    assert.deepEqual([outdated.status, outdated.body.error, await coins()], [409, 'COST_CHANGED', 1000], 'another price than the page showed is not charged');
 
-    const saved = await send(`/api/servers/${record.identifier}/resources`, larger);
+    const saved = await send(`/api/servers/${record.identifier}/resources`, { ...larger, expected_price: total });
     assert.equal(saved.status, 200);
     assert.equal(await coins(), 1000 - total);
     assert.equal(Number(saved.body.user.coin), 1000 - total);
@@ -124,13 +126,130 @@ test('creating a server charges the same share, and buying quota charges the ful
   await priceSetup(50);
   const [egg] = await db.listEggs();
   const [node] = await db.listNodes();
-  const created = await send('/api/servers', { name: 'priced', egg_id: egg.egg_id, node_id: node.ptero_node_id,
-    cpu: 100, ram: 1024, disk: 3072, databases: 0, backup: 0, additional_port: 0 });
+  const request = { name: 'priced', egg_id: egg.egg_id, node_id: node.ptero_node_id,
+    cpu: 100, ram: 1024, disk: 3072, databases: 0, backup: 0, additional_port: 0 };
+  assert.equal((await send('/api/servers', { ...request, expected_price: 107 })).body.error, 'COST_CHANGED');
+  assert.equal(await coins(), 1000);
+  const created = await send('/api/servers', { ...request, expected_price: 108 });
   assert.equal(created.status, 201);
   assert.equal(await coins(), 1000 - 108, '(60 + 80 + 75) x 50%, rounded up');
 
   await priceSetup(50);
-  const bought = await send('/api/resources/upgrade', { resources: { cpu: 50, ram: 1024 } });
+  const before = await db.getResourceUsage(ownerId);
+  const outdated = await send('/api/resources/upgrade', { resources: { cpu: 50, ram: 1024 }, expected_price: 100 });
+  assert.deepEqual([outdated.status, outdated.body.error, await coins()], [409, 'COST_CHANGED', 1000]);
+  assert.deepEqual(await db.getResourceUsage(ownerId), before);
+  const bought = await send('/api/resources/upgrade', { resources: { cpu: 50, ram: 1024 }, expected_price: 110 });
   assert.equal(bought.body.quote.total_price, 110);
   assert.equal(await coins(), 1000 - 110);
+});
+
+test('two changes at the same time cannot both use the last free resources', async () => {
+  await priceSetup(100);
+  for (const { id } of await db.listServersForUser(ownerId)) await db.deleteServerRecord(id);
+  const first = await createRecord('race-a');
+  const second = await createRecord('race-b');
+  await db.updateUserResources(ownerId, { cpu: 200, ram: 3072, disk: 2048, max_server: 3, coin: 1000 });
+  const larger = { cpu: 100, ram: 2048, disk: 1024, databases: 0, backup: 0, additional_port: 0, expected_price: 80 };
+  const answers = await Promise.all([first, second].map((record) => send(`/api/servers/${record.identifier}/resources`, larger)));
+  assert.deepEqual(answers.map((answer) => answer.status).sort(), [200, 409]);
+  assert.equal(answers.find((answer) => answer.status === 409).body.error, 'QUOTA_INSUFFICIENT');
+  assert.equal(await coins(), 920);
+
+  // The same change sent twice is charged once: the second no longer raises anything.
+  await db.updateUserResources(ownerId, { ram: 8192, coin: 1000 });
+  const loser = answers[0].status === 409 ? first : second;
+  const twice = await Promise.all([1, 2].map(() => send(`/api/servers/${loser.identifier}/resources`, larger)));
+  assert.deepEqual(twice.map((answer) => answer.status).sort(), [200, 409]);
+  assert.equal(await coins(), 920);
+
+  await db.updateUserResources(ownerId, { cpu: 1000, disk: 40960, max_server: 3, coin: 1000 });
+  const [egg] = await db.listEggs();
+  const [node] = await db.listNodes();
+  const created = await Promise.all(['last-1', 'last-2'].map((name) => send('/api/servers', { name, egg_id: egg.egg_id, node_id: node.ptero_node_id, cpu: 100, ram: 1024, disk: 3072 })));
+  assert.deepEqual(created.map((answer) => answer.body.error || 'created').sort(), ['SERVER_LIMIT_REACHED', 'created']);
+});
+
+test('changing the type cannot lift a suspension', async (t) => {
+  await priceSetup(0);
+  const [egg] = (await db.listEggs()).filter((item) => Number(item.egg_id) !== 1);
+  const change = { egg_id: egg.egg_id, confirm_recreate: true };
+  const record = await createRecord('type-change');
+  await db.updateServerResources(record.id, { cpu: 400, ram: 8192, disk: 20480, databases: 0, backup: 0, additional_port: 0 });
+  await db.updateServerStatus(record.id, 'suspended', 1, 'Unpaid', '');
+  assert.deepEqual(await send(`/api/servers/${record.identifier}/egg`, change), { status: 409, body: { error: 'SERVER_SUSPENDED' } });
+  const kept = await db.getServerForUser(ownerId, record.id);
+  assert.deepEqual([kept.status, Number(kept.suspended), kept.suspend_reason, Number(kept.egg_id)], ['suspended', 1, 'Unpaid', 1]);
+
+  // A suspension set on the panel itself counts as well, before Dash has noticed it.
+  await db.replaceServerPanelIdentity(record.id, { ...kept, ptero_server_id: 77, status: 'running', suspended: 0 });
+  t.mock.method(pterodactyl, 'isConfigured', () => true);
+  t.mock.method(pterodactyl, 'getServer', async () => ({ id: 77, allocation_id: 5, node_id: 1, suspended: 1 }));
+  const removed = t.mock.method(pterodactyl, 'serverAction', async () => {});
+  assert.equal((await send(`/api/servers/${record.identifier}/egg`, change)).body.error, 'SERVER_SUSPENDED');
+  assert.equal(removed.mock.callCount(), 0);
+});
+
+test('a session attached while its member was being banned gives no access', async () => {
+  await db.setUserBan(otherId, { ban: true, ban_reason: 'spam', ban_expiry: 'never' });
+  const token = crypto.randomBytes(32).toString('base64url');
+  const sessionId = crypto.randomUUID();
+  await db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: 'csrf',
+    expiresAt: new Date(Date.now() + 86400000).toISOString() });
+  await db.attachSessionUser(sessionId, otherId);
+  const get = async (url) => { const response = await fetch(base + url, { headers: { Cookie: `dash_session=${token}` } }); return [response.status, await response.json()]; };
+  assert.deepEqual(await get('/api/servers'), [401, { error: 'AUTH_REQUIRED' }]);
+  assert.equal((await get('/api/bootstrap'))[1].user, null);
+  await db.setUserBan(otherId, { ban: false });
+  assert.equal((await get('/api/servers'))[0], 200, 'lifting the ban gives the access back');
+});
+
+test('a request that waited is checked again, and administrator changes wait for it', { timeout: 15000 }, async (t) => {
+  await priceSetup(100);
+  require('../src/lib/rateLimit').reset();
+  await signIn(otherId);
+  await db.updateUserResources(otherId, { cpu: 200, ram: 8192, disk: 40960, databases: 0, backup: 0, additional_port: 0, max_server: 3, coin: 1000 });
+  await db.updateUserAdmin(ownerId, true);
+  const [egg] = await db.listEggs();
+  const [node] = await db.listNodes();
+  const request = { egg_id: egg.egg_id, node_id: node.ptero_node_id, cpu: 200, ram: 1024, disk: 3072 };
+  // The panel answers only when the test says so.
+  let answer;
+  const asked = new Promise((resolve) => {
+    t.mock.method(pterodactyl, 'createServer', async () => {
+      resolve();
+      await new Promise((go) => { answer = go; });
+      return { id: 90, uuid: crypto.randomUUID(), identifier: 'waiting1' };
+    });
+  });
+  t.mock.method(pterodactyl, 'isConfigured', () => true);
+  t.mock.method(pterodactyl, 'getServer', async () => ({ id: 90 }));
+  t.mock.method(require('../src/services/panelAccounts'), 'ensurePanelUser', async () => {});
+  const creating = send('/api/servers', { ...request, name: 'waiting' }, otherId);
+  const early = await Promise.race([asked, creating]);
+  assert.equal(early, undefined, JSON.stringify(early));
+  const waiting = send('/api/servers', { ...request, name: 'after-ban' }, otherId);
+  const lowered = send(`/api/admin/users/discord-${otherId}/resources`, { cpu: 100, ram: 8192, disk: 40960, max_server: 3 });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await db.setUserBan(otherId, { ban: true, ban_expiry: 'never' });
+  answer();
+  assert.equal((await creating).status, 201);
+  assert.deepEqual(await waiting, { status: 401, body: { error: 'AUTH_REQUIRED' } }, 'a member banned while waiting');
+  assert.deepEqual([(await lowered).status, (await lowered).body.error], [409, 'QUOTA_BELOW_USAGE'], 'the new server counts');
+  await db.setUserBan(otherId, { ban: false });
+  await db.updateUserAdmin(ownerId, false);
+});
+
+test('an increase counts from what the panel reports, as the page does', { timeout: 15000 }, async (t) => {
+  await priceSetup(100);
+  for (const { id } of await db.listServersForUser(ownerId)) await db.deleteServerRecord(id);
+  await db.updateUserResources(ownerId, { cpu: 1000, ram: 8192, disk: 20480, max_server: 3, coin: 1000 });
+  const record = await createRecord('changed-on-panel');
+  await db.replaceServerPanelIdentity(record.id, { ...await db.getServerForUser(ownerId, record.id), ptero_server_id: 78 });
+  const limits = { cpu: 200, ram: 1024, disk: 1024 };
+  t.mock.method(pterodactyl, 'isConfigured', () => true);
+  t.mock.method(pterodactyl, 'getServer', async () => ({ id: 78, limits: { ...limits }, feature_limits: { databases: 0, backup: 0, allocations: 0 } }));
+  const sent = t.mock.method(pterodactyl, 'updateServerBuild', async (_server, values) => { Object.assign(limits, { cpu: values.cpu }); });
+  const saved = await send(`/api/servers/${record.identifier}/resources`, { cpu: 300, ram: 1024, disk: 1024, expected_price: 60 });
+  assert.deepEqual([saved.status, saved.body.server?.resource_update_price, sent.mock.callCount(), await coins()], [200, 60, 1, 940]);
 });

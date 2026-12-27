@@ -8,6 +8,7 @@ import { formatDate, number } from './format.js';
 // Browser API error codes and the messages that show them.
 const apiErrorKeys = {
   NOT_ENOUGH_COINS: 'errors.resources.notEnoughCoins',
+  COST_CHANGED: 'upgrade.costChanged',
   RESOURCES_NOTHING_SELECTED: 'errors.resources.noSelection',
   REDEEM_CODE_REQUIRED: 'errors.redeem.required',
   REDEEM_CODE_NOT_FOUND: 'errors.redeem.notFound',
@@ -28,6 +29,7 @@ const apiErrorKeys = {
   SERVER_CLAIM_REQUIRED: 'errors.server.claimFirst',
   SERVER_CLAIM_NOT_FOUND: 'errors.server.claimNotFound',
   SERVER_SAME_TYPE: 'errors.server.sameType',
+  SERVER_SUSPENDED: 'errors.server.suspended',
   SERVER_RECREATE_CONFIRM_REQUIRED: 'errors.server.confirmRecreate',
   SERVER_BELOW_EGG_MINIMUM: 'errors.server.belowMinimum',
   SERVER_DELETE_PENDING: 'errors.server.deletePending',

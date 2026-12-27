@@ -503,7 +503,7 @@ test('expired keys and demoted/banned/deleted owners fail closed', async () => {
   await inspection.prepare('UPDATE users SET ban = 1 WHERE discord_id = ?').run(adminId);
   try {
     assert.equal((await request('/api/v1/status', { token: other.token })).status, 401);
-    assert.equal((await request('/api/admin/api-keys', { headers: sessions[adminId] })).status, 403);
+    assert.equal((await request('/api/admin/api-keys', { headers: sessions[adminId] })).status, 401);
   } finally { await inspection.prepare('UPDATE users SET ban = 0 WHERE discord_id = ?').run(adminId); }
   await inspection.prepare('UPDATE api_keys SET created_by = NULL WHERE id = ?').run(other.key.id);
   assert.equal((await request('/api/v1/status', { token: other.token })).status, 401);
