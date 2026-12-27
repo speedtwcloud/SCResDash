@@ -2448,12 +2448,32 @@ body[data-theme="light"] .create-cost-summary {
   white-space: nowrap;
 }
 
-/* A redemption entry: the code on the row, what it added in a list that opens below it. */
-.log-rewards {
-  min-width: 0;
+.log-list.single-type .log-row {
+  grid-template-columns: minmax(0, 1fr) max-content;
 }
 
+/* A redemption entry: the code on the row, what it added in a list that opens below it.
+   The list takes the width under the time as well, so the time shares the first line with the code. */
+.log-rewards {
+  grid-row: 1;
+  grid-column: 2 / -1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.single-type .log-rewards {
+  grid-column: 1 / -1;
+}
+
+.log-rewards + time {
+  grid-row: 1;
+  grid-column: -2 / -1;
+}
+
+/* Only the text and the button open the entry. */
 .log-rewards summary {
+  width: fit-content;
+  max-width: calc(100% - 11rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2495,17 +2515,52 @@ body[data-theme="light"] .create-cost-summary {
   transition: transform 0.18s ease;
 }
 
+.log-rewards[open] .log-rewards-toggle {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
 .log-rewards[open] .log-rewards-toggle .icon {
   transform: none;
 }
 
+/* A tear line, then each amount under its name: two, four or eight to a line. */
 .log-rewards .reward-list {
-  max-width: 360px;
-  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line-strong);
 }
 
-.log-rewards .reward-list li:first-child {
-  border-top: 1px dashed var(--line);
+@container (min-width: 480px) {
+  .log-rewards .reward-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+}
+
+@container (min-width: 1040px) {
+  .log-rewards .reward-list {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+.log-rewards .reward-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 7px;
+  padding: 0;
+  border: 0;
+}
+
+.log-rewards .reward-list li strong {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: normal;
 }
 
 /* What a code gave, one item to a line: in an opened log entry and on the receipt. */
@@ -2638,6 +2693,8 @@ body[data-theme="light"] .create-cost-summary {
 }
 
 .reward-more:hover {
+  border-color: var(--primary-strong);
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface-solid));
   transform: translate(-50%, 60%);
 }
 
@@ -3495,8 +3552,24 @@ html.dialog-loading * {
     display: grid;
   }
 
+  /* The action and the time share the first line, so an opened entry keeps its time in sight. */
   .log-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .log-row > :is(span, .log-rewards) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .single-type .log-row time {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .log-rewards summary {
+    max-width: none;
   }
 
   .server-detail-hero,
@@ -3525,18 +3598,9 @@ html.dialog-loading * {
     width: 100%;
   }
 
-  .log-row time {
-    justify-self: start;
-    white-space: normal;
-  }
-
   .log-row .log-rewards-toggle {
     margin-block: 0;
     padding-block: 7px;
-  }
-
-  .log-rewards .reward-list {
-    max-width: none;
   }
 
   .redeem-receipt > button {

@@ -6,6 +6,7 @@
   "redeem.placeholder": "輸入兌換代碼",
   "redeem.receivedMany": "兌換成功，獲得 {count} 項",
   "redeem.receivedOne": "獲得 {amount} {label}",
+  "redeem.recent": "最近的兌換紀錄",
   "redeem.submit": "兌換",
   "redeem.subtitle": "輸入兌換代碼，領取可用的代幣或資源獎勵。",
   "redeem.success": "兌換成功",

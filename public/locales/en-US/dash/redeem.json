@@ -6,6 +6,7 @@
   "redeem.placeholder": "Enter redeem code",
   "redeem.receivedMany": "You received {count} rewards",
   "redeem.receivedOne": "You received {label} +{amount}",
+  "redeem.recent": "Recent redemptions",
   "redeem.submit": "Redeem",
   "redeem.subtitle": "Enter a redeem code to claim available coin or resource rewards.",
   "redeem.success": "Redeemed successfully",

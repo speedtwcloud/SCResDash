@@ -757,15 +757,16 @@ function logDetail(log) {
   `;
 }
 
-export function logList(logs, { filtered = false } = {}) {
+// showType: false leaves out the name of the action where a list holds only one kind.
+export function logList(logs, { filtered = false, showType = true } = {}) {
   if (!logs.length) return friendlyEmpty('', t(filtered ? 'logs.noResults' : 'common.none'), '', { kind: filtered ? 'search' : 'empty', className: 'empty feedback-compact' });
   return `
-    <div class="log-list">
+    <div class="log-list${showType ? '' : ' single-type'}">
       ${logs
         .map(
           (log) => `
             <article class="log-row">
-              <strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>
+              ${showType ? `<strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>` : ''}
               ${logDetail(log)}
               <time class="muted">${formatDate(log.operate_at)}</time>
             </article>

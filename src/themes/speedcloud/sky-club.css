@@ -213,7 +213,7 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
    and the form and the receipt share one height, so redeeming a code doesn't move the page. */
 .redeem-feature { --redeem-mascot: clamp(220px, 18.2vw, 320px); margin: 0 0 30px; grid-template-columns: auto minmax(0, 700px); justify-content: center; gap: clamp(56px, 7.5vw, 130px); min-height: clamp(380px, 28.5vw, 500px); padding: 34px 38px; background: linear-gradient(110deg, var(--club-lilac), var(--surface-solid)); border: 1px dashed var(--line-strong); border-radius: 24px; }
 .redeem-illustration { background: color-mix(in srgb, var(--club-paper) 65%, transparent); border-radius: 50%; aspect-ratio: 1; width: var(--redeem-mascot); justify-self: center; }
-.redeem-illustration img { width: calc(var(--redeem-mascot) * .87); height: calc(var(--redeem-mascot) * .77); filter: drop-shadow(0 5px 0 #ffffffa0); }
+.redeem-illustration img { width: calc(var(--redeem-mascot) * .87); height: calc(var(--redeem-mascot) * .77); filter: drop-shadow(0 5px 0 var(--club-paper)); }
 .redeem-illustration > span .icon { width: max(16px, var(--redeem-mascot) * .07); height: max(16px, var(--redeem-mascot) * .07); }
 .redeem-content h2 { font-size: clamp(1.25rem, .62rem + 1.1vw, 1.75rem); line-height: 1.5; letter-spacing: .01em; }
 .redeem-content p { font-size: clamp(.9rem, .55rem + .5vw, 1rem); }
@@ -223,6 +223,8 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
 .server-table th { background: color-mix(in srgb, var(--club-lilac) 22%, var(--surface-solid)); }
 .log-filter-form { border: 1px solid var(--line); background: var(--surface); }
 .log-row { border-left: 4px solid var(--club-sky); }
+.log-row:has(> .log-rewards[open]) { border-left-color: color-mix(in srgb, var(--primary-strong) 60%, var(--club-sky)); }
+.panel > h2 + .log-list { margin-top: 14px; }
 .tag, .status-badge { border-radius: 7px; }
 .resource-strip.dashboard-metrics { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; padding: 13px 8px; border: 1px solid var(--line); border-radius: 19px; background: var(--surface); }
 .resource-strip.dashboard-metrics > .metric-card, .resource-strip.dashboard-metrics > .metric-card:nth-child(-n + 3), .resource-strip.dashboard-metrics > .metric-card.metric-secondary { grid-column: auto; background: none; box-shadow: none; border: 0; border-right: 1px dashed var(--line); min-height: 76px; padding: 7px 15px; border-radius: 0; }

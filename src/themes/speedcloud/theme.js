@@ -677,8 +677,8 @@
           </div>
         </section>
         <section class="panel">
-          <h2>${t('logs.title')}</h2>
-          ${logList(logs.logs.filter((log) => log.operate_type === 'redeem').slice(0, 8))}
+          <h2>${t('redeem.recent')}</h2>
+          ${logList(logs.logs.filter((log) => log.operate_type === 'redeem').slice(0, 8), { showType: false })}
         </section>
       `;
     }
