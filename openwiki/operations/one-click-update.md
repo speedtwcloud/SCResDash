@@ -5,8 +5,10 @@ description: 從後台檢查版本、驗證封包、切換與試啟動，到故�
 tags: [operations, update, release, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:09:53.129Z
+    at: 2026-12-27T14:59:52.195Z
 sources:
+  - id: openwiki-source-3c099d9af7cba6b30d6eaf07
+    resource: repo://.gitattributes
   - id: openwiki-source-543ef4ed357f3e01c430928f
     resource: repo://contributing/PUBLISHING.md
   - id: openwiki-source-ac38ee680d2b758f4382f019
@@ -23,11 +25,13 @@ sources:
     resource: repo://src/services/update/index.js
   - id: openwiki-source-73d2c9c72e5fde74ab45a4f9
     resource: repo://src/services/update/signature.js
+  - id: openwiki-source-c80c67171f8d646818195d97
+    resource: repo://src/services/update/tarball.js
   - id: openwiki-source-54ea4135312fccf1aee537a4
     resource: repo://src/services/update/trust.json
   - id: openwiki-source-cb55ca5cbc7e1b4a02fb495f
     resource: repo://tests/update.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
+generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
 ---
 
 # 一鍵更新與發版簽章
@@ -45,7 +49,7 @@ generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
 
 更新器只選取 `dash.tar.gz`，比對下載長度及 SHA-256，預設還要求同名的 `.sig`。解壓前會檢查簽章，解壓時限制檔案型別、大小和路徑，保護站點資料。站長自己的圖片放在 `data/images/`，更新時保留；`public/` 會整個換掉，放在裡面的圖片會被移到備份資料夾。更新前的自動備份只含 `.env`、資料庫與程式檔案，圖片要另外備份。
 
-封包根目錄必須直接包含 `package.json`，套件名稱及版本須與站點和目標版本相符。v0.7.0 的更新器無法辨識新格式，既有站點須先[手動更新](../../docs/RELEASE.md#後續版本更新)到支援新格式的版本。
+封包根目錄必須直接包含 `package.json`，套件名稱及版本須與站點和目標版本相符。封包含有 `data/` 時，既有站點會拒絕安裝；儲存庫裡只為保留空資料夾而提交的 `data/images/.gitkeep` 由 `.gitattributes` 排除在封包外。v0.7.0 的更新器無法辨識新格式，既有站點須先[手動更新](../../docs/RELEASE.md#後續版本更新)到支援新格式的版本。
 
 ## 從預檢到重啟
 

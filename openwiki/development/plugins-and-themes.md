@@ -5,16 +5,20 @@ description: 從管理員控制台管理功能外掛、主題和語言包。說�
 tags: [plugins, themes, locales, recovery, admin]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:33:46.880Z
+    at: 2026-12-27T14:59:52.195Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
   - id: openwiki-source-2de5970ab1841f0fb3a5a4a6
     resource: repo://public/assets/app/admin-plugins.js
+  - id: openwiki-source-a9759771ef995dc073bda38d
+    resource: repo://public/assets/app/branding.js
   - id: openwiki-source-28438147ed6cbfc26ce25ba9
     resource: repo://public/assets/app/events.js
   - id: openwiki-source-6676490382e13f8924d89fae
     resource: repo://public/assets/app/extend-theme.js
+  - id: openwiki-source-fcb81264929a41b7cf6f6aa5
+    resource: repo://public/assets/app/member.js
   - id: openwiki-source-09668f81f7c9f6b9883f0f84
     resource: repo://public/assets/app/startup.js
   - id: openwiki-source-fc7c8e1a33355a124f21712f
@@ -37,7 +41,7 @@ sources:
     resource: repo://tests/plugins.test.js
   - id: openwiki-source-0fab86ca46c56f584bd4cf54
     resource: repo://tests/site-brand.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
+generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
 ---
 
 # 外掛套件、主題與救援
@@ -95,7 +99,11 @@ generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
 
 - `/api/bootstrap` 的 `pluginCards` 與 `languages` 來自 `publicExtensions()`，只包含已啟用且相容的套件。已啟用的語言包由 `/_dash-language/<id>/<version>/<code>.json` 提供給前端，缺少的鍵沿用英文。啟用語言包前會檢查是否與其他已啟用的語言包同碼，衝突時回傳 `PLUGIN_LANGUAGE_CONFLICT`。
 - SpeedCloud 是唯一的基本版面，位於 `src/themes/speedcloud/`。`sendIndex` 一律先放入 SpeedCloud 的樣式與腳本，再放站點選用的外部主題；外部主題只提供要改的部分，其餘沿用 SpeedCloud。主題資產使用 `/_dash-theme/<id>/<version>/…`，只提供 manifest 列出的 `styles`、`script`，以及 `assets/` 下非 JS、CSS 的檔案，回應帶一小時快取並以 ETag 重新驗證。首頁連結的樣式與腳本網址另帶內容雜湊，所以內容一變就會重新下載，不必升版。主題設定 `"baseStyles": false` 時，SpeedCloud 的樣式標籤仍在頁面上，但標成 `disabled`，主題故障時才啟用。
-- 腳本主題以 `window.SCResDashTheme = function (ui) { … }` 登錄工廠。Dash 在所有前端模組載入後，把凍結的 `ui` 物件傳入，`extend-theme.js` 把主題回傳的內容疊在 SpeedCloud 上：省略的函式沿用 SpeedCloud，`messages` 逐句合併，`mount` 與 `unmount` 先執行 SpeedCloud 的再執行主題的，`brandAsset` 回傳 `undefined` 的圖片沿用 SpeedCloud。主題自己提供 `renderShell` 時，SpeedCloud 的導覽 hooks 不會沿用。Dash 的函式不在 `window` 上，主題只能使用 `ui` 提供的部分，其中產生標記的函式（例如 `icon`、`pageHead`）回傳一般字串。SweetAlert2 在頁面畫好後才載入，主題初始化時 `window.Swal` 可能還不存在。`ui` 的內容與復原方式見 [前端與多語言](frontend-and-locales.md#站點品牌與主題)。頁面操作仍沿用核心路由、表單與 API。使用者的明暗選擇是個人偏好。
+- 腳本主題以 `window.SCResDashTheme = function (ui) { … }` 登錄工廠。Dash 在所有前端模組載入後，把凍結的 `ui` 物件傳入，`extend-theme.js` 把主題回傳的內容疊在 SpeedCloud 上：省略的函式沿用 SpeedCloud，`messages` 逐句合併，`mount` 與 `unmount` 先執行 SpeedCloud 的再執行主題的，`brandAsset` 回傳 `undefined` 的圖片沿用 SpeedCloud。主題自己提供 `renderShell` 時，SpeedCloud 的導覽 hooks 不會沿用。Dash 的函式不在 `window` 上，主題只能使用 `ui` 提供的部分，其中產生標記的函式（例如 `icon`、`pageHead`）回傳一般字串。SweetAlert2 在頁面畫好後才載入，主題初始化時 `window.Swal` 可能還不存在。`ui` 的內容與復原方式見 [前端與多語言](frontend-and-locales.md#站點品牌與主題)。頁面操作仍沿用核心路由、表單與 API。使用者的明暗選擇是個人偏好，切換時的暈開動畫由 Dash 處理，主題不必另做；`brandAsset` 依明暗回傳不同圖片時，Dash 會等圖片載入再開始，最多 0.3 秒。
+
+### 兌換頁的收據
+
+`renderRedeem(logs, receipt)` 的 `receipt` 只在剛兌換成功時有內容，其他時候是 `null`。有內容時，主題在表單的位置放 `ui.redeemReceipt(receipt)`，它畫出項目、數量與「再兌換一組」按鈕，一次顯示三項，超過時在清單內捲動。只接收 `logs` 的舊主題不必修改：頁面沒有 `[data-redeem-receipt]` 時，Dash 改用對話框請會員看下方的紀錄，所以紀錄要放在表單下方。紀錄用 `ui.logList(logs)`，會員可展開查看獲得的內容；傳入 `{ showType: false }` 會省略每列的動作名稱。資料來源與解析方式見[兌換收據與操作紀錄](frontend-and-locales.md#兌換收據與操作紀錄)。
 
 ## 判斷現在在哪一種版面
 

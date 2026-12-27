@@ -5,12 +5,14 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:33:46.880Z
+    at: 2026-12-27T14:59:52.195Z
 sources:
   - id: openwiki-source-62e74ab0fe461f562af2532d
     resource: repo://public/assets/app/admin-servers.js
   - id: openwiki-source-817c373a5536b940481fb9c7
     resource: repo://public/assets/app/admin-users.js
+  - id: openwiki-source-28438147ed6cbfc26ce25ba9
+    resource: repo://public/assets/app/events.js
   - id: openwiki-source-fcb81264929a41b7cf6f6aa5
     resource: repo://public/assets/app/member.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
@@ -33,7 +35,9 @@ sources:
     resource: repo://tests/member-servers.test.js
   - id: openwiki-source-74bf1786e945a3ac230b5eda
     resource: repo://tests/mysql-reconnect.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
+  - id: openwiki-source-d8d0039f782ba050267f2012
+    resource: repo://tests/redeem.test.js
+generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -45,6 +49,8 @@ Dash 用資料庫中的使用者配額與 `server_records` 控制資源使用，
 `db.getResourceUsage()` 從使用者取得 total，再加總非 `deleted` 且非 `pending_claim` 的伺服器，算出 used 與 remaining。CPU、RAM、disk、資料庫、備份、額外 allocation 與伺服器數量各自有上限；代幣是支付餘額，不是另一筆已使用 CPU。
 
 建立與調整的價格由後端使用資源價格計算，前端 quote 只供顯示，不能作為授權或扣款依據。建立時依新伺服器資源報價；調整資源時只對增加的部分計價，縮減不產生負價格。帳戶「擴充配額」和「修改某台伺服器配置」是兩條不同流程。
+
+站點設定 `server_create_price_percent`（0 至 100）決定建立伺服器與調高伺服器資源時收取定價的百分比，無條件進位；擴充配額一律收全額。所以項目加總 110、比例 50% 時，總計是 55，這是設定的結果。頁面會寫出計費比例，並隨輸入即時顯示費用。按下按鈕時前端先取後端報價，與畫面上的金額不同就不送出，改為更新費用並請會員確認，因此沒有另外的確認對話框。
 
 RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配額時回 409 `QUOTA_INSUFFICIENT`，管理員將總額調低於用量時回 409 `QUOTA_BELOW_USAGE`，以 `params.resource` 指出資源種類。
 
@@ -99,7 +105,7 @@ RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配�
 
 `POST /api/resources/upgrade` 可以選擇內建方案，或使用後端 quote 的多項資源變更。資料庫流程驗證允許的資源與代幣，在本地交易扣款、增加帳戶配額並寫日誌；它不會直接替現有遠端伺服器擴大 build。
 
-兌換碼先 trim 並轉大寫，在一筆寫入交易內檢查啟用、有效期間、同一使用者是否已兌換、single／最大使用次數。成功後在同一交易加入 redeem log、增加 used_count、發放代幣／配額並記錄活動，失敗 rollback。管理員可管理代碼與使用者配額、價格及日誌。
+兌換碼先 trim 並轉大寫，在一筆寫入交易內檢查啟用、有效期間、同一使用者是否已兌換、single／最大使用次數。成功後在同一交易加入 redeem log、增加 used_count、發放代幣／配額並記錄活動，失敗 rollback。入帳、活動日誌與 API 回應共用同一份數量，`redeemLogDetail()` 把獲得的項目寫進日誌說明，管理員之後修改代碼獎勵也不影響舊紀錄。加入這項記錄之前的日誌只有代碼，介面說明當時未記錄獲得內容。前端怎麼解析與顯示見[兌換收據與操作紀錄](../development/frontend-and-locales.md#兌換收據與操作紀錄)。管理員可管理代碼與使用者配額、價格及日誌。
 
 這些先讀後寫的資料函式都經過共用的 `src/database/transaction.js`。action 是 async 函式，`await` 之後的指令仍在同一交易；同一程序的交易依序執行。最外層在 SQLite 以 `BEGIN IMMEDIATE` 先取得寫入鎖，MySQL 以具名鎖加 `START TRANSACTION` 序列化不同程序的交易。巢狀呼叫使用 savepoint，可單獨回退內層修改。MySQL 在交易中斷線時整筆失敗，不會在新連線上接著寫入，見[資料層 API 與交易](../architecture/runtime-and-data.md#資料層-api-與交易)。不要在交易內等待面板請求，交易會一直持有寫入鎖。
 

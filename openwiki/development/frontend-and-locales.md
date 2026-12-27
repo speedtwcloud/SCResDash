@@ -5,7 +5,7 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:33:46.880Z
+    at: 2026-12-27T14:59:52.195Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -55,6 +55,8 @@ sources:
     resource: repo://public/assets/app/html.js
   - id: openwiki-source-a870c58e1801b9cd617308de
     resource: repo://public/assets/app/i18n.js
+  - id: openwiki-source-fcb81264929a41b7cf6f6aa5
+    resource: repo://public/assets/app/member.js
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
   - id: openwiki-source-7e0be5961e44f6aa6fe03e03
@@ -77,10 +79,14 @@ sources:
     resource: repo://public/locales/en-US/admin/settings/pterodactyl/pterodactyl.json
   - id: openwiki-source-fea5c6b6bdf7b2fb894c5413
     resource: repo://public/locales/zh-TW/admin/settings/pterodactyl/pterodactyl.json
+  - id: openwiki-source-3a4642fc171212514e69c329
+    resource: repo://public/locales/zh-TW/dash/logs.json
   - id: openwiki-source-035bd87851aea3b606512615
     resource: repo://scripts/check.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
+  - id: openwiki-source-94f012d51aa0a45617b98bc3
+    resource: repo://src/db.js
   - id: openwiki-source-a4f5cf3b968431b367b0ab3f
     resource: repo://src/server.js
   - id: openwiki-source-2f2b5a5f16a4c394d5a04abd
@@ -97,7 +103,7 @@ sources:
     resource: repo://tests/static-assets.test.js
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
+generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -115,7 +121,7 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只
 | `api.js` | `refreshBootstrap()`、共用 `api()` helper 與 `navigate()`。 |
 | `router.js` | 頁面路由表 `pageRoutes`、舊網址改寫與 `render()`。 |
 | `startup.js` | `start()` 註冊文件層級事件、`popstate`、離頁確認，以及登入後提示。 |
-| `events.js` | 點擊動作表 `clickActions`，以及 submit、change、input 的分派。 |
+| `events.js` | 點擊動作表 `clickActions`，以及 submit、change、input、scroll 的分派。 |
 | `shell.js` | `setShellContent()`、頁首、資源列、載入與錯誤回饋元件。 |
 | `theme.js` | 載入站點主題、交給主題的 `ui` 介面、主題失敗時的復原。 |
 | `i18n.js`、`messages.js` | 語言包載入與 `t()`；後端錯誤代碼與狀態文字的翻譯。 |
@@ -151,7 +157,7 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只
 
 ## 事件處理
 
-`start()` 在第一次渲染後呼叫 `preloadSwal()`，再對 `document` 一次性註冊 click、submit、change、input、keydown、focusin、invalid 與 reset 監聽，頁面重新渲染時不需重新綁定。
+`start()` 在第一次渲染後呼叫 `preloadSwal()`，再對 `document` 一次性註冊 click、submit、change、input、keydown、scroll、focusin、invalid 與 reset 監聽（scroll 不會冒泡，所以用 capture），頁面重新渲染時不需重新綁定。
 
 `clickActions` 是有順序的動作表。陣列項目 `[selector, handler]` 依序比對被點擊元素或其祖先，第一個符合的處理器執行後就結束這次點擊。純函式項目會對每次點擊執行，用來關閉點在外面的選單，之後繼續比對下一項。新增按鈕時，加上專屬的 `data-*` 屬性並在表中插入對應位置；較具體的選擇器要排在較寬的之前。表單提交則由 `handleSubmit()` 依表單 `id` 或 class 分派。
 
@@ -220,6 +226,12 @@ SpeedCloud 在 980px 以下（含 980px）把帳戶入口搬到手機頁首，�
 
 Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，前端移除該參數並讀取本人面板帳號的建議值。回應抵達後會再確認帳號和路徑都沒有改變；有差異才顯示可關閉的雙語對話框，提供面板連結和可複製的建議值。重新整理儀表板時不會再次彈出。
 
+## 兌換收據與操作紀錄
+
+`POST /api/redeem` 成功後，`handleSubmit()` 把回應的 `result` 放進 `state.redeemed` 並重新渲染，`redeemPage` 以 `renderRedeem(logs, receipt)` 交給主題，`receipt` 由 `messages.js` 的 `redeemRewards()` 產生。主題在表單的位置放 `ui.redeemReceipt(receipt)`，焦點移到收據標題；主題沒有輸出 `[data-redeem-receipt]` 時改開一個只有「確定」的對話框，請會員看下方紀錄。離開 `/redeem` 時 `render()` 會清掉 `state.redeemed`，重新整理後也不會再出現。
+
+`member.js` 的 `logList()` 把兌換紀錄畫成可展開的 `<details class="log-rewards">`，其他紀錄是一行文字。獲得內容由 `redeemLogRewards()` 從日誌說明解析，格式寫在 `src/db.js` 的 `redeemLogDetail()`，兩邊要一起改；較舊的紀錄沒有數量，只說明當時未記錄。`showType: false` 省略每列的動作名稱，用在只有一種動作的列表，例如兌換頁。展開後的排列依容器寬度分成兩欄、四欄或八欄。`/admin/logs` 仍用一行文字。
+
 ## 後端錯誤訊息的翻譯
 
 後端回傳的 `error` 通常是穩定的大寫代碼。`localizeApiMessage()` 依序處理：`AUTH_REQUIRED` 原樣保留；`RESOURCE_NEGATIVE`、`QUOTA_INSUFFICIENT` 等代碼先把資源鍵換成翻譯後的名稱；`apiErrorKeys` 中有對應的代碼或舊式訊息使用指定的語言鍵；其餘代碼查 `errors.api.<CODE>`；都沒有時才嘗試狀態文字對照或顯示原文。`apiErrorVars()` 把回應中的 `params` 帶入翻譯，並把 `retry_after` 秒數轉成 `{wait}`，速率限制訊息因此能顯示等待時間。
@@ -247,9 +259,9 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 
 ## 站點品牌與主題
 
-站點設定從資料庫的 `config` 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
+站點設定從資料庫的 `config` 經 `serializeConfig()` 送到前端，`applyDashboardConfig()` 依目前主題套用配色與各區塊 CSS 變數。主題選擇保存在 `dash.theme`。按下 `[data-theme-toggle]` 時，`revealTheme()` 用 View Transitions 讓新配色從按鈕暈開，每套主題都適用；瀏覽器不支援或使用者要求減少動態時直接切換。站長把面板調得很透明時，`--surface-solid`（輸入框與面板內層區塊）仍至少 90% 不透明，以維持可讀性。`brand.js` 決定圖示與標頭資產的解析方式；修改後台儲存路徑時，需同時確認頁首、sidebar 與初始載入畫面。
 
-站點標誌由 `branding.js` 的 `brandLockup()` 產生：站長選了圖片就顯示該圖片，否則一律顯示網站圖示與站名，與站名是什麼無關。`config.sidebar_banner` 為空字串代表沒有選圖片，後端不再代入網站圖示。
+站點標誌由 `branding.js` 的 `brandLockup()` 產生：站長選了圖片就顯示該圖片，否則一律顯示網站圖示與站名，與站名是什麼無關。站長填入 `/images/<名稱>-light.<副檔名>` 時，`brand.js` 的 `resolve()` 在深色底面改用同名的 `-dark` 圖片；沒有那張圖時，`branding.js` 的 `error` 監聽會換回站長填的圖片。只有標誌（`lockup`）會切換，網站圖示不會。`config.sidebar_banner` 為空字串代表沒有選圖片，後端不再代入網站圖示。
 
 Dash 只隨附 `public/assets/brand/` 的三張雲朵圖示（`speedcloud-avatar.svg`、`speedcloud-logo.svg`、`speedcloud-mark.svg`），沒有帶字的標誌，`public/` 與 `src/` 也不放其他圖片，有測試檢查清單。站長自己的圖片放在主機的 `data/images/`，路徑填 `/images/<檔名>`，更新時會保留。圖片用途與 `SpeedCloudBrand` 的介面見[品牌素材](../../public/assets/brand/README.md)。
 
@@ -257,7 +269,7 @@ Dash 只隨附 `public/assets/brand/` 的三張雲朵圖示（`speedcloud-avatar
 
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；不再隨附的內建圖片也只會換成對應的預設值一次。另外的測試檢查品牌 resolver 尊重已儲存的 icon/header，以及沒有選標誌的站點顯示圖示與站名。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
 
-`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList` 等共用函式，先交給 SpeedCloud 的 `window.SCResDashBaseTheme`，再交給站點主題的 `window.SCResDashTheme`。`extend-theme.js` 的 `extendTheme()` 把站點主題疊在 SpeedCloud 上，主題只需提供要改的部分。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、移除它的樣式、改用 SpeedCloud 並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
+`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList`、`redeemReceipt` 等共用函式，先交給 SpeedCloud 的 `window.SCResDashBaseTheme`，再交給站點主題的 `window.SCResDashTheme`。`extend-theme.js` 的 `extendTheme()` 把站點主題疊在 SpeedCloud 上，主題只需提供要改的部分。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、移除它的樣式、改用 SpeedCloud 並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
 
 站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 改用 SpeedCloud，再確認或切換全站主題。套件安裝、資產載入與復原流程見[外掛套件、主題與救援](plugins-and-themes.md)。
 

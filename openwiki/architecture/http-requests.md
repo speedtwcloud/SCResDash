@@ -5,7 +5,7 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:33:46.880Z
+    at: 2026-12-27T14:59:52.195Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
@@ -51,7 +51,7 @@ sources:
     resource: repo://tests/site-images.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
+generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -134,7 +134,7 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 
 ## 靜態資產與首頁
 
-首頁由 `sendIndex` 從 `public/index.html` 範本組成：插入 import map 與 `modulepreload`、依站點設定的站名與圖示（標題、網站圖示與載入畫面），以及 SpeedCloud 與目前主題的樣式和腳本，再把 `/assets/`、`/vendor/` 的 `href`／`src` 補上 `?v=<內容雜湊>`。首頁本身 `Cache-Control: no-store`，CSP 以 SHA-256 放行這次輸出的內嵌 import map。站名與圖示讀自資料庫，超過 1 秒或讀取失敗時改用 `.env` 的站名，首頁仍會開啟。
+首頁由 `sendIndex` 從 `public/index.html` 範本組成：插入 import map 與 `modulepreload`、依站點設定的站名與圖示（標題、網站圖示與載入畫面），以及 SpeedCloud 與目前主題的樣式和腳本，再把 `/assets/`、`/vendor/` 的 `href`／`src` 補上 `?v=<內容雜湊>`。首頁本身 `Cache-Control: no-store`，CSP 以 SHA-256 放行這次輸出的兩段內嵌腳本：import map，以及 `src/lib/assets.js` 的 `colorMode`。後者放在樣式表之前，讀到 `dash.theme` 為 `dark` 時，在 `<body>` 一出現就設定 `data-theme="dark"`，避免深色使用者每次載入先看到淺色畫面。新增內嵌腳本時，要把它的雜湊一併加進 `scriptHashes`。站名與圖示讀自資料庫，超過 1 秒或讀取失敗時改用 `.env` 的站名，首頁仍會開啟。
 
 - **版本與快取**：版本是檔案 SHA-256 的前 12 碼。`/assets/app/i18n.js` 的版本同時涵蓋 `public/locales/` 下所有檔案，因為它用自己的版本組語言檔網址。網址的 `?v=` 等於目前版本時回 `public, max-age=31536000, immutable`，否則回 `public, max-age=3600` 讓瀏覽器重新驗證。前端自行組出、沒有雜湊的網址（例如品牌圖片）走後者。
 - **主題檔案**：`/_dash-theme/` 的 CSS 與 JS 網址也帶內容雜湊，內容一變網址就變；回應一律是 `public, max-age=3600`。主題內的圖片網址沒有雜湊。
@@ -149,4 +149,4 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 
 - 新增瀏覽器 endpoint：在 `adminRoutes` 或 `memberRoutes` 加一列，錯誤丟代碼，並在兩種語言補訊息。會觸發面板建置或可被猜測的會員寫入，考慮在 `RULES` 與 `memberRateRules` 加專屬規則。
 - 新增前端模組：放進 `public/assets/app/` 即可進入 import map；`index.html` 與伺服器插入的網址不要手寫 `?v=`。
-- 相關測試：`tests/router.test.js`（比對與擷取）、`tests/rate-limit.test.js`（視窗、規則互不消耗、Retry-After、報價免計次）、`tests/error-codes.test.js`、`tests/session.test.js`（cookie 容錯、CSRF、非預期錯誤不外洩）、`tests/static-assets.test.js`（壓縮、ETag、內容雜湊、import map 與 CSP）、`tests/site-images.test.js`（站點圖片的類型、子資料夾與越界路徑）、`tests/site-brand.test.js`（首頁的站名、圖示與載入畫面）。這些測試在本機 HTTP 伺服器上執行，不代表反向代理或 CDN 的實際快取行為。
+- 相關測試：`tests/router.test.js`（比對與擷取）、`tests/rate-limit.test.js`（視窗、規則互不消耗、Retry-After、報價免計次）、`tests/error-codes.test.js`、`tests/session.test.js`（cookie 容錯、CSRF、非預期錯誤不外洩）、`tests/static-assets.test.js`（壓縮、ETag、內容雜湊、import map 與 CSP）、`tests/site-images.test.js`（站點圖片的類型、子資料夾與越界路徑）、`tests/site-brand.test.js`（首頁的站名、圖示、載入畫面，以及深色設定先於樣式表且通過 CSP）。這些測試在本機 HTTP 伺服器上執行，不代表反向代理或 CDN 的實際快取行為。

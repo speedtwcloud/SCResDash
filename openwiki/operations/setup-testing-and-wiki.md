@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-25T11:33:46.880Z
+    at: 2026-12-27T14:59:52.195Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -101,13 +101,15 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-f988e1802ff7ea79fe115cef
     resource: repo://tests/preview.js
+  - id: openwiki-source-d8d0039f782ba050267f2012
+    resource: repo://tests/redeem.test.js
   - id: openwiki-source-483a2f8533cf61b0c6ced0c6
     resource: repo://tests/setup-env.test.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-25T11:33:46.880Z" }
+generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -116,7 +118,7 @@ Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接
 
 ## 安裝與環境設定
 
-新站先建立 `/var/www/scresdash` 與其 `data/`，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)以 `dash` 帳號下載最新版的 `dash.tar.gz` 與 `dash.tar.gz.sha256`，核對後直接解壓至站點目錄，不剝除第一層路徑。指令不需要 GitHub token，因此只在儲存庫公開時能下載；目錄裡已有 `package.json` 時會停止，既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
+新站先建立 `/var/www/scresdash`、`data/` 與放站點圖片的 `data/images/`，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)以 `dash` 帳號下載最新版的 `dash.tar.gz` 與 `dash.tar.gz.sha256`，核對後直接解壓至站點目錄，不剝除第一層路徑。指令不需要 GitHub token，因此只在儲存庫公開時能下載；目錄裡已有 `package.json` 時會停止，既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
 
 在專案根目錄開啟分類設定選單。
 
@@ -204,7 +206,8 @@ git diff --check
 | `site-brand.test.js` | 首頁標題、圖示與載入畫面依站點設定、主題檔案的內容雜湊與載入順序 |
 | `extend-theme.test.js` | 外部主題只改一部分時沿用 SpeedCloud 的其餘內容 |
 | `update.test.js` | 封包、簽章、試啟動、維護及回退 |
-| `member-servers.test.js` | 會員只能刪除自己的伺服器，不能解除管理員設定的暫停 |
+| `member-servers.test.js` | 會員只能刪除自己的伺服器，不能解除管理員設定的暫停；調整資源與建立伺服器依報價比例扣款 |
+| `redeem.test.js` | 兌換後入帳、日誌與回應的數量一致，日誌說明能解析回獲得內容，舊紀錄不猜測數量 |
 | `logout.test.js` | 登出需要 POST 與 CSRF token、GET 不登出、跨站 POST 不清除 cookie |
 | `db-transaction.test.js` | 交易提交與回復、savepoint、交易輪流執行、`await` 後仍在同一交易、只能經 `transaction()` 開始或結束交易 |
 | `mysql-reconnect.test.js` | MySQL 斷線後哪些指令會重做一次、寫入不重送、交易整筆失敗，以及連線池讓讀取不必等交易 |

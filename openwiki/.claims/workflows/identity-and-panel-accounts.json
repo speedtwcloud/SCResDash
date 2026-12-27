@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:49c173fc2cfca1fd8690511b701cb4853fc41a5d30b0c3037c80e2fd1ae2fd05",
+  "pageVersion": "sha256:0841cdbefd2d7309cc49cdc98986a8e2fd33cee640c05cef7abf2a3f54ca0b5d",
   "claims": [
     {
       "id": "claim_038c535338454c2e8b7ab25b1ab161a7",
       "statement": "登入會先依規則與查詢結果判定並更新本地 Discord 使用者與旗標，依序拒絕停權、不在社群和缺少條款身分組，再同步已設定的面板帳號，成功後才綁定 session。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L91-L120",
+          "resource": "repo://src/server.js#L92-L121",
           "version": "repo-lines-v1:sha256:755f16cfb970bbd0e0c33da7b7cafdb8c809260fdfb12ab685f5fbc44577674d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNTg4ZWY4Nzk3ZTA2NzRkODcyYjlkYmEwMmFhOTRiZGFkMjQwYmFmMmRiYjBiZjE0ZjVkNTQ1YWVmN2JiNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1ZjY5NWIyZGI4MjMzNGUzZjcxMzY2NzdkZWY2NWFhZTdiYzgyNGU1NGYxMTQ2MjgxMWRjZjFiOGRmNWRkNDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFmZDE0NjE4MTZjM2M0MjcwNjNlM2Y4YWRjZjM0ODdiOWMzMzc4ZjdmNTU0MTc1YmIzNDMzYzliMmQyYTVhMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMGU3YmU2ZDk1MzRmNzFhODgxOWFmMGY1ZjBiZmRlN2U3OWUxMTdiOTA4ODkyNGUyMTk3OWViM2U5MjQ1OGQifQ"
         },
         {
@@ -21,7 +21,7 @@
       "statement": "OAuth callback 驗證 session state 並重新讀取登入規則，只有要求加入社群時才查詢成員，自動加入開啟且查無成員時嘗試加入後再查。查詢丟出錯誤導向 discord_check_failed，加入或重新查詢失敗導向 discord_join_failed。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L156-L217",
+          "resource": "repo://src/server.js#L157-L218",
           "version": "repo-lines-v1:sha256:2fd4af24376132e31167622b9597a5dad36c15cbc43050d4dea8ec907f6c52e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllMjM1ZjRiMmIwNDk1NzAzNDg5NTI0YWM4YTViYWU5MmE5NjVhMDc0NzY3YTk3NTUzZjMwMTBhOWNhNmY4ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjNzdlZTQxZTc5M2Y2Y2I0YzJjNTZkMDUzOTVmY2I2MjdmMjc2NTgzNTJjOWU4ZTU5ODJhMjk4MWQ3Y2Y2ODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYyZDRhM2U4MzQ4NDdiOWJiZmZhY2VjMjUzY2VkOWQ5NGVkYjU3MDdiYzc1NTJhNTFiZDQ2Y2ExZTVlNTA5OWEifQ"
         },
         {
@@ -149,8 +149,8 @@
           "version": "repo-lines-v1:sha256:ad15e78cfdd35ebe986d048d5cbfc3dbdc188edd9ce11331f981a9a61f475302:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3NDU4Nzk0ZDgyMjVlNGZkYTA0Y2UyOWM2NTg5ZjQ1MTVkZWEzZDI4ZDU2OTI3MzM5MzBlZDViZDU0NjVkZjNjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZmQxMmIwZjAwYTAwYmQ1YTIwNzA1ZDBmM2JhYTRkMDMzNzU5YmI0MmU2MWEwYTE4MTEwYWE4ODdiZGI2MzE0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJiYTAyYjcxYTdlMzQ2ZDM0MzQ2ZTgyNGI0YWI1OGI1YzZlYjM4YzdjMzk0NzhjOWJmYjEwYjY4MGVlZmQ1NDQ2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2NTYxN2M3YTUxODkxMmZhOTBhMzU3M2FkYmU4MzRlZTEzZmMwNDQ3Mjc3MDUwZmM3Yjc4NTU3MDJiMzE4YmUwIn0"
         },
         {
-          "resource": "repo://scripts/panel-prompts.js#L3-L38",
-          "version": "repo-lines-v1:sha256:0ff4a8ef30c7d5a5c32def498d67ebbbf7f0a4b7ce9ed5e40e822655068c0e01:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkM2U3MDY4ZWQzZDc4MDdlZmYzM2MxMTY3ZjEyNDM5MWZhNzBjODg0YmVhOTQ2ZGM3ZTBmNDk1YTc1N2ZkYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc2N2ViMjJjYTI5ZDNlNTg0ZmY4ODFhN2JiYjdkOWE0MTNhOTAyZTZlNjhkYWE0MzM0NDc1ZWU1MDc4OWFhYWYifQ"
+          "resource": "repo://scripts/panel-prompts.js#L4-L36",
+          "version": "repo-lines-v1:sha256:162cb0c1581f41742cfcc0db06e11a162a02aeb1873e95e7592313b7a54e64aa:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzMmIwMmI4NTUyNzk0ZDkzN2M3YmQwMmRiZDk1MjI4YjQ5YjVkMThjODNiYzQzNzQxZDdkZWI3MzY2ODVmN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0NjAwYjgwNjU3OWEzNTlkMWRiYWZkMDY5OWRlYjFlYzA3MTViNTA4MDM4MzEzOTExY2FjNWE4MGYzODIxZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjYTVmYWI5MWI2OWY4ZmI2MTBiZjZhZjM0MDU1NDVjMTI1NjQzYTMwZmYwMDk1OTQxNGQ5M2YyMTRhM2I3MTEifQ"
         }
       ]
     },
@@ -181,7 +181,7 @@
           "version": "repo-lines-v1:sha256:304d0ff596ec1be32dc041eae5945fd8f2b530e3a67b9adcb56c863944a95cef:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzIyNGM4NzJjZTM5YTRkNmE2NzBmMTA1ZjhlODNmYTlkYzBjZjE2YWQxMWMyYmI1YmU3YTkzZWMyM2UxMWY1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZhNzJhODIwYmE5OGY3NmE2ZTQ1MjI4MDMyNDYwYjc2YTQ4MmMyNDEwYjcxNTVhY2I0MDdkM2ZmNzllZjg5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjM1MjczZTIxYmYyMDkwNTE2NmY2MjE5Y2U0OTkyNjRiYWQ2YTdhMjY4NDEwMzAzZDk4ZGU3MGNiNzRkMzNjYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzkxNzE0NjgxYzllMDA0ZmU5NmQyODA0YzkyMGE4YmUyZDI2YjU1ZjIwMjU4ZDEzNzU4ZjAwMzI3M2ZlMGRiYSJ9"
         },
         {
-          "resource": "repo://src/server.js#L105-L121",
+          "resource": "repo://src/server.js#L106-L122",
           "version": "repo-lines-v1:sha256:0f1b749015c9845822de7ed731e0f088c12f585cacb61d7741e4ecff33c3d8c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZjFmZjg2YWU1OWI3ZTgxNjU0NGViOWRhZTgzMzg4MmIyNDNhMmU5Njc4MzM1MDRiODI3NzlmYTc3YjFmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0NmNhZDkxOTczOWM1ZmEwNjFjZjM3NGM3YTk2YTczODBiOTU4MmZjM2MxMjNmYTFjNmZkZTM3ZjZjM2EzOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkNjBmNjE5NzNkY2I4Zjg5ZGIyMmQ3NzZmZjE1Yzc4ODYxYzAxNWNjZmQ2MzY0YzUyY2RjOWU2ZGEzY2VjYjEifQ"
         },
         {
@@ -277,11 +277,11 @@
       "statement": "POST /auth/logout 需要與 session 相符的 CSRF token，成功後刪除 session 並清除 cookie；session 已不存在時回成功但保留 cookie；GET /auth/logout 只轉到 /dashboard，其他網站無法讓使用者登出。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L218-L229",
+          "resource": "repo://src/server.js#L219-L230",
           "version": "repo-lines-v1:sha256:5def90cce757218ce3fb59a4f53d023a2bab612f66eee5edcb6a9bf9d371a840:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5ODk1MTMyNjYyMGI2OGZiNjBhYzBmM2ExMzBiOTRiYWJmMzlmNGYxODdmZWY1N2I3YWI5ZDkyN2Y3N2M3NjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0YzczMzNjNzA4OTg1Y2JjM2QxOWI3MThmNjYzZmQ5MzA1OTdjZTZmYzAxNzVkNjFlNzhmZTAzOTUxMzlkMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiNTcyZDFkZWMyMjAwY2YzOTg2MDRkZTlmYTY3ODJmODllYmMzYmViOWU3NDYzMWMxMDk5YzY0Y2U1ZDVkMjUifQ"
         },
         {
-          "resource": "repo://src/server.js#L254-L264",
+          "resource": "repo://src/server.js#L255-L265",
           "version": "repo-lines-v1:sha256:6a995c1b11982e786f6934d4436d4b497c61ee01ebd276de20cc63cd10920404:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzZGU4NGY2NGNlOGI3Y2YzN2M1ZWQ1ZGNiZWI2ZGUzYzJlZWFmMWQxOTUzYTQ3MGUwNTIxMjlkYjE5OTc3NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwMDFiZjI3NGU4MzBhNzRlYjUxMDI3YmM4YTNiODA3ZWJlZDFkYTBiOWViY2UyNWU3Mjk4YmY1NjkxOTk3ZjcifQ"
         },
         {
@@ -299,11 +299,11 @@
       "statement": "三個登入開關各自依後台儲存的值、.env、自動推算的順序取值；要求的檢查無法執行或 .env 值無法辨識時規則標為 blocked，登入開始與 callback 都以 login_rules_invalid 拒絕所有人，包含管理員。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L123-L139",
+          "resource": "repo://src/server.js#L124-L140",
           "version": "repo-lines-v1:sha256:0fb88fb00904b6dce68800193eaa1da2ec9869e40e59a05fa16929348da878d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxNDI0YzA0MTk4MGUxYzZlNDU3YWFmYTZlYjhmZTAyNzM3YmI2NWM0NDhiZGJjZGYxMjdjODFjNTQzYmQ3N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYzhkMmNjODlmOGJjN2YwNzMxZTJjMjg2NDNhNjJjZDEwZjczMWIxMzBkYWE5ZmFhYzU5ZWQyMzgzYTE2NDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxOWI1Y2ZiNzg4MzY1ODUwNmIxNTQ3ZWQ1MDQxYTBhMjI0MDc1NjEzZjA2OTdhYjM4NzIwZjZkZmY2MDY2YjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2NjZlMGQzNTI1NzhmNzlmMmJhZTMwMGYzYTFmYTdlZDRiZjNlMjcwYjI0YzlhNDk2ZGQwNmFmZDk0MWU1ZmMifQ"
         },
         {
-          "resource": "repo://src/server.js#L171-L174",
+          "resource": "repo://src/server.js#L172-L175",
           "version": "repo-lines-v1:sha256:d2dc054d46ee507418926a833c1f02e66886d36720c667b796797e8015bad302:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGZkMzcxMDcyZjAwZDYxZjcyZDAxZTY2ZGI5MTRiN2JmNTg3NzJhNzRmMWZkMWIzZWJmZGMwZWJmZGViNzQwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ2Y2FkOTE5NzM5YzVmYTA2MWNmMzc0YzdhOTZhNzM4MGI5NTgyZmMzYzEyM2ZhMWM2ZmRlMzdmNmMzYTM5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWEwMzM5M2FjNmIyZWM3NmNkNGY5YmE5NTA4NDE0MzI0ZWRiYTM0YmNmY2YxNzRkY2ZkOTk4NjliNzA0ODI3OSJ9"
         },
         {
@@ -335,7 +335,7 @@
       "statement": "不要求加入社群時不呼叫 Bot，兩個旗標仍記為通過；guilds.join scope 只在自動加入生效時要求。",
       "evidence": [
         {
-          "resource": "repo://src/server.js#L193-L202",
+          "resource": "repo://src/server.js#L194-L203",
           "version": "repo-lines-v1:sha256:611778b5d7d5ea0c960dda202854ffe751c5a08e4a0064f78584a4dff1b5b560:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlYTM2OTNmNzk5YzExMjAwMzZmODVjM2NkMzRiNTA4NjAwYWZjMjAxMzMwMmYwNGNkMWFhNjJmYjU5OGY4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0NmNhZDkxOTczOWM1ZmEwNjFjZjM3NGM3YTk2YTczODBiOTU4MmZjM2MxMjNmYTFjNmZkZTM3ZjZjM2EzOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhY2ViZDZmODg3MTBhMzU3YTdjZDQ4ZDM5YmI5MmEwMmYxOWNiZDE3MTA0ZGU1MzMwZWJiOGE0NzI0YjU4ZmUifQ"
         },
         {
@@ -405,6 +405,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-25T11:33:46.880Z"
+    "at": "2026-12-27T14:59:52.195Z"
   }
 }
