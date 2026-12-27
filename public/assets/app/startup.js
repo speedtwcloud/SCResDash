@@ -13,7 +13,7 @@ import {
   confirmAdminEdits,
 } from './admin-users.js';
 import { render } from './router.js';
-import { handleClick, handleSubmit, handleChange, handleInput } from './events.js';
+import { handleClick, handleSubmit, handleChange, handleInput, handleScroll } from './events.js';
 import { theme, attachNavigation, unmountTheme } from './theme.js';
 import { resetLoginRulesForm } from './admin-login-rules.js';
 
@@ -31,6 +31,8 @@ export async function start() {
   document.addEventListener('change', handleChange);
   document.addEventListener('input', handleInput);
   document.addEventListener('keydown', handleKeydown);
+  // Scrolling doesn't bubble.
+  document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
   document.addEventListener('focusin', event => {
     if (event.target.closest('#admin-dashboard-settings-form')) revealDashboardField(event.target);
   });

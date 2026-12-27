@@ -195,7 +195,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `resourceStrip()`、`resourceDefinitions(resources)`、`resourceCard(item, index)` | 資源用量條與卡片 |
 | `dashboardServerLoading()` | 儀表板伺服器列表的載入狀態 |
 | `logList(logs)` | 操作紀錄列表 |
-| `redeemReceipt(receipt)` | 剛兌換到的項目、數量與「再兌換一組」按鈕，用在 `renderRedeem` |
+| `redeemReceipt(receipt)` | 剛兌換到的項目、數量與「再兌換一組」按鈕，用在 `renderRedeem`。一次顯示三項，超過時在清單內捲動 |
 | `number(value)`、`formatShortDate(value)`、`clampPercent(value, fallback)` | 數字、日期與百分比格式 |
 
 ### 殼層合約

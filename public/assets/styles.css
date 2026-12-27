@@ -2535,12 +2535,15 @@ body[data-theme="light"] .create-cost-summary {
 
 .redeem-receipt > h2 .icon {
   flex: none;
-  width: 28px;
-  height: 28px;
-  padding: 5px;
+  width: 1.1em;
+  height: 1.1em;
+  padding: 0.18em;
+  border: 2px solid;
   border-radius: 50%;
-  color: #fff;
-  background: #3f8f5b;
+  color: #4c9a5f;
+}
+
+.redeem-receipt > h2 .icon svg {
   stroke-width: 3;
 }
 
@@ -2548,27 +2551,80 @@ body[data-theme="light"] .create-cost-summary {
   overflow-wrap: anywhere;
 }
 
-.redeem-receipt .reward-list {
-  display: grid;
-  overflow: hidden;
-  padding: 0 18px;
+.redeem-receipt .reward-box {
+  position: relative;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface-solid);
 }
 
-/* A long list takes two columns where there is room. */
-.redeem-receipt .reward-list:has(> :nth-child(5)) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
-  column-gap: 36px;
+.redeem-receipt .reward-list {
+  padding: 0 18px;
+  border-radius: 15px;
 }
 
-/* Every line has a rule above it; the one above the first row falls under the edge of the box. */
 .redeem-receipt .reward-list li {
   gap: 10px;
-  margin-top: -1px;
-  padding: 12px 0;
-  border-top: 1px dashed var(--line);
+  min-height: 3.1rem;
+  padding: 4px 0;
+}
+
+.redeem-receipt .reward-list li > span:not(.icon) {
+  color: var(--muted);
+}
+
+/* Three lines at a time, so the card stays the same height whatever a code gives. */
+.redeem-receipt .reward-list:has(> :nth-child(4)) {
+  max-height: 9.3rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary-strong) 60%, transparent) transparent;
+}
+
+/* While there are lines below, the last one fades and a button on the edge says how many. */
+.redeem-receipt .reward-box:has(.reward-more) {
+  margin-bottom: 8px;
+}
+
+.redeem-receipt .reward-box:has(.reward-more:not([hidden]))::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0 0;
+  height: 14px;
+  border-radius: 0 0 0 15px;
+  background: linear-gradient(transparent, var(--surface-solid));
+  pointer-events: none;
+}
+
+.reward-more {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 50%;
+  min-height: 28px;
+  padding: 0 12px;
+  gap: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--primary-strong);
+  background: var(--surface-solid);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  transform: translate(-50%, 60%);
+}
+
+.reward-more:hover {
+  transform: translate(-50%, 60%);
+}
+
+.reward-more[hidden] {
+  display: none;
+}
+
+.reward-more .icon {
+  width: 14px;
+  height: 14px;
+  transform: rotate(180deg);
 }
 
 .redeem-receipt .reward-list strong {

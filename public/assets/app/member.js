@@ -580,12 +580,25 @@ export async function redeemPage() {
   return renderThemeView("renderRedeem", logs, state.redeemed && redeemRewards(state.redeemed));
 }
 
-function rewardList(rewards) {
+function rewardList(rewards, attributes = '') {
   const icons = Object.fromEntries([['coin', 'coin'], ...resourcePurchaseItems().map((item) => [item.resource, item.icon])]);
   return `
-    <ul class="reward-list">
+    <ul class="reward-list"${attributes}>
       ${rewards.map(({ name, label, amount }) => `<li>${icon(icons[name])}<span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong></li>`).join('')}
     </ul>
+  `;
+}
+
+// The receipt shows three rewards at a time. A longer list scrolls and says how many are still below.
+function receiptRewards(rewards) {
+  const below = rewards.length - 3;
+  if (below <= 0) return `<div class="reward-box">${rewardList(rewards)}</div>`;
+  // The keyboard scrolls the list itself, so the button is for the mouse and touch only.
+  return `
+    <div class="reward-box">
+      ${rewardList(rewards, ' tabindex="0" aria-labelledby="redeem-receipt-title"')}
+      <button class="reward-more" type="button" tabindex="-1" aria-hidden="true" data-reward-more>${icon('chevron')}<span>${escapeHtml(t('redeem.more', { count: number(below) }))}</span></button>
+    </div>
   `;
 }
 
@@ -598,10 +611,10 @@ export function redeemReceipt({ code, rewards }) {
       : t('redeem.success');
   return `
     <div class="redeem-receipt" data-redeem-receipt>
-      <h2 tabindex="-1">${icon('check')}${escapeHtml(title)}</h2>
-      <p>${escapeHtml(t(first ? 'logs.detail.redeemCode' : 'logs.detail.redeemEmpty', { code }))}</p>
-      ${rewards.length > 1 ? rewardList(rewards) : ''}
-      <button class="primary" type="button" data-redeem-again>${icon('gift')}${escapeHtml(t('redeem.again'))}</button>
+      <h2 id="redeem-receipt-title" tabindex="-1">${icon('check')}${escapeHtml(title)}</h2>
+      <p>${escapeHtml(t(first ? 'redeem.usedCode' : 'logs.detail.redeemEmpty', { code }))}</p>
+      ${rewards.length > 1 ? receiptRewards(rewards) : ''}
+      <button class="primary" type="button" data-redeem-again>${escapeHtml(t('redeem.again'))}</button>
     </div>
   `;
 }

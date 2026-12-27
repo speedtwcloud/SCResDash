@@ -609,6 +609,11 @@ const clickActions = [
       serverDetailSave.disabled = false;
     }
   }],
+  ['[data-reward-more]', (more) => {
+    const list = more.parentElement.querySelector('.reward-list');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollBy({ top: list.clientHeight, behavior: still ? 'instant' : 'smooth' });
+  }],
   ['[data-redeem-again]', async () => {
     state.redeemed = null;
     await render();
@@ -648,6 +653,19 @@ export async function handleClick(event) {
       return;
     }
   }
+}
+
+/** Keeps the number of rewards still below in step with the scrolled list of the receipt. */
+export function handleScroll({ target }) {
+  const more = target.parentElement?.querySelector(':scope > [data-reward-more]');
+  if (!more) return;
+  const edge = target.getBoundingClientRect().bottom;
+  const below = [...target.children].filter((item) => {
+    const { top, height } = item.getBoundingClientRect();
+    return top + height / 2 > edge;
+  }).length;
+  more.hidden = !below;
+  if (below) more.querySelector('span:last-child').textContent = t('redeem.more', { count: number(below) });
 }
 
 /** Moves to the receipt that replaced the form. False when the site's theme draws the redeem page without one. */
