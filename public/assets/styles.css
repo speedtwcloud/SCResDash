@@ -2060,6 +2060,10 @@ body[data-theme="light"] .resource-subtotal {
   margin-top: 21px;
 }
 
+.server-detail-panel .create-cost-summary[hidden] {
+  display: none;
+}
+
 .server-detail-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

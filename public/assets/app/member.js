@@ -480,7 +480,9 @@ export function updateServerResourceCost() {
     if (quote.percent && added(resource) < 0) note = t('manage.lowerNote');
     panel.querySelector(`[data-cost-note="${resource}"]`).textContent = note;
   }
-  updateSummaryMarkup(panel.querySelector('[data-server-resource-cost]'), resourceChangeCostHtml(quote));
+  const host = panel.querySelector('[data-server-resource-cost]');
+  host.hidden = !SERVER_PRICE_RESOURCES.some(added);
+  updateSummaryMarkup(host, resourceChangeCostHtml(quote));
 }
 
 function resourceSubtotalHtml(quote, coin) {
@@ -662,7 +664,7 @@ export async function serverDetailPage(path) {
         ${serverDetailInput(t('upgrade.resource.backup'), 'backup', server.backup)}
         ${serverDetailInput(t('upgrade.resource.databases'), 'databases', server.databases)}
       </div>
-      <div class="create-cost-summary" data-server-resource-cost>${resourceChangeCostHtml(localServerQuote(() => 0))}</div>
+      <div class="create-cost-summary" data-server-resource-cost hidden>${resourceChangeCostHtml(localServerQuote(() => 0))}</div>
 
       <div class="server-detail-actions">
         ${panelButton}
