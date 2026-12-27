@@ -95,25 +95,25 @@ async function completeLogin(profile, rules, member, session, res, options = {})
   let user = await db.upsertUserFromDiscord(profile, decision.flags);
   let reviewPanelProfile = false;
 
-  if (!decision.allowed) {
+  const refuse = async (reason) => {
     await auth.clearSessionUser(session);
-    redirectAuthError(res, decision.reason, decision.reason === 'banned'
+    redirectAuthError(res, reason, reason === 'banned'
       ? { reason: user.ban_reason || '未提供', expiry: user.ban_expiry || 'never' }
       : {});
-    return;
-  }
+  };
+  if (!decision.allowed) return refuse(decision.reason);
 
   if (pterodactyl.isConfigured() && !options.skipPanelSync) {
     try {
       const panelUser = await panelAccounts.ensurePanelUser(user);
       reviewPanelProfile = Boolean(rootAdminProfileSuggestions(panelUser, user, env.panelProvider));
-      user = await db.getUser(user.discord_id);
     } catch (error) {
       console.error('Panel user sync failed:', error);
-      await auth.clearSessionUser(session);
-      redirectAuthError(res, 'panel_sync_failed');
-      return;
+      return refuse('panel_sync_failed');
     }
+    // The panel can take a while. An administrator may have banned the member in the meantime.
+    user = await db.getUser(user.discord_id);
+    if (db.isBanActive(user)) return refuse('banned');
   }
 
   await auth.loginSession(session, user.discord_id, res);
@@ -131,7 +131,8 @@ function refuseBlockedRules(rules, res) {
 
 async function handleAuthStart(req, res) {
   const session = await auth.getOrCreateSession(req, res);
-  if (session.discord_id && await db.getUser(session.discord_id)) {
+  const current = session.discord_id ? await db.getUser(session.discord_id) : null;
+  if (current && !db.isBanActive(current)) {
     redirect(res, '/dashboard');
     return;
   }

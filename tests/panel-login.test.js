@@ -190,6 +190,20 @@ test('returning login preserves the password; acknowledgement removes it across 
   assert.equal(panelPasswords.get(first.bootstrap.user.panel_id), initial.password);
 });
 
+test('a ban set while the panel account is being prepared refuses the login', async (t) => {
+  const panelAccounts = require('../src/services/panelAccounts');
+  const prepare = panelAccounts.ensurePanelUser;
+  t.mock.method(panelAccounts, 'ensurePanelUser', async (user) => {
+    const panelUser = await prepare(user);
+    await db.setUserBan(user.discord_id, { ban: true, ban_reason: 'spam', ban_expiry: 'never' });
+    return panelUser;
+  });
+  const refused = await login();
+  assert.match(refused.location, /auth_error=banned/);
+  assert.equal(refused.bootstrap.user, null);
+  assert.equal((await request('/api/panel/initial-credentials', refused)).status, 401);
+});
+
 test('credentials require the owner session and acknowledgement requires CSRF and a matching ID', async () => {
   const owner = await login();
   const initial = await credentials(owner);

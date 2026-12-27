@@ -49,6 +49,7 @@
   "errors.server.nodeMissing": "找不到原本的節點設定，無法重新建立伺服器。",
   "errors.server.notFound": "找不到這台伺服器。",
   "errors.server.sameType": "此伺服器已經是這個類型。",
+  "errors.server.suspended": "伺服器暫停中，恢復後才能更改類型。",
   "errors.server.typeRestoreFailed": "更改類型失敗，且無法自動恢復伺服器。原因：{reason}；恢復失敗：{restoreReason}",
   "errors.server.typeRollback": "更改類型失敗，已使用原類型重新建立乾淨伺服器。原因：{reason}",
   "errors.validation.nonNegative": "{field} 不能是負數。",

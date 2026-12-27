@@ -49,6 +49,7 @@
   "errors.server.nodeMissing": "The original node configuration could not be found, so this server cannot be rebuilt.",
   "errors.server.notFound": "This server could not be found.",
   "errors.server.sameType": "This server is already using that type.",
+  "errors.server.suspended": "This server is suspended. Its type can be changed after it is resumed.",
   "errors.server.typeRestoreFailed": "Changing type failed and the server could not be restored automatically. Reason: {reason}; restore failed: {restoreReason}",
   "errors.server.typeRollback": "Changing type failed, so a clean server was rebuilt with the original type. Reason: {reason}",
   "errors.validation.nonNegative": "{field} cannot be negative.",
