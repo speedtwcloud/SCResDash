@@ -5,10 +5,12 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T14:59:52.195Z
+    at: 2026-12-27T15:52:00.821Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
+  - id: openwiki-source-748d348da13e21302290a871
+    resource: repo://docs/setup/security.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-2feb538ae98643b8319b980c
@@ -69,7 +71,7 @@ sources:
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
+generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
 ---
 
 # 執行架構與資料所有權
@@ -155,7 +157,9 @@ MySQL 重開或閒置逾時（`wait_timeout`）會切斷連線。連線池裡每
 
 `apiStore.js` 和網站業務共用同一個 `Database`，所以 `/api/v1` 寫入的業務資料、活動日誌與重試紀錄在同一交易提交或回復。
 
-一般伺服器操作分開處理面板請求與本地資料。以建立伺服器為例，Dash 會驗證配額、依價格扣款、呼叫面板，再寫入本地紀錄；失敗時嘗試退款。這不是跨系統原子交易，不能推論遠端成功後本地失敗會自動刪除遠端資源。排查時需對照兩邊實際狀態，見[伺服器與資源流程](../workflows/servers-and-resources.md)。
+一般伺服器操作分開處理面板請求與本地資料。以建立伺服器為例，Dash 會驗證配額、依價格扣款、呼叫面板，再寫入本地紀錄；失敗時嘗試退款，面板已建立時也嘗試刪除那台伺服器。這不是跨系統原子交易，補償動作本身可能失敗，排查時仍需對照兩邊實際狀態。
+
+交易不能跨面板請求持有，所以同一位會員的伺服器操作改由 `src/api.js` 的 `inMemberQueue()` 排隊，管理員調整該會員的配額、帳號或伺服器也排同一個佇列。佇列只存在目前程序的記憶體，多程序部署時不能互相排隊，正式環境應以單一程序執行 Dash，見[伺服器與資源流程](../workflows/servers-and-resources.md#同一會員的請求依序處理)。
 
 ## 面板綁定與遷移
 

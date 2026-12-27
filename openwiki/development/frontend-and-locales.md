@@ -5,7 +5,7 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T14:59:52.195Z
+    at: 2026-12-27T15:52:00.821Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -103,7 +103,7 @@ sources:
     resource: repo://tests/static-assets.test.js
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
+generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -231,6 +231,12 @@ Root 管理員登入後，若儀表板網址帶有 `review-panel-profile=1`，�
 `POST /api/redeem` 成功後，`handleSubmit()` 把回應的 `result` 放進 `state.redeemed` 並重新渲染，`redeemPage` 以 `renderRedeem(logs, receipt)` 交給主題，`receipt` 由 `messages.js` 的 `redeemRewards()` 產生。主題在表單的位置放 `ui.redeemReceipt(receipt)`，焦點移到收據標題；主題沒有輸出 `[data-redeem-receipt]` 時改開一個只有「確定」的對話框，請會員看下方紀錄。離開 `/redeem` 時 `render()` 會清掉 `state.redeemed`，重新整理後也不會再出現。
 
 `member.js` 的 `logList()` 把兌換紀錄畫成可展開的 `<details class="log-rewards">`，其他紀錄是一行文字。獲得內容由 `redeemLogRewards()` 從日誌說明解析，格式寫在 `src/db.js` 的 `redeemLogDetail()`，兩邊要一起改；較舊的紀錄沒有數量，只說明當時未記錄。`showType: false` 省略每列的動作名稱，用在只有一種動作的列表，例如兌換頁。展開後的排列依容器寬度分成兩欄、四欄或八欄。`/admin/logs` 仍用一行文字。
+
+## 會花費代幣的表單
+
+建立伺服器、擴充配額與儲存伺服器變更都透過 `member.js` 的 `sendOnce(form, request)` 送出。等待回應時整個表單設為 `inert`，不能編輯也不能再送一次。會收費的請求帶 `expected_price`，也就是畫面目前顯示的金額；前端不另外向後端詢價，金額由 bootstrap 的單價與計費比例算出，後端在扣款前核對。
+
+後端回 `COST_CHANGED` 時沒有扣款，`showCurrentPrices()` 會重新取得單價、伺服器目前的資源與類型下限，更新畫面上的費用並保留會員輸入的數量，由會員決定是否再送一次。新增會收費的操作時沿用這兩個函式。計費規則見[伺服器與資源流程](../workflows/servers-and-resources.md#配額價格與使用量)。
 
 ## 後端錯誤訊息的翻譯
 

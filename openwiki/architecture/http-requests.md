@@ -5,7 +5,7 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T14:59:52.195Z
+    at: 2026-12-27T15:52:00.821Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
@@ -51,7 +51,7 @@ sources:
     resource: repo://tests/site-images.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
+generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -83,10 +83,12 @@ Dash 只有一個 HTTP handler：`src/server.js` 的 `router`。它依路徑把�
 | 2 | 其他 `/api/v<數字>` 路徑 | 404 `API_VERSION_NOT_FOUND`，不會落到 session 驗證 |
 | 3 | 取得或建立 session；`GET /api/bootstrap` 在這裡回應，未登入也能取得設定、CSRF token 與語言清單 | — |
 | 4 | 非 `GET`／`HEAD`／`OPTIONS` 需要 `x-csrf-token` 與 session 的 CSRF secret 相符（固定時間比較） | 419 `CSRF_TOKEN_INVALID` |
-| 5 | session 必須對應存在的使用者 | 401 `AUTH_REQUIRED` |
+| 5 | session 必須對應存在且未停權的使用者 | 401 `AUTH_REQUIRED` |
 | 6 | `/api/admin*` 進入管理員路由表；使用者必須 `admin = 1` 且未停權 | 403 `ADMIN_REQUIRED`，表中沒有的路徑 404 `ADMIN_API_NOT_FOUND` |
 | 7 | 會員請求先檢查速率限制 | 429 `RATE_LIMITED` |
 | 8 | 會員路由表比對 | 404 `API_NOT_FOUND` |
+
+`currentUser()` 把有效停權視為未登入。停權會解除該會員所有 session，這項檢查另外涵蓋停權當下正在登入的 session，bootstrap 也因此不會回傳停權者的資料。
 
 管理員請求在第 6 步就離開，不套用會員速率限制。讀取面板帳號建議與初始憑證的會員路由另外以 `rejectPanelAccess` 要求帳號狀態為 `normal`，也就是未停權，而且上次登入記錄的社群與條款旗標都通過。站點不要求的檢查在登入時就記為通過，見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)。
 
@@ -98,7 +100,9 @@ Dash 只有一個 HTTP handler：`src/server.js` 的 `router`。它依路徑把�
 
 - `adminRoutes`：控制台統計、系統更新、外掛、站點與面板設定、API key、節點與 Egg、用戶、兌換碼、伺服器與日誌。用戶與兌換碼列表接受 `q`、`status`、`type`、`role`、`guild`、`terms`、`order`、`page`、`size`，由資料庫搜尋與分頁後回傳該頁與總數。
   Discord 登入規則有獨立的路由：`GET /api/admin/settings/discord` 立即回傳規則與遮罩後的設定，不等 Discord；`GET`／`POST /api/admin/settings/discord/check` 回傳 Bot 檢查結果，`POST` 會重新檢查；只有 `POST /api/admin/settings/discord/rules` 能修改規則。
-- `memberRoutes`：資源與報價、伺服器建立、改名、更換類型、調整資源、繼承與刪除、兌換碼、語言偏好、面板帳號提示與密碼重設、個人日誌。
+- `memberRoutes`：資源與配額擴充、伺服器建立、改名、更換類型、調整資源、繼承與刪除、兌換碼、語言偏好、面板帳號提示與密碼重設、個人日誌。
+
+會員的伺服器寫入（建立、改名、更換類型、調整資源、繼承、刪除）都經過 `inMemberTurn()`，同一位會員一次只處理一個，輪到時重新確認帳號，見[同一會員的請求依序處理](../workflows/servers-and-resources.md#同一會員的請求依序處理)。沒有獨立的報價路由，價格由前端依 bootstrap 的單價計算、後端在送出時核對。
 
 會員的伺服器 API 沒有暫停、解除暫停或重灌；暫停與解除暫停只在 `adminRoutes`。目前使用者的資料由 `GET /api/bootstrap` 提供。
 
@@ -116,7 +120,7 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 | `server.rebuild` | 每 10 分鐘 5 次 | `/api/servers/:id/egg` |
 | `panel.password` | 每 15 分鐘 3 次 | `/api/panel/reset-password` |
 
-`GET`、`HEAD`、`OPTIONS` 與路徑以 `/quote` 結尾的報價請求不計次。一個請求同時套用 `write` 與一條專屬規則；只要任一規則已滿，整個請求被拒且不消耗其他規則的額度。被拒時回 429，body 為 `{ "error": "RATE_LIMITED", "retry_after": <秒> }`，並設定相同秒數的 `Retry-After` 標頭；前端把 `retry_after` 轉成「請等多久」的文字。
+`GET`、`HEAD`、`OPTIONS` 不計次。一個請求同時套用 `write` 與一條專屬規則；只要任一規則已滿，整個請求被拒且不消耗其他規則的額度。被拒時回 429，body 為 `{ "error": "RATE_LIMITED", "retry_after": <秒> }`，並設定相同秒數的 `Retry-After` 標頭；前端把 `retry_after` 轉成「請等多久」的文字。
 
 計數只存在目前程序的記憶體：重啟後歸零，多程序部署時每個程序各算各的，超過 50,000 個主體時先丟掉最舊的紀錄。要依來源 IP 限制或跨程序共享上限，需在反向代理處理。`/api/v1` 的每把 key 限流則存在資料庫，與這裡無關。
 
@@ -149,4 +153,4 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 
 - 新增瀏覽器 endpoint：在 `adminRoutes` 或 `memberRoutes` 加一列，錯誤丟代碼，並在兩種語言補訊息。會觸發面板建置或可被猜測的會員寫入，考慮在 `RULES` 與 `memberRateRules` 加專屬規則。
 - 新增前端模組：放進 `public/assets/app/` 即可進入 import map；`index.html` 與伺服器插入的網址不要手寫 `?v=`。
-- 相關測試：`tests/router.test.js`（比對與擷取）、`tests/rate-limit.test.js`（視窗、規則互不消耗、Retry-After、報價免計次）、`tests/error-codes.test.js`、`tests/session.test.js`（cookie 容錯、CSRF、非預期錯誤不外洩）、`tests/static-assets.test.js`（壓縮、ETag、內容雜湊、import map 與 CSP）、`tests/site-images.test.js`（站點圖片的類型、子資料夾與越界路徑）、`tests/site-brand.test.js`（首頁的站名、圖示、載入畫面，以及深色設定先於樣式表且通過 CSP）。這些測試在本機 HTTP 伺服器上執行，不代表反向代理或 CDN 的實際快取行為。
+- 相關測試：`tests/router.test.js`（比對與擷取）、`tests/rate-limit.test.js`（視窗、規則互不消耗、Retry-After、各規則上限）、`tests/error-codes.test.js`、`tests/session.test.js`（cookie 容錯、CSRF、非預期錯誤不外洩）、`tests/static-assets.test.js`（壓縮、ETag、內容雜湊、import map 與 CSP）、`tests/site-images.test.js`（站點圖片的類型、子資料夾與越界路徑）、`tests/site-brand.test.js`（首頁的站名、圖示、載入畫面，以及深色設定先於樣式表且通過 CSP）。這些測試在本機 HTTP 伺服器上執行，不代表反向代理或 CDN 的實際快取行為。

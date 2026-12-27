@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T14:59:52.195Z
+    at: 2026-12-27T15:52:00.821Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -109,7 +109,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
+generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -151,7 +151,7 @@ MySQL 和 Dash 在同一台主機時，systemd 服務檔在 `After=` 加上 `mys
 
 啟動訊息會列出站點與 provider、port、模式、APP_URL、資料庫種類、OAuth 設定、登入規則與來源（`Sign-in rules`），以及背景執行的 Discord 設定檢查與面板連線測試。核對模式、網址與登入規則後，仍需以瀏覽器驗證登入、管理員連線測試、節點與 Egg 同步及主要功能。npm 顯示的套件名稱／版本來自 `package.json`；動態站點名稱在 `[Dash] Service:` 行。
 
-會員操作依 Discord ID 限流，詳見 [HTTP 請求與限流](../architecture/http-requests.md)。部署時另依[安全設定](../../docs/setup/security.md)檢查反向代理及來源流量。
+會員操作依 Discord ID 限流，詳見 [HTTP 請求與限流](../architecture/http-requests.md)。限流計數與同一會員的請求排隊都在程序記憶體內，正式環境以單一程序執行 Dash。部署時另依[安全設定](../../docs/setup/security.md)檢查反向代理及來源流量。
 
 ## 管理員命令
 
@@ -206,7 +206,7 @@ git diff --check
 | `site-brand.test.js` | 首頁標題、圖示與載入畫面依站點設定、主題檔案的內容雜湊與載入順序 |
 | `extend-theme.test.js` | 外部主題只改一部分時沿用 SpeedCloud 的其餘內容 |
 | `update.test.js` | 封包、簽章、試啟動、維護及回退 |
-| `member-servers.test.js` | 會員只能刪除自己的伺服器，不能解除管理員設定的暫停；調整資源與建立伺服器依報價比例扣款 |
+| `member-servers.test.js` | 會員只能刪除自己的伺服器，不能解除或以換類型繞過管理員設定的暫停；調整資源與建立伺服器依比例扣款，價格不符時不扣款；同一會員的請求依序處理，排隊期間被停權就不執行 |
 | `redeem.test.js` | 兌換後入帳、日誌與回應的數量一致，日誌說明能解析回獲得內容，舊紀錄不猜測數量 |
 | `logout.test.js` | 登出需要 POST 與 CSRF token、GET 不登出、跨站 POST 不清除 cookie |
 | `db-transaction.test.js` | 交易提交與回復、savepoint、交易輪流執行、`await` 後仍在同一交易、只能經 `transaction()` 開始或結束交易 |

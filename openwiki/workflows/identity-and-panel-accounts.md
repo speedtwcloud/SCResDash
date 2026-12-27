@@ -5,7 +5,7 @@ description: 從登入規則的三個開關、Discord OAuth 與社群條款檢�
 tags: [authentication, discord, login-rules, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T14:59:52.195Z
+    at: 2026-12-27T15:52:00.821Z
 sources:
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
@@ -47,6 +47,8 @@ sources:
     resource: repo://tests/login-rules.test.js
   - id: openwiki-source-3b302ee6628ea5b3ef28f0b1
     resource: repo://tests/logout.test.js
+  - id: openwiki-source-dda7fcb14b21e844c0242299
+    resource: repo://tests/member-servers.test.js
   - id: openwiki-source-d1eebe3dab1883dac31296c9
     resource: repo://tests/panel-identity.test.js
   - id: openwiki-source-1225e75baf43a14232997634
@@ -55,7 +57,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
-generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
+generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -64,13 +66,13 @@ Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。
 
 ## OAuth 到登入完成
 
-1. `GET /auth/discord` 取得或建立匿名 session。已登入且本地使用者仍存在時，直接導向 dashboard。
+1. `GET /auth/discord` 取得或建立匿名 session。已登入、本地使用者仍存在且未停權時，直接導向 dashboard。停權者會重新走一次登入，才看得到停權說明。
 2. 讀取目前的[登入規則](#登入規則)。規則無法執行時以 `login_rules_invalid` 拒絕。正常流程產生隨機 state，存在 session，再導向 Discord，要求 identify 與 email scopes；只有自動加入生效時才加上 guilds.join。
 3. Callback 核對 code 與 session 中的 state，並重新讀取規則，因為登入途中規則可能已改變。接著交換 access token 並取得 Discord 使用者。`discord_name` 保存顯示名稱（`global_name`，沒有時用 `username`），`discord_username` 保存小寫的 Discord 使用者名稱，後者用來命名面板帳號。
 4. 只有規則要求加入社群時才用 Bot 查詢成員。查無成員且自動加入開啟時，用使用者的 OAuth token 加入社群，再重新查詢。查詢丟出錯誤導向 `discord_check_failed`，加入或重新查詢失敗導向 `discord_join_failed`，這兩種情況都不寫入使用者資料。
-5. `completeLogin()` 以 `decide()` 判定結果並更新本地使用者與旗標。依序拒絕有效停權（`banned`）、不在社群（自動加入開啟時為 `not_in_discord`，關閉時為 `guild_required`）與缺少條款身分組（`terms`）。面板已設定時同步帳號，成功才綁定 session、記錄登入並導向 `/dashboard`。
+5. `completeLogin()` 以 `decide()` 判定結果並更新本地使用者與旗標。依序拒絕有效停權（`banned`）、不在社群（自動加入開啟時為 `not_in_discord`，關閉時為 `guild_required`）與缺少條款身分組（`terms`）。面板已設定時同步帳號，並在同步後重新讀取使用者、再檢查一次停權，因為等待面板的期間管理員可能已停權。都通過才綁定 session、記錄登入並導向 `/dashboard`。
 
-拒絕原因放在登入頁網址的 `auth_error`，由前端顯示對應說明。OAuth 交換、使用者讀取與面板同步失敗也有各自的錯誤碼。面板同步失敗會清除 session 的使用者綁定，不會假裝完成登入。
+拒絕原因放在登入頁網址的 `auth_error`，由前端顯示對應說明。OAuth 交換、使用者讀取與面板同步失敗也有各自的錯誤碼。任何拒絕都會清除 session 的使用者綁定，不會假裝完成登入。
 
 `fetchGuildMember()` 在使用者是成員時回傳 `{ roles }`，不在社群時回傳 `null`，是否符合規則由 `decide()` 判斷。Discord 的成員查詢回 404 時依錯誤碼區分兩種情況：Unknown Member（或沒有錯誤碼）代表使用者不在社群；Unknown Guild（10004）代表 Bot 不在設定的社群，屬於站點設定錯誤，丟出錯誤而導向 `discord_check_failed`，不會再嘗試自動加入。其他失敗同樣丟出錯誤。所有 Bot 請求都經過 `botRequest()`，錯誤帶有 `kind`（例如 `unauthorized`、`rate_limited`、`timeout`），訊息不含 token。
 
@@ -91,6 +93,7 @@ Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。
 - **要求的檢查無法執行時，所有人都不能登入，包含管理員。** 例如開啟社群檢查卻沒有社群 ID 或 Bot Token、要求身分組卻沒有身分組 ID 或關閉了社群檢查，或 `.env` 填了無法辨識的值。`resolveRules()` 把這些列為 `errors` 並標示 `blocked`，登入開始與 callback 各擋一次。訪客只看到 `login_rules_invalid`，原因寫在伺服器日誌（每分鐘最多一次）與後台。
 - **不要求加入社群時，任何 Discord 帳號都能登入並領取預設資源。** 這時不呼叫 Bot，`in_dc_server` 與 `agree_terms` 仍記為通過，不能當成使用者真的加入或同意。後台與 [Dash API](../integrations/dash-api.md#endpoint-與-scope) 以 `requirements` 標示站點是否要求該項檢查。只填了部分 Discord 設定時也屬於這種情況，啟動日誌與後台會警告設定不完整。
 - **規則變嚴只在下次登入生效。** 登入後不會重新檢查社群與身分組，已登入的 session 可繼續使用。
+- **停權立即生效。** 停權會解除該會員的所有 session。`src/api.js` 的 `currentUser()` 另外把有效停權視為未登入，涵蓋停權當下剛完成登入的 session；排隊中的伺服器請求輪到時也會再檢查一次。
 - **帳號狀態有共用定義。** `accountState()` 依停權與兩個旗標得出 `banned`、`incomplete` 或 `normal`，介面、對外 API 與 `rejectPanelAccess` 共用。`db.listAdminUserPage()` 用 SQL 重複同一套條件來篩選，修改時兩處要一起改。
 
 ### Discord 設定檢查
@@ -148,7 +151,7 @@ Root 管理員成功登入後，若面板缺少 Discord external ID 或 username
 
 本人透過 `GET /api/panel/initial-credentials` 讀取提示；該 endpoint 還要求目前帳號未有效停權且保有社群／條款 flags。提示不出現在一般 bootstrap。重新整理或再次登入可繼續取得尚未確認且未過期的內容。
 
-個人資料提醒與初始憑證的讀取、確認都會執行 `rejectPanelAccess`，有有效停權、缺少社群或條款旗標時回 403 `AUTH_REQUIRED`。確認請求缺少有效的字串 ID 時回 400 `CREDENTIAL_ID_REQUIRED`。
+個人資料提醒與初始憑證的讀取、確認都會執行 `rejectPanelAccess`，缺少社群或條款旗標時回 403 `AUTH_REQUIRED`；有效停權在更早的 session 檢查就回 401。確認請求缺少有效的字串 ID 時回 400 `CREDENTIAL_ID_REQUIRED`。
 
 使用者確認保存時，以 DELETE 與 matching credential ID 刪除，並通過 CSRF。過期、panel_id 不符、解密失敗或換 secret 時，內容不會被交付；損壞密文可被刪除而不阻擋登入。以 UUID 比對刪除也避免舊對話框的延遲確認刪掉新的提示。
 

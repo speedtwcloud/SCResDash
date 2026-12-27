@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T14:59:52.195Z
+    at: 2026-12-27T15:52:00.821Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -75,7 +75,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-27T14:59:52.195Z" }
+generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -143,7 +143,7 @@ npm --silent run environment:setup
 | 位置 | 修改前要追蹤的關係 |
 | --- | --- |
 | `src/server.js`、`src/env.js` | 啟動、認證路由、HTTP 分派、目前工作目錄與執行設定 |
-| `src/api.js`、`src/lib/router.js`、`src/lib/rateLimit.js` | 瀏覽器 API 的路由表、會員與管理員權限、限流與穩定錯誤代碼 |
+| `src/api.js`、`src/lib/router.js`、`src/lib/rateLimit.js` | 瀏覽器 API 的路由表、會員與管理員權限、限流與穩定錯誤代碼；`inMemberQueue()` 讓同一會員的伺服器請求依序處理，`assertShownPrice()` 在扣款前核對畫面金額 |
 | `src/db.js`、`src/database/transaction.js` | 配額、兌換碼、後台清單的伺服器端分頁與巢狀交易；資料層 API 全部回傳 Promise，先讀後寫的函式包在交易裡 |
 | `src/database/connection.js`、`sqlite.js`、`mysql.js` | 兩種資料庫共用的非同步介面與交易排隊、SQLite 單一連線、MySQL 連線池（`MYSQL_POOL_SIZE`）、斷線後的重連規則，以及交易中斷線的處理 |
 | `src/services/update/`、`scripts/release-key.js` | `dash.tar.gz` 來源與驗證、信任公鑰、備份、切換、試啟動與重啟 |
