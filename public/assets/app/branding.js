@@ -231,7 +231,8 @@ export function applyDashboardConfig(config = {}) {
   const panelBlur = Math.round(backgroundBlurPercent * 0.16);
   const backgroundBlur = Math.round(backgroundBlurPercent * 0.42);
   document.body.style.setProperty('--surface', rgbaColor(panelColor, panelAlpha));
-  document.body.style.setProperty('--surface-solid', rgbaColor(panelColor, Math.min(panelAlpha + 0.04, 1)));
+  // Fields and the blocks inside a panel stay readable however transparent the site makes its panels.
+  document.body.style.setProperty('--surface-solid', rgbaColor(panelColor, Math.min(Math.max(panelAlpha + 0.04, 0.9), 1)));
   document.body.style.setProperty('--surface-2', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.28), panelAlpha));
   document.body.style.setProperty('--menu-bg', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.08), menuAlpha));
   document.body.style.setProperty('--menu-bg-2', rgbaColor(mixRgb(panelColor, palette.panelMix, 0.24), Math.min(menuAlpha + 0.02, 1)));

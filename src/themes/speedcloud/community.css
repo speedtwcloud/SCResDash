@@ -618,8 +618,10 @@ body.motion-paused *, body.motion-paused *::before, body.motion-paused *::after 
   .resource-buy-input { grid-column: auto; }
   .resource-subtotal { grid-template-columns: 1fr; gap: 20px; padding: 19px 16px; }
   .resource-subtotal > button { grid-column: auto; }
-  .resource-summary-list { gap: 6px; }
+  .resource-summary-list { display: grid; gap: 6px; }
   .resource-summary-list li { font-size: .8125rem; }
+  .resource-summary-list li:not(.muted) { min-height: 0; padding: 0; border: 0; background: none; }
+  .resource-summary-list li .icon { display: none; }
   .server-detail-hero, .server-detail-meta, .server-detail-actions { gap: 12px; }
   .server-detail-hero h2 { font-size: 1.23rem; overflow-wrap: anywhere; }
   .server-detail-grid, .server-detail-inline { grid-template-columns: 1fr; gap: 12px; }
