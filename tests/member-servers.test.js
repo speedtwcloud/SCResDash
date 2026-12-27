@@ -25,18 +25,22 @@ const sessions = {};
 let server;
 let base;
 
+async function signIn(id) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const csrf = crypto.randomUUID();
+  const sessionId = crypto.randomUUID();
+  await db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: csrf,
+    expiresAt: new Date(Date.now() + 86400000).toISOString() });
+  await db.attachSessionUser(sessionId, id);
+  sessions[id] = { Cookie: `dash_session=${token}`, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' };
+}
+
 before(async () => {
   await fixture.setup();
   await db.init();
   for (const id of [ownerId, otherId]) {
     await db.upsertUserFromDiscord({ discord_id: id, discord_name: `User ${id.slice(-1)}`, email: `${id}@example.test`, avatar_url: '' }, { inDiscord: true, agreeTerms: true });
-    const token = crypto.randomBytes(32).toString('base64url');
-    const csrf = crypto.randomUUID();
-    const sessionId = crypto.randomUUID();
-    await db.createSession({ id: sessionId, tokenHash: crypto.createHmac('sha256', env.sessionSecret).update(token).digest('hex'), csrfToken: csrf,
-      expiresAt: new Date(Date.now() + 86400000).toISOString() });
-    await db.attachSessionUser(sessionId, id);
-    sessions[id] = { Cookie: `dash_session=${token}`, 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' };
+    await signIn(id);
   }
   server = http.createServer((req, res) => {
     handleApi(req, res, new URL(req.url, env.appUrl)).catch(() => { res.writeHead(500); res.end(); });
@@ -198,4 +202,54 @@ test('a session attached while its member was being banned gives no access', asy
   assert.equal((await get('/api/bootstrap'))[1].user, null);
   await db.setUserBan(otherId, { ban: false });
   assert.equal((await get('/api/servers'))[0], 200, 'lifting the ban gives the access back');
+});
+
+test('a request that waited is checked again, and administrator changes wait for it', { timeout: 15000 }, async (t) => {
+  await priceSetup(100);
+  require('../src/lib/rateLimit').reset();
+  await signIn(otherId);
+  await db.updateUserResources(otherId, { cpu: 200, ram: 8192, disk: 40960, databases: 0, backup: 0, additional_port: 0, max_server: 3, coin: 1000 });
+  await db.updateUserAdmin(ownerId, true);
+  const [egg] = await db.listEggs();
+  const [node] = await db.listNodes();
+  const request = { egg_id: egg.egg_id, node_id: node.ptero_node_id, cpu: 200, ram: 1024, disk: 3072 };
+  // The panel answers only when the test says so.
+  let answer;
+  const asked = new Promise((resolve) => {
+    t.mock.method(pterodactyl, 'createServer', async () => {
+      resolve();
+      await new Promise((go) => { answer = go; });
+      return { id: 90, uuid: crypto.randomUUID(), identifier: 'waiting1' };
+    });
+  });
+  t.mock.method(pterodactyl, 'isConfigured', () => true);
+  t.mock.method(pterodactyl, 'getServer', async () => ({ id: 90 }));
+  t.mock.method(require('../src/services/panelAccounts'), 'ensurePanelUser', async () => {});
+  const creating = send('/api/servers', { ...request, name: 'waiting' }, otherId);
+  const early = await Promise.race([asked, creating]);
+  assert.equal(early, undefined, JSON.stringify(early));
+  const waiting = send('/api/servers', { ...request, name: 'after-ban' }, otherId);
+  const lowered = send(`/api/admin/users/discord-${otherId}/resources`, { cpu: 100, ram: 8192, disk: 40960, max_server: 3 });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await db.setUserBan(otherId, { ban: true, ban_expiry: 'never' });
+  answer();
+  assert.equal((await creating).status, 201);
+  assert.deepEqual(await waiting, { status: 401, body: { error: 'AUTH_REQUIRED' } }, 'a member banned while waiting');
+  assert.deepEqual([(await lowered).status, (await lowered).body.error], [409, 'QUOTA_BELOW_USAGE'], 'the new server counts');
+  await db.setUserBan(otherId, { ban: false });
+  await db.updateUserAdmin(ownerId, false);
+});
+
+test('an increase counts from what the panel reports, as the page does', { timeout: 15000 }, async (t) => {
+  await priceSetup(100);
+  for (const { id } of await db.listServersForUser(ownerId)) await db.deleteServerRecord(id);
+  await db.updateUserResources(ownerId, { cpu: 1000, ram: 8192, disk: 20480, max_server: 3, coin: 1000 });
+  const record = await createRecord('changed-on-panel');
+  await db.replaceServerPanelIdentity(record.id, { ...await db.getServerForUser(ownerId, record.id), ptero_server_id: 78 });
+  const limits = { cpu: 200, ram: 1024, disk: 1024 };
+  t.mock.method(pterodactyl, 'isConfigured', () => true);
+  t.mock.method(pterodactyl, 'getServer', async () => ({ id: 78, limits: { ...limits }, feature_limits: { databases: 0, backup: 0, allocations: 0 } }));
+  const sent = t.mock.method(pterodactyl, 'updateServerBuild', async (_server, values) => { Object.assign(limits, { cpu: values.cpu }); });
+  const saved = await send(`/api/servers/${record.identifier}/resources`, { cpu: 300, ram: 1024, disk: 1024, expected_price: 60 });
+  assert.deepEqual([saved.status, saved.body.server?.resource_update_price, sent.mock.callCount(), await coins()], [200, 60, 1, 940]);
 });

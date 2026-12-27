@@ -537,7 +537,19 @@ export async function showCurrentPrices() {
     if (label) label.textContent = number(price);
   }
   updateResourceSubtotal();
+  // A change made on the panel meanwhile moves what an increase counts from. Amounts the member typed stay.
+  const detail = document.querySelector('[data-server-detail]');
+  if (detail instanceof HTMLElement) {
+    const { server } = await api(`/api/servers/${encodeURIComponent(detail.dataset.serverUid || '')}`);
+    for (const resource of SERVER_PRICE_RESOURCES) detail.querySelector(`input[name="${resource}"]`)?.setAttribute('value', server[resource]);
+  }
   updateServerResourceCost();
+  // The minimum of a type is part of the price of a new server.
+  const picked = document.querySelector('#create-server-form [data-egg-input]');
+  if (picked instanceof HTMLInputElement) {
+    state.catalog = await api('/api/catalog');
+    applyEggMinimums(picked.value);
+  }
   updateCreateServerCost();
 }
 
