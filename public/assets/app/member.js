@@ -3,8 +3,8 @@
 import { root, state, icon, escapeHtml } from './core.js';
 import { t, resourceLabel } from './i18n.js';
 import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText, resourceAmountLabel, redeemLogRewards } from './messages.js';
-import { dialog, notify } from './dialogs.js';
-import { api } from './api.js';
+import { notify } from './dialogs.js';
+import { api, refreshBootstrap } from './api.js';
 import { formatDate, number, formatMib } from './format.js';
 import { pageHead, feedbackKind, friendlyEmpty, loadingState } from './shell.js';
 import { dashboardPluginCards } from './admin-plugins.js';
@@ -525,33 +525,24 @@ function quoteItemText(item) {
   return `${resourceLabel(item.resource, false)} +${resourceAmountLabel(item.resource, item.amount)}`;
 }
 
-/** Items and total of a quote laid out as a receipt, for the dialog that confirms a purchase. */
-function resourceConfirmHtml(quote) {
-  return `
-    <dl class="cost-receipt">
-      ${(quote.items || []).map((item) => `<div><dt>${escapeHtml(quoteItemText(item))}</dt><dd>${number(item.price)}</dd></div>`).join('')}
-      <div class="cost-receipt-total">
-        <dt>${t('upgrade.confirmSpend')}</dt>
-        <dd>${icon('coin')} ${number(quote.total_price)}</dd>
-      </div>
-    </dl>
-  `;
-}
-
 export async function buyResources() {
   const resources = resourcePurchasePayload();
-  const quoteData = await api('/api/resources/upgrade/quote', {
+  const shown = localResourceQuote(resources).total_price;
+  const { quote } = await api('/api/resources/upgrade/quote', {
     method: 'POST',
     body: JSON.stringify({ resources }),
   });
-  const result = await dialog({
-    icon: 'question',
-    title: t('upgrade.confirmTitle'),
-    html: resourceConfirmHtml(quoteData.quote),
-    showCancelButton: true,
-    confirmButtonText: t('upgrade.confirmBuy'),
-  });
-  if (!result.isConfirmed) return;
+  // Never charge an amount the member has not seen: prices can change while the page is open.
+  if (quote.total_price !== shown) {
+    await refreshBootstrap();
+    for (const { resource, price } of state.bootstrap.resourcePrices || []) {
+      const label = document.querySelector(`[data-unit-price="${resource}"]`);
+      if (label) label.textContent = number(price);
+    }
+    updateResourceSubtotal();
+    notify(t('upgrade.costChanged'), 'error');
+    return;
+  }
   const data = await api('/api/resources/upgrade', {
     method: 'POST',
     body: JSON.stringify({ resources }),
@@ -559,7 +550,8 @@ export async function buyResources() {
   state.bootstrap.user = data.user;
   state.bootstrap.resources = data.resources;
   notify(t('upgrade.success'));
-  render();
+  // The button works again once this returns, so wait until the page no longer holds the amounts just bought.
+  await render();
 }
 
 export async function resourcesPage() {
@@ -577,7 +569,7 @@ export async function resourcesPage() {
           <span class="resource-buy-icon">${icon(item.icon)}</span>
           <span class="resource-buy-main">
             <span class="resource-buy-title">${escapeHtml(item.label)}</span>
-            <span class="resource-buy-price">${escapeHtml(item.priceLabel)} ${icon('coin')} <strong>${unitPrice}</strong></span>
+            <span class="resource-buy-price">${escapeHtml(item.priceLabel)} ${icon('coin')} <strong data-unit-price="${escapeHtml(item.resource)}">${unitPrice}</strong></span>
           </span>
           <span class="resource-buy-input">
             <input data-resource-purchase name="${escapeHtml(item.resource)}" type="number" inputmode="numeric" min="0" step="1" value="0" aria-label="${escapeHtml(t('upgrade.amountAria', { resource: item.label }))}" />

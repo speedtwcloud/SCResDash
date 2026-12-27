@@ -10,7 +10,6 @@
   "manage.changeTypeWarningBody": "Different server types may need different files. To avoid issues caused by old data, the server environment will be rebuilt. The main connection port will be kept when possible, but server files will be cleared. Please back up anything you need first.",
   "manage.changeTypeWarningConfirm": "I backed up my files",
   "manage.changeTypeWarningTitle": "Changing Type Will Rebuild the Server",
-  "manage.costChanged": "The cost has changed. Check it, then try again.",
   "manage.delete": "Delete",
   "manage.deleteConfirmBody": "This cannot be undone. Files on this server will be removed too, so make sure anything important is backed up.",
   "manage.deleteConfirmTitle": "Delete this server?",

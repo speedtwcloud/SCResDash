@@ -10,7 +10,6 @@
   "manage.changeTypeWarningBody": "不同類型需要的檔案可能不相同。為了避免舊資料造成問題，系統會重新建立伺服器環境。主要連線端口會盡量保留，但伺服器檔案會清空，請先備份需要保留的資料。",
   "manage.changeTypeWarningConfirm": "我已備份，繼續",
   "manage.changeTypeWarningTitle": "更改伺服器類型會重新建立環境",
-  "manage.costChanged": "費用已更新，請確認後再按一次。",
   "manage.delete": "刪除",
   "manage.deleteConfirmBody": "刪除後將無法復原，伺服器內的檔案也會一併移除。請先確認需要的資料都已備份。",
   "manage.deleteConfirmTitle": "刪除這台伺服器？",

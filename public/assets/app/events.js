@@ -571,7 +571,7 @@ const clickActions = [
         if (quote.total_price !== Number(serverDetailSave.dataset.shownCost)) {
           await refreshBootstrap();
           updateServerResourceCost();
-          notify(t('manage.costChanged'), 'error');
+          notify(t('upgrade.costChanged'), 'error');
           return;
         }
       }
