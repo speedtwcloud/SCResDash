@@ -2448,12 +2448,32 @@ body[data-theme="light"] .create-cost-summary {
   white-space: nowrap;
 }
 
-/* A redemption entry: the code on the row, what it added in a list that opens below it. */
-.log-rewards {
-  min-width: 0;
+.log-list.single-type .log-row {
+  grid-template-columns: minmax(0, 1fr) max-content;
 }
 
+/* A redemption entry: the code on the row, what it added in a list that opens below it.
+   The list takes the width under the time as well, so the time shares the first line with the code. */
+.log-rewards {
+  grid-row: 1;
+  grid-column: 2 / -1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.single-type .log-rewards {
+  grid-column: 1 / -1;
+}
+
+.log-rewards + time {
+  grid-row: 1;
+  grid-column: -2 / -1;
+}
+
+/* Only the text and the button open the entry. */
 .log-rewards summary {
+  width: fit-content;
+  max-width: calc(100% - 11rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2495,35 +2515,205 @@ body[data-theme="light"] .create-cost-summary {
   transition: transform 0.18s ease;
 }
 
+.log-rewards[open] .log-rewards-toggle {
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+}
+
 .log-rewards[open] .log-rewards-toggle .icon {
   transform: none;
 }
 
-.log-rewards ul {
-  max-width: 360px;
-  margin: 14px 0 0;
+/* A tear line, then each amount under its name: two, four or eight to a line. */
+.log-rewards .reward-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line-strong);
+}
+
+@container (min-width: 480px) {
+  .log-rewards .reward-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+}
+
+@container (min-width: 1040px) {
+  .log-rewards .reward-list {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+.log-rewards .reward-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 7px;
+  padding: 0;
+  border: 0;
+}
+
+.log-rewards .reward-list li strong {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: normal;
+}
+
+/* What a code gave, one item to a line: in an opened log entry and on the receipt. */
+.reward-list {
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.log-rewards li {
+.reward-list li {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 9px 0;
+}
+
+.reward-list li + li {
   border-top: 1px dashed var(--line);
 }
 
-.log-rewards li .icon {
+.reward-list li .icon {
   width: 16px;
   height: 16px;
   color: var(--primary-strong);
 }
 
-.log-rewards li strong {
+.reward-list li strong {
   margin-inline-start: auto;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* The receipt takes the place of the redeem form. */
+.redeem-receipt {
+  display: grid;
+  gap: 14px;
+  scroll-margin-block: 96px 32px;
+  animation: feedbackAppear 0.35s ease both;
+}
+
+.redeem-receipt > h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.redeem-receipt > h2:focus {
+  outline: none;
+}
+
+.redeem-receipt > h2 .icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  padding: 0.18em;
+  border: 2px solid;
+  border-radius: 50%;
+  color: #4c9a5f;
+}
+
+.redeem-receipt > h2 .icon svg {
+  stroke-width: 3;
+}
+
+.redeem-receipt > p {
+  overflow-wrap: anywhere;
+}
+
+.redeem-receipt .reward-box {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-solid);
+}
+
+.redeem-receipt .reward-list {
+  padding: 0 18px;
+  border-radius: 15px;
+}
+
+.redeem-receipt .reward-list li {
+  gap: 10px;
+  min-height: 3.1rem;
+  padding: 4px 0;
+}
+
+.redeem-receipt .reward-list li > span:not(.icon) {
+  color: var(--muted);
+}
+
+/* Three lines at a time, so the card stays the same height whatever a code gives. */
+.redeem-receipt .reward-list:has(> :nth-child(4)) {
+  max-height: 9.3rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--primary-strong) 60%, transparent) transparent;
+}
+
+/* While there are lines below, the last one fades and a button on the edge says how many. */
+.redeem-receipt .reward-box:has(.reward-more) {
+  margin-bottom: 8px;
+}
+
+.redeem-receipt .reward-box:has(.reward-more:not([hidden]))::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0 0;
+  height: 14px;
+  border-radius: 0 0 0 15px;
+  background: linear-gradient(transparent, var(--surface-solid));
+  pointer-events: none;
+}
+
+.reward-more {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 50%;
+  min-height: 28px;
+  padding: 0 12px;
+  gap: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--primary-strong);
+  background: var(--surface-solid);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  transform: translate(-50%, 60%);
+}
+
+.reward-more:hover {
+  border-color: var(--primary-strong);
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface-solid));
+  transform: translate(-50%, 60%);
+}
+
+.reward-more[hidden] {
+  display: none;
+}
+
+.reward-more .icon {
+  width: 14px;
+  height: 14px;
+  transform: rotate(180deg);
+}
+
+.redeem-receipt .reward-list strong {
+  font-size: 1.05rem;
+}
+
+.redeem-receipt > button {
+  justify-self: start;
 }
 
 .empty {
@@ -3362,8 +3552,24 @@ html.dialog-loading * {
     display: grid;
   }
 
+  /* The action and the time share the first line, so an opened entry keeps its time in sight. */
   .log-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .log-row > :is(span, .log-rewards) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .single-type .log-row time {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .log-rewards summary {
+    max-width: none;
   }
 
   .server-detail-hero,
@@ -3392,18 +3598,13 @@ html.dialog-loading * {
     width: 100%;
   }
 
-  .log-row time {
-    justify-self: start;
-    white-space: normal;
-  }
-
   .log-row .log-rewards-toggle {
     margin-block: 0;
     padding-block: 7px;
   }
 
-  .log-rewards ul {
-    max-width: none;
+  .redeem-receipt > button {
+    justify-self: stretch;
   }
 
   .info-list div {

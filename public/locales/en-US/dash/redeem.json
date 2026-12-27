@@ -1,9 +1,15 @@
 {
+  "redeem.again": "Redeem another code",
   "redeem.done": "OK",
   "redeem.logHint": "What you received is listed in the activity log below.",
+  "redeem.more": "{count} more",
   "redeem.placeholder": "Enter redeem code",
+  "redeem.receivedMany": "You received {count} rewards",
+  "redeem.receivedOne": "You received {label} +{amount}",
+  "redeem.recent": "Recent redemptions",
   "redeem.submit": "Redeem",
   "redeem.subtitle": "Enter a redeem code to claim available coin or resource rewards.",
   "redeem.success": "Redeemed successfully",
-  "redeem.title": "Redeem Code"
+  "redeem.title": "Redeem Code",
+  "redeem.usedCode": "Code {code} has been used"
 }

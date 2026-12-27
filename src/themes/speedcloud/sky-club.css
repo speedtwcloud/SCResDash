@@ -209,14 +209,22 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
 .resource-buy-card:nth-child(even) { border-top-color: var(--club-lilac); }
 .resource-buy-icon { color: var(--club-ink); }
 .resource-subtotal { border-radius: 20px; background: color-mix(in srgb, var(--club-lilac) 25%, var(--surface-solid)); }
-.redeem-feature { max-width: 960px; margin: 0 auto 30px; grid-template-columns: 1fr 1.3fr; min-height: 340px; background: linear-gradient(110deg, var(--club-lilac), var(--surface-solid)); border: 1px dashed var(--line-strong); border-radius: 24px; }
-.redeem-illustration { background: color-mix(in srgb, var(--club-paper) 65%, transparent); border-radius: 50%; aspect-ratio: 1; width: min(240px, 100%); justify-self: center; }
-.redeem-illustration img { filter: drop-shadow(0 5px 0 #ffffffa0); }
-.redeem-content h2 { line-height: 1.5; letter-spacing: .01em; }
+/* As wide as the other blocks of the page and about a third as high. Everything in it grows with the page,
+   and the form and the receipt share one height, so redeeming a code doesn't move the page. */
+.redeem-feature { --redeem-mascot: clamp(220px, 18.2vw, 320px); margin: 0 0 30px; grid-template-columns: auto minmax(0, 700px); justify-content: center; gap: clamp(56px, 7.5vw, 130px); min-height: clamp(380px, 28.5vw, 500px); padding: 34px 38px; background: linear-gradient(110deg, var(--club-lilac), var(--surface-solid)); border: 1px dashed var(--line-strong); border-radius: 24px; }
+.redeem-illustration { background: color-mix(in srgb, var(--club-paper) 65%, transparent); border-radius: 50%; aspect-ratio: 1; width: var(--redeem-mascot); justify-self: center; }
+.redeem-illustration img { width: calc(var(--redeem-mascot) * .87); height: calc(var(--redeem-mascot) * .77); filter: drop-shadow(0 5px 0 var(--club-paper)); }
+.redeem-illustration > span .icon { width: max(16px, var(--redeem-mascot) * .07); height: max(16px, var(--redeem-mascot) * .07); }
+.redeem-content h2 { font-size: clamp(1.25rem, .62rem + 1.1vw, 1.75rem); line-height: 1.5; letter-spacing: .01em; }
+.redeem-content p { font-size: clamp(.9rem, .55rem + .5vw, 1rem); }
+.redeem-content .redeem-receipt { gap: 16px; }
+.redeem-box input { min-height: clamp(49px, 3.2vw, 56px); }
 .admin-section > h2 { padding-bottom: 16px; border-bottom: 1px dashed var(--line); }
 .server-table th { background: color-mix(in srgb, var(--club-lilac) 22%, var(--surface-solid)); }
 .log-filter-form { border: 1px solid var(--line); background: var(--surface); }
 .log-row { border-left: 4px solid var(--club-sky); }
+.log-row:has(> .log-rewards[open]) { border-left-color: color-mix(in srgb, var(--primary-strong) 60%, var(--club-sky)); }
+.panel > h2 + .log-list { margin-top: 14px; }
 .tag, .status-badge { border-radius: 7px; }
 .resource-strip.dashboard-metrics { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; padding: 13px 8px; border: 1px solid var(--line); border-radius: 19px; background: var(--surface); }
 .resource-strip.dashboard-metrics > .metric-card, .resource-strip.dashboard-metrics > .metric-card:nth-child(-n + 3), .resource-strip.dashboard-metrics > .metric-card.metric-secondary { grid-column: auto; background: none; box-shadow: none; border: 0; border-right: 1px dashed var(--line); min-height: 76px; padding: 7px 15px; border-radius: 0; }
@@ -266,6 +274,7 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
   html:lang(en) .chip-one { display: none; }
   .club-scene-sun { width: 160px; height: 160px; top: 35px; }
   .club-scene-ring { width: 180px; height: 180px; top: 25px; }
+  .redeem-feature { --redeem-mascot: 180px; grid-template-columns: auto minmax(0, 1fr); gap: 32px; }
 }
 @media (max-width: 760px) {
   .resource-strip.dashboard-metrics { grid-template-columns: repeat(12, minmax(0, 1fr)); padding: 10px; gap: 9px 0; }
@@ -295,9 +304,7 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
   .club-resource-board .dashboard-metrics > .metric-card { grid-column: span 2; }
   .club-resource-board .dashboard-metrics > .metric-secondary { grid-column: span 3; }
   .create-flow-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .redeem-feature { grid-template-columns: 1fr; gap: 24px; }
-  .redeem-illustration { width: 175px; }
-  .redeem-illustration img { width: 150px; height: 145px; }
+  .redeem-feature { --redeem-mascot: 144px; grid-template-columns: 1fr; gap: 24px; min-height: 320px; padding: 25px; }
 }
 @media (max-width: 640px) {
   .main { padding: 23px 17px 40px; }
@@ -369,7 +376,12 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
   .form-section-heading { gap: 12px; }
   .form-section-heading h2 { font-size: .87rem; }
   .form-section-heading p { font-size: .8125rem; }
-  .redeem-feature { min-height: auto; padding: 25px; }
+  .redeem-feature { min-height: auto; }
+  /* The receipt matters more than the mascot here, and both fit the first screen. */
+  .redeem-done { --redeem-mascot: 104px; gap: 16px; }
+  .redeem-done .redeem-illustration > span { display: none; }
+  .redeem-receipt { scroll-margin-top: 220px; }
+  .redeem-content :is(.community-kicker, h2) { display: flex; justify-content: center; }
 }
 /* Loading keeps the mascot flying in place, trailing the same wind strokes as the cloud route tow. */
 .cloud-loader { position: relative; display: block; width: 144px; height: 96px; }

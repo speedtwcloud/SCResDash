@@ -301,8 +301,19 @@ function formatUpgradeLogDetail(detail) {
     .join(', ');
 }
 
+/** @param {string} name @param {unknown} amount */
+const rewardItem = (name, amount) => ({ name, label: resourceLabel(name, false), amount: `+${resourceAmountLabel(name, amount)}` });
+
 /**
- * The code and the received items of a redemption entry, for example 使用兌換碼 GIFT，獲得 coin +100、cpu +50.
+ * The code and the received items of a redemption that just went through.
+ * @param {{ code: string, prizes: Record<string, number> }} result
+ */
+export function redeemRewards({ code, prizes }) {
+  return { code, rewards: Object.entries(prizes).filter(([, amount]) => Number(amount) > 0).map(([name, amount]) => rewardItem(name, amount)) };
+}
+
+/**
+ * The same for a redemption entry in the log, for example 使用兌換碼 GIFT，獲得 coin +100、cpu +50.
  * Null for any other entry, for a code without rewards and for entries from before the amounts were recorded.
  * @param {{ detailed?: string }} log
  */
@@ -311,7 +322,7 @@ export function redeemLogRewards(log) {
   if (!match) return null;
   const rewards = match[2].split('、').map((item) => {
     const [name, amount] = item.split(' +');
-    return { name, label: resourceLabel(name, false), amount: `+${resourceAmountLabel(name, amount)}` };
+    return rewardItem(name, amount);
   });
   return { code: match[1], rewards };
 }

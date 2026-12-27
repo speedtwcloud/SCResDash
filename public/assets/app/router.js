@@ -89,6 +89,7 @@ export async function render() {
     history.replaceState(null, '', '/dashboard');
   }
   const path = location.pathname;
+  if (path !== '/redeem') state.redeemed = null;
   const route = findPageRoute(path);
   const showResources = Boolean(route.resources);
   if (route.loading) {

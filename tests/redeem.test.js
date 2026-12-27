@@ -90,6 +90,20 @@ test('only entries with recorded amounts open to a list of rewards', () => {
   }
 });
 
+test('the receipt lists only what the code gave', () => {
+  show('zh-TW', '');
+  const prizes = { coin: 100, cpu: 0, ram: 2048, disk: 0, databases: 0, backup: 0, additional_port: 0, max_server: 1 };
+  assert.deepEqual(messages.redeemRewards({ code: 'GIFT', prizes }), {
+    code: 'GIFT',
+    rewards: [
+      { name: 'coin', label: '代幣', amount: '+100' },
+      { name: 'ram', label: '記憶體', amount: '+2,048 MiB' },
+      { name: 'max_server', label: '伺服器', amount: '+1 台' },
+    ],
+  });
+  assert.deepEqual(messages.redeemRewards({ code: 'EMPTY', prizes: { coin: 0 } }).rewards, []);
+});
+
 test('changing a code later leaves the recorded amounts alone', async () => {
   await db.createRedeemCode({ code: 'EDITED', type: 'reusable', max_uses: 0, prize_coin: 100, prize_cpu: 50 });
   await db.redeemCodeForUser(memberId, 'EDITED');

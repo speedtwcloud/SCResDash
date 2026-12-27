@@ -2,7 +2,7 @@
 
 import { root, state, icon, escapeHtml } from './core.js';
 import { t, resourceLabel } from './i18n.js';
-import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText, resourceAmountLabel, redeemLogRewards } from './messages.js';
+import { localizedStatusInfo, logTypeKeys, logTypeLabel, logDetailText, resourceAmountLabel, redeemLogRewards, redeemRewards } from './messages.js';
 import { notify } from './dialogs.js';
 import { api, refreshBootstrap } from './api.js';
 import { formatDate, number, formatMib } from './format.js';
@@ -593,7 +593,46 @@ export async function resourcesPage() {
 
 export async function redeemPage() {
   const logs = await api("/api/logs");
-  return renderThemeView("renderRedeem", logs);
+  return renderThemeView("renderRedeem", logs, state.redeemed && redeemRewards(state.redeemed));
+}
+
+function rewardList(rewards, attributes = '') {
+  const icons = Object.fromEntries([['coin', 'coin'], ...resourcePurchaseItems().map((item) => [item.resource, item.icon])]);
+  return `
+    <ul class="reward-list"${attributes}>
+      ${rewards.map(({ name, label, amount }) => `<li>${icon(icons[name])}<span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong></li>`).join('')}
+    </ul>
+  `;
+}
+
+// The receipt shows three rewards at a time. A longer list scrolls and says how many are still below.
+function receiptRewards(rewards) {
+  const below = rewards.length - 3;
+  if (below <= 0) return `<div class="reward-box">${rewardList(rewards)}</div>`;
+  // The keyboard scrolls the list itself, so the button is for the mouse and touch only.
+  return `
+    <div class="reward-box">
+      ${rewardList(rewards, ' tabindex="0" aria-labelledby="redeem-receipt-title"')}
+      <button class="reward-more" type="button" tabindex="-1" aria-hidden="true" data-reward-more>${icon('chevron')}<span>${escapeHtml(t('redeem.more', { count: number(below) }))}</span></button>
+    </div>
+  `;
+}
+
+/** What a code just gave, shown in place of the redeem form until the member enters another one or leaves the page. */
+export function redeemReceipt({ code, rewards }) {
+  const [first] = rewards;
+  const title = rewards.length > 1 ? t('redeem.receivedMany', { count: number(rewards.length) })
+    // Chinese sets no space between a measure word and the noun: 1 台伺服器.
+    : first ? t('redeem.receivedOne', { label: first.label, amount: first.amount.slice(1) }).replace(/(\p{Script=Han}) (?=\p{Script=Han})/gu, '$1')
+      : t('redeem.success');
+  return `
+    <div class="redeem-receipt" data-redeem-receipt>
+      <h2 id="redeem-receipt-title" tabindex="-1">${icon('check')}${escapeHtml(title)}</h2>
+      <p>${escapeHtml(t(first ? 'redeem.usedCode' : 'logs.detail.redeemEmpty', { code }))}</p>
+      ${rewards.length > 1 ? receiptRewards(rewards) : ''}
+      <button class="primary" type="button" data-redeem-again>${escapeHtml(t('redeem.again'))}</button>
+    </div>
+  `;
 }
 
 function serverEggSelect(eggs, currentEggId) {
@@ -707,29 +746,27 @@ function logFilterForm(admin = false) {
 function logDetail(log) {
   const redeemed = redeemLogRewards(log);
   if (!redeemed) return `<span>${escapeHtml(logDetailText(log))}</span>`;
-  const icons = Object.fromEntries([['coin', 'coin'], ...resourcePurchaseItems().map((item) => [item.resource, item.icon])]);
   return `
     <details class="log-rewards">
       <summary>
         <span>${escapeHtml(t('logs.detail.redeemCode', { code: redeemed.code }))}</span>
         <span class="log-rewards-toggle">${escapeHtml(t('logs.rewards', { count: number(redeemed.rewards.length) }))}${icon('chevron')}</span>
       </summary>
-      <ul>
-        ${redeemed.rewards.map(({ name, label, amount }) => `<li>${icon(icons[name])}<span>${escapeHtml(label)}</span><strong>${escapeHtml(amount)}</strong></li>`).join('')}
-      </ul>
+      ${rewardList(redeemed.rewards)}
     </details>
   `;
 }
 
-export function logList(logs, { filtered = false } = {}) {
+// showType: false leaves out the name of the action where a list holds only one kind.
+export function logList(logs, { filtered = false, showType = true } = {}) {
   if (!logs.length) return friendlyEmpty('', t(filtered ? 'logs.noResults' : 'common.none'), '', { kind: filtered ? 'search' : 'empty', className: 'empty feedback-compact' });
   return `
-    <div class="log-list">
+    <div class="log-list${showType ? '' : ' single-type'}">
       ${logs
         .map(
           (log) => `
             <article class="log-row">
-              <strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>
+              ${showType ? `<strong>${escapeHtml(logTypeLabel(log.operate_type))}</strong>` : ''}
               ${logDetail(log)}
               <time class="muted">${formatDate(log.operate_at)}</time>
             </article>
