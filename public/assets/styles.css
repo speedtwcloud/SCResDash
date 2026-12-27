@@ -1784,9 +1784,11 @@ body[data-theme="light"] .resource-subtotal {
   width: 100%;
 }
 
-.resource-confirm-box {
-  display: grid;
-  gap: 16px;
+.cost-rate-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 
 .danger-text {
@@ -1986,6 +1988,28 @@ body[data-theme="light"] .resource-subtotal {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
+}
+
+.server-detail-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.server-detail-label small {
+  color: var(--text);
+  font-size: 0.8125rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.server-detail-panel .create-cost-summary {
+  margin-top: 21px;
+}
+
+.server-detail-panel .create-cost-summary[hidden] {
+  display: none;
 }
 
 .server-detail-input {
@@ -3323,12 +3347,6 @@ html.dialog-loading * {
   .create-cost-summary button {
     min-width: 0;
     width: 100%;
-  }
-
-  .resource-summary-list li,
-  .resource-total-line,
-  .resource-balance-line {
-    align-items: flex-start;
   }
 
   .form-grid,

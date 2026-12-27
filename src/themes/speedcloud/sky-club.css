@@ -69,7 +69,7 @@ input, select, textarea, .create-picker-trigger { border-radius: 12px; backgroun
 .nav-section-label { font-size: .75rem; letter-spacing: .1em; }
 .sidebar-divider { height: 1px; background: none; border-top: 1px dashed var(--line-strong); }
 .user-dock { border-radius: 18px; }
-.mobile-topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.mobile-topbar { background: linear-gradient(var(--surface-solid) 0 0) var(--bg); border-bottom: 1px solid var(--line); }
 
 /* A recruitment poster and a perforated membership pass. */
 .community-login { grid-template-rows: auto 1fr auto auto; }
