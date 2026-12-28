@@ -30,7 +30,7 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
    ```bash
    cd /var/www &&
-     sudo test ! -e scresdash.tmp -a ! -e scresdash.new -a ! -e scresdash.old &&
+     sudo test ! -e scresdash.tmp -a ! -e scresdash.new -a ! -e scresdash.old -a ! -e scresdash.failed &&
      sudo install -d -m 0750 -o dash -g dash scresdash.tmp &&
      sudo -u dash -H bash -c '
        set -e
@@ -49,7 +49,7 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
      echo "新版本已準備完成"
    ```
 
-   看到「新版本已準備完成」才繼續。沒有看到時，先排除畫面上的錯誤，確認 `/var/www` 裡先前留下的 `scresdash.tmp`、`scresdash.new` 與 `scresdash.old` 不再需要，移除或改名後重新執行。
+   看到「新版本已準備完成」才繼續。沒有看到時，先排除畫面上的錯誤，確認 `/var/www` 裡先前留下的 `scresdash.tmp`、`scresdash.new`、`scresdash.old` 與 `scresdash.failed` 不再需要，移除或改名後重新執行。
 
 2. 停止 Dash，把設定與資料複製到新版，再交換資料夾。第 1 步沒有完成時，這段指令不會做任何變更。
 
@@ -74,11 +74,13 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
    | `DATABASE_PATH`、`DASH_PLUGINS_DIR` 或 `MYSQL_TLS_CA` 指向安裝目錄內、`data/` 以外 | 從 `scresdash.old` 複製到新版的相同位置。漏掉 SQLite 時，下一步會建立空白的資料庫 |
    | 在 `public/` 放過自己的圖片 | 改放到 `data/images/`，見 [使用自己的圖片](setup/configuration.md#使用自己的圖片) |
 
-   匯出 MySQL 時，將 `dash` 改成 `.env` 裡的 `MYSQL_DATABASE`。資料庫在其他主機時，在 `mysqldump` 後面加上 `-h <主機> -u <帳號> -p --no-tablespaces`，或使用供應商的備份功能：
+   匯出 MySQL 時，將 `dash` 改成 `.env` 裡的 `MYSQL_DATABASE`。資料庫在其他主機時，依 `.env` 的設定在 `mysqldump` 後面加上 `-h <主機> -P <連接埠> -u <帳號> -p --no-tablespaces`。連線使用 TLS 時，也要加上對應的憑證選項。也可以改用供應商的備份功能。
 
    ```bash
    sudo sh -c 'umask 077; mysqldump --single-transaction dash > /var/www/scresdash.old/dash.sql' && echo "資料庫已匯出"
    ```
+
+   看到「資料庫已匯出」才繼續。匯出失敗時會留下空白或不完整的 `dash.sql`，不要用它還原。
 
 4. 更新資料庫並啟動。`db:init` 會補上新版需要的資料表與欄位，並清理過期的日誌、已刪除伺服器的紀錄，以及兌換碼已不存在的兌換紀錄。可以重複執行。
 
@@ -122,7 +124,6 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 - **沒有看到「資料夾已交換」，而且 `/var/www/scresdash` 還在：** 正式的資料夾沒有換過，執行 `sudo systemctl start dash.service` 就能恢復。重新更新前先移除 `scresdash.new`，再從第 1 步開始。
 - **看到過「資料夾已交換」，或 `/var/www/scresdash` 已經不在：** 執行下方指令換回舊版。看到「已換回舊版」才算完成。
 
-
 ```bash
 sudo bash -c '
   set -e
@@ -138,9 +139,9 @@ sudo bash -c '
 
 Git checkout 的站點停止服務後切回記錄的提交 ID，執行 `npm ci --omit=dev`，還原同一次備份的 `.env` 與資料庫，再啟動服務。
 
-- 更新後才產生的資料只在新版的資料庫裡，換回舊版後看不到。已經開放會員使用時，先保留 `scresdash.failed` 再處理。
-- MySQL 的資料不在資料夾裡，換回舊版後會沿用更新過的資料庫。新版本的資料表與欄位只會增加，舊版通常仍可使用。舊版無法啟動，或需要完整回復資料時，再將匯出的 `dash.sql` 匯入空的資料庫。
-- SQLite 放在安裝目錄以外時，換回舊版同樣會沿用更新過的檔案。需要回復資料時，停止服務後放回第 3 步的備份。
+- SQLite 放在安裝目錄內時，換回舊版會一併回到更新前的資料。更新後才產生的資料留在 `scresdash.failed`，已經開放會員使用時先不要刪除。
+- MySQL 的資料不在安裝目錄裡，換回舊版後會沿用更新過的資料庫。新版本的資料表與欄位只會增加，舊版通常仍可使用。舊版無法啟動，或需要完整回復資料時，再將匯出的 `dash.sql` 匯入空的資料庫。
+- SQLite 放在安裝目錄以外時，換回舊版同樣會沿用更新過的檔案。需要回復資料時，停止服務，移開目前的資料庫與 `-wal`、`-shm` 檔，再放回第 3 步同一次備份的所有檔案。
 
 託管面板自己的資料不在 Dash 的備份裡，請依面板的方式備份。
 
