@@ -149,7 +149,8 @@ async function prepareMigration(sourceDatabase, config, brandingName) {
   const empty = !source.users.length && !source.servers.length;
   const panelUsers = empty ? [] : await listAll(target, '/users');
   const panelServers = empty ? [] : await listAll(target, '/servers');
-  return { ...buildPlan(source, panelUsers, panelServers, target, brandingName), empty };
+  const plan = buildPlan(source, panelUsers, panelServers, target, brandingName);
+  return { ...plan, empty, clearsCatalog: plan.catalogChanged && Boolean(source.nodes.length || source.eggs.length) };
 }
 
 async function applyMigration(sourceDatabase, plan, backupDirectory) {

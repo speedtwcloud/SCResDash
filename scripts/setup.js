@@ -198,7 +198,8 @@ class Setup {
       await this.discordServer(answers);
       const items = (await this.check('discord', { ...answers, ...signInRules(rule, answers) })).filter(({ part }) => part !== 'client');
       this.show(items);
-      if (!items.some(({ status }) => status === 'fail')) break;
+      // Another answer cannot repair the Redirects, and the check at the end names them again.
+      if (!items.some(({ status, part }) => status === 'fail' && part !== 'redirect')) break;
       console.log(this.t('Fix this in Discord and press Enter to keep an answer, or enter it again.'));
     }
     const changes = { ...(rule === OPEN ? {} : answers), ...signInRules(rule, answers) };
@@ -268,7 +269,10 @@ class Setup {
       databaseConfig(changes);
       Object.assign(values, changes);
       const [{ state, text }] = await this.check('database', changes);
-      if (state === 'outdated') throw new Error(`${text}\n${this.t('Back up this database, then run npm run db:init and start the setup again.')}`);
+      if (state === 'outdated') {
+        await this.save(changes); // db:init works on the saved database.
+        throw new Error(`${text}\n${this.t('Back up this database, then run npm run db:init and start the setup again.')}`);
+      }
       if (['foreign', 'unsupported', 'unreachable'].includes(state)) { console.log(`✗ ${text}`); continue; }
       const exists = ['ready', 'unbound'].includes(state);
       await this.save(changes, exists ? undefined : () => initializeDatabase({ ...changes, DASH_DEFAULT_LANGUAGE: this.language }, 'ignore'));
@@ -301,7 +305,7 @@ class Setup {
     const check = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'setup-check.js')], {
       env: { ...this.environment, DASH_DEFAULT_LANGUAGE: this.language }, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true,
     });
-    await new Promise((resolve, reject) => check.once('error', reject).once('close', resolve));
+    process.exitCode = await new Promise((resolve, reject) => check.once('error', reject).once('close', resolve));
     console.log(`\n${this.t('Run this again at any time to see what is left to do:')}\n  ${asServiceUser('npm --silent run setup:check')}`);
   }
 }

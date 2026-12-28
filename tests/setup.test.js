@@ -187,8 +187,10 @@ test('setup:check names what is wrong, where to fix it, and changes nothing', as
   const dash = site(t);
   const empty = await dash.check();
   assert.equal(empty.code, 1);
-  assert.match(empty.output, /NODE_ENV 是 development/);
-  assert.match(empty.output, /還沒建立/);
+  assert.match(empty.output, /^Dash 還沒設定，請先執行：\n  npm --silent run setup\n$/);
+  const half = await dash.check({ SESSION_SECRET: 'x'.repeat(32) });
+  assert.match(half.output, /NODE_ENV 是 development/);
+  assert.match(half.output, /還沒建立/);
   assert.equal(fs.existsSync(dash.file('data')), false);
   assert.equal(fs.existsSync(dash.file('.env')), false);
 
@@ -203,9 +205,38 @@ test('setup:check names what is wrong, where to fix it, and changes nothing', as
   assert.match(output, /其他電腦可以直接連到連接埠/);
   assert.match(output, /https:\/\/dash\.example\.test 可以連到 Dash/);
   assert.match(output, /還沒有管理員/);
-  assert.match(output, /需要修正：1 項/);
+  assert.match(output, /需要修正：2 項/);
   assert.equal(fs.readFileSync(dash.file('.env'), 'utf8'), before);
   for (const secret of ['good-secret', 'good-bot', 'good-key']) assert.equal(output.includes(secret), false);
+
+  fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, loginPage: true }));
+  assert.match((await dash.check()).output, /不像 Pterodactyl 或 Pelican/);
+  // A server that does not answer is not a wrong setting, but not a passed check either.
+  fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, panelUrl: 'https://elsewhere.example.test' }));
+  const away = await dash.check();
+  assert.equal(away.code, 0, away.output);
+  assert.match(away.output, /\? Pterodactyl[^\n]*ECONNREFUSED/);
+});
+
+test('an address missing in the Redirects is named during the setup and at its end', async (t) => {
+  const dash = site(t, { redirects: [] });
+  const { code, output } = await dash.setup(everything);
+  assert.equal(code, 1);
+  assert.equal(output.match(/✗ Application 的 Redirects 裡沒有這個網址/g).length, 2);
+  assert.match(output, /需要修正：1 項/);
+});
+
+test('connecting a panel asks before it clears nodes and Eggs that were set up', async (t) => {
+  const dash = site(t, { provider: 'pelican' });
+  assert.equal((await dash.setup([...website, ...signIn, ...storage, ['面板網址', null]])).code, 1);
+  const database = new DatabaseSync(dash.file('data/dash.sqlite'));
+  database.exec("INSERT INTO nodes(ptero_node_id, name) VALUES (4, 'Configured')");
+  database.close();
+  const before = fs.readFileSync(dash.file('.env'), 'utf8');
+  const refused = await dash.setup([...hosting, ['儲存面板設定', 'n']]);
+  assert.match(refused.output, /node\/Egg catalog will be cleared/);
+  assert.equal(fs.readFileSync(dash.file('.env'), 'utf8'), before);
+  assert.equal((await dash.setup([...hosting, ['儲存面板設定', 'y']])).code, 0);
 });
 
 test('MariaDB and old MySQL versions are refused before anything is written', () => {
@@ -238,7 +269,7 @@ test('panel problems say what to do and every setup text is translated', () => {
   const need = (text) => { if (!Object.hasOwn(chinese, text)) missing.add(text); };
   // Everything these files say is a sentence in single quotes.
   for (const file of ['setup.js', 'setup-check.js']) {
-    for (const [, text] of fs.readFileSync(path.join(root, 'scripts', file), 'utf8').matchAll(/'((?:(?!Use --help|SELECT )[A-Z{]|1\.)[^'\n]* [^'\n]*)'/g)) need(text.replaceAll('\\n', '\n'));
+    for (const [, text] of fs.readFileSync(path.join(root, 'scripts', file), 'utf8').matchAll(/'((?:(?!Use --help|SELECT |Panel did not return)[A-Z{]|1\.)[^'\n]* [^'\n]*)'/g)) need(text.replaceAll('\\n', '\n'));
   }
   for (const [, text] of fs.readFileSync(path.join(root, 'scripts/setup-text.js'), 'utf8').matchAll(/(?:return t\(|\? |: )'([A-Z][^'\n]*\.)'[,);\n]/g)) need(text);
   for (const [, text] of fs.readFileSync(path.join(root, 'scripts/migrate-panel.js'), 'utf8').matchAll(/\bt\([^'\n]*'([^']+)'/g)) need(text);

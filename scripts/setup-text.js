@@ -129,7 +129,11 @@ const chinese = {
   '{name} holds the tables of another program. Give Dash its own database.': '{name} 裡有其他程式的資料表，請為 Dash 準備專用的資料庫。',
   '{name} runs {reason}. Dash needs MySQL 8.0.19 or newer, or SQLite.': '{name} 的版本是 {reason}。Dash 需要 MySQL 8.0.19 以上，或使用 SQLite。',
   '{name} cannot be opened: {reason}': '無法開啟 {name}：{reason}',
+  'MySQL does not accept this user and password': 'MySQL 不接受這組帳號密碼',
+  'this MySQL user may not use the database': '這個 MySQL 帳號沒有使用該資料庫的權限',
+  'no MySQL server answers at this address': '這個位址沒有 MySQL 回應',
   'No hosting panel is connected yet.': '還沒連接託管面板。',
+  'The panel address uses http://, so the API key can be read on the way. Use https:// unless this is a private network.': '面板網址使用 http://，API Key 在傳送途中可能被讀取。除非是私人網路，否則請改用 https://。',
   '{provider} ({url}): {reason}': '{provider}（{url}）：{reason}',
   'The {provider} API key may not read {list}. Create a key with these permissions.': '{provider} 的 API Key 不能讀取 {list}，請建立有這些權限的金鑰。',
   '{provider} answers and the API key can read everything Dash needs.': '{provider} 有回應，API Key 能讀取 Dash 需要的資料。',
@@ -144,7 +148,9 @@ const chinese = {
   'Members cannot create servers yet. Sync the nodes and Eggs in the admin console.': '會員還不能建立伺服器。請到管理員控制台同步節點與 Egg。',
   'To fix: {count}': '需要修正：{count} 項',
   'The settings are complete. Still to do: {count}': '設定已完成，還有 {count} 項待辦。',
+  'Not everything could be checked ({count}). Run this again later.': '有 {count} 項暫時無法檢查，請稍後再執行一次。',
   'Everything is ready.': '全部完成，可以開放使用。',
+  'Dash is not set up yet. Start with:': 'Dash 還沒設定，請先執行：',
 
   // From the sign-in rules and the Discord check
   'DISCORD_REQUIRE_ROLE is on while DISCORD_REQUIRE_GUILD is off; the role can only be checked for server members': '開啟了 DISCORD_REQUIRE_ROLE，但關閉了 DISCORD_REQUIRE_GUILD；身分組只能檢查社群成員',

@@ -24,6 +24,7 @@ function discord(state, url, options) {
 function panel(state, url, options) {
   if (options.headers.Authorization !== `Bearer ${state.panelKey}`) return json({ errors: [{ detail: 'Unauthenticated.' }] }, 401);
   const endpoint = url.pathname.replace('/api/application', '');
+  if (state.loginPage) return new Response('<html>Sign in</html>');
   if (state.denied.includes(endpoint)) return json({ errors: [{ detail: 'This action is unauthorized.' }] }, 403);
   const lists = {
     '/users': [], '/servers': [], '/nodes': [{ id: 4 }], '/nodes/4/allocations': [{ id: 1 }],

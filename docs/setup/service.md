@@ -13,7 +13,7 @@ sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:service
   sudo tee /etc/systemd/system/dash.service
 ```
 
-畫面應顯示類似以下的內容。只看到錯誤訊息時，排除原因後再執行一次。
+畫面應顯示類似以下的內容。確認 `User=` 是 `dash`，`WorkingDirectory=` 和 `ExecStart=` 指向安裝目錄。只看到錯誤訊息時，排除原因後再執行一次。
 
 ```ini
 [Unit]
@@ -43,7 +43,7 @@ WantedBy=multi-user.target
 
 ## 啟用並驗證
 
-確認前景模式的 `npm start` 或其他 Dash 程序已停止後，再啟動服務。
+確認前景模式的 `npm start` 或其他 Dash 程序已停止後，再啟動服務。設定時若改用其他連接埠，請將下方的 `3000` 換成該連接埠。
 
 ```bash
 sudo systemd-analyze verify /etc/systemd/system/dash.service

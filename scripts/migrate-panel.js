@@ -143,18 +143,20 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
     start ??= env.activePanel.startOnCompletion !== false;
     const plan = await migration.prepareMigration(env.database, config, env.branding.name);
     if (plan.config.provider !== detected.provider) throw new Error('Panel type changed during setup. Run the wizard again.');
-    if (!plan.empty) quiet = false;
+    // Only a site with nothing to lose is set up without another question.
+    const nothingToLose = plan.empty && !plan.clearsCatalog;
+    if (!nothingToLose) quiet = false;
     report(`Verified accounts: ${plan.users.length}; account updates: ${plan.users.filter((item) => item.update).length}; verified servers: ${plan.servers.length}.`);
     if (plan.empty) report('This Dash has no members or servers yet, so there is nothing to migrate.');
     const rootAdmins = plan.users.filter((item) => item.rootAdmin).length;
     if (rootAdmins) report(`Root admins to link without profile updates: ${rootAdmins}.`);
     report(`Start on completion: ${start}${detected.provider === 'pterodactyl' ? `; Location ID: ${location}` : ''}.`);
-    if (plan.catalogChanged) report('Old node/Egg catalog will be cleared. Sync it in Dash admin after migration.');
+    if (plan.clearsCatalog) report('Old node/Egg catalog will be cleared. Sync it in Dash admin after migration.');
     if (dryRun || (!interactive && !apply)) {
       report('Read-only preflight passed. Nothing was changed. Use --apply to save after stopping Dash.');
       return;
     }
-    if (!apply && !(options.setup && plan.empty)) {
+    if (!apply && !(options.setup && nothingToLose)) {
       const confirmed = await prompts.ask(`${t(plan.empty ? 'Save the panel settings?' : 'Stop ALL Dash processes before continuing. Back up, migrate and save panel settings?')} [y/N]: `);
       if (!['y', 'yes'].includes(confirmed.trim().toLowerCase())) {
         console.log(`[environment:panel] ${t('Cancelled. No settings or data were changed.')}`);

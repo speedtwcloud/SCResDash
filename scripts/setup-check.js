@@ -72,8 +72,8 @@ async function redirectItems() {
   if (!env.discord.botToken) return [];
   const application = await discord.fetchApplication({ timeoutMs: 5000 }).catch(() => null);
   if (application?.id !== env.discord.clientId || !Array.isArray(application.redirect_uris) || application.redirect_uris.includes(env.discord.redirectUri)) return [];
-  return [item('warn', 'This address is not among the application’s Redirects, so Discord will refuse to sign anyone in. Add it in the Developer Portal under OAuth2: {url}',
-    { url: env.discord.redirectUri }, 'https://discord.com/developers/applications')];
+  return [{ part: 'redirect', ...item('fail', 'This address is not among the application’s Redirects, so Discord will refuse to sign anyone in. Add it in the Developer Portal under OAuth2: {url}',
+    { url: env.discord.redirectUri }, 'https://discord.com/developers/applications') }];
 }
 
 async function checkDiscord({ ready }) {
@@ -116,6 +116,12 @@ function unsupportedVersion(version) {
   return Boolean(version) && (/mariadb/i.test(version) || major * 1e6 + minor * 1e3 + patch < 8000019);
 }
 
+const MYSQL_REASONS = {
+  ER_ACCESS_DENIED_ERROR: 'MySQL does not accept this user and password',
+  ER_DBACCESS_DENIED_ERROR: 'this MySQL user may not use the database',
+  ECONNREFUSED: 'no MySQL server answers at this address',
+};
+
 // missing or empty: may be initialized. ready: a Dash database this version can use. outdated: a
 // Dash database that needs db:init. unbound: its accounts belong to another panel than the one in
 // .env. foreign: someone else's tables. unsupported: a server Dash cannot use. unreachable: no answer.
@@ -131,7 +137,7 @@ async function databaseState() {
       return readDatabase({ ...config, database: undefined });
     });
   } catch (error) {
-    return { state: 'unreachable', reason: error.message };
+    return { state: 'unreachable', reason: MYSQL_REASONS[error.code] || error.message };
   }
   const { tables, version } = found;
   if (unsupportedVersion(version)) return { state: 'unsupported', reason: version };
@@ -167,7 +173,11 @@ async function checkPanel() {
   const fix = settings('panel');
   if (!env.activePanel.panelUrl || !env.activePanel.apiKey) return [item('fail', 'No hosting panel is connected yet.', {}, asServiceUser('npm --silent run setup'))];
   const config = { ...env.activePanel, provider: env.panelProvider };
-  const first = async (endpoint) => (await panelRequest(config, 'GET', endpoint, null, { per_page: 1 }))?.data;
+  const first = async (endpoint) => {
+    const data = (await panelRequest(config, 'GET', endpoint, null, { per_page: 1 }))?.data;
+    if (!Array.isArray(data)) throw new Error('Panel did not return a list.');
+    return data;
+  };
   const endpoints = ['/users', '/servers', '/nodes', ...(env.panelProvider === 'pelican' ? ['/eggs'] : ['/nests', '/locations'])];
   const answers = await Promise.all(endpoints.map((endpoint) => first(endpoint).then((data) => ({ endpoint, data }), (error) => ({ endpoint, error }))));
   const node = answers.find(({ endpoint }) => endpoint === '/nodes').data?.[0];
@@ -178,11 +188,16 @@ async function checkPanel() {
   const broken = answers.find(({ error }) => error && error.statusCode !== 403);
   if (denied.length === endpoints.length || broken) {
     const { error } = broken || denied[0];
-    return [item(Number.isInteger(error.statusCode) && error.statusCode < 500 ? 'fail' : 'unknown', '{provider} ({url}): {reason}', { provider, url: config.panelUrl, reason: panelProblem(error, t) }, fix)];
+    const away = error.statusCode >= 500 || error.name === 'TimeoutError' || error.cause;
+    // A panel or the proxy in front of it may repeat the request in its answer.
+    const reason = panelProblem(error, t).replaceAll(config.apiKey, '[redacted]');
+    return [item(away ? 'unknown' : 'fail', '{provider} ({url}): {reason}', { provider, url: config.panelUrl, reason }, fix)];
   }
   if (denied.length) return [item('fail', 'The {provider} API key may not read {list}. Create a key with these permissions.', { provider, list: denied.map(({ endpoint }) => endpoint.slice(1)).join(', ') }, fix)];
   return [
     item('ok', '{provider} answers and the API key can read everything Dash needs.', { provider }),
+    ...(config.panelUrl.startsWith('https:') || isLoopbackHost(new URL(config.panelUrl).hostname) ? []
+      : [item('warn', 'The panel address uses http://, so the API key can be read on the way. Use https:// unless this is a private network.', {}, fix)]),
     ...(nodeId ? [] : [item('todo', '{provider} has no nodes yet. Create one with Wings running and free allocations.', { provider })]),
   ];
 }
@@ -198,8 +213,13 @@ async function answersAsDash(address) {
   }
 }
 
-const serviceCommands = () => (process.platform !== 'linux' ? `${DOCS}/service.md`
-  : `${asServiceUser('npm --silent run setup:service')} | sudo tee /etc/systemd/system/dash.service\nsudo systemctl daemon-reload && sudo systemctl enable --now dash.service`);
+function serviceCommands() {
+  const file = '/etc/systemd/system/dash.service';
+  if (process.platform !== 'linux') return `${DOCS}/service.md`;
+  // A service that is already there may have been changed by hand, so it is not replaced.
+  if (fs.existsSync(file)) return 'sudo systemctl enable --now dash.service\nsudo journalctl -u dash.service -n 50 --no-pager';
+  return `${asServiceUser('npm --silent run setup:service')} | sudo tee ${file}\nsudo systemctl daemon-reload && sudo systemctl enable --now dash.service`;
+}
 
 async function checkLaunch({ ready }) {
   const items = [];
@@ -243,8 +263,15 @@ the site can open. Nothing is changed. Ends with code 1 when something is set up
   if (json && Object.hasOwn(lookups, args[1])) return process.stdout.write(JSON.stringify({ [args[1]]: await lookups[args[1]]() }));
   if ((!json && args.length) || !names.every((name) => Object.hasOwn(sections, name))) throw new Error('Use --help to see available options.');
   if (!json) assertServiceAccount();
+  // Without any settings every line would be a problem, so only the first step is named.
+  if (!json && !fs.existsSync('.env') && !process.env.SESSION_SECRET) {
+    console.log(`${t('Dash is not set up yet. Start with:')}\n  ${asServiceUser('npm --silent run setup')}`);
+    process.exitCode = 1;
+    return;
+  }
   try {
-    const database = await databaseState();
+    // The sign-in rules saved in the database do not concern answers that are still being checked.
+    const database = json && !names.includes('database') ? { state: 'unread' } : await databaseState();
     const context = { ...database, ready: database.state === 'ready' };
     // Everything that waits for another server is asked at the same time.
     const results = await Promise.all(names.map(async (name) => ({ name, items: await sections[name][1](context) })));
@@ -254,7 +281,10 @@ the site can open. Nothing is changed. Ends with code 1 when something is set up
       for (const { status, text, fix } of items) console.log(`  ${MARKS[status]} ${text}${fix ? `\n${fix.split('\n').map((line) => `      → ${line}`).join('\n')}` : ''}`);
     }
     const count = (status) => results.flatMap(({ items }) => items).filter((entry) => entry.status === status).length;
-    console.log(`\n${count('fail') ? t('To fix: {count}', { count: count('fail') }) : count('todo') ? t('The settings are complete. Still to do: {count}', { count: count('todo') }) : t('Everything is ready.')}`);
+    const result = ['fail', 'todo', 'unknown', 'ok'].find(count);
+    console.log(`\n${t({
+      fail: 'To fix: {count}', todo: 'The settings are complete. Still to do: {count}', unknown: 'Not everything could be checked ({count}). Run this again later.', ok: 'Everything is ready.',
+    }[result], { count: count(result) })}`);
     if (count('fail')) process.exitCode = 1;
   } finally {
     await db.close();
