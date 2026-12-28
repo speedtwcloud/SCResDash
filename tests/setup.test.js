@@ -254,6 +254,16 @@ test('setup:service fills in the folder, account and Node.js of the installation
   assert.throws(() => unit({ ...values, directory: '/var/www/my dash' }), /without spaces/);
 });
 
+test('every guide the check links to exists in both languages', () => {
+  const source = fs.readFileSync(path.join(root, 'scripts/setup-check.js'), 'utf8');
+  const links = [...source.match(/const GUIDES = \{[\s\S]*?\n\};/)[0].matchAll(/'([^']+\.md)(?:#([^']+))?'/g)];
+  assert.equal(links.length, 8);
+  for (const [, file, anchor] of links) {
+    const headings = fs.readFileSync(path.join(root, 'docs', file), 'utf8').match(/^#+ .+$/gm).map((line) => line.replace(/^#+ /, '').toLowerCase().replace(/[^\w -]/g, '').replaceAll(' ', '-'));
+    if (anchor) assert.ok(headings.includes(anchor), `${file}#${anchor}`);
+  }
+});
+
 test('panel problems say what to do and every setup text is translated', () => {
   const t = translator('zh-TW');
   const failed = (fields) => panelProblem(Object.assign(new Error('fetch failed'), fields), t);

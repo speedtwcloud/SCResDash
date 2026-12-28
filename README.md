@@ -14,7 +14,7 @@ SCResDash (SpeedCloud Resource Dashboard) is a resource dashboard for free hosti
 
 需要 Node.js 24 以上。從 GitHub 上的 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) 開始，依序做完五個步驟。安裝後執行 `npm --silent run setup`，回答約 10 題就能設定網站、Discord 登入、資料庫與託管面板。`npm --silent run setup:check` 會列出還沒完成的事。
 
-Requires Node.js 24 or newer. Follow the five steps of the [setup guide on GitHub](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md). After installing, `npm --silent run setup` asks about ten questions to set up the website, Discord sign-in, database and hosting panel. `npm --silent run setup:check` lists what is left to do.
+Requires Node.js 24 or newer. Follow the five steps of the [setup guide on GitHub](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.en.md). After installing, `npm --silent run setup` asks about ten questions to set up the website, Discord sign-in, database and hosting panel. `npm --silent run setup:check` lists what is left to do.
 
 - [開始與安裝](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/getting-started.md)
 - [SCResDash 設定](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/configuration.md)

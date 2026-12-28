@@ -2,7 +2,7 @@
 
 從一台空白的 Linux 主機開始，依序做完五個步驟，就能開放會員使用。指令以 Ubuntu Server 24.04 LTS 為例，其他發行版請自行調整套件安裝與服務管理方式。Dash 需要 Node.js 24 以上。
 
-Follow the five steps in order. The setup command also runs in English.
+[English setup guide](SETUP.en.md)
 
 ## 開始前先準備
 
@@ -42,6 +42,12 @@ sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:check'
 | `!` | 可以運作，請確認這是你要的設定 |
 | `?` | 對方伺服器暫時沒有回應，這次無法檢查 |
 | `○` | 還沒做的步驟 |
+
+## 需要協助
+
+到 [Issue](https://github.com/speedtwcloud/SCResDash/issues) 說明使用的版本、資料庫和面板，並附上 `setup:check` 的結果。Issue 是公開的，結果裡沒有金鑰和密碼，但會有你的網域、面板網址和 Discord 社群名稱，不想公開時請先換掉。不要貼上 `.env`。
+
+安全問題請 [私下回報](SECURITY.md)，不要開 Issue。
 
 ## 已經有站點
 

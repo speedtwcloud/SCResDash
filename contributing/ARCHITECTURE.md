@@ -29,7 +29,7 @@
 - `scripts/setup-service.js`（`npm run setup:service`）：依安裝目錄、擁有者與 Node.js 路徑印出 systemd 服務，不寫入系統目錄。
 - `scripts/setup-text.js`：上述指令的繁中文字，以英文原文為鍵。新增句子時要一併加入，`tests/setup.test.js` 會檢查。
 - `scripts/setup-env.js` 與 `env-settings.js`（`environment:*`）：修改單一分類的設定。
-- 示範內容只在資料庫第一次建立時寫入（`src/db.js` 的 `seedExamples`）。示範 Egg 與節點只給非正式環境，正式站從面板同步。
+- 示範內容（Egg、節點和 `WELCOME` 兌換碼）只在非正式環境的資料庫第一次建立時寫入（`src/db.js` 的 `seedExamples`）。正式站從面板同步，也不附兌換碼，因為原始碼公開，任何人都看得到。
 - `.env.example` 是新站的預設值，程式內的預設值要讓缺少該設定的既有站點維持原本行為。例如 `LISTEN_HOST` 在範例是 `127.0.0.1`，沒有設定時仍監聽所有介面。
 - 共用的示範登入要同時符合 `ALLOW_DEV_LOGIN=true`、`NODE_ENV` 不是 `production`、`APP_URL` 是本機位址，且沒有設定 Discord。開發介面請用 `npm run ui:preview`，它會自行設定這些值。
 

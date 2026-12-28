@@ -375,9 +375,10 @@ async function seedDefaults() {
     )
     .run(config.name, nowIso());
 
-  // Examples belong to a new database only. Adding them on every start or update would bring back
-  // what an administrator deleted, including a redeem code that hands out coins.
-  if (created) await seedExamples();
+  // Examples let a development site without a panel be tried out. A production site syncs its own nodes
+  // and Eggs, and a redeem code that everyone can read in this file should not hand out coins there.
+  // Later starts and updates must not bring back what was deleted.
+  if (created && !env.isProduction) await seedExamples();
 
   const priceDefaults = [
     ['cpu', 60, 100],
@@ -405,9 +406,6 @@ async function seedExamples() {
       ) VALUES (?, 0, 0, 'reusable', ?, ?, 1)`
     )
     .run('WELCOME', 100, nowIso());
-
-  // The made-up Eggs and node let a site without a panel be tried out. A production site syncs its own.
-  if (env.isProduction) return;
 
   await db()
     .prepare(

@@ -15,7 +15,14 @@ const { openDatabase, tableNames } = require('../src/database');
 const { isLoopbackHost } = require('../src/database/mysqlOptions');
 const { asServiceUser, assertServiceAccount, panelProblem, translator } = require('./setup-text');
 
-const DOCS = 'https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup';
+const DOCS = 'https://github.com/speedtwcloud/SCResDash/blob/main/docs';
+const GUIDES = {
+  service: ['setup/service.md', 'SETUP.en.md#3-start-dash-as-a-service'],
+  webserver: ['setup/webserver.md', 'SETUP.en.md#4-set-up-https'],
+  firstLogin: ['setup/first-login.md', 'SETUP.en.md#5-sign-in-and-open-the-site'],
+  release: ['RELEASE.md', 'SETUP.en.md#updates'],
+};
+const guide = (name) => `${DOCS}/${GUIDES[name][env.branding.defaultLanguage === 'en-US' ? 1 : 0]}`;
 const MARKS = { ok: '✓', warn: '!', fail: '✗', unknown: '?', todo: '○' };
 const t = translator(env.branding.defaultLanguage);
 const item = (status, text, values, fix) => ({ status, text: t(text, values), ...(fix ? { fix } : {}) });
@@ -159,7 +166,7 @@ function checkDatabase({ state, reason }) {
     ready: ['ok', '{name} is ready.'],
     missing: ['fail', '{name} does not exist yet.', asServiceUser('npm --silent run setup')],
     empty: ['fail', '{name} is empty.', asServiceUser('npm --silent run setup')],
-    outdated: ['fail', '{name} cannot be used by this version: {reason}', `${DOCS}/../RELEASE.md`],
+    outdated: ['fail', '{name} cannot be used by this version: {reason}', guide('release')],
     unbound: ['fail', '{name} belongs to another panel than the one in .env: {reason}', settings('panel')],
     foreign: ['fail', '{name} holds the tables of another program. Give Dash its own database.', settings('database')],
     unsupported: ['fail', '{name} runs {reason}. Dash needs MySQL 8.0.19 or newer, or SQLite.', settings('database')],
@@ -215,7 +222,7 @@ async function answersAsDash(address) {
 
 function serviceCommands() {
   const file = '/etc/systemd/system/dash.service';
-  if (process.platform !== 'linux') return `${DOCS}/service.md`;
+  if (process.platform !== 'linux') return guide('service');
   // A service that is already there may have been changed by hand, so it is not replaced.
   if (fs.existsSync(file)) return 'sudo systemctl enable --now dash.service\nsudo journalctl -u dash.service -n 50 --no-pager';
   return `${asServiceUser('npm --silent run setup:service')} | sudo tee ${file}\nsudo systemctl daemon-reload && sudo systemctl enable --now dash.service`;
@@ -229,7 +236,7 @@ async function checkLaunch({ ready }) {
     : item('ok', 'Dash is running on port {port}.', { port: env.port }));
   if (env.appUrl.startsWith('https://')) {
     const remote = await answersAsDash(env.appUrl);
-    items.push(remote ? item('todo', '{url} does not lead to Dash yet, as seen from this computer ({reason}). Set up DNS, HTTPS and the web server.', { url: env.appUrl, reason: remote }, `${DOCS}/webserver.md`)
+    items.push(remote ? item('todo', '{url} does not lead to Dash yet, as seen from this computer ({reason}). Set up DNS, HTTPS and the web server.', { url: env.appUrl, reason: remote }, guide('webserver'))
       : item('ok', '{url} leads to Dash.', { url: env.appUrl }));
   }
   if (!ready) return items;
@@ -237,7 +244,7 @@ async function checkLaunch({ ready }) {
   items.push(administrators.length ? item('ok', 'Administrators: {count}', { count: administrators.length })
     : item('todo', 'There is no administrator yet. Sign in to Dash once, then run this and choose Add admin.', {}, asServiceUser('npm --silent run admin')));
   items.push(nodes.length && eggs.length ? item('ok', 'Open to members: {nodes} nodes, {eggs} Eggs', { nodes: nodes.length, eggs: eggs.length })
-    : item('todo', 'Members cannot create servers yet. Sync the nodes and Eggs in the admin console.', {}, `${DOCS}/first-login.md`));
+    : item('todo', 'Members cannot create servers yet. Sync the nodes and Eggs in the admin console.', {}, guide('firstLogin')));
   return items;
 }
 

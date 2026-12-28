@@ -2,13 +2,14 @@
 
 依你要做的事選一份文件。第一次架站請從[建置指南](SETUP.md)開始。
 
-Pick a document by task. New sites start with the [setup guide](SETUP.md). Most documents are in Traditional Chinese.
+Pick a document by task. New sites start with the [setup guide](SETUP.en.md). Most other documents are in Traditional Chinese.
 
 ## 日常使用 / Running a site
 
 ### 建置 / Setup
 
 - [建置指南](SETUP.md)：從空白 Linux 主機到首次登入的完整順序。
+- [English setup guide](SETUP.en.md): the same five steps on one page. 修改安裝指令時，兩種語言要一起更新。
 - [開始與安裝](setup/getting-started.md)：準備主機、下載封包、安裝依賴。
 - [Dash 設定](setup/configuration.md)：用 `npm run setup` 設定新站，以及各項設定的說明與修改方式。
 - [系統服務與自動啟動](setup/service.md)：systemd 與服務日誌。

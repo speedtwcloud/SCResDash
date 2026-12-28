@@ -88,12 +88,12 @@ test('settings that are not there leave an existing site listening as before and
   assert.equal(env.activePanel.defaultLocationId, undefined);
 });
 
-test('examples are added to a new database once, and made-up Eggs only to a development site', async (t) => {
+test('only a new development database gets examples, and only once', async (t) => {
   const development = await site(t).script(readDatabase, {});
   assert.deepEqual(development.codes, ['WELCOME']);
   assert.ok(development.eggs > 0 && development.nodes > 0);
   const production = await site(t).script(readDatabase, { NODE_ENV: 'production' });
-  assert.deepEqual([production.codes, production.eggs, production.nodes], [['WELCOME'], 0, 0]);
+  assert.deepEqual([production.codes, production.eggs, production.nodes], [[], 0, 0]);
   assert.equal(production.prices, development.prices);
   const removed = await site(t).script(readDatabase, { REMOVE_EXAMPLES: '1' });
   assert.deepEqual(removed.codes, [], 'a deleted code does not come back with the next start');
