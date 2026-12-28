@@ -789,6 +789,8 @@ async function createServer(user, body) {
   const node = await db.getNode(body.node_id);
   if (!node) throw Object.assign(new Error('NODE_UNAVAILABLE'), { statusCode: 400 });
   const request = validateServerRequest(body, egg);
+  // Without a panel only a development site may keep a server that exists nowhere but in Dash.
+  if (env.isProduction && !pterodactyl.isConfigured()) throw Object.assign(new Error('PANEL_NOT_CONFIGURED'), { statusCode: 409 });
   await assertResourceCapacity(user, request);
   const quote = await serverCreateQuote(request, user);
   assertShownPrice(body, quote);

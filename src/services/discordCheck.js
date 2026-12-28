@@ -126,4 +126,4 @@ function reset() {
   pending.clear();
 }
 
-module.exports = { check, logResult, reset };
+module.exports = { LOG_REASONS, check, logResult, reset };

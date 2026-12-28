@@ -4,6 +4,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createPrompts } = require('./panel-prompts');
 const { updateEnv, withEnvLock } = require('./env-file');
+const { panelProblem, translator } = require('./setup-text');
 
 const legacyKeys = [
   'PTERODACTYL_PANEL_URL', 'PTERODACTYL_APPLICATION_API_KEY',
@@ -66,52 +67,71 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
   const interactive = !nonInteractive && Boolean(options.prompts || (process.stdin.isTTY && process.stdout.isTTY));
   if (!interactive && !nonInteractive) throw new Error('Use a terminal for the setup wizard, or pass --non-interactive for automation.');
   const envPath = path.resolve('.env');
-  if (!fs.existsSync(envPath)) throw new Error('Create .env with npm run environment:init, then run npm run db:init.');
+  if (!fs.existsSync(envPath)) throw new Error('There is no .env yet. Start with npm --silent run setup.');
   const originalEnv = fs.readFileSync(envPath, 'utf8');
   const env = require('../src/env');
   const migration = require('../src/services/panelMigration');
   const prompts = interactive ? options.prompts || createPrompts() : null;
+  // The first-time setup reports the outcome itself, in the language chosen there.
+  const t = options.t || translator('en-US');
+  let quiet = Boolean(options.setup);
+  const report = (text) => { if (!quiet) console.log(`[environment:panel] ${text}`); };
   let apiKey = '';
   let applying = false;
   try {
-    let existingUrl = '';
-    try { existingUrl = normalizeUrl(env.activePanel.panelUrl); } catch { /* No usable default. */ }
+    let savedUrl = '';
+    try { savedUrl = normalizeUrl(env.activePanel.panelUrl); } catch { /* No usable default. */ }
+    let savedKey = env.activePanel.apiKey || '';
     let panelUrl;
-    if (interactive && !url) {
-      while (!panelUrl) {
-        const answer = await prompts.ask(existingUrl ? `Panel address (${existingUrl}): ` : 'Panel address: ');
-        try { panelUrl = normalizeUrl(answer.trim() || existingUrl); } catch (error) { console.log(error.message); }
+    let detected;
+    while (!detected) {
+      panelUrl = '';
+      apiKey = '';
+      if (interactive && !url) {
+        while (!panelUrl) {
+          const answer = await prompts.ask(`${t('Panel address')}${savedUrl ? ` (${savedUrl})` : ''}: `);
+          try { panelUrl = normalizeUrl(answer.trim() || savedUrl); } catch (error) { console.log(t(error.message)); }
+        }
+      } else panelUrl = normalizeUrl(url || savedUrl);
+      if (keyEnv) apiKey = String(process.env[keyEnv] || '').trim();
+      else if (interactive) {
+        while (!apiKey) {
+          apiKey = String(await prompts.secret(`${t('Application API Key')} (${savedKey ? '************' : t('hidden')}): `)).trim() || savedKey;
+          if (!apiKey) console.log(t('An Application API key is required.'));
+        }
+      } else {
+        if (panelUrl !== savedUrl) throw new Error('A different target address requires --key-env.');
+        apiKey = savedKey;
       }
-    } else panelUrl = normalizeUrl(url || existingUrl);
-    if (keyEnv) apiKey = String(process.env[keyEnv] || '').trim();
-    else if (interactive) {
-      const existingKey = env.activePanel.apiKey || '';
-      while (!apiKey) {
-        apiKey = String(await prompts.secret(existingKey ? 'Application API Key (************): ' : 'Application API Key (hidden): ')).trim() || existingKey;
-        if (!apiKey) console.log('An Application API key is required.');
+      if (!apiKey || /[\r\n]/.test(apiKey)) throw new Error('Provide a single-line Application API key.');
+      report('Checking the Application API...');
+      try { detected = await migration.inspectPanelSetup({ panelUrl, apiKey }); } catch (error) {
+        if (!interactive || keyEnv) throw error;
+        prompts.assertActive?.();
+        console.log(panelProblem(error, t).replaceAll(apiKey, '[redacted]'));
+        // Enter repeats the last answer, except for a key the panel turned down.
+        savedUrl = panelUrl;
+        savedKey = [401, 403].includes(error.statusCode) ? '' : apiKey;
       }
-    } else {
-      if (panelUrl !== existingUrl) throw new Error('A different target address requires --key-env.');
-      apiKey = env.activePanel.apiKey;
     }
-    if (!apiKey || /[\r\n]/.test(apiKey)) throw new Error('Provide a single-line Application API key.');
-    console.log('[environment:panel] Checking the Application API...');
     const config = { panelUrl, apiKey };
-    const detected = await migration.inspectPanelSetup(config);
-    console.log(`[environment:panel] Detected: ${detected.provider} (${panelUrl})`);
+    report(`Detected: ${detected.provider} (${panelUrl})`);
     if (detected.provider === 'pterodactyl') {
       const ids = detected.locations.map((item) => Number(item.id));
       if (!ids.every((id) => Number.isSafeInteger(id) && id > 0)) throw new Error('Panel returned invalid Location IDs.');
-      const defaultId = env.activePanel.defaultLocationId ?? ids[0];
+      const savedId = env.activePanel.defaultLocationId;
+      if (location === undefined && ids.length === 1 && [undefined, ids[0]].includes(savedId)) location = ids[0];
       if (interactive && location === undefined) {
+        const defaultId = savedId ?? ids[0];
         for (const item of detected.locations) console.log(`  Location ${item.id}: ${item.short || item.long || item.name || ''}`);
         while (location === undefined) {
-          const answer = await prompts.ask(`Default Location ID (${defaultId}): `);
+          const answer = await prompts.ask(`${t('Default Location ID')} (${defaultId}): `);
           const selected = Number(answer.trim() || defaultId);
           if (ids.includes(selected)) location = selected;
-          else console.log('Choose one of the listed Location IDs.');
+          else console.log(t('Choose one of the listed Location IDs.'));
         }
-      } else location = Number(location ?? env.activePanel.defaultLocationId ?? defaultId);
+      } else location = Number(location ?? savedId);
+      if (Number.isNaN(location)) throw new Error('This panel has several Locations. Choose one with --location.');
       if (!ids.includes(Number(location))) throw new Error('The selected Location ID is not available on this panel.');
     } else if (location !== undefined) throw new Error('Pelican does not use a default Location ID. Remove --location.');
     if (interactive && start === undefined) {
@@ -123,19 +143,23 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
     start ??= env.activePanel.startOnCompletion !== false;
     const plan = await migration.prepareMigration(env.database, config, env.branding.name);
     if (plan.config.provider !== detected.provider) throw new Error('Panel type changed during setup. Run the wizard again.');
-    console.log(`[environment:panel] Verified accounts: ${plan.users.length}; account updates: ${plan.users.filter((item) => item.update).length}; verified servers: ${plan.servers.length}.`);
+    // Only a site with nothing to lose is set up without another question.
+    const nothingToLose = plan.empty && !plan.clearsCatalog;
+    if (!nothingToLose) quiet = false;
+    report(`Verified accounts: ${plan.users.length}; account updates: ${plan.users.filter((item) => item.update).length}; verified servers: ${plan.servers.length}.`);
+    if (plan.empty) report('This Dash has no members or servers yet, so there is nothing to migrate.');
     const rootAdmins = plan.users.filter((item) => item.rootAdmin).length;
-    if (rootAdmins) console.log(`[environment:panel] Root admins to link without profile updates: ${rootAdmins}.`);
-    console.log(`[environment:panel] Start on completion: ${start}${detected.provider === 'pterodactyl' ? `; Location ID: ${location}` : ''}.`);
-    if (plan.catalogChanged) console.log('[environment:panel] Old node/Egg catalog will be cleared. Sync it in Dash admin after migration.');
+    if (rootAdmins) report(`Root admins to link without profile updates: ${rootAdmins}.`);
+    report(`Start on completion: ${start}${detected.provider === 'pterodactyl' ? `; Location ID: ${location}` : ''}.`);
+    if (plan.clearsCatalog) report('Old node/Egg catalog will be cleared. Sync it in Dash admin after migration.');
     if (dryRun || (!interactive && !apply)) {
-      console.log('[environment:panel] Read-only preflight passed. Nothing was changed. Use --apply to save after stopping Dash.');
+      report('Read-only preflight passed. Nothing was changed. Use --apply to save after stopping Dash.');
       return;
     }
-    if (!apply) {
-      const confirmed = await prompts.ask('Stop ALL Dash processes before continuing. Back up, migrate and save panel settings? [y/N]: ');
+    if (!apply && !(options.setup && nothingToLose)) {
+      const confirmed = await prompts.ask(`${t(plan.empty ? 'Save the panel settings?' : 'Stop ALL Dash processes before continuing. Back up, migrate and save panel settings?')} [y/N]: `);
       if (!['y', 'yes'].includes(confirmed.trim().toLowerCase())) {
-        console.log('[environment:panel] Cancelled. No settings or data were changed.');
+        console.log(`[environment:panel] ${t('Cancelled. No settings or data were changed.')}`);
         return;
       }
     }
@@ -156,7 +180,7 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
       const temporaryEnv = `${envPath}.panel-${crypto.randomUUID()}.tmp`;
       try {
         fs.writeFileSync(temporaryEnv, newEnv, { flag: 'wx', mode: 0o600 });
-        console.log(`[environment:panel] Backup: ${directory}`);
+        report(`Backup: ${directory}`);
         applying = true;
         await migration.applyMigration(env.database, plan, directory);
         applying = false;
@@ -168,10 +192,11 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
         fs.rmSync(temporaryEnv, { force: true });
       }
     });
-    console.log('[environment:panel] Setup complete. Common PANEL_* settings saved; legacy provider settings removed. Passwords, balances and quotas were preserved.');
-    if (plan.catalogChanged) console.log('[environment:panel] Sessions and pending initial credentials were cleared for the new panel binding.');
-    console.log('[environment:panel] Restart Dash; sync and review nodes/Eggs if the panel binding changed.');
-    console.log('[environment:panel] Update any service/Docker environment overrides to match the common PANEL_* settings too.');
+    report('Setup complete. Common PANEL_* settings saved; legacy provider settings removed. Passwords, balances and quotas were preserved.');
+    if (plan.catalogChanged) report('Sessions and pending initial credentials were cleared for the new panel binding.');
+    report('Restart Dash; sync and review nodes/Eggs if the panel binding changed.');
+    report('Update any service/Docker environment overrides to match the common PANEL_* settings too.');
+    return { provider: detected.provider, panelUrl };
   } catch (error) {
     const message = String(error.message);
     const safeMessage = apiKey ? message.replaceAll(apiKey, '[redacted]') : message;

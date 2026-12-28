@@ -40,6 +40,26 @@ async function exchangeCode(code) {
   return response.json();
 }
 
+// Asks Discord for a token of the application itself, which needs nothing but the client ID and
+// secret. The token is not used. Returns "ok", "rejected" or "unknown" when Discord did not say.
+async function checkClient() {
+  try {
+    const response = await fetch(`${DISCORD_API}/oauth2/token`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${env.discord.clientId}:${env.discord.clientSecret}`).toString('base64')}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'identify' }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.ok) return 'ok';
+    return (await response.json().catch(() => null))?.error === 'invalid_client' ? 'rejected' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 async function fetchCurrentUser(accessToken) {
   const response = await fetch(`${DISCORD_API}/users/@me`, {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -129,12 +149,15 @@ async function addGuildMember(discordId, accessToken) {
 const fetchApplication = (options) => botRequest('/applications/@me', options);
 const fetchBotUser = (options) => botRequest('/users/@me', options);
 const fetchGuild = (options) => botRequest(guildPath(), options);
+const fetchBotGuilds = (options) => botRequest('/users/@me/guilds', options);
 
 module.exports = {
   addGuildMember,
   authorizationUrl,
+  checkClient,
   exchangeCode,
   fetchApplication,
+  fetchBotGuilds,
   fetchBotUser,
   fetchCurrentUser,
   fetchGuild,

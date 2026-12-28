@@ -2,16 +2,15 @@
 
 [建置指南](../SETUP.md) · [下一步：Dash 設定](configuration.md)
 
+> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
+
 ## 開始前準備
 
-- 一台可執行 Node.js 24 以上的 Linux 主機，以及安裝套件和管理服務所需的權限。
-- 一個可管理 DNS 的 Dash 專用網域，例如 `dash.example.com`。請依選擇的 [HTTPS 入口](webserver.md#選擇-https-入口) 建立 DNS。
-- 一套可運作的 Pterodactyl 或 Pelican，含可用的 Wings 節點、Egg 和未使用的 Allocation。準備可建立 Application API Key 的面板管理員帳號。
-- Discord Developer Portal 帳號。
+需要的主機、網域、面板與 Discord 帳號列在 [建置指南](../SETUP.md#開始前先準備)。網域的 DNS 依你選擇的 [HTTPS 入口](webserver.md#選擇-https-入口) 設定，可以先建立，讓它有時間生效。
 
-網頁伺服器會將流量轉送至同一台主機上的 `127.0.0.1:3000`。Dash 主機需要連到 Discord 和託管面板的 HTTPS API。選用遠端 MySQL 時，也要允許 Dash 主機連到該資料庫。
+Dash 主機要能連到 Discord 和託管面板的 HTTPS API。選用其他主機上的 MySQL 時，也要能連到該資料庫。
 
-後續範例統一使用以下值。更換網域或連接埠時，請同步修改對應設定。
+後續範例統一使用以下值。更換時，請一併修改指令裡的對應部分。
 
 | 項目 | 範例 |
 | --- | --- |
@@ -20,7 +19,7 @@
 | 執行帳號 | `dash` |
 | Dash HTTP 埠 | `3000` |
 
-使用 SQLite 時，整個 Dash 站點都放在 `/var/www/scresdash`。設定檔是 `/var/www/scresdash/.env`，資料庫和備份放在安裝目錄下的 `data/`。
+整個站點都放在 `/var/www/scresdash`。設定檔是 `.env`，SQLite 資料庫、備份和圖片放在 `data/`。
 
 ## 依賴套件安裝
 
@@ -38,17 +37,16 @@ curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh &&
   sudo bash nodesource_setup.sh &&
   sudo apt install -y nodejs
 
-# 確認版本，並記下 systemd 服務要使用的 Node.js 路徑
+# 確認版本，Node.js 應為 v24 以上
 node --version
 npm --version
-command -v node
 ```
 
-預設使用 Node.js 內建的 SQLite。若選用 MySQL，請依 [MySQL 設定](configuration.md#mysql) 準備資料庫。網頁伺服器與憑證套件請依所選方案安裝，參閱 [網頁伺服器配置](webserver.md)。Dash 會直接提供 `public/` 內的靜態前端。
+預設使用 Node.js 內建的 SQLite，不需要另外安裝資料庫。
 
 ## 開放網頁連線（可選）
 
-在雲端安全群組和主機防火牆保留原有的管理連線。Dash 依 `PORT` 在主機可用介面監聽，`APP_URL` 只設定公開網址。請封鎖外部連入 Dash 的 TCP 3000，並限制 MySQL 的 TCP 3306 只接受需要存取的主機。公開 TCP 80、443 依所選 [HTTPS 入口](webserver.md#選擇-https-入口) 設定。
+新站的 Dash 只接受同一台主機的連線，外部無法直接連到 TCP 3000。MySQL 的 TCP 3306 也請只開放給需要的主機。TCP 80、443 依所選的 [HTTPS 入口](webserver.md#選擇-https-入口) 開放。
 
 若已透過主機或雲端防火牆限制連線，可沿用現有規則。下方指令適用於準備在全新 Ubuntu 主機使用 UFW 的情況。範例假設 SSH 使用 TCP 22。SSH 使用自訂埠時，先將 `OpenSSH` 那一行改成允許實際埠。啟用後保留原有 SSH 連線，另開一個連線確認可登入，並檢查 IPv4 和 IPv6 的規則。 [Ubuntu 防火牆文件](https://ubuntu.com/server/docs/how-to/security/firewalls/)
 

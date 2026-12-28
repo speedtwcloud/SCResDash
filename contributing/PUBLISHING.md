@@ -5,7 +5,7 @@
 ## 發布新版本
 
 1. 在最新的 `main` 上執行 `npm run wiki:status -- --strict`。落後、中斷或無法判斷時，先依 [OpenWiki 指南](OPENWIKI.md#keeping-the-wiki-current) 更新並推送 wiki，再重跑到通過。這一步在改版號之前做，版本提交本身不需要寫進 wiki。
-2. 更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。
+2. 更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。v1.0.0 的下一版還要刪除 README 與安裝文件開頭「請改看 v1.0.0 的建置指南」的提示，用 `git grep -l "blob/v1.0.0/docs/SETUP.md"` 找出這些檔案，再刪除這句話。
 3. 提交版本更新並建立同版本的 Git 標籤。建立 `dist/vX.Y.Z/` 後，從標籤執行 `git archive --format=tar.gz -o dist/vX.Y.Z/dash.tar.gz vX.Y.Z`。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、`contributing/`、維護設定、AI 指令與 OpenWiki。
 4. 檢查封包包含 `.env.example`、執行檔案及附有 GitHub 文件連結的 README，並排除 `.env`、`data/`、資料庫、私密金鑰與開發專用檔案。封包含有 `data/` 時，既有站點的一鍵更新會拒絕安裝。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
 5. 確認該版提交在 GitHub Actions 的「全新 MySQL 8 安裝」通過，再於有 Docker 的 Linux 主機對實際封包執行一次。簽署前必須通過。

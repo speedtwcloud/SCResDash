@@ -15,7 +15,8 @@ const legacyPlaceholder = 'change-me-to-a-long-random-string';
 const newSecret = () => randomBytes(32).toString('hex');
 
 function usage() {
-  console.log(`Usage: npm --silent run environment:setup       Open the settings menu
+  console.log(`Usage: npm --silent run setup                   Set up a new site from start to finish
+       npm --silent run environment:setup       Open the settings menu
        npm run environment:init                 Create .env with defaults if missing
        npm run environment:init -- --force      Replace .env with fresh defaults
 
@@ -37,18 +38,18 @@ async function chooseCategory(prompts) {
   }
 }
 
-async function askSetting(prompts, field, values, defaults) {
+async function askSetting(prompts, field, values, defaults, t = (text) => text) {
   const { key, label, secret, clear, fallback, validate, required, preserveWhitespace } = field;
   const value = values[key];
   const session = key === 'SESSION_SECRET';
   const hasSavedSecret = Boolean(value && (!session || value !== legacyPlaceholder));
-  const hint = secret ? (hasSavedSecret ? 'saved' : 'hidden') : value || fallback?.(values) || defaults[key];
-  const question = `${label}${hint ? ` (${hint})` : ''}: `;
+  const hint = secret ? t(hasSavedSecret ? 'saved' : 'hidden') : value || fallback?.(values) || defaults[key];
+  const question = `${t(label)}${hint ? ` (${hint})` : ''}: `;
   for (;;) {
     const raw = String(await (secret ? prompts.secret(question) : prompts.ask(question)));
     const answer = preserveWhitespace ? raw : raw.trim();
     if (!answer) {
-      if (required && !value) { console.log('A value is required.'); continue; }
+      if (required && !value) { console.log(t('A value is required.')); continue; }
       return session && !hasSavedSecret ? newSecret() : undefined;
     }
     if (answer === '-' && session) return newSecret();
@@ -57,7 +58,7 @@ async function askSetting(prompts, field, values, defaults) {
       if (/[\r\n\0]/.test(answer)) throw new Error('Enter a single-line value.');
       return validate ? validate(answer) : answer;
     } catch (error) {
-      console.log(error.message);
+      console.log(t(error.message));
     }
   }
 }
@@ -76,9 +77,9 @@ async function databaseSettings(prompts, values, defaults) {
   return settings;
 }
 
-function initializeDatabase(settings) {
+function initializeDatabase(settings, output = 'inherit') {
   const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'init-db.js')], {
-    env: { ...process.env, ...settings }, stdio: 'inherit', windowsHide: true,
+    env: { ...process.env, ...settings }, stdio: ['inherit', output, 'inherit'], windowsHide: true,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error('Initialization failed. Check the database and retry. Settings were not saved.');
@@ -162,4 +163,4 @@ if (require.main === module) main().catch((error) => {
   process.exitCode = 1;
 });
 
-module.exports = { main };
+module.exports = { askSetting, initializeDatabase, legacyPlaceholder, main, newSecret };

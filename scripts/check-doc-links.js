@@ -83,8 +83,26 @@ for (const file of sources) {
   }
 }
 
+// 英文建置指南重複了中文頁的指令與設定範例。只改一邊時，另一種語言的站長會照著過期的指令安裝。
+const ENGLISH_GUIDE = 'docs/SETUP.en.md';
+const commands = (file) => {
+  const lines = [];
+  marked.walkTokens(tokens(resolve(root, file)), (token) => {
+    if (token.type !== 'code' || !token.lang) return;
+    // 說明文字各用自己的語言，不列入比對。
+    for (const line of token.text.split('\n')) lines.push(line.trim().replace(/^#.*/, '').replace(/echo (["']).*?\1/g, 'echo'));
+  });
+  return lines.filter(Boolean);
+};
+const chineseCommands = new Set(files.filter(file => /^docs\/(?:SETUP|setup\/[\w-]+)\.md$/.test(file)).flatMap(commands));
+for (const line of commands(ENGLISH_GUIDE)) {
+  if (chineseCommands.has(line)) continue;
+  console.error(`${ENGLISH_GUIDE}: ${line}（中文建置文件沒有這一行指令）`);
+  broken++;
+}
+
 if (broken) {
-  console.error(`有 ${broken} 個 Markdown 連結或文件路徑找不到檔案、目錄或標題。`);
+  console.error(`有 ${broken} 個問題：連結或文件路徑找不到檔案、目錄或標題，或兩種語言的安裝指令不一致。`);
   process.exitCode = 1;
 } else {
   console.log(`已檢查 ${checked} 個 Markdown 連結與 ${mentions} 個文件路徑，檔案與標題均存在。`);

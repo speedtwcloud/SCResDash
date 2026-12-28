@@ -1,13 +1,17 @@
 # 上線安全檢查
 
-[建置指南](../SETUP.md) · [上一步：網頁伺服器配置](webserver.md) · [回報漏洞](../SECURITY.md)
+[建置指南](../SETUP.md) · [上一步：首次登入與驗收](first-login.md) · [回報漏洞](../SECURITY.md)
+
+> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
 
 公開站點前逐項確認。後半列出 Dash 已內建的保護，供評估風險時參考。
 
 ## 上線前必要項目
 
+- 執行 `npm --silent run setup:check`，確認沒有 `✗`，並看過每一個 `!`。用 `npm --silent run setup` 建立的新站，已經符合下面三項。
 - 設定 `NODE_ENV=production`、公開的 HTTPS `APP_URL`，並在反向代理提供 HTTPS；production 模式的 session cookie 會自動使用 `Secure`。
-- 設定 `ALLOW_DEV_LOGIN=false`，並確認 Discord OAuth 與所選面板的 Application API URL／key 已填妥，避免使用本機 mock mode。
+- 設定 `ALLOW_DEV_LOGIN=false`，並確認 Discord OAuth 與所選面板的 Application API URL／key 已填妥。
+- 網頁伺服器在同一台主機時，設定 `LISTEN_HOST=127.0.0.1`，讓外部無法繞過 HTTPS 直接連到 Dash。舊版建立的站點沒有這一項，可以自行加上，或用防火牆封鎖 `PORT` 使用的連接埠。
 - 使用固定且足夠長度的 `SESSION_SECRET`；若未設定，每次啟動會產生新值，使現有 session 與尚未確認的初始面板登入資料失效。
 - 在反向代理層對真實 client IP 限流；程式內的會員限流只以使用者區分。反向代理後方的外部 API 驗證失敗桶會共用代理來源。
 - 確認 [登入規則](configuration.md#登入規則)。不要求加入社群時，任何 Discord 帳號都能登入並領取預設資源，容易被開小帳重複領取。規則變嚴只在下次登入生效，登入效期 14 天，使用期間會自動延長。管理員可在後台修改規則，變更會寫入面板日誌；能在主機執行 `npm run login:rules:open` 的人可關閉全部檢查，請限制主機與 `dash` 帳號的存取。

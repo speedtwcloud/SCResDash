@@ -1,3 +1,4 @@
+const { isIP } = require('node:net');
 const { REPOSITORY } = require('../src/services/update/github');
 const { publicKeyFromText } = require('../src/services/update/signature');
 const trust = require('../src/services/update/trust.json');
@@ -44,6 +45,11 @@ function origin(value) {
   return url.origin;
 }
 
+function listenHost(value) {
+  if (!isIP(value) && value.toLowerCase() !== 'localhost') throw new Error('Enter an IP address such as 127.0.0.1 or 0.0.0.0.');
+  return value.toLowerCase();
+}
+
 function link(value) {
   if (value !== '#') httpUrl(value);
   return value;
@@ -75,6 +81,9 @@ const categories = {
     fields: [
       field('NODE_ENV', 'Runtime mode (development/production)', { validate: choice('development', 'production') }),
       field('PORT', 'HTTP port', { validate: integer(1, 65535) }),
+      field('LISTEN_HOST', 'Listen address (127.0.0.1 for a web server on this computer)', {
+        validate: listenHost, clear: true, fallback: () => 'every interface',
+      }),
       field('APP_URL', 'Public Dash URL', { validate: origin, clear: true, fallback: appUrl }),
       field('ALLOW_DEV_LOGIN', 'Enable development login? [y/n]', { validate: yesNo }),
       field('SESSION_SECRET', 'Session signing secret (- to generate)', { secret: true }),

@@ -378,7 +378,7 @@ async function createServer(user, egg, node, form) {
     payload.allocation = { default: Number(available.id) };
   } else {
     payload.deploy = {
-      locations: [Number(node.location || env.activePanel.defaultLocationId)],
+      locations: [Number(node.location || env.activePanel.defaultLocationId || 1)],
       dedicated_ip: false,
       port_range: [],
     };
