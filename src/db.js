@@ -343,7 +343,7 @@ async function migrateSchema() {
 
 async function seedDefaults() {
   const config = env.branding;
-  await db()
+  const { changes: created } = await db()
     .prepare(
       `INSERT OR IGNORE INTO config (
         id, name, default_language, light_hex_color, deep_hex_color,
@@ -374,6 +374,40 @@ async function seedDefaults() {
        WHERE id = 1`
     )
     .run(config.name, nowIso());
+
+  // Examples belong to a new database only. Adding them on every start or update would bring back
+  // what an administrator deleted, including a redeem code that hands out coins.
+  if (created) await seedExamples();
+
+  const priceDefaults = [
+    ['cpu', 60, 100],
+    ['ram', 80, 1024],
+    ['disk', 25, 1024],
+    ['max_server', 150, 1],
+    ['additional_port', 50, 1],
+    ['backup', 50, 1],
+    ['databases', 60, 1],
+  ];
+  const priceInsert = db().prepare(
+    `INSERT OR IGNORE INTO resource_price (resource, price, unit_amount, updated_at)
+     VALUES (?, ?, ?, ?)`
+  );
+  for (const [resource, price, unitAmount] of priceDefaults) {
+    await priceInsert.run(resource, price, unitAmount, nowIso());
+  }
+}
+
+async function seedExamples() {
+  await db()
+    .prepare(
+      `INSERT OR IGNORE INTO redeem_code (
+        code, max_uses, used_count, type, prize_coin, created_at, is_active
+      ) VALUES (?, 0, 0, 'reusable', ?, ?, 1)`
+    )
+    .run('WELCOME', 100, nowIso());
+
+  // The made-up Eggs and node let a site without a panel be tried out. A production site syncs its own.
+  if (env.isProduction) return;
 
   await db()
     .prepare(
@@ -427,31 +461,6 @@ async function seedDefaults() {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(1, 'Default Node', '預設節點，正式上線前請在資料庫更新為實際節點。', String(env.activePanel.defaultLocationId || ''), 'node.example.com', 'https', 65536, 524288);
-
-  await db()
-    .prepare(
-      `INSERT OR IGNORE INTO redeem_code (
-        code, max_uses, used_count, type, prize_coin, created_at, is_active
-      ) VALUES (?, 0, 0, 'reusable', ?, ?, 1)`
-    )
-    .run('WELCOME', 100, nowIso());
-
-  const priceDefaults = [
-    ['cpu', 60, 100],
-    ['ram', 80, 1024],
-    ['disk', 25, 1024],
-    ['max_server', 150, 1],
-    ['additional_port', 50, 1],
-    ['backup', 50, 1],
-    ['databases', 60, 1],
-  ];
-  const priceInsert = db().prepare(
-    `INSERT OR IGNORE INTO resource_price (resource, price, unit_amount, updated_at)
-     VALUES (?, ?, ?, ?)`
-  );
-  for (const [resource, price, unitAmount] of priceDefaults) {
-    await priceInsert.run(resource, price, unitAmount, nowIso());
-  }
 }
 
 async function migrateBrandingDefaults() {

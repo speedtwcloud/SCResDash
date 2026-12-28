@@ -12,14 +12,15 @@ SCResDash (SpeedCloud Resource Dashboard) is a resource dashboard for free hosti
 
 ## 快速建置 / Quick Setup
 
-需要 Node.js 24 以上。正式部署請從 GitHub 上的 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) 開始。
+需要 Node.js 24 以上。從 GitHub 上的 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) 開始，依序做完五個步驟。安裝後執行 `npm --silent run setup`，回答約 10 題就能設定網站、Discord 登入、資料庫與託管面板。`npm --silent run setup:check` 會列出還沒完成的事。
 
-Requires Node.js 24 or newer. See the [setup guide on GitHub](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) for production deployment.
+Requires Node.js 24 or newer. Follow the five steps of the [setup guide on GitHub](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md). After installing, `npm --silent run setup` asks about ten questions to set up the website, Discord sign-in, database and hosting panel. `npm --silent run setup:check` lists what is left to do.
 
 - [開始與安裝](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/getting-started.md)
 - [SCResDash 設定](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/configuration.md)
 - [系統服務與自動啟動](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/service.md)
 - [網頁伺服器配置](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/webserver.md)
+- [首次登入與驗收](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/first-login.md)
 - [上線安全檢查](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/security.md)
 
 ## 功能 / Features
@@ -55,9 +56,9 @@ See [API documentation](https://github.com/speedtwcloud/SCResDash/blob/main/docs
 
 ## 管理員命令 / Admin CLI
 
-開啟管理員選單，可新增、移除、列出管理員，或查詢使用者的權限。新增管理員需輸入已登入過 SCResDash 的使用者 Discord ID。
+開啟管理員選單，可新增、移除、列出管理員，或查詢使用者的權限。新增管理員時，從最近加入的會員清單選擇，或輸入已登入過 SCResDash 的使用者 Discord ID。
 
-Open the menu to add, remove or list administrators, or check a user's role. To grant access, enter the Discord ID of a user who has signed in to SCResDash.
+Open the menu to add, remove or list administrators, or check a user's role. To grant access, pick one of the newest members or enter the Discord ID of a user who has signed in to SCResDash.
 
 ```powershell
 npm --silent run admin

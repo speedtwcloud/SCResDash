@@ -10,9 +10,10 @@ Pick a document by task. New sites start with the [setup guide](SETUP.md). Most 
 
 - [建置指南](SETUP.md)：從空白 Linux 主機到首次登入的完整順序。
 - [開始與安裝](setup/getting-started.md)：準備主機、下載封包、安裝依賴。
-- [Dash 設定](setup/configuration.md)：網站、Discord、登入規則、資料庫與面板。
+- [Dash 設定](setup/configuration.md)：用 `npm run setup` 設定新站，以及各項設定的說明與修改方式。
 - [系統服務與自動啟動](setup/service.md)：systemd 與服務日誌。
 - [網頁伺服器配置](setup/webserver.md)：Nginx、Apache、Caddy 或 Cloudflare Tunnel。
+- [首次登入與驗收](setup/first-login.md)：設定管理員、開放節點和 Egg、建立測試伺服器。
 - [上線安全檢查](setup/security.md)：公開站點前逐項確認。
 
 ### 更新與維運 / Updates and operations

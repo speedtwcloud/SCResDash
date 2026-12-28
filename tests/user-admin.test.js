@@ -27,7 +27,7 @@ test('admin menu lists, grants, checks, and removes roles in an existing databas
   const errors = [];
   t.mock.method(console, 'log', (line) => output.push(line));
   t.mock.method(console, 'error', (line) => errors.push(line));
-  const answers = ['9', '3', '1', 'bad-id', '', '1', userId, '1', userId, '3', '4', userId, '2', userId, '3', '0'];
+  const answers = ['9', '3', '1', 'bad-id', '7', '', '1', '1', '1', userId, '3', '4', userId, '2', userId, '3', '0'];
   const prompts = [];
   let closed = false;
   await main([], { prompts: {
@@ -48,8 +48,10 @@ test('admin menu lists, grants, checks, and removes roles in an existing databas
   assert(output.includes(`${userId}  Example member`));
   assert(output.includes(`Example member (${userId}): admin`));
   assert(output.includes(`Example member (${userId}) already has this role (admin).`));
-  assert.deepEqual(prompts.slice(3, 5), Array(2).fill('Discord ID (Enter to go back): '));
-  assert.equal(errors.length, 1);
+  assert.deepEqual(prompts.slice(3, 6), Array(3).fill('Number or Discord ID (Enter to go back): '));
+  assert(output.some((line) => line.startsWith(`  1. Example member (${userId}), first sign-in 20`)));
+  assert(output.includes('Nobody can be added yet. Sign in to Dash with Discord first.'), 'administrators are not offered again');
+  assert.equal(errors.length, 2);
   assert.match(errors[0], /numeric Discord user ID/);
   await db.init();
   assert.equal((await db.getUser(userId)).admin, 0);

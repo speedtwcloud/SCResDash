@@ -1,6 +1,6 @@
 # 網頁伺服器配置
 
-[建置指南](../SETUP.md) · [上一步：系統服務與自動啟動](service.md) · [下一步：首次登入與驗收](configuration.md#首次登入與驗收)
+[建置指南](../SETUP.md) · [上一步：系統服務與自動啟動](service.md) · [下一步：首次登入與驗收](first-login.md)
 
 如果 Dash 和 Pterodactyl 或 Pelican 在同一台主機，可沿用現有的 [Nginx](#nginx)、[Apache](#apache) 或 [Caddy](#caddy)，為 Dash 新增獨立站點。只需完成所選伺服器的章節。修改前先確認 [Dash 服務](service.md) 能從 `http://127.0.0.1:3000/` 回應，並將下文的 `dash.example.com` 換成實際網域。網頁伺服器、Dash 和選用的 `cloudflared` 都以部署在同一台主機為例。
 
@@ -26,6 +26,14 @@ sudo ufw allow 443/tcp
 ### HTTP 來源
 
 Tunnel 與本機 HTTP 測試都用 `127.0.0.1:8080` 接收請求，再轉送到 Dash 的 `127.0.0.1:3000`。若 `8080` 已被其他服務使用，改選未占用的埠，並同步修改站點設定、Tunnel 目標和驗證指令。使用 Tunnel 時，Dash 的來源站點無須對外開放 TCP 80、443 或 8080。若同一主機上的其他站點仍對外服務，保留它們所需的防火牆規則。
+
+### 網頁伺服器在其他主機或容器
+
+新站的 Dash 只接受同一台主機的連線。網頁伺服器在另一台主機，或跑在 Docker 容器裡時，會連不到 `127.0.0.1:3000`，請改用 Dash 主機的內部網路位址。
+
+1. 以 `dash` 帳號執行 `npm --silent run environment:app`，將 **Listen address** 改成 Dash 主機的內部位址，或用 `0.0.0.0` 接受所有網路介面的連線。
+2. 用防火牆限制 TCP 3000 只接受網頁伺服器的連線。這條連線是 HTTP，請只在信任的內部網路使用。
+3. 重新啟動 Dash，並將下文的 `127.0.0.1:3000` 換成相同位址。
 
 ## Nginx
 
@@ -201,11 +209,11 @@ curl -sS -I https://dash.example.com/
 curl -sS -I http://dash.example.com/
 ```
 
-HTTPS 應通過憑證驗證並回應 302，導向 `/dashboard`。啟用 HTTP 轉向時，公開 HTTP 應轉至 HTTPS。最後用瀏覽器完成 [首次登入與驗收](configuration.md#首次登入與驗收)。
+HTTPS 應通過憑證驗證並回應 302，導向 `/dashboard`。啟用 HTTP 轉向時，公開 HTTP 應轉至 HTTPS。最後用瀏覽器完成 [首次登入與驗收](first-login.md)。
 
 | 現象 | 檢查方式 |
 | --- | --- |
-| 網頁伺服器回傳 `502` 或 `503` | 用 `curl -I http://127.0.0.1:3000/` 確認 Dash 有回應，再核對反向代理的目標與 Dash 的 `PORT`。 |
+| 網頁伺服器回傳 `502` 或 `503` | 用 `curl -I http://127.0.0.1:3000/` 確認 Dash 有回應，再核對反向代理的目標與 Dash 的 `PORT`。網頁伺服器在其他主機或容器時，見 [調整監聽位址](#網頁伺服器在其他主機或容器)。 |
 | Tunnel 回傳 `502` 或出現重複轉向 | 用上方 HTTP 指令檢查來源站點，再核對 Service URL、HTTP Host Header 和來源站點的 HTTP 轉向。 |
 | 公開憑證申請失敗 | 直接對外時，確認 A／AAAA 記錄和 TCP 80、443。使用 Tunnel 時，檢查 Cloudflare 的公開 DNS 與邊緣憑證狀態。 |
 | Discord 回報 Redirect URI 錯誤或登入後回到登入頁 | 比對公開 HTTPS 網址、Discord Developer Portal、`APP_URL` 及 `DISCORD_REDIRECT_URI`，並確認重啟後沿用同一個 `SESSION_SECRET`。 |

@@ -145,9 +145,11 @@ async function prepareMigration(sourceDatabase, config, brandingName) {
   const provider = await detectPanel(config);
   const target = { ...config, provider };
   const source = await readSnapshot(sourceDatabase);
-  const panelUsers = await listAll(target, '/users');
-  const panelServers = await listAll(target, '/servers');
-  return buildPlan(source, panelUsers, panelServers, target, brandingName);
+  // Without members or servers there is nothing to match, so a large panel is not read for nothing.
+  const empty = !source.users.length && !source.servers.length;
+  const panelUsers = empty ? [] : await listAll(target, '/users');
+  const panelServers = empty ? [] : await listAll(target, '/servers');
+  return { ...buildPlan(source, panelUsers, panelServers, target, brandingName), empty };
 }
 
 async function applyMigration(sourceDatabase, plan, backupDirectory) {

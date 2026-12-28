@@ -6,7 +6,14 @@ systemd 會用 `dash` 帳號執行服務、在主機開機後啟動 Dash，並�
 
 ## 建立 Dash 服務
 
-以有 `sudo` 權限的帳號執行 `sudoedit /etc/systemd/system/dash.service`，填入以下內容。範例中的 `/usr/bin/node` 適用於前面以 APT 安裝的 Node.js，使用其他安裝方式時請改成 `dash` 帳號可執行的絕對路徑。
+以有 `sudo` 權限的帳號執行以下指令。Dash 會依安裝目錄、執行帳號、Node.js 路徑和資料庫產生服務設定，存檔後也會顯示在畫面上。
+
+```bash
+sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:service' |
+  sudo tee /etc/systemd/system/dash.service
+```
+
+畫面應顯示類似以下的內容。只看到錯誤訊息時，排除原因後再執行一次。
 
 ```ini
 [Unit]
@@ -28,9 +35,11 @@ UMask=0077
 WantedBy=multi-user.target
 ```
 
+想自己撰寫或調整設定時，請留意以下幾點。
+
 `Restart=on-failure` 也讓後台的 [一鍵更新](../UPDATES.md) 能在更新完成後重新啟動 Dash，請保留這一行。`ExecStart` 使用和 `npm start` 相同的程式入口。`WorkingDirectory` 必須指向安裝目錄，以便 Dash 讀取 `.env`、`public/` 及相對資料庫路徑。`.env` 由 Dash 自己讀取，金鑰保存在該檔案。
 
-若使用同一台主機上的 MySQL，請在 `After=` 後加上 `mysql.service`，並加一行 `Wants=mysql.service`。不要用 `Requires=`，MySQL 套件更新時會先停止再啟動，`Requires=` 會讓 Dash 跟著停止且不會自動恢復。MySQL 重開後，Dash 會在下一個請求自動重新連線。遠端 MySQL 需要先能從 Dash 主機連線。 [systemd.service 文件](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+使用同一台主機上的 MySQL 時，`Wants=` 和 `After=` 會多一個 `mysql.service`。改用 MySQL 後請重新產生服務設定。不要用 `Requires=`，MySQL 套件更新時會先停止再啟動，`Requires=` 會讓 Dash 跟著停止且不會自動恢復。MySQL 重開後，Dash 會在下一個請求自動重新連線。遠端 MySQL 需要先能從 Dash 主機連線。 [systemd.service 文件](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
 
 ## 啟用並驗證
 
@@ -46,7 +55,7 @@ sudo journalctl -u dash.service -n 50 --no-pager
 curl --retry 5 --retry-connrefused -sS -I http://127.0.0.1:3000/
 ```
 
-`is-enabled` 應顯示 `enabled`，`is-active` 應顯示 `active`，根路徑會回應 302 並導向 `/dashboard`。查看啟動日誌，確認 `NODE_ENV=production`、公開網址、資料庫種類、Discord OAuth 已設定、登入規則（`Sign-in rules`）符合預期，以及面板 Application API 可連線。若看到 `Panel mock mode`，請先完成面板設定。
+`is-enabled` 應顯示 `enabled`，`is-active` 應顯示 `active`，根路徑會回應 302 並導向 `/dashboard`。啟動日誌會列出公開網址、資料庫、登入規則（`Sign-in rules`）和面板連線結果，不應出現 `WARNING`。若看到 `Panel mock mode`，表示還沒連接面板，會員無法建立伺服器。
 
 ## 日常操作
 

@@ -9,6 +9,9 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "setup": "node --disable-warning=ExperimentalWarning scripts/setup.js",
+    "setup:check": "node --disable-warning=ExperimentalWarning scripts/setup-check.js",
+    "setup:service": "node scripts/setup-service.js",
     "environment:setup": "node --disable-warning=ExperimentalWarning scripts/setup-env.js",
     "environment:init": "node scripts/setup-env.js --init",
     "environment:app": "node scripts/setup-env.js app",

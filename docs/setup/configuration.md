@@ -2,38 +2,65 @@
 
 [建置指南](../SETUP.md) · [上一步：開始與安裝](getting-started.md) · [下一步：系統服務與自動啟動](service.md)
 
-先以 `dash` 帳號進入安裝目錄。下方的 npm 指令都在這個 shell 中執行。
+## 新站設定
+
+執行一個指令，依畫面回答約 10 題，就能完成網站、Discord 登入、資料庫與託管面板的設定。每個答案都會先檢查再儲存，填錯時會說明原因並重新詢問。
+
+```bash
+sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup'
+```
+
+| 段落 | 會詢問的內容 | 先準備 |
+| --- | --- | --- |
+| 1. 網站 | 公開網址 | `https://` 開頭的網域。DNS 和網頁伺服器可以之後再設定 |
+| 2. Discord 登入 | Client ID、Client Secret、誰可以登入。要檢查社群時再詢問 Bot Token 和身分組 | 畫面會列出要在 Discord 做的事，以及要貼上的網址 |
+| 3. 資料庫 | SQLite 或 MySQL | 選 SQLite 不用準備。選 MySQL 時先 [建立資料庫與帳號](#mysql) |
+| 4. 託管面板 | 面板網址、Application API Key | 在面板的管理後台 [建立金鑰](#連接-pterodactyl-或-pelican) |
+
+- 機密輸入時不會顯示在畫面上。
+- 每完成一段就會存檔。可以按 Ctrl+C 離開，之後執行同一個指令會跳過完成的部分。
+- 資料庫裡已有 Dash 的資料時會保留並沿用。
+
+最後會自動檢查一次。沒有 `✗` 就可以繼續 [系統服務與自動啟動](service.md)，「上線」段落的 `○` 是接下來幾步要完成的事。
+
+本頁其餘內容說明各項設定的作用，以及之後如何修改。以下的 `npm` 指令都以 `dash` 帳號在安裝目錄執行：
 
 ```bash
 sudo -u dash -H bash
 cd /var/www/scresdash
 umask 077
-npm run environment:init
 ```
 
-精靈會從專案根目錄讀寫 `.env`。留空可保留目前值，輸入 `-` 可清除支援此操作的可選欄位。機密輸入會隱藏，完成後輸入 `y` 儲存。服務的同名環境變數優先於 `.env`。請私下保存 `.env` 與資料庫備份。
+單項設定的精靈會在括號顯示目前值，按 Enter 沿用，輸入 `-` 可清除選填的欄位，最後輸入 `y` 儲存。設定存在 `.env`，修改後要重新啟動 Dash 才會生效。服務的同名環境變數優先於 `.env`。請私下保存 `.env` 與資料庫備份。
 
 ## 網站與 Session
+
+新站設定會啟用正式模式、關閉開發登入、產生登入金鑰，並讓 Dash 只接受本機連線。要修改時執行：
 
 ```bash
 npm --silent run environment:app
 ```
 
-| 提示 | 輸入 |
-| --- | --- |
-| Runtime mode | `production` |
-| HTTP port | `3000` |
-| Public Dash URL | `https://dash.example.com`，使用實際 HTTPS 網域，僅填來源網址 |
-| Enable development login? | `n` |
-| Session signing secret | 按 Enter 保留初始化產生的隨機金鑰 |
+| 提示 | `.env` 設定 | 說明 |
+| --- | --- | --- |
+| Runtime mode | `NODE_ENV` | 正式站使用 `production` |
+| HTTP port | `PORT` | 預設 `3000`。修改後，網頁伺服器的轉送目標也要一起改 |
+| Listen address | `LISTEN_HOST` | `127.0.0.1` 只接受同一台主機的連線。網頁伺服器在 [其他主機或容器](webserver.md#網頁伺服器在其他主機或容器) 時才需要修改。留空時所有網路介面都能連入，舊版建立的站點就是如此 |
+| Public Dash URL | `APP_URL` | 公開的 `https://` 網址，不含路徑 |
+| Enable development login? | `ALLOW_DEV_LOGIN` | 正式站使用 `n` |
+| Session signing secret | `SESSION_SECRET` | 按 Enter 保留 |
 
-部署更新、重啟或移機時保留同一個 `SESSION_SECRET`。在金鑰提示輸入 `-` 會輪替金鑰，使用者需要重新登入，尚未確認的舊面板初始密碼提示也可能無法解密。
+更新、重啟或移機時保留同一個 `SESSION_SECRET`。在金鑰提示輸入 `-` 會換一把新的，使用者需要重新登入，尚未確認的初始面板密碼也可能無法再顯示。
 
 ## Discord 登入
 
-1. 在 [Discord Developer Portal](https://discord.com/developers/applications) 建立 Application，於 **OAuth2** 取得 **Client ID** 和 **Client Secret**。
-2. 在同頁的 **Redirects** 新增並儲存 `https://dash.example.com/auth/discord/callback`。請更換為實際網域，完整比對協定、網域與路徑。
-3. 執行下方指令並填入 Client ID 和 Client Secret。**OAuth redirect URI** 留空時，Dash 使用公開網址加上 `/auth/discord/callback`。若修改既有站點且已存入舊 URI，可輸入 `-` 恢復使用預設值。 [Discord OAuth2 文件](https://docs.discord.com/developers/topics/oauth2)
+新站設定會帶你完成這些步驟：
+
+1. 在 [Discord Developer Portal](https://discord.com/developers/applications) 建立 Application。
+2. 在 **OAuth2** 頁的 **Redirects** 加入畫面顯示的網址並儲存，例如 `https://dash.example.com/auth/discord/callback`。協定、網域與路徑都要完全相同。
+3. 從同一頁複製 **Client ID** 和 **Client Secret**。
+
+之後要修改時執行下方指令。**OAuth redirect URI** 留空時，Dash 使用公開網址加上 `/auth/discord/callback`。更換網域時，若先前存過這一項，輸入 `-` 恢復預設值，並到 Discord 更新 Redirects。 [Discord OAuth2 文件](https://docs.discord.com/developers/topics/oauth2)
 
 ```bash
 npm --silent run environment:discord
@@ -41,11 +68,21 @@ npm --silent run environment:discord
 
 ### 選用 Discord 社群與條款檢查
 
-需要自動加入社群或檢查成員資格時，使用同一個 Application 的 Bot。從 Developer Portal 的 **Bot** 頁取得 Token，透過 **Installation** 的伺服器安裝連結將 Bot 邀請到目標 Discord 伺服器。自動加入成員需要 Bot 在該伺服器具備 **建立邀請**（Create Invite）權限。回到精靈填入 **Discord server ID** 和 **Bot token**，有條款身分組時再填 **Terms role ID**。條款身分組須由社群端流程授予，Dash 會檢查成員是否已有該身分組。只使用 Discord 登入時，這三個欄位可留空。 [Discord 加入伺服器成員 API](https://docs.discord.com/developers/resources/guild#add-guild-member)
+新站設定會問「誰可以登入」：
+
+| 選項 | 需要 Bot | 說明 |
+| --- | --- | --- |
+| 所有人，登入時自動加入社群 | 是，並要有 **建立邀請**（Create Invite）權限 | 登入的人都會成為社群成員 |
+| 只限已在社群裡的人 | 是，不需要任何權限 | 還沒加入的人無法登入。填了邀請連結時，會看到加入社群的按鈕 |
+| 任何 Discord 帳號 | 否 | 不檢查社群，容易被開小帳重複領取資源 |
+
+Bot 必須屬於同一個 Application。畫面會產生邀請網址，用它把 Bot 加進社群，再到 **Bot** 頁按 **Reset Token** 取得 Token。Dash 會用 Bot 找出社群，不必自己複製社群 ID。
+
+需要條款身分組時，輸入身分組名稱即可。身分組由社群端的流程授予，Dash 只檢查成員有沒有。 [Discord 加入伺服器成員 API](https://docs.discord.com/developers/resources/guild#add-guild-member)
 
 ### 登入規則
 
-精靈最後三題決定誰可以登入。答 `y` 或 `n` 會固定開啟或關閉，輸入 `-` 恢復自動判斷。
+登入規則由三個設定決定。新站設定會依你選的登入方式填好。用 `environment:discord` 修改時，最後三題答 `y` 或 `n` 會固定開啟或關閉，輸入 `-` 恢復自動判斷。
 
 | `.env` 設定 | 開啟時 | 留空時（自動判斷） |
 | --- | --- | --- |
@@ -94,29 +131,33 @@ Bot 失效等情況讓所有人都無法登入時，在 Dash 目錄以執行服�
 
 ## 選擇資料庫
 
-要自訂初始品牌、語言或新使用者預設資源，可在第一次初始化資料庫前執行 `npm --silent run environment:defaults`。初始化後的站點設定請在 Dash 後台調整。
+大多數站點用 SQLite 就足夠，不需要另外維護資料庫服務。站點名稱、語言和新使用者的預設資源，都在 Dash 後台調整。
 
 ### SQLite
 
-要讓整個 Dash 站點集中在 `/var/www/scresdash`，請選用 Node.js 內建的 SQLite。
-
-```bash
-npm --silent run environment:database
-```
-
-選擇 `sqlite` 並保留預設路徑 `data/dash.sqlite`。以本指南的安裝路徑執行時，資料庫會存到 `/var/www/scresdash/data/dash.sqlite`。面板設定精靈產生的備份會放在 `data/backups/`。全新站點在 **Save settings?** 和 **Initialize the database now?** 都輸入 `y`。
+在新站設定選 SQLite 就完成了。資料庫存成 `/var/www/scresdash/data/dash.sqlite` 一個檔案，備份放在 `data/backups/`。
 
 ### MySQL
 
-若選用 MySQL，資料庫檔案由 MySQL 服務管理。Dash 需要 MySQL 8.0.19 以上，連線套件已由 `npm ci --omit=dev` 安裝。可使用既有 MySQL，或在同一台 Ubuntu 主機安裝。若從前面的 `dash` shell 繼續操作，先執行 `exit` 回到有 `sudo` 權限的帳號。
+Dash 需要 MySQL 8.0.19 以上，不能使用 MariaDB。可以使用既有的 MySQL，或在同一台 Ubuntu 主機安裝。以下指令用有 `sudo` 權限的帳號執行，並在新站設定的資料庫段落之前完成。
+
+> **和面板同一台主機時請先確認。** Pterodactyl 和 Pelican 常用 MariaDB。在這種主機安裝 `mysql-server` 會移除 MariaDB，面板會跟著停擺。請改用 SQLite，或使用其他主機上的 MySQL。下方指令發現 MariaDB 時會停止。
 
 ```bash
-sudo apt install -y mysql-server
-sudo systemctl enable --now mysql
+if dpkg -s mariadb-server 2>/dev/null | grep -q '^Status:.* installed'; then
+  echo '這台主機有 MariaDB，請不要安裝 mysql-server。' >&2
+else
+  sudo apt install -y mysql-server && sudo systemctl enable --now mysql
+fi
+```
+
+安裝完成後開啟 MySQL 主控台。
+
+```bash
 sudo env MYSQL_HISTFILE=/dev/null mysql
 ```
 
-在 MySQL 主控台建立 Dash 專用資料庫與帳號。MySQL 會顯示產生的密碼，請存到安全位置，稍後填入精靈。
+建立 Dash 專用資料庫與帳號。MySQL 會顯示產生的密碼，請存到安全的地方，稍後會用到。
 
 ```sql
 CREATE DATABASE dash CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -127,36 +168,34 @@ EXIT;
 
 這組權限只套用到 Dash 的資料庫，包含初始化與後續 schema 更新所需權限。遠端 MySQL 請由資料庫管理員建立資料庫，並將帳號來源限制為 Dash 主機。 [MySQL CREATE USER 文件](https://dev.mysql.com/doc/refman/8.0/en/create-user.html)
 
-```bash
-sudo -u dash -H bash
-cd /var/www/scresdash
-umask 077
-npm --silent run environment:database
-```
-
-選擇 `mysql`，本機範例填入主機 `127.0.0.1`、埠 `3306`、資料庫 `dash`、使用者 `dash` 及產生的密碼，TLS 選 `n`，連線數（**Connections**）按 Enter 保留預設的 10。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，Dash 會在需要時向 MySQL 取得驗證用的公鑰，不必另外準備憑證。全新資料庫在儲存及初始化提示都輸入 `y`。
-
-Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交易仍然依序執行。MySQL 的 `max_connections` 較小，或多個服務共用同一台 MySQL 時，可在精靈調低連線數，也就是 `.env` 的 `MYSQL_POOL_SIZE`（1 到 100）。
+回到新站設定，在資料庫段落選 MySQL。照上方步驟建立時，前四題都按 Enter 使用預設值，再貼上產生的密碼。連線成功後會自動建立資料表。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，不必另外準備憑證。
 
 跨主機連線必須使用 TLS，輸入與伺服器憑證相符的主機名稱。使用私有 CA 時，填入服務帳號可讀取的 CA 憑證 PEM 檔路徑。連遠端 MySQL 時若出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，表示連線沒有使用 TLS，請執行 `npm --silent run environment:database` 啟用 TLS 後重試。
 
+Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交易仍然依序執行。MySQL 的 `max_connections` 較小，或多個服務共用同一台 MySQL 時，可用 `npm --silent run environment:database` 調低連線數，也就是 `.env` 的 `MYSQL_POOL_SIZE`（1 到 100）。
+
 ### 沿用既有資料庫
 
-已還原或匯入的資料庫，在初始化提示輸入 `n`，精靈會儲存連線設定。Dash 啟動時會檢查 schema 和面板綁定。要在兩種引擎間切換，先完成資料轉換與匯入，保留既有 `SESSION_SECRET`，再將精靈指向匯入後的資料庫。版本明確要求遷移時，先停服務和備份，再依版本說明執行 `npm run db:init`。 [版本安裝與更新](../RELEASE.md)
+新站設定連到已有 Dash 資料的資料庫時，會保留並沿用。既有站點要換資料庫時，執行 `npm --silent run environment:database`，並在初始化提示輸入 `n`。Dash 啟動時會檢查 schema 和面板綁定。要在兩種引擎間切換，先完成資料轉換與匯入，保留既有 `SESSION_SECRET`，再將精靈指向匯入後的資料庫。版本明確要求遷移時，先停服務和備份，再依版本說明執行 `npm run db:init`。 [版本安裝與更新](../RELEASE.md)
 
 若既有站點的 SQLite 位於安裝目錄外，先停止 Dash 並備份，再將資料庫及當時存在的 `-wal`、`-shm` 檔移到 `/var/www/scresdash/data/`。確認 `dash` 帳號可寫入目錄及資料庫，再用精靈更新路徑並選擇跳過初始化。若服務另有 `DATABASE_PATH` 環境變數，請同步更新。在同一次停機期間，若 `dash` 帳號原有的家目錄也在站點外，可執行 `sudo usermod --home /var/www/scresdash/data dash`，讓後續 npm 快取寫入站點。
 
 ## 連接 Pterodactyl 或 Pelican
 
-在託管面板的管理後台建立 **Application API Key**。授予 Dash 所用功能需要的權限，包括讀取節點、Allocation 和 Egg，以及讀寫使用者與伺服器。Pterodactyl 另需讀取 Nests 與 Locations。請直接在精靈輸入金鑰。
+在託管面板的管理後台建立 **Application API Key**，並給予這些權限：
+
+| 權限 | 項目 |
+| --- | --- |
+| 讀取與寫入 | 使用者（Users）、伺服器（Servers） |
+| 讀取 | 節點（Nodes）、Allocations、Eggs。Pterodactyl 另需 Nests 和 Locations |
+
+在新站設定填入面板的首頁網址，例如 `https://panel.example.com`，再貼上金鑰。面板類型會自動判斷。Pterodactyl 只有一個 Location 時會直接使用，有多個時再從清單選擇。
+
+新伺服器安裝完成後會自動啟動。要關閉自動啟動、更換金鑰或 Location 時，先停止 Dash，再執行：
 
 ```bash
 npm --silent run environment:panel
 ```
-
-1. 填入面板根網址，例如 `https://panel.example.com`，再輸入 Application API Key。
-2. 精靈會偵測面板類型。若是 Pterodactyl，從清單選擇建立伺服器時要使用的 Location。
-3. 選擇新伺服器安裝完成後是否自動啟動，查看預檢結果。確認 Dash 程序已停止，再輸入 `y` 套用。
 
 既有站若要切換託管面板，先完成面板端遷移，再依 [面板設定與遷移指南](../PANEL-MIGRATION.md) 重綁資料。
 
@@ -166,28 +205,21 @@ npm --silent run environment:panel
 
 | 指令 | 用途 |
 | --- | --- |
-| `npm --silent run environment:links` | 官網、文件、社群邀請及使用條款等連結 |
+| `npm --silent run setup:check` | 檢查所有設定，並列出還沒完成的步驟 |
+| `npm --silent run environment:app` | 公開網址、連接埠與登入金鑰，見 [網站與 Session](#網站與-session) |
+| `npm --silent run environment:discord` | Discord 登入與 Bot，見 [Discord 登入](#discord-登入) |
+| `npm --silent run environment:database` | 資料庫連線，見 [選擇資料庫](#選擇資料庫) |
+| `npm --silent run environment:panel` | 面板網址與金鑰，見 [連接 Pterodactyl 或 Pelican](#連接-pterodactyl-或-pelican) |
+| `npm --silent run environment:links` | 官網、文件、社群邀請及使用條款等連結。留空的連結不會顯示 |
 | `npm --silent run environment:api` | Dash API 開關、限流、代幣調整上限與 CORS |
-| `npm --silent run environment:defaults` | 初始品牌、語言與資源 |
+| `npm --silent run environment:defaults` | 初始品牌、語言與資源。只影響之後建立的新資料庫，既有站點請在後台調整 |
 | `npm --silent run environment:update` | 一鍵更新的模式、私人儲存庫 token 與發布簽章，見 [一鍵更新](../UPDATES.md) |
 
-完成後執行 `exit` 返回管理帳號，再設定 [系統服務與自動啟動](service.md)。
+用腳本部署時，可以執行 `npm run environment:init` 建立含預設值和隨機金鑰的 `.env`，自行填入設定，再執行 `npm run db:init` 建立資料庫。之後用 `npm --silent run setup:check` 確認結果，設定有錯時結束代碼是 1。
 
 ## 首次登入與驗收
 
-完成 [系統服務](service.md) 與 [網頁伺服器配置](webserver.md) 後，按順序驗收。
-
-1. 用瀏覽器開啟公開的 HTTPS 網址並完成 Discord 登入。若登入規則要求社群或條款身分組，使用符合資格的帳號。
-2. 在主機開啟管理員選單，選 **Add admin**，輸入該使用者的 Discord ID。
-
-   ```bash
-   sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run admin'
-   ```
-
-3. 重新載入 Dash，開啟後台的 **面板設定** 並執行 **連接測試**。同步節點和 Egg，啟用要對使用者開放的項目，再核對節點、Egg 最低資源與未使用的 Allocation。
-4. 檢查初始化帶入的預設項目，包含 `WELCOME` 兌換碼。依站點政策保留或停用，並在後台核對新使用者配額與資源價格。
-5. 用具有足夠配額的測試帳號建立一台伺服器。到託管面板核對擁有者、節點與 Egg，確認安裝成功，並依設定檢查能否啟動。
-6. 從主機外確認 HTTPS 可用，而且無法直接連入 Dash 的 TCP 3000。若啟用了 HTTP 轉向，也要確認會轉向 HTTPS。其他檢查見 [上線安全檢查](security.md)。
+完成 [系統服務](service.md) 與 [網頁伺服器配置](webserver.md) 後，依 [首次登入與驗收](first-login.md) 設定管理員、開放節點和 Egg，並建立測試伺服器。
 
 ## 使用自己的圖片
 

@@ -22,6 +22,17 @@
 - `public/assets/app/html.js`：產生 HTML 的 `html` 標記樣板。插入的值一律跳脫，`html` 樣板與 `raw()` 的結果原樣插入，陣列直接串接，`null`、`undefined`、`false` 不輸出。結果是 `SafeHtml`，放進 `innerHTML`、樣板字串或 `join()` 時會變成標記字串，所以還在組字串的模組可以直接使用。後台共用元件（`admin-common.js`）、兌換碼、紀錄、節點與 Egg 頁已改用它；說明為 markup 的參數（操作按鈕、表格儲存格、工具列等）原樣插入，其餘文字參數會跳脫。`raw()` 只用於程式自己產生的標記，不要包住使用者、伺服器或面板給的文字。主題拿到的 `ui.icon`、`ui.pageHead` 與 `renderPage`、`renderShell` 的內容仍是字串。
 - 型別檢查：`npm run typecheck` 以 TypeScript 依根目錄的 `tsconfig.json` 檢查前端模組，不產生任何檔案。檔案第一行寫 `// @ts-check` 才納入檢查，型別用 JSDoc 描述；未標型別的參數視為 `any`。改寫或新增模組時，順手加上 `// @ts-check` 並補齊 JSDoc，讓檢查範圍逐步擴大。
 
+## 建置與設定
+
+- `scripts/setup.js`（`npm run setup`）：新站設定。依網站、Discord、資料庫、面板的順序詢問，每一段檢查通過就寫入 `.env`。沒有進度檔，哪些段落已完成由 `.env` 與資料庫判斷，所以重跑會接續，也能接手用 `environment:*` 或手動完成的設定。面板段落直接使用 `migrate-panel.js`，已有會員或伺服器的資料庫仍走完整的預檢、確認與備份。
+- `scripts/setup-check.js`（`npm run setup:check`）：唯讀檢查，使用 Dash 自己的設定與服務模組。`src/env.js` 只在載入時讀一次設定，所以 `setup.js` 每次都以獨立程序執行它（`--json`），把還沒儲存的答案當作環境變數傳入。
+- `scripts/setup-service.js`（`npm run setup:service`）：依安裝目錄、擁有者與 Node.js 路徑印出 systemd 服務，不寫入系統目錄。
+- `scripts/setup-text.js`：上述指令的繁中文字，以英文原文為鍵。新增句子時要一併加入，`tests/setup.test.js` 會檢查。
+- `scripts/setup-env.js` 與 `env-settings.js`（`environment:*`）：修改單一分類的設定。
+- 示範內容只在資料庫第一次建立時寫入（`src/db.js` 的 `seedExamples`）。示範 Egg 與節點只給非正式環境，正式站從面板同步。
+- `.env.example` 是新站的預設值，程式內的預設值要讓缺少該設定的既有站點維持原本行為。例如 `LISTEN_HOST` 在範例是 `127.0.0.1`，沒有設定時仍監聽所有介面。
+- 共用的示範登入要同時符合 `ALLOW_DEV_LOGIN=true`、`NODE_ENV` 不是 `production`、`APP_URL` 是本機位址，且沒有設定 Discord。開發介面請用 `npm run ui:preview`，它會自行設定這些值。
+
 ## 安全基線
 
 - 所有 SQL 寫入使用 `node:sqlite` prepared statements。
@@ -61,4 +72,4 @@
 
 登入資料僅由目前登入者的 `/api/panel/initial-credentials` 取得，不出現在 bootstrap、一般使用者資料或操作日誌中；確認刪除需通過 CSRF 驗證。若提示已過期、`SESSION_SECRET` 更換或使用者忘記密碼，可使用帳戶資訊中的「重置密碼」。此修正不會自動改動舊帳號的密碼。
 
-本地 `server_records` 會保存由 Dash 建立及由管理員歸戶的面板伺服器，用來計算資源使用量與操作權限。歸戶紀錄先標為 `pending_claim`，使用者確認繼承前不計入已使用配額。所選面板的 URL 或 Application API key 缺失時，系統會使用 mock mode 建立本地伺服器資料，方便前端與流程測試；正式上線前須確認不是 mock mode。切換面板類型或 URL 不會遷移既有面板 ID，已有綁定資料時啟動檢查會阻止直接切換；詳見 [README](../README.md)。
+本地 `server_records` 會保存由 Dash 建立及由管理員歸戶的面板伺服器，用來計算資源使用量與操作權限。歸戶紀錄先標為 `pending_claim`，使用者確認繼承前不計入已使用配額。所選面板的 URL 或 Application API key 缺失時，系統會使用 mock mode 建立本地伺服器資料，方便前端與流程測試。`NODE_ENV=production` 時不會建立這種伺服器，回傳 `PANEL_NOT_CONFIGURED`。切換面板類型或 URL 不會遷移既有面板 ID，已有綁定資料時啟動檢查會阻止直接切換；詳見 [README](../README.md)。

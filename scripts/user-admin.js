@@ -90,9 +90,25 @@ async function chooseAction(prompts) {
   }
 }
 
-async function askDiscordId(prompts) {
+// The person to add has usually just signed in, so the newest members can be picked by number.
+async function newestMembers() {
+  const db = require('../src/db');
+  try {
+    await db.init({ initialize: false });
+    return (await db.listAdminUserPage({ role: 'no', size: 9 })).items;
+  } finally {
+    await db.close();
+  }
+}
+
+async function askDiscordId(prompts, action) {
+  const members = action === 'promote' ? await newestMembers() : [];
+  if (members.length) console.log('Newest members:');
+  else if (action === 'promote') console.log('Nobody can be added yet. Sign in to Dash with Discord first.');
+  members.forEach((user, index) => console.log(`  ${index + 1}. ${displayName(user)} (${user.discord_id}), first sign-in ${user.created_at}`));
   for (;;) {
-    const discordId = (await prompts.ask('Discord ID (Enter to go back): ')).trim();
+    const answer = (await prompts.ask(`${members.length ? 'Number or Discord ID' : 'Discord ID'} (Enter to go back): `)).trim();
+    const discordId = /^\d$/.test(answer) && members[Number(answer) - 1]?.discord_id || answer;
     if (!discordId || discordIdPattern.test(discordId)) return discordId;
     console.error(invalidDiscordId);
   }
@@ -103,8 +119,15 @@ async function menu(prompts) {
     for (;;) {
       const action = await chooseAction(prompts);
       if (!action) return;
-      const discordId = action === 'list' ? null : await askDiscordId(prompts);
-      if (discordId === '') continue;
+      let discordId = null;
+      if (action !== 'list') {
+        try { discordId = await askDiscordId(prompts, action); } catch (error) {
+          if (error.message === cancelled) throw error;
+          console.error(error.message);
+          continue;
+        }
+        if (!discordId) continue;
+      }
       prompts.assertActive?.();
       try { await runAction(action, discordId, true); } catch (error) { console.error(error.message); }
     }

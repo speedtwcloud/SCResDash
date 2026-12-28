@@ -23,11 +23,11 @@ function number(value, fallback) {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-// Installs made from an older .env.example still carry its made-up Discord links. They lead
-// nowhere, so they count as not set.
-function discordLink(value) {
+// Installs made from an older .env.example still carry its made-up links. They lead nowhere,
+// so they count as not set.
+function siteLink(value) {
   const url = String(value || '').trim();
-  const example = /^https?:\/\/(?:discord\.gg\/example|(?:\w+\.)?discord(?:app)?\.com\/(?:invite\/example|channels\/0+\/0+))\/?$/i;
+  const example = /^https?:\/\/(?:(?:discord\.gg\/example|(?:\w+\.)?discord(?:app)?\.com\/(?:invite\/example|channels\/0+\/0+))\/?$|(?:docs\.)?example\.com(?:[/?#]|$))/i;
   return url && !example.test(url) ? url : '#';
 }
 
@@ -68,7 +68,8 @@ const activePanel = {
   apiKey: (commonPanelSettings ? process.env.PANEL_APPLICATION_API_KEY : legacyPanel.apiKey) || '',
   startOnCompletion: bool(commonPanelSettings ? process.env.PANEL_SERVER_START_ON_COMPLETION : legacyPanel.startOnCompletion, true),
   ...(panelProvider === 'pterodactyl' ? {
-    defaultLocationId: number(commonPanelSettings ? process.env.PANEL_DEFAULT_LOCATION_ID : legacyPanel.defaultLocationId, 1),
+    // Undefined means nobody chose one yet, which the panel wizard must not mistake for a saved choice.
+    defaultLocationId: number(commonPanelSettings ? process.env.PANEL_DEFAULT_LOCATION_ID : legacyPanel.defaultLocationId, undefined),
   } : {}),
 };
 
@@ -76,18 +77,20 @@ const env = {
   panelProvider,
   nodeEnv: process.env.NODE_ENV || 'development',
   port,
+  // Empty listens on every interface, as Dash always did. New sites get 127.0.0.1 from .env.example.
+  listenHost: String(process.env.LISTEN_HOST || '').trim(),
   appUrl: cleanUrl(process.env.APP_URL || `http://localhost:${port}`),
   sessionSecret: process.env.SESSION_SECRET || generatedSecret,
-  allowDevLogin: bool(process.env.ALLOW_DEV_LOGIN, true),
+  allowDevLogin: bool(process.env.ALLOW_DEV_LOGIN, false),
   database: databaseConfig(process.env),
   links: {
-    official: process.env.OFFICIAL_SITE_URL || '#',
+    official: siteLink(process.env.OFFICIAL_SITE_URL),
     panel: activePanel.panelUrl || '#',
-    discord: discordLink(process.env.DISCORD_INVITE_URL),
-    docs: process.env.DOCS_URL || '#',
-    terms: process.env.TERMS_URL || '#',
-    privacy: process.env.PRIVACY_URL || '#',
-    discordTermsChannel: discordLink(process.env.DISCORD_TERMS_CHANNEL_URL),
+    discord: siteLink(process.env.DISCORD_INVITE_URL),
+    docs: siteLink(process.env.DOCS_URL),
+    terms: siteLink(process.env.TERMS_URL),
+    privacy: siteLink(process.env.PRIVACY_URL),
+    discordTermsChannel: siteLink(process.env.DISCORD_TERMS_CHANNEL_URL),
   },
   discord: {
     clientId: process.env.DISCORD_CLIENT_ID || '',

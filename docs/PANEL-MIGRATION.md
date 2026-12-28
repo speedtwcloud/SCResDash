@@ -23,7 +23,7 @@ Root 管理員登入 Dash 時，若尚未綁定 Discord external ID，或面板�
 
 ## 互動設定精靈
 
-新站先依 [建置指南](SETUP.md) 設定 `.env` 與資料庫。從 `npm --silent run environment:setup` 選擇面板，或直接執行以下指令。
+新站依 [建置指南](SETUP.md) 執行 `npm --silent run setup`，會一併連接面板，不需要另外執行本頁的指令。既有站點要更換面板、金鑰或 Location 時，執行以下指令。
 
 ```sh
 npm --silent run environment:panel
@@ -33,8 +33,8 @@ npm --silent run environment:panel
 
 1. 輸入面板根網址，例如 `https://panel.example.com`。提示以括號顯示目前值，留空沿用；不輸入 `/admin`、`/api` 或任何路徑。
 2. 輸入 Application API Key，輸入與貼上都不會回顯。既有金鑰以 `************` 顯示，留空沿用原金鑰，修改網址也不會自動清掉它；沒有既有值時必須輸入。
-3. 實際呼叫 Application API，透過 Egg／Nest 能力和使用者欄位偵測 provider，不必自行指定類型。403、非 JSON 或無法區分的回應會停止。
-4. 若是 Pterodactyl，列出並核對可用 Location，詢問預設 Location ID；Pelican 跳過這一項。兩種面板都可選擇安裝完成後是否啟動新伺服器。Location 與啟動選項也在括號顯示目前值，留空沿用；舊 Location 在目標不存在時會要求重新選擇，不會默默改成另一個 ID。
+3. 實際呼叫 Application API，透過 Egg／Nest 能力和使用者欄位偵測 provider，不必自行指定類型。網址或金鑰不正確時會說明原因並重新詢問，不會寫入任何設定。
+4. 若是 Pterodactyl，列出並核對可用 Location，詢問預設 Location ID；只有一個 Location 且沒有存過其他值時直接使用。Pelican 跳過這一項。兩種面板都可選擇安裝完成後是否啟動新伺服器。Location 與啟動選項也在括號顯示目前值，留空沿用；舊 Location 在目標不存在時會要求重新選擇，不會默默改成另一個 ID。
 5. 唯讀預檢既有帳號與 server UUID／owner，顯示結果。確認已停止所有 Dash 程序／副本後，回答 `yes` 才套用；預設回答為否。
 6. 自動備份資料庫與原始 `.env`，同步帳號、重綁資料，最後替換 `.env` 的面板設定。Discord、SESSION_SECRET、資料庫連線等其他設定保留。
 

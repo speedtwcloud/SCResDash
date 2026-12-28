@@ -26,7 +26,7 @@ const PROBLEMS = {
   SETTINGS_INCOMPLETE: () => 'the Discord server settings are only partly filled in, so membership and role are not checked; DISCORD_GUILD_ID and DISCORD_BOT_TOKEN are both needed',
 };
 
-const describe = (problems) => problems.map((problem) => PROBLEMS[problem.code](problem)).join('; ');
+const describe = (problems, translate = (text) => text) => problems.map((problem) => translate(PROBLEMS[problem.code](problem))).join('; ');
 
 async function logRules(rules) {
   if (rules === undefined) rules = await current();
@@ -138,4 +138,4 @@ async function save({ rules: wanted, stored: seen, confirmed } = {}, admin) {
   await logRules(after);
 }
 
-module.exports = { FOLLOW_ENV, adminRules, current, logBlocked, logRules, requirements, save };
+module.exports = { FOLLOW_ENV, adminRules, current, describe, logBlocked, logRules, requirements, save };

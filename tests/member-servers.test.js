@@ -129,6 +129,11 @@ test('creating a server charges the same share, and buying quota charges the ful
   const request = { name: 'priced', egg_id: egg.egg_id, node_id: node.ptero_node_id,
     cpu: 100, ram: 1024, disk: 3072, databases: 0, backup: 0, additional_port: 0 };
   assert.equal((await send('/api/servers', { ...request, expected_price: 107 })).body.error, 'COST_CHANGED');
+  const { isProduction } = env;
+  env.isProduction = true;
+  const withoutPanel = await send('/api/servers', { ...request, expected_price: 108 });
+  env.isProduction = isProduction;
+  assert.deepEqual([withoutPanel.status, withoutPanel.body.error], [409, 'PANEL_NOT_CONFIGURED'], 'a production site never keeps a server without a panel');
   assert.equal(await coins(), 1000);
   const created = await send('/api/servers', { ...request, expected_price: 108 });
   assert.equal(created.status, 201);

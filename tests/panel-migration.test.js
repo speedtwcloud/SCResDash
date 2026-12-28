@@ -44,7 +44,7 @@ async function fixture(t, provider = 'pelican') {
   local.exec("INSERT INTO nodes(ptero_node_id, name) VALUES (4, 'Old node'); INSERT INTO egg(egg_id, egg_name) VALUES (31, 'Old egg')");
   local.close();
   const state = {
-    provider, requests: [], failId: null, ignoreManaged: false,
+    provider, requests: [], failId: null, ignoreManaged: false, locations: [9],
     users: [
       { id: 11, external_id: '123', username: '123', email: '123@example.test', is_managed_externally: false },
       { id: 12, external_id: '456', username: '456', email: '456@example.test', is_managed_externally: false },
@@ -68,7 +68,7 @@ async function fixture(t, provider = 'pelican') {
     }
     if (endpoint === '/users') return json({ data: state.users.map((attributes) => ({ attributes })), meta: { pagination: { total_pages: 1 } } });
     if (endpoint === '/servers') return json({ data: state.servers.map((attributes) => ({ attributes })) });
-    if (endpoint === '/locations') return json({ data: [{ attributes: { id: 9, short: 'test-location' } }] });
+    if (endpoint === '/locations') return json({ data: state.locations.map((id) => ({ attributes: { id, short: 'test-location' } })) });
     const user = state.users.find((item) => endpoint === `/users/${item.id}`);
     if (user) {
       if (method === 'PATCH') {
@@ -351,6 +351,7 @@ test('interactive Pelican wizard collects a hidden key and writes common setting
 
 test('interactive Pterodactyl setup validates its Location and saves the provider-specific common field', async (t) => {
   const f = await fixture(t, 'pterodactyl');
+  f.state.locations = [8, 9];
   const cwd = process.cwd();
   fs.writeFileSync(path.join(f.directory, '.env'), 'PANEL_PROVIDER=pelican\nPELICAN_APPLICATION_API_KEY=unused\n');
   const prompts = scriptedPrompts(['bad address', 'https://target.example.test', 'test-key', '999', '9', '', 'yes']);
@@ -366,6 +367,28 @@ test('interactive Pterodactyl setup validates its Location and saves the provide
   } finally { process.chdir(cwd); }
 });
 
+test('the only Location is used without a question, and several need a choice', async (t) => {
+  const f = await fixture(t, 'pterodactyl');
+  const cwd = process.cwd();
+  fs.writeFileSync(path.join(f.directory, '.env'), 'PANEL_PROVIDER=pterodactyl\n');
+  t.mock.method(console, 'log', () => {});
+  process.chdir(f.directory);
+  process.env.TEST_PANEL_KEY = 'test-key';
+  const automatic = ['--apply', '--non-interactive', '--url', 'https://target.example.test', '--key-env', 'TEST_PANEL_KEY'];
+  try {
+    f.state.locations = [8, 9];
+    await assert.rejects(() => main(automatic), /several Locations.*--location/);
+    f.state.locations = [9];
+    const prompts = scriptedPrompts(['https://target.example.test', 'test-key', '', 'yes']);
+    await main([], { prompts });
+    assert.equal(prompts.labels.some((item) => item.label.includes('Location')), false);
+    assert.match(fs.readFileSync('.env', 'utf8'), /^PANEL_DEFAULT_LOCATION_ID=9$/m);
+  } finally {
+    delete process.env.TEST_PANEL_KEY;
+    process.chdir(cwd);
+  }
+});
+
 test('wizard cancellation and failed API checks preserve .env and SQLite without creating backups', async (t) => {
   const f = await fixture(t);
   const cwd = process.cwd();
@@ -379,10 +402,14 @@ test('wizard cancellation and failed API checks preserve .env and SQLite without
     assert.equal(fs.readFileSync('.env', 'utf8'), originalEnv);
     assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
     assert.equal(fs.existsSync('backups'), false);
-    const prompts = scriptedPrompts(['https://target.example.test', 'test-key']);
+    // A refused key is asked for again and is not offered as the saved one.
+    const prompts = scriptedPrompts(['https://target.example.test', 'test-key', '']);
     globalThis.fetch = async () => new Response('{"message":"Invalid key test-key"}', { status: 403 });
-    await assert.rejects(() => main([], { prompts }), /Invalid key \[redacted\]/);
+    await assert.rejects(() => main([], { prompts }), /Unexpected question: Application API Key \(hidden\)/);
     assert.equal(prompts.closed, true);
+    process.env.TEST_PANEL_KEY = 'test-key';
+    await assert.rejects(() => main(['--non-interactive', '--url', 'https://target.example.test', '--key-env', 'TEST_PANEL_KEY']), /Invalid key \[redacted\]/);
+    delete process.env.TEST_PANEL_KEY;
     assert.equal(fs.readFileSync('.env', 'utf8'), originalEnv);
     assert.deepEqual(await migration.readSnapshot(f.databasePath), before);
     assert.equal(fs.existsSync('backups'), false);
@@ -410,6 +437,7 @@ test('blank answers display and retain all existing settings without printing th
   const cwd = process.cwd();
   env.activePanel = { ...f.config, defaultLocationId: 9, startOnCompletion: false };
   fs.writeFileSync(path.join(f.directory, '.env'), 'PANEL_PROVIDER=pterodactyl\nPANEL_URL=https://target.example.test\nPANEL_APPLICATION_API_KEY=test-key\nPANEL_DEFAULT_LOCATION_ID=9\nPANEL_SERVER_START_ON_COMPLETION=false\n');
+  f.state.locations = [8, 9];
   const prompts = scriptedPrompts(['', '', '', '', 'yes']);
   const output = [];
   t.mock.method(console, 'log', (line) => output.push(String(line)));

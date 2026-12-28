@@ -141,7 +141,8 @@ async function handleAuthStart(req, res) {
   if (refuseBlockedRules(rules, res)) return;
 
   if (!discord.isConfigured()) {
-    if (!env.allowDevLogin || env.isProduction) {
+    // The shared demo account is for trying Dash out on this computer, never for a public address.
+    if (!env.allowDevLogin || env.isProduction || !isLocalAppUrl()) {
       redirectAuthError(res, 'oauth_not_configured');
       return;
     }
@@ -291,10 +292,9 @@ async function router(req, res) {
   }
 }
 
-function isNonLocalAppUrl() {
+function isLocalAppUrl() {
   try {
-    const hostname = new URL(env.appUrl).hostname.toLowerCase();
-    return !['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname);
+    return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(env.appUrl).hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -312,6 +312,7 @@ const server = http.createServer(router);
 
 // Opens the database, then listens. A database that cannot be opened stops the process.
 async function start() {
+  if (!URL.canParse('/', env.appUrl)) throw new Error(`APP_URL must be a full web address such as https://dash.example.com, not "${env.appUrl}".`);
   await db.init();
   if (trialNonce) {
     // An update is checking that this release starts. Answer the updating process and stay off the public port.
@@ -323,20 +324,29 @@ async function start() {
     server.listen(0, '127.0.0.1', () => {
       process.send?.({ type: 'scresdash:trial-ready', nonce: trialNonce, version: DASH_VERSION, port: server.address().port });
     });
-  } else server.listen(env.port, async () => {
+    return;
+  }
+  const host = env.listenHost.includes(':') ? `[${env.listenHost}]` : env.listenHost;
+  const address = host ? `${host}:` : 'port ';
+  server.once('error', (error) => {
+    const reason = { EADDRINUSE: 'another program already uses it', EADDRNOTAVAIL: 'this computer does not have that address (LISTEN_HOST)' }[error.code];
+    console.error(`[Dash] HTTP: cannot listen on ${address}${env.port}: ${reason || error.message}`);
+    process.exit(1);
+  });
+  server.listen({ port: env.port, ...(env.listenHost ? { host: env.listenHost } : {}) }, async () => {
     prepareSiteImages();
     const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
     const name = String((await db.getConfig())?.name || env.branding.name).replace(/[\x00-\x1f\x7f]/g, ' ').trim() || 'Dash';
     console.log(`[Dash] Service: ${name} (${provider} panel)`);
-    console.log(`[Dash] HTTP: listening on port ${server.address().port} (NODE_ENV=${env.nodeEnv})`);
+    console.log(`[Dash] HTTP: listening on ${address}${server.address().port} (NODE_ENV=${env.nodeEnv})`);
     console.log(`[Dash] APP_URL: ${env.appUrl} (configured; external access not checked)`);
     console.log(`[Dash] ${env.database.driver === 'mysql' ? 'MySQL' : 'SQLite'}: connected`);
-    if (!env.isProduction && isNonLocalAppUrl()) {
+    if (!env.isProduction && !isLocalAppUrl()) {
       console.warn('[Dash] WARNING: APP_URL is not local while NODE_ENV is not production; set NODE_ENV=production before deployment.');
     }
     if (discord.isConfigured()) {
       console.log('[Dash] Discord OAuth: configured (sign-in not checked)');
-    } else if (env.isProduction || !env.allowDevLogin) {
+    } else if (env.isProduction || !env.allowDevLogin || !isLocalAppUrl()) {
       console.warn('[Dash] WARNING: Discord OAuth is not configured; sign-in is unavailable.');
     } else {
       console.warn('[Dash] WARNING: Discord OAuth is not configured; development login is enabled.');

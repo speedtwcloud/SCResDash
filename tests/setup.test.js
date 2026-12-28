@@ -1,0 +1,251 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const net = require('node:net');
+const os = require('node:os');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
+const { parseEnv } = require('../src/envFile');
+const { categories, databaseFields } = require('../scripts/env-settings');
+const { unit } = require('../scripts/setup-service');
+const { unsupportedVersion } = require('../scripts/setup-check');
+const { chinese, panelProblem, translator } = require('../scripts/setup-text');
+
+const root = path.join(__dirname, '..');
+const example = parseEnv(fs.readFileSync(path.join(root, '.env.example'), 'utf8'));
+const ids = { client: '500000000000000005', guild: '600000000000000006', role: '700000000000000007' };
+
+function site(t, state = {}) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-setup-'));
+  t.after(() => {
+    assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  const stateFile = path.join(directory, 'state.json');
+  fs.writeFileSync(stateFile, JSON.stringify({
+    clientId: ids.client, clientSecret: 'good-secret', botToken: 'good-bot', guilds: [ids.guild], guildId: ids.guild, permissions: '1',
+    redirects: ['https://dash.example.test/auth/discord/callback'],
+    panelUrl: 'https://panel.example.test', panelKey: 'good-key', provider: 'pterodactyl', locations: [9], denied: [], ...state,
+  }));
+  // Settings of the computer running the tests must not reach the site.
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([name]) => !Object.hasOwn(example, name)));
+  const run = (script, args = [], extra = {}) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(root, script), ...args], {
+      cwd: directory, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...environment, NODE_OPTIONS: `--require "${path.join(__dirname, 'setup-fixture.js').replaceAll('\\', '/')}"`, SETUP_TEST_STATE: stateFile, ...extra },
+    });
+    let output = '';
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => { output += data; });
+    child.once('error', reject);
+    child.once('close', (code) => resolve({ code, output, questions: output.split('\n').filter((line) => /^\?\*? /.test(line)) }));
+  });
+  return {
+    file: (name) => path.join(directory, name),
+    env: () => parseEnv(fs.readFileSync(path.join(directory, '.env'), 'utf8')),
+    setup: (answers, extra) => run('tests/setup-driver.js', [], { SETUP_TEST_ANSWERS: JSON.stringify([...answers, ['3000', '3999']]), ...extra }),
+    check: (extra) => run('scripts/setup-check.js', [], extra),
+    init: () => run('scripts/setup-env.js', ['--init']),
+  };
+}
+
+const website = [['(1):', ''], ['https://dash.example.com', 'https://dash.example.test']];
+const signIn = [['Client ID', ids.client], ['Client Secret', 'good-secret'], ['請選擇 (1)', ''], ['Bot Token', 'good-bot'], ['身分組', '']];
+const storage = [['請選擇 (1)', '']];
+const hosting = [['面板網址', 'https://panel.example.test'], ['Application API Key', 'good-key']];
+const everything = [...website, ...signIn, ...storage, ...hosting];
+
+test('ten answers set up a production site that only lacks its service and web server', async (t) => {
+  const dash = site(t);
+  const { code, output, questions } = await dash.setup(everything);
+  assert.equal(code, 0, output);
+  assert.equal(questions.filter((line) => !line.includes('3000')).length, 10);
+  assert.doesNotMatch(output, /✗/);
+  assert.match(output, /scope=bot&permissions=1\n/);
+  assert.match(output, /設定已完成，還有 \d 項待辦/);
+  for (const secret of ['good-secret', 'good-bot', 'good-key']) assert.equal(output.includes(secret), false);
+
+  const saved = dash.env();
+  assert.deepEqual(
+    ['NODE_ENV', 'ALLOW_DEV_LOGIN', 'LISTEN_HOST', 'APP_URL', 'DASH_DEFAULT_LANGUAGE', 'DISCORD_GUILD_ID', 'DISCORD_REQUIRE_GUILD', 'DISCORD_AUTO_JOIN', 'DISCORD_REQUIRE_ROLE', 'DATABASE_DRIVER', 'PANEL_PROVIDER', 'PANEL_DEFAULT_LOCATION_ID'].map((name) => saved[name]),
+    ['production', 'false', '127.0.0.1', 'https://dash.example.test', 'zh-TW', ids.guild, 'true', 'true', 'false', 'sqlite', 'pterodactyl', '9'],
+  );
+  assert.match(saved.SESSION_SECRET, /^[0-9a-f]{64}$/);
+
+  const database = new DatabaseSync(dash.file('data/dash.sqlite'), { readOnly: true });
+  const count = (table) => database.prepare(`SELECT COUNT(*) AS total FROM ${table}`).get().total;
+  assert.deepEqual(['egg', 'nodes', 'users'].map(count), [0, 0, 0], 'a production site starts without made-up Eggs and nodes');
+  database.close();
+
+  // Nothing is asked or changed when everything is set.
+  const before = fs.readFileSync(dash.file('.env'), 'utf8');
+  const again = await dash.setup([]);
+  assert.equal(again.code, 0, again.output);
+  assert.deepEqual(again.questions, []);
+  assert.equal(fs.readFileSync(dash.file('.env'), 'utf8'), before);
+});
+
+test('wrong answers are explained and asked again, and only working ones are saved', async (t) => {
+  const dash = site(t, { guilds: [], permissions: '0' });
+  const { code, output } = await dash.setup([
+    ['(1):', '9'], ['(1):', '1'],
+    ['https://dash.example.com', 'http://dash.example.test'], ['https://dash.example.com', 'https://dash.example.test/path'], ['https://dash.example.com', 'https://dash.example.test'],
+    ['Client ID', 'abc'], ['Client ID', ids.client], ['Client Secret', 'old-secret'], [`Client ID (${ids.client})`, ''], ['Client Secret', 'good-secret'],
+    ['請選擇 (1)', ''], ['Bot Token', 'old-bot'], ['Bot Token', 'good-bot'], ['Bot Token (已儲存)', '', { guilds: ['1', ids.guild] }], ['請選擇 (1)', '2'], ['身分組', '不存在'], ['身分組', '同意條款'],
+    ['請選擇 (1)', ''], ['Bot Token (已儲存)', '', { permissions: '1' }], ['請選擇 (2)', ''], [`身分組名稱或 ID，例如同意條款的身分組（可留空） (${ids.role})`, ''],
+    ...storage,
+    ['面板網址', 'https://nowhere.example.test'], ['Application API Key', 'good-key'],
+    ['面板網址 (https://nowhere.example.test)', 'https://panel.example.test'], ['Application API Key (****', 'old-key'],
+    ['面板網址 (https://panel.example.test)', ''], ['Application API Key (輸入時不顯示)', 'good-key'],
+  ]);
+  assert.equal(code, 0, output);
+  for (const text of ['沒有 HTTPS 時無法用 Discord 登入', '後面不加路徑', '請輸入純數字的 Discord ID', 'Discord 不接受這組 Client ID', '不接受這個 Bot Token', '還沒加入任何 Discord 社群',
+    '沒有這個身分組', '缺少「建立邀請」權限', '連不上面板（ECONNREFUSED）', '面板不接受這把金鑰']) assert(output.includes(text), text);
+  const saved = dash.env();
+  assert.equal(saved.DISCORD_CLIENT_SECRET, 'good-secret');
+  assert.equal(saved.DISCORD_TERMS_ROLE_ID, ids.role);
+  assert.equal(saved.DISCORD_REQUIRE_ROLE, 'true');
+  assert.equal(saved.PANEL_APPLICATION_API_KEY, 'good-key');
+});
+
+test('stopping keeps the finished parts and the next run continues with the open one', async (t) => {
+  const dash = site(t);
+  const first = await dash.setup([...website, ['Client ID', ids.client], ['Client Secret', 'good-secret'], ['請選擇 (1)', null]]);
+  assert.equal(first.code, 1);
+  assert.match(first.output, /Setup stopped\./);
+  const { SESSION_SECRET: secret } = dash.env();
+  const second = await dash.setup([['請選擇 (1)', '2'], ['Bot Token', 'good-bot'], ['身分組', ''], ['邀請連結', 'https://discord.gg/test-invite'], ...storage, ...hosting]);
+  assert.equal(second.code, 0, second.output);
+  assert.match(second.output, /已設定：https:\/\/dash\.example\.test/);
+  const saved = dash.env();
+  assert.equal(saved.SESSION_SECRET, secret, 'a new key would sign everyone out');
+  assert.deepEqual([saved.DISCORD_REQUIRE_GUILD, saved.DISCORD_AUTO_JOIN, saved.DISCORD_INVITE_URL], ['true', 'false', 'https://discord.gg/test-invite']);
+});
+
+test('an open Pelican site in English needs no bot and no Location', async (t) => {
+  const dash = site(t, { provider: 'pelican' });
+  const { code, output, questions } = await dash.setup([
+    ['(1):', '2'], ['https://dash.example.com', 'https://dash.example.test'], ['OAuth client ID', ids.client], ['OAuth client secret', 'good-secret'],
+    ['Your choice (1)', '3'], ['Your choice (1)', ''], ['Panel address', 'https://panel.example.test'], ['Application API Key', 'good-key'],
+  ]);
+  assert.equal(code, 0, output);
+  assert.equal(questions.filter((line) => !line.includes('3000')).length, 8);
+  assert.doesNotMatch(output.replace('語言', '').replace('繁體中文', ''), /[\u4e00-\u9fff]/, 'English output has no Chinese left');
+  const saved = dash.env();
+  assert.equal(saved.PANEL_PROVIDER, 'pelican');
+  assert.equal(saved.DISCORD_REQUIRE_GUILD, 'false');
+  assert.equal(saved.DASH_DEFAULT_LANGUAGE, 'en-US');
+});
+
+test('setup finishes a site that was started with environment:init and keeps its settings', async (t) => {
+  const dash = site(t);
+  await dash.init();
+  const text = fs.readFileSync(dash.file('.env'), 'utf8').replace('NODE_ENV=production', 'NODE_ENV=development').replace('LISTEN_HOST=127.0.0.1', '').replace('ALLOW_DEV_LOGIN=false', 'ALLOW_DEV_LOGIN=true');
+  fs.writeFileSync(dash.file('.env'), `${text}\nCUSTOM_SETTING=kept\n`);
+  const { SESSION_SECRET: secret } = dash.env();
+  const busy = net.createServer();
+  await new Promise((resolve) => busy.listen(0, '127.0.0.1', resolve));
+  const { port } = busy.address();
+  fs.writeFileSync(dash.file('.env'), fs.readFileSync(dash.file('.env'), 'utf8').replace('PORT=3000', `PORT=${port}`));
+  // A variable left over in the terminal is not what the service will use.
+  const { code, output } = await dash.setup([...everything, [`(${port})`, '3998']], { APP_URL: 'https://terminal.example.test', DISCORD_CLIENT_ID: '1' });
+  await new Promise((resolve) => busy.close(resolve));
+  assert.equal(code, 0, output);
+  const saved = dash.env();
+  assert.equal(saved.SESSION_SECRET, secret);
+  assert.equal(saved.CUSTOM_SETTING, 'kept');
+  assert.equal(saved.PORT, '3998');
+  assert.equal(saved.APP_URL, 'https://dash.example.test');
+  assert.equal(saved.NODE_ENV, 'production');
+  assert.equal(saved.ALLOW_DEV_LOGIN, 'false');
+  assert.equal(saved.LISTEN_HOST, undefined, 'an existing site keeps listening where it did');
+});
+
+test('a database that is already there is kept, and one of another program is refused', async (t) => {
+  const dash = site(t);
+  assert.equal((await dash.setup(everything)).code, 0);
+  const database = new DatabaseSync(dash.file('data/dash.sqlite'));
+  database.exec("UPDATE config SET name = 'Kept'");
+  database.close();
+  const other = new DatabaseSync(dash.file('data/other.sqlite'));
+  other.exec('CREATE TABLE invoices (id INTEGER)');
+  other.close();
+
+  const saved = fs.readFileSync(dash.file('.env'), 'utf8');
+  fs.writeFileSync(dash.file('.env'), saved.replace(/^DATABASE_PATH=.*$/m, 'DATABASE_PATH=data/other.sqlite'));
+  const refused = await dash.setup([['請選擇 (1)', ''], ['請選擇 (1)', null]]);
+  assert.match(refused.output, /有其他程式的資料表/);
+  fs.writeFileSync(dash.file('.env'), saved);
+  const kept = await dash.setup([]);
+  assert.equal(kept.code, 0, kept.output);
+  const after = new DatabaseSync(dash.file('data/dash.sqlite'), { readOnly: true });
+  assert.equal(after.prepare('SELECT name FROM config').get().name, 'Kept');
+  after.close();
+});
+
+test('setup:check names what is wrong, where to fix it, and changes nothing', async (t) => {
+  const dash = site(t);
+  const empty = await dash.check();
+  assert.equal(empty.code, 1);
+  assert.match(empty.output, /NODE_ENV 是 development/);
+  assert.match(empty.output, /還沒建立/);
+  assert.equal(fs.existsSync(dash.file('data')), false);
+  assert.equal(fs.existsSync(dash.file('.env')), false);
+
+  assert.equal((await dash.setup(everything)).code, 0);
+  const running = JSON.parse(fs.readFileSync(dash.file('state.json'), 'utf8'));
+  fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, running: true, redirects: ['https://old.example.test/callback'], denied: ['/locations', '/nodes/4/allocations'] }));
+  const before = fs.readFileSync(dash.file('.env'), 'utf8');
+  const { code, output } = await dash.check({ LISTEN_HOST: '0.0.0.0' });
+  assert.equal(code, 1);
+  assert.match(output, /Redirects 裡沒有這個網址[^\n]*https:\/\/dash\.example\.test\/auth\/discord\/callback/);
+  assert.match(output, /不能讀取 locations, allocations/);
+  assert.match(output, /其他電腦可以直接連到連接埠/);
+  assert.match(output, /https:\/\/dash\.example\.test 可以連到 Dash/);
+  assert.match(output, /還沒有管理員/);
+  assert.match(output, /需要修正：1 項/);
+  assert.equal(fs.readFileSync(dash.file('.env'), 'utf8'), before);
+  for (const secret of ['good-secret', 'good-bot', 'good-key']) assert.equal(output.includes(secret), false);
+});
+
+test('MariaDB and old MySQL versions are refused before anything is written', () => {
+  for (const version of ['11.8.10-MariaDB-ubu2404', '5.5.5-10.11.6-MariaDB', '8.0.18', '5.7.44-log']) assert.equal(unsupportedVersion(version), true, version);
+  for (const version of ['8.0.19', '8.0.44-0ubuntu0.24.04.1', '8.4.7', '9.5.0', '']) assert.equal(unsupportedVersion(version), false, version);
+});
+
+test('setup:service fills in the folder, account and Node.js of the installation', () => {
+  const values = { directory: '/var/www/dash', node: '/usr/bin/node', user: 'dash', group: 'dash', database: { driver: 'sqlite' } };
+  const text = unit(values);
+  for (const line of ['User=dash', 'Group=dash', 'WorkingDirectory=/var/www/dash', 'ExecStart=/usr/bin/node /var/www/dash/src/server.js', 'Restart=on-failure', 'UMask=0077']) assert(text.split('\n').includes(line), line);
+  assert.doesNotMatch(text, /mysql/);
+  assert.match(unit({ ...values, database: { driver: 'mysql', host: '127.0.0.1' } }), /^After=network-online\.target mysql\.service$/m);
+  assert.doesNotMatch(unit({ ...values, database: { driver: 'mysql', host: 'db.example.test' } }), /mysql/);
+  assert.throws(() => unit({ ...values, directory: '/var/www/my dash' }), /without spaces/);
+});
+
+test('panel problems say what to do and every setup text is translated', () => {
+  const t = translator('zh-TW');
+  const failed = (fields) => panelProblem(Object.assign(new Error('fetch failed'), fields), t);
+  assert.match(failed({ statusCode: 401 }), /不接受這把金鑰/);
+  assert.match(failed({ statusCode: 403 }), /權限不足/);
+  assert.match(failed({ statusCode: 403, details: { raw: '<html>' } }), /Cloudflare/);
+  assert.match(failed({ name: 'TimeoutError' }), /沒有在時限內回應/);
+  assert.match(failed({ cause: { message: 'unexpected redirect' } }), /轉向別處/);
+  assert.match(failed({ cause: { code: 'ENOTFOUND' } }), /ENOTFOUND/);
+  assert.match(failed({ statusCode: 404 }), /不像 Pterodactyl 或 Pelican/);
+
+  const missing = new Set();
+  const need = (text) => { if (!Object.hasOwn(chinese, text)) missing.add(text); };
+  // Everything these files say is a sentence in single quotes.
+  for (const file of ['setup.js', 'setup-check.js']) {
+    for (const [, text] of fs.readFileSync(path.join(root, 'scripts', file), 'utf8').matchAll(/'((?:(?!Use --help|SELECT )[A-Z{]|1\.)[^'\n]* [^'\n]*)'/g)) need(text.replaceAll('\\n', '\n'));
+  }
+  for (const [, text] of fs.readFileSync(path.join(root, 'scripts/setup-text.js'), 'utf8').matchAll(/(?:return t\(|\? |: )'([A-Z][^'\n]*\.)'[,);\n]/g)) need(text);
+  for (const [, text] of fs.readFileSync(path.join(root, 'scripts/migrate-panel.js'), 'utf8').matchAll(/\bt\([^'\n]*'([^']+)'/g)) need(text);
+  for (const text of Object.values(require('../src/services/discordCheck').LOG_REASONS)) need(text);
+  for (const item of [...databaseFields.mysql, ...categories.discord.fields.slice(0, 2)]) if (item.key !== 'MYSQL_TLS' && item.key !== 'MYSQL_POOL_SIZE') need(item.label);
+  assert.deepEqual([...missing], []);
+  for (const [english, text] of Object.entries(chinese)) {
+    assert.deepEqual((text.match(/\{\w+\}/g) || []).sort(), (english.match(/\{\w+\}/g) || []).sort(), english);
+  }
+});
