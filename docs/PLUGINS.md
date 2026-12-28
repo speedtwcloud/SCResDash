@@ -35,13 +35,21 @@ SpeedCloud 是隨 Dash 提供的預設主題，也是所有主題共用的基本
 
 預設目錄是 `data/plugins`，可用 `DASH_PLUGINS_DIR` 設定絕對路徑。套件放在 `<外掛目錄>/packages/<id>/<version>/`，資料夾名稱必須與 `plugin.json` 的 `id`、`version` 相同。每個版本對應一份固定內容；發布變更時新增版本目錄，瀏覽器會依版本區分資產快取。備份時一起保留外掛目錄與資料庫。
 
-外掛目錄中的 `state.json` 記錄安裝狀態，`write.lock` 讓同時進行的管理操作依序寫入。多個 Dash 程序共用同一站點時，使用支援同一套檔案鎖與原子替換的共享目錄。鎖檔內記錄建立的程序與時間；異常終止留下的鎖檔超過 10 分鐘後，下一次管理操作會自動清除並在伺服器紀錄留下警告。在此之前的操作會回應 `PLUGIN_BUSY`。
+外掛目錄中的 `state.json` 記錄安裝狀態，`write.lock` 確保同一時間只有一項管理操作在寫入，其他操作會回應 `PLUGIN_BUSY`，稍後再試即可。多個 Dash 程序共用同一站點時，使用支援同一套檔案鎖與原子替換的共享目錄。鎖檔內記錄建立的程序與時間；異常終止留下的鎖檔超過 10 分鐘後，下一次管理操作會自動清除並在伺服器紀錄留下警告。
 
 維運者放入的主題 JavaScript 會在 Dash 網頁同一來源執行，能接觸當前頁面與同源 API，因此請像部署應用程式一樣審核套件。後台上傳只接受資料型的功能外掛和語言包。套件管理寫入沿用管理員 session 和 CSRF 驗證，並寫入操作日誌（含套件 ID 與版本）。
 
 若外部主題缺少必要檔案，或繪製函式拋出錯誤、回傳空白，Dash 會改用內建 SpeedCloud，外掛頁會提示目前的狀態。若主題讓畫面無法操作，可直接開啟 `/admin/settings/plugins?theme=default` 改用 SpeedCloud，或設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟。網址參數只影響該分頁，切換分類仍可繼續操作。在內建 SpeedCloud 那列的選單按「套用主題」，即可將它設為全站主題。
 
 ## 開發套件
+
+不需要站點的 `.env`、Discord 或面板。準備 Git 與 Node.js 24 以上，下載專案並安裝依賴，以下的指令都在專案目錄執行：
+
+```sh
+git clone https://github.com/speedtwcloud/SCResDash.git
+cd SCResDash
+npm ci
+```
 
 ### 1. 從範例開始
 
@@ -56,19 +64,19 @@ SpeedCloud 是隨 Dash 提供的預設主題，也是所有主題共用的基本
 
 ### 2. 檢查套件
 
-```powershell
+```sh
 npm run plugin:check -- examples/plugins/theme-script-starter
 ```
 
-`plugin:check` 使用與 Dash 相同的驗證規則，可檢查套件目錄或 ZIP，並對每個錯誤說明原因與欄位要求。資料夾放在 `packages/<id>/<version>/` 下時，也會比對資料夾名稱。一次可檢查多個路徑；加上 `--json` 會輸出機器可讀的結果，有錯誤時結束代碼為 1，適合放進 CI。
+`plugin:check` 使用與 Dash 相同的驗證規則，可檢查套件目錄或 ZIP，並對每個錯誤說明原因與欄位要求。資料夾放在 `packages/<id>/<version>/` 下時，也會比對資料夾名稱。一次可檢查多個路徑；加上 `--json` 會輸出機器可讀的結果，有錯誤時結束代碼為 1，適合放進 CI。上傳時 Dash 另外會確認版本沒有重複。
 
 ### 3. 在本機預覽
 
-```powershell
+```sh
 npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-script-starter
 ```
 
-預覽服務使用獨立的暫存資料庫與外掛目錄。`--plugin` 可重複指定：功能外掛與語言包會安裝並啟用，主題會安裝並套用。開啟輸出的登入網址即可操作，結束時暫存資料會清除。要批次截圖時，同樣的參數可傳給 `npm run ui:audit`，例如 `npm run ui:audit -- --route /dashboard --plugin examples/plugins/theme-css-palette`。
+預覽服務使用獨立的暫存資料庫與外掛目錄。`--plugin` 可重複指定：功能外掛與語言包會安裝並啟用，主題會安裝並套用。開啟輸出的登入網址即可操作，結束時暫存資料會清除。要批次截圖時，`npm run ui:audit` 也接受 `--role` 和 `--plugin`，並會自動選擇埠號，例如 `npm run ui:audit -- --route /dashboard --plugin examples/plugins/theme-css-palette`。
 
 ### 4. 發布
 
@@ -78,12 +86,12 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 
 ## 套件格式 v1
 
-所有套件共用下列欄位。字數上限以字元計，超過時會回報欄位名稱。
+所有套件共用下列欄位。超過字數上限時會回報欄位名稱，部分 emoji 會算成兩個字元。
 
 | 欄位 | 必填 | 規則 |
 | --- | --- | --- |
 | `id` | 是 | 小寫英文字母開頭，可含數字與連字號，最多 63 字元。`default` 保留給 Dash |
-| `version` | 是 | `主版.次版.修補版`，例如 `1.2.0` |
+| `version` | 是 | `主版.次版.修補版`，例如 `1.2.0`。每段是 0–999999 的整數，不接受 `01.2.0` 或 `1.2.0-beta` |
 | `apiVersion` | 是 | 目前為 `1` |
 | `category` | 是 | `plugin`、`theme` 或 `language` |
 | `name` | 是 | 最多 100 字元 |
@@ -108,10 +116,10 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 
 | 欄位 | 必填 | 規則 |
 | --- | --- | --- |
-| `locale.code` | 是 | 例如 `ja-JP`；內建的 `zh-TW`、`en-US` 不可使用 |
+| `locale.code` | 是 | 小寫語言代碼加上地區或文字，例如 `ja-JP`、`zh-Hans-CN`，只寫 `ja` 不行。內建的 `zh-TW`、`en-US` 不可使用 |
 | `locale.name` | 是 | 語言選單顯示的名稱，最多 80 字元 |
 | `locale.direction` | 是 | `ltr` 或 `rtl` |
-| `locale.messages` | 是 | 1 到 2,200 筆翻譯。鍵由英數、底線、點或連字號組成，值為最多 3,000 字元的文字，可使用 `{name}` 等變數 |
+| `locale.messages` | 是 | 1 到 2,200 筆翻譯。鍵由英數、底線、點或連字號組成，最多 120 字元，值為最多 3,000 字元的文字，可使用 `{name}` 等變數 |
 
 翻譯鍵與 `public/locales/en-US` 相同，缺少的鍵沿用 en-US。內建語言與 `public/locales` 已有的語言優先；同一語言只可同時啟用一套語言包。
 
@@ -123,7 +131,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `script` | 否 | 一個 `.js` 入口檔，安裝時會做語法檢查 |
 | `baseStyles` | 否 | 布林值，預設 `true`，會先載入 SpeedCloud 的 CSS。整套樣式都自己寫時設為 `false` |
 
-資產需放在版本資料夾內，單檔不超過 16 MB，副檔名限 `.css`、`.js`、`.svg`、`.png`、`.jpg`、`.jpeg`、`.webp`、`.ico`、`.woff`、`.woff2`。圖片和字型可放在 `assets/`，CSS 以相對路徑引用。
+資產需放在版本資料夾內，單檔不超過 16 MB，副檔名限 `.css`、`.js`、`.svg`、`.png`、`.jpg`、`.jpeg`、`.webp`、`.ico`、`.woff`、`.woff2`。圖片和字型必須放在版本資料夾的 `assets/` 裡，放在其他位置會讀不到，CSS 以相對路徑引用。檔名與資料夾名稱只能使用英數、`.`、`_`、`-`，並以英數開頭。
 
 主題的 CSS 排在 SpeedCloud 之後載入，覆寫下列變數即可換色（見 `theme-css-palette`）。明暗模式分別以 `body[data-theme="light"]` 和 `body[data-theme="dark"]` 指定。
 
@@ -158,9 +166,9 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `renderRedeem(logs, receipt)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"`。紀錄用 `ui.logList` 顯示，會員可展開查看翻譯後的獲得項目與數量。剛兌換成功時 `receipt` 有內容，請在表單的位置改放 `ui.redeemReceipt(receipt)`；其他時候是 `null`。沒有放收據的主題，Dash 會改用對話框請會員看下方的紀錄，所以紀錄要放在表單下方 |
 | `renderPage(path, content)` | 包裝其他頁面的核心內容，保留表單和操作所需的 ID 與資料屬性 |
 
-繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用 SpeedCloud，避免整站無法操作。
+繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用 SpeedCloud，避免整站無法操作。`renderPage` 出錯時會先顯示錯誤訊息，按「再試一次」後才改用 SpeedCloud，所以沒有要修改的頁面請原樣回傳 `content`。
 
-`renderPage` 會套用在每個路由，包含 `/admin` 後台。除非刻意改寫後台，請對 `/admin` 開頭的路徑原樣回傳 `content`，讓管理員控制台保有一致版面。文字插入 HTML 前請用 `ui.escapeHtml` 處理。
+`renderPage` 會套用在登入後的每個頁面，包含 `/admin` 後台。登入頁由 `renderLogin` 負責。除非刻意改寫後台，請對 `/admin` 開頭的路徑原樣回傳 `content`，讓管理員控制台保有一致版面。文字插入 HTML 前請用 `ui.escapeHtml` 處理。
 
 ### 可選 hooks
 
@@ -174,7 +182,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `emptyArt()` | 空白狀態的備用插圖，`feedbackArt('empty')` 沒有回傳內容時使用 |
 | `attachNavigation()`、`syncNavigation()`、`openNavigation()`、`closeNavigation()`、`stepNavigation(direction)`、`cancelNavigation()` | 自訂導覽的建立、同步、開關與鍵盤移動 |
 | `navigateFromMenu(link)`、`onKeydown(event)` | 回傳 `true` 表示主題已處理該事件，Dash 不再處理 |
-| `messages` | 由語言代碼索引的翻譯物件，例如 `{ 'zh-TW': { 'my.key': '…' }, 'en-US': { … } }`。會覆寫同語言的核心與 SpeedCloud 文字；目前語言沒有的鍵改用 en-US |
+| `messages` | 由語言代碼索引的翻譯物件，例如 `{ 'zh-TW': { 'my.key': '…' }, 'en-US': { … } }`。會覆寫同語言的核心與 SpeedCloud 文字。目前語言沒有提供的鍵，先用 Dash 原本的文字，都沒有時才用主題的 en-US |
 
 ### `ui` 參數提供的工具
 
@@ -236,3 +244,4 @@ Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那
 | `PLUGIN_BUSY` | 另一項套件變更正在進行 | 稍後再試；異常留下的鎖檔 10 分鐘後自動清除 |
 | `PLUGIN_DEFAULT_FORCED` | 伺服器設定了 `DASH_FORCE_DEFAULT_THEME=1` | 取消該設定並重啟後才能切換主題 |
 | `PLUGIN_STATE_INVALID` | 無法讀取 `state.json` | 從備份還原外掛目錄 |
+| `PLUGIN_CHECK_FAILED` | `plugin:check` 找不到指定的路徑，或無法讀取檔案 | 確認路徑正確且可以讀取 |

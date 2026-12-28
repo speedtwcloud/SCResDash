@@ -1,6 +1,9 @@
-# SpeedCloud Locale Packs
+# SCResDash Language Files
 
-SpeedCloud loads language packs from folders under `public/locales/`. Each language folder has one `manifest.json` plus multiple JSON files grouped by area, so admin pages, user pages, dialogs, and error messages can grow without turning into one giant file.
+The built-in interface text lives here, one folder per language. Each folder has a `manifest.json` and several JSON files grouped by area, so pages, dialogs and error messages stay easy to find.
+
+- To change or add text in Dash itself, follow [Adding or Changing Text](#adding-or-changing-text).
+- To add a language to one site, build a language package instead. See [the plugin guide](https://github.com/speedtwcloud/SCResDash/blob/main/docs/PLUGINS.md#語言包) (Traditional Chinese). It can translate only part of the text and does not change these files.
 
 ## Folder Layout
 
@@ -28,6 +31,7 @@ public/locales/
         dashboard.json
         discord.json
         api.json
+        update.json
         pterodactyl/
           pterodactyl.json
           nodes.json
@@ -40,28 +44,16 @@ public/locales/
       auth.json
 ```
 
-`en-US` mirrors the same file list and keys. The `manifest.json` files are the source of truth for what the app loads; keep the tree above in sync when adding files. `npm run check` compares both manifests, keys and interpolation variables.
+`en-US` has the same files and keys. The app loads the files listed in `manifest.json`, so a JSON file that is not listed there has no effect.
 
-## manifest.json
+## Adding or Changing Text
 
-```json
-{
-  "code": "zh-TW",
-  "name": "繁體中文",
-  "nativeName": "繁體中文",
-  "englishName": "Traditional Chinese",
-  "locale": "zh-Hant-TW",
-  "direction": "ltr",
-  "version": 1,
-  "fallback": null,
-  "files": ["common.json", "auth/login.json"]
-}
-```
+1. Add or change the key in `zh-TW`.
+2. Make the same change in `en-US`. Use the same variables, such as `{count}`; their order in the sentence may differ.
+3. If you create a new JSON file, add it to both `manifest.json` files and to the tree above.
+4. Run `npm run check`. It fails when the two languages differ in files, keys or variables, or when the browser code uses a key that does not exist. It cannot check the wording, so look at the page as well.
 
-- `code`: language code used by user settings and localStorage.
-- `name` / `nativeName`: label shown in the language selector.
-- `fallback`: optional language to load first when a key is missing.
-- `files`: JSON files loaded for this language, relative to the language folder.
+Keep user-facing text short. Avoid implementation words such as API, Dash or Panel on member pages unless the member needs them.
 
 ## Key Style
 
@@ -83,9 +75,28 @@ Recommended prefixes:
 - `admin.*`: admin pages.
 - `errors.*`: user-facing error explanations.
 
-## When Adding Text
+## manifest.json
 
-1. Add the key to `zh-TW`.
-2. Add the same key to `en-US`.
-3. If you create a new JSON file, add it to every `manifest.json`.
-4. Prefer short user-facing text. Avoid implementation words like API, Dash, or Panel on normal user pages unless the user truly needs to know.
+This example is shortened. The real file lists every JSON file in the folder.
+
+```json
+{
+  "code": "en-US",
+  "name": "English",
+  "nativeName": "English",
+  "englishName": "English",
+  "locale": "en-US",
+  "direction": "ltr",
+  "version": 1,
+  "fallback": "zh-TW",
+  "files": ["common.json", "auth/login.json"]
+}
+```
+
+- `code`: language code used by user settings and localStorage.
+- `name`: label in the language menu. `nativeName` is used when `name` is missing.
+- `locale` / `direction`: set on the page as its language and text direction.
+- `fallback`: language loaded together with this one. Its text is used for keys this language does not have. `zh-TW` uses `null`.
+- `files`: JSON files to load, relative to the language folder. Use `/` between folders, end with `.json`, and do not use absolute paths or `..`.
+
+Every listed file must load. If one is missing or is not valid JSON, Dash shows another built-in language instead.
