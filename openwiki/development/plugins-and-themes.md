@@ -5,7 +5,7 @@ description: 從管理員控制台管理功能外掛、主題和語言包。說�
 tags: [plugins, themes, locales, recovery, admin]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:52:00.821Z
+    at: 2026-12-28T14:32:07.714Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -19,6 +19,8 @@ sources:
     resource: repo://public/assets/app/extend-theme.js
   - id: openwiki-source-fcb81264929a41b7cf6f6aa5
     resource: repo://public/assets/app/member.js
+  - id: openwiki-source-80e4161cc7256cf3b77c988b
+    resource: repo://public/assets/app/shell.js
   - id: openwiki-source-09668f81f7c9f6b9883f0f84
     resource: repo://public/assets/app/startup.js
   - id: openwiki-source-fc7c8e1a33355a124f21712f
@@ -41,7 +43,7 @@ sources:
     resource: repo://tests/plugins.test.js
   - id: openwiki-source-0fab86ca46c56f584bd4cf54
     resource: repo://tests/site-brand.test.js
-generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
+generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
 ---
 
 # 外掛套件、主題與救援
@@ -109,7 +111,7 @@ generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 
 管理目錄分別回報已設定與實際使用的主題。已選的外部主題缺檔或版本不相容時，站點回到內建 SpeedCloud，管理員仍可查到原本的主題選擇。
 
-若主題在瀏覽器內妨礙操作，可開啟 `/admin/settings/plugins?theme=default`。此參數讓該分頁改用 SpeedCloud，站內換頁時會保留，站點設定仍可在目錄裡選擇。繪製函式拋錯或回傳空白時，頁面也會自動改用 SpeedCloud。若需要整站先回到 SpeedCloud，維運者可設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟；此時套用其他主題會回傳 `PLUGIN_DEFAULT_FORCED`。將內建 SpeedCloud 設回站點主題可在目錄中選擇「套用主題」；解除強制設定後，伺服器會按站點設定載入。
+若主題在瀏覽器內妨礙操作，可開啟 `/admin/settings/plugins?theme=default`。此參數讓該分頁改用 SpeedCloud，站內換頁時會保留，站點設定仍可在目錄裡選擇。繪製函式拋錯或回傳空白時，`renderThemeView()` 會卸載主題並改用 SpeedCloud 重畫。`renderPage` 是例外：SpeedCloud 沒有這個函式，所以會員先看到 `theme[name] is not a function` 的錯誤訊息，按「再試一次」後才改用 SpeedCloud，重新整理頁面會再發生一次。這是尚未修正的已知問題，修正時一併更新 [docs/PLUGINS.md](../../docs/PLUGINS.md) 的說明。若需要整站先回到 SpeedCloud，維運者可設定 `DASH_FORCE_DEFAULT_THEME=1` 後重啟；此時套用其他主題會回傳 `PLUGIN_DEFAULT_FORCED`。將內建 SpeedCloud 設回站點主題可在目錄中選擇「套用主題」；解除強制設定後，伺服器會按站點設定載入。
 
 ## 舊版主題
 

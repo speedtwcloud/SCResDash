@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a3732a3a7e527481ba93182bae8d319acb88de46919f89cc75a7e6dc11fc697f",
+  "pageVersion": "sha256:746f7fe1a20469f7aea6b12c3c02da2a419e6c3a7563f136ff54b9622b5e05f0",
   "claims": [
     {
       "id": "claim_abe3f2a978654e3b97104788c462b8bf",
@@ -21,7 +21,7 @@
       "statement": "外掛後台使用管理員 session 與 CSRF。ZIP 上傳讀取一份 plugin.json、拒絕同 ID 同版本，瀏覽器只支援匯入功能外掛和語言包，主題由主機目錄提供。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1406-L1426",
+          "resource": "repo://src/api.js#L1408-L1428",
           "version": "repo-lines-v1:sha256:013f90efc76700fb5bd1f81c366f2aece8f1c92c3669771d39d1ba19af4f81fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNmJmOTEwYWViMTc0MDc2YWY0NDhjYTc0NDU2MWMwODAzMWU0Mjk0MzFlNzE5YjQ5ZDhhYzA4ZTRhN2U5NDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2YTcyYTgyMGJhOThmNzZhNmU0NTIyODAzMjQ2MGI3NmE0ODJjMjQxMGI3MTU1YWNiNDA3ZDNmZjc5ZWY4OWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY4YmM2YWI4ODAzMWIwMGUyMzYxNDc4YmUyOTIwYzY5MmU3ZWY0YTYyMGUyYzFiMWM2ZjYyZjljMjQwYjFhNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2NjYyYjZjYTA0N2FmYTMxYWU0Y2M0M2FmMmIyMzUwNzhiMzhjMmY3MmNiODkzYjllZDFlMjk2ZDhkNjlmMjgifQ"
         },
         {
@@ -189,7 +189,7 @@
       "statement": "所有 examples/plugins 範例都必須通過 Dash 使用的同一套驗證。",
       "evidence": [
         {
-          "resource": "repo://docs/PLUGINS.md#L48-L53",
+          "resource": "repo://docs/PLUGINS.md#L56-L61",
           "version": "repo-lines-v1:sha256:a9347ce5452a9c0cb02652cd6112b2c2e8f2969f7fd7e87c462519c2520974b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDU5NTA3NTkwZjhhZWJmYzFmZWE1YzZjYTljNzVkYmNjY2JjYzJmNzI5NzgxZWYxODRmZTIwZmQzNjIwODUwZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE4ZTIxNDg1ZjgyOGI3MmFkNWVlYTA3MTY1ODFkODA2MzJiZmIzY2ZlNjFjYjdhM2RkMDAzMGNjYzZmNDkwMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTk0ZjUxMDZjZTA2ZGFlMTM0MzllODg2Y2Y2YThlNzMwOTM4M2YzZWQ3YmUwZWNhYTdiMjg2MGE5YjI1MmE5YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzQ4NWIyZmFlM2I0NWRlMDcxMjQ3YWRhMTIzYTM4NDJmZmQ3ZjIzNmJjMTdlMzU3ZTA5OTFiNzg4MDAzYWUyOCJ9"
         },
         {
@@ -259,7 +259,7 @@
       "statement": "外掛匯入與管理操作以 admin_plugin_update 寫入管理日誌，內容含動作、套件 ID 與版本。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1409-L1425",
+          "resource": "repo://src/api.js#L1411-L1427",
           "version": "repo-lines-v1:sha256:654cacebc31c0607b65a09a33ff201434585b327929f8eaeed5fea87470467bc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllNTE3NWEzZDlhMTk3MDI0NDlmZTU3NjAxODJiYzA5NDdmYzZlNGY0ZTYxOWUyYzAyMDQ5ZTczMTg0YzU0NDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwNTc5NTI1Yzk2Y2UxMmM4MWJkZDM2Zjc4MDhhNTc3MDhlZTdjYTNlY2E5YzgwMzFjY2Q3MTY0ZGY0NjIwYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVjNWU0ZjRmNTU1OGY3ZTQ0M2ZlMjA1NWE0NzQxODkyOWE4YTRiMjdhYjE1NWM0MjAxOGZmZTc4NGYyZDYxYTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiOWVkODZlMDRlMTJhMzkwZjM5M2M0OGZiM2FhNDAwNTMyMGIyMTdhODllODhiOWVlYjA1ZGJhMTVlYzZhMmMifQ"
         },
         {
@@ -273,7 +273,7 @@
       "statement": "主題的登出須用帶 data-logout 的按鈕，由 Dash 送出帶 CSRF token 的 POST；舊主題的 /auth/logout 連結在頁面內點擊仍可登出，直接開啟該網址只會回到儀表板。",
       "evidence": [
         {
-          "resource": "repo://docs/PLUGINS.md#L201-L203",
+          "resource": "repo://docs/PLUGINS.md#L209-L211",
           "version": "repo-lines-v1:sha256:c0094ce9cc2a0f438503e8951550f8abe425c8f8b4d18bf6dd0c37ba846fe29a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTA5ZjY0ODQ1YzhkODA0MmNhNWFkMWRiNzczMjJjZGUwMTI4YzE1NzhjYmUwMzRiNjAzNDE0ZmJhOGE1M2E3ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIzMmJlZGU3NzBjYjI3ZDNiOWYzMjY5NDQxNjZiYjcxY2MwZWIwZmFlOGRhZWU0MTFmODVkYTk5YmRjYTA4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmQ0ZjY5MGEzZjM4ZGY4NWY5OTgyMzUyMzE5Yzk1NDNmYWY1ODFlZTk4MmFiNzU5ZTlmZWEyY2FmYWQzMTMzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjA5MTk5NmIzYjFjNDZhYTA1YjhmYWYyYzg5Yzc0ZTJkNDNjYTUwNTBhMjU5MWEwY2M3NzhmNTA4NGIxNThjYiJ9"
         },
         {
@@ -281,7 +281,7 @@
           "version": "repo-lines-v1:sha256:4eba593803994712ed535f058e9f97472adf8a9269ffb9bd625b20f7118882bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYzk0OTg1NTI2YzFjNTdlZjAwYzAwZDNmNGRjOTA2MTU2NzdhMGEzNmE4Yjc5NWRmZjlhZmZkNTBmZTlmNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiN2NlMTVhMjQ1MmM3OWJlNWExNjU3YjUyMjdkNjZhNmYxYzU1OWE2NTcxZDBlOTNlMjI5YWVlNzY3MTMxODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhNjQ0MDgxZmNkNjNlYTlhNDI3OTE4MmY2MmUyYTA0YjcwNGQxM2FiYTE4YmMzNWUwNzQzNGY1ZTk0N2ZmYTUifQ"
         },
         {
-          "resource": "repo://src/server.js#L257-L266",
+          "resource": "repo://src/server.js#L258-L267",
           "version": "repo-lines-v1:sha256:6d766825815fc83e4d432878069e60e8f4e8e6604ecec96d524a25ed78876d6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiZjQ0NWFhMjRjNWU0Y2U2NTg2MmYxZGNlOWU3ODEwNGJjNjlmMzdiMWMyN2FiZDcxYjAyOTg1ZmRjZTA1YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMjg4ZDQ0N2I0YjcxYTIzN2U4OTRiM2NhOTQ4OTgyNjRjYmQ0N2MzMDI0OTBiNWFlYWYyOWM1YjU4ZWRlYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMwMDFiZjI3NGU4MzBhNzRlYjUxMDI3YmM4YTNiODA3ZWJlZDFkYTBiOWViY2UyNWU3Mjk4YmY1NjkxOTk3ZjcifQ"
         }
       ]
@@ -291,7 +291,7 @@
       "statement": "交給主題的 ui 中，icon 與 pageHead 回傳一般字串；SweetAlert2 在頁面畫好後才載入，主題初始化時 window.Swal 可能還不存在。",
       "evidence": [
         {
-          "resource": "repo://docs/PLUGINS.md#L149-L149",
+          "resource": "repo://docs/PLUGINS.md#L157-L157",
           "version": "repo-lines-v1:sha256:59a9ad0e719443707ece54bce9918564d88a9178770d9b845fe94b55ae3a15b7:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTlhOWFkMGU3MTk0NDM3MDdlY2U1NGJjZTk5MTg1NjRkODhhOTE3ODc3MGQ5Yjg0NWZlOTRiNTVhZTNhMTViNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTlhOWFkMGU3MTk0NDM3MDdlY2U1NGJjZTk5MTg1NjRkODhhOTE3ODc3MGQ5Yjg0NWZlOTRiNTVhZTNhMTViNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTFkNzYyYmM1N2Q0Y2YzMDM1ZjY5ZjZkZDE3MDg5M2JjYjZjZTFjYzVjNWQxMDIzNGIzNzI4NzQxZmExYWI5ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2RiMjNlYzgyZjBkYjRlMjUzMWU5Y2QyZWYwM2FmMTBhNmUyNzQ1ZTFlZDY1YzY0MjU3NWQwYWVlN2Y3M2FmMCJ9"
         },
         {
@@ -349,7 +349,7 @@
       "statement": "renderRedeem(logs, receipt) 的 receipt 只在剛兌換成功時有內容，主題以 ui.redeemReceipt(receipt) 取代表單；沒有畫出收據的主題由 Dash 改用對話框請會員看下方紀錄。",
       "evidence": [
         {
-          "resource": "repo://docs/PLUGINS.md#L158-L158",
+          "resource": "repo://docs/PLUGINS.md#L166-L166",
           "version": "repo-lines-v1:sha256:6ea2a737b0679addfc11c53bffbb8ed39ad7df7b547b6665090da5f0ec45b714:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmVhMmE3MzdiMDY3OWFkZGZjMTFjNTNiZmZiYjhlZDM5YWQ3ZGY3YjU0N2I2NjY1MDkwZGE1ZjBlYzQ1YjcxNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmVhMmE3MzdiMDY3OWFkZGZjMTFjNTNiZmZiYjhlZDM5YWQ3ZGY3YjU0N2I2NjY1MDkwZGE1ZjBlYzQ1YjcxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmExODc2NmUyYzMxYWQ0MzlhMDRhN2NiN2FmYzgzNTA4YWU1Yjg2ZGE5ZjVhMDJhODkxZDUwMjE1NzViOTVmNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdhYzM2MjczMDZlY2U5NDcwZGExZWEyYWQ1NTAyZWRjZmY1NWQxYWJmMDcwYjg0ZDM1ZmFkMzMyNGZhYTRhMiJ9"
         },
         {
@@ -367,7 +367,7 @@
       "statement": "ui.logList 受理 showType 選項，showType: false 時省略每列的動作名稱；ui 另提供 redeemReceipt。",
       "evidence": [
         {
-          "resource": "repo://docs/PLUGINS.md#L197-L198",
+          "resource": "repo://docs/PLUGINS.md#L205-L206",
           "version": "repo-lines-v1:sha256:c4801fff1105f287a7b9bb62ba0049c2c472d3bc494d1e8ac31746fa73413c4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWVlOGZkNmVhZGFlNzY3NTA3YjM5MGY4YWY2MWZmODQ2NjYzM2RiM2Y2YjY0MjExMGJmOWZkOTE5YmQ2YmUyOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzY1Mzc0MDU3M2Q2MTk4MDdlMWRkNjRjODJlMWUwY2ZjNTkxMmQzMTFkM2NmYjg5ZGZiZjYwNTg4ZDcxYWU3ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjhiYTU4Nzg3ODBmOTI3NDFiNGYxNDY0OTg4NGQzZTljYzY1Njk0NWZjZGMwYzAyYWFmMGFjYmM4ZmNhMTk5OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDYzYzc0OTNiMDI5OTI1MGQxZWIwNzYxYTY4NWY4ZjFlOTFjMDc1MDRmN2QxNDk3MmRlMjkxNDc2MTRkNTlhZSJ9"
         },
         {
@@ -385,7 +385,7 @@
       "statement": "切換明暗的暈開動畫由 Dash 對每套主題處理，brandAsset 依明暗回傳不同圖片時最多等 0.3 秒讓圖片載入。",
       "evidence": [
         {
-          "resource": "repo://docs/PLUGINS.md#L205-L205",
+          "resource": "repo://docs/PLUGINS.md#L213-L213",
           "version": "repo-lines-v1:sha256:8fb3b0a4d3f81dfc40e11bf3311bbf38156ba4c3fed367820a64493d27330edd:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZiM2IwYTRkM2Y4MWRmYzQwZTExYmYzMzExYmJmMzgxNTZiYTRjM2ZlZDM2NzgyMGE2NDQ5M2QyNzMzMGVkZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGZiM2IwYTRkM2Y4MWRmYzQwZTExYmYzMzExYmJmMzgxNTZiYTRjM2ZlZDM2NzgyMGE2NDQ5M2QyNzMzMGVkZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmM4Y2FlZGRjYjZmZmViZTdiNDc3ZGQ3MWI1MWYyYzliMTVlNWE1YzMzMzRjMDRmNjVlMzU4MTA1YmYwZjA3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjA5ODVjMjg5ZmZlOTI4MDM0ZDc4NDRlMGEzOTk5M2VhMGQ0MDhjNDA2ZWVkZjIxNWI2ZDRiYzBjMzA3ZTliZSJ9"
         },
         {
@@ -393,10 +393,28 @@
           "version": "repo-lines-v1:sha256:83b4ab148bb4a5d0f96b85c9da2eeb5f48c57010b9d3511df06bbbf30e2c6181:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlMTAxMTM1YzI1MzE1ZjQwMTJlMTc4YjY4YTVkYTdlY2FkNGUxODI4MzQ3ZmM5MDIyOGUxOTc1YWZmYjRkM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3ZmIxOWYyODJhZjMxMWZjOTJjZTcxYzUwOWJjMGYxOWU5OWVmZDlmODdlYjA2MjIzNDk1YWFjZGU2MzYyZGIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_1d5d82d556ad40efa99f7fefc93b63aa",
+      "statement": "主題的繪製函式拋錯或回傳空白時，renderThemeView() 卸載主題並改用 SpeedCloud；renderPage 例外，SpeedCloud 沒有這個函式，會員先看到錯誤訊息，按「再試一次」後才改用 SpeedCloud。",
+      "evidence": [
+        {
+          "resource": "repo://docs/PLUGINS.md#L167-L169",
+          "version": "repo-lines-v1:sha256:38f5fbb57a9d7ad47547e158ec5b9d478fddf3132f0e25867328e2fae32e6e28:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY3ZDMxNjQ3YjM5YTc1ZTNiZjc3NTM0MzExMWI5OGUzNWY3MjA0ZTllOGM5YmQwMTI5ODAzNjc0YzNmMzZiNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmYyODE3ZWI5MTAxNGE2MDdjOGMyYmZjMDliMjVhZDIyOGEzZGY5Mjk0NTVlOTBmNTdlZmRkMzgxNjY5YmE1ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDNmMTQxZjMzYjQzMjFlNjU0NjU4OTJhYmZhMmE3ZGJlMzQxNzRiODNkMmQxMDJiOGI1NWQ1ZTFhZGU2NTlkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmNmZmQzN2M4NjczYTgwMWYwZDZhMmNkZTlmNGZlYmZlOGRiNTJmZTczMzkwNWUwNGE0NDY1Y2Q1NzZlMGZhNiJ9"
+        },
+        {
+          "resource": "repo://public/assets/app/shell.js#L318-L318",
+          "version": "repo-lines-v1:sha256:6c3301495b421eeef72a3315afb6125bfcccb800ff4fd78713347e5c3e6b53f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNmMzMzAxNDk1YjQyMWVlZWY3MmEzMzE1YWZiNjEyNWJmY2NjYjgwMGZmNGZkNzg3MTMzNDdlNWMzZTZiNTNmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmMzMzAxNDk1YjQyMWVlZWY3MmEzMzE1YWZiNjEyNWJmY2NjYjgwMGZmNGZkNzg3MTMzNDdlNWMzZTZiNTNmOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmM3MTJkOTdkNWM1ZjQwYjFiMDYwYzI5MWM1MDI0NDE1ZDVhZWJhODFlNDViNTgwNTU4ZmVhYzBiNmEyZGJiOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTAzNTVlNmFhYzVjZjVmMmMwMzA5NmVjMjRmMmYyZmNjZjUyNDk2NDdmMzFiNmIwOGY3NGMwZGM2NWVhMDU0NCJ9"
+        },
+        {
+          "resource": "repo://public/assets/app/theme.js#L63-L79",
+          "version": "repo-lines-v1:sha256:97571949029a7dfd63cdb22bda2da4cf099880bd5bfb162eb493ac000f4ab1d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlZWZiZjA3MTk1YmJkYmFmODUxYzA4ODhiZTExY2RmYjhhMGQ1YWExMjNkMjczY2FjNWU3MTkwODdhNDZhYjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3YTI3MmQzNDhlZDZmZDg0MTU5YWM2MGM2ZGU3NDllYzI1ZjY5ZDUyZTdjODEwMDM1YWFiODEyNjJhZjkwZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY0MDhjM2FkYTM5NDhlYjRmZDBjMzIwMjE1OTVjMTViNDQwOWFkYWY2NGRkNDk5M2YzOTBhYTMyMDE2YzMyM2IifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-27T15:52:00.821Z"
+    "at": "2026-12-28T14:32:07.714Z"
   }
 }

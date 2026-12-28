@@ -103,7 +103,7 @@ sources:
     resource: repo://tests/static-assets.test.js
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
+generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
 ---
 
 # 前端、分區設計與多語言開發

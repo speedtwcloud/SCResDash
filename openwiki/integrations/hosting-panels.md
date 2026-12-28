@@ -5,8 +5,10 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T13:42:38.135Z
+    at: 2026-12-28T14:32:07.714Z
 sources:
+  - id: openwiki-source-096c357c5305b4e2a802a00b
+    resource: repo://docs/PANEL-MIGRATION.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
@@ -45,7 +47,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
+generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -103,9 +105,9 @@ Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結�
 
 資料庫的 `panel_binding` 保存 provider 與 URL。已有 linked panel user 或非 deleted 的面板伺服器時，直接改 provider／已記錄的非空 URL 會在啟動被拒絕。初始化允許切換空綁定時，`ensurePanelBinding()` 以共用交易 helper 一起停用舊 node／Egg 並寫入新綁定，避免直接沿用另一面板的 catalog。正常啟動不自動遷移 IDs；應先完成面板本身的遷移，再執行 `npm run environment:panel` 輸入目標網址／隱藏金鑰，進行偵測與預檢。工具透過 Application API 能力與帳號欄位偵測面板，核對唯一 Discord 身分、完整 server UUID 及 owner；數字 ID 可以改變，UUID 或 owner 不符則停止。
 
-1. **預檢。** 精靈只為 Pterodactyl 處理 Location，只有一個且沒有存過其他值時直接使用。兩種面板都能設定安裝完成後啟動。金鑰只顯示遮罩，改網址後金鑰留空仍沿用原值；網址或金鑰不正確時說明原因並重新詢問。目標缺少原 Location 時須重選。`--dry-run` 僅預檢。
+1. **預檢。** 精靈只為 Pterodactyl 處理 Location，只有一個且沒有存過其他值時直接使用。兩種面板都能設定安裝完成後啟動。金鑰只顯示遮罩，改網址後金鑰留空仍沿用原值，而預檢就會把金鑰送到目標網址，所以換到另一套面板時要輸入新金鑰。`--key-env` 也要用另一個變數名稱，因為 `.env` 會先載入，沿用 `PANEL_APPLICATION_API_KEY` 可能送出舊金鑰。網址或金鑰不正確時說明原因並重新詢問。目標缺少原 Location 時須重選。`--dry-run` 僅預檢。
 2. **套用。** 停止所有 Dash 程序再確認。無人值守套用需要 `--non-interactive --apply`。工具備份 `.env` 和資料庫（SQLite 的 `dash.sqlite` 或 MySQL 的 `dash.sql`），更新帳號與伺服器綁定並保存共用面板設定，保留密碼。
-3. **複驗。** 切換綁定會清空舊目錄、sessions 與待確認憑證。重啟後重新同步並檢查節點與 Egg。若遠端部分完成，可核對後重跑。若資料庫已提交但 `.env` 更新失敗，請保持停機，依[面板遷移指南](../../docs/PANEL-MIGRATION.md)對齊設定或還原。
+3. **複驗。** 面板類型或網址改變時，會清空舊目錄、sessions 與待確認憑證；兩者都沒變時全部保留，換面板前要先在後台停用所有節點與 Egg。同步進來的項目預設啟用，重啟後先同步節點並全部停用，再同步與核對 Egg，最後啟用要開放的節點，會員才不會提早建立伺服器。若遠端部分完成，可核對後重跑。若資料庫已提交但 `.env` 更新失敗，請保持停機，依[面板遷移指南](../../docs/PANEL-MIGRATION.md)對齊設定或還原。
 
 新站由 `npm run setup` 呼叫同一支精靈，不詢問安裝完成後啟動。沒有會員、伺服器，也沒有節點與 Egg 會被清除時直接儲存，其他情況仍要確認。
 

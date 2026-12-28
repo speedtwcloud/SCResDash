@@ -5,12 +5,14 @@ description: 從後台檢查版本、驗證封包、切換與試啟動，到故�
 tags: [operations, update, release, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T13:42:38.135Z
+    at: 2026-12-28T14:32:07.714Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
   - id: openwiki-source-543ef4ed357f3e01c430928f
     resource: repo://contributing/PUBLISHING.md
+  - id: openwiki-source-774b24653dd5fb423bd74c02
+    resource: repo://docs/RELEASE.md
   - id: openwiki-source-ac38ee680d2b758f4382f019
     resource: repo://docs/setup/configuration.md
   - id: openwiki-source-11a39bc1cdf560b87538312c
@@ -31,7 +33,7 @@ sources:
     resource: repo://src/services/update/trust.json
   - id: openwiki-source-cb55ca5cbc7e1b4a02fb495f
     resource: repo://tests/update.test.js
-generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
+generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
 ---
 
 # 一鍵更新與發版簽章
@@ -65,7 +67,9 @@ generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 
 ## 失敗時如何處理
 
-下載或驗證失敗時先查進度中的錯誤，這時尚未切換程式。切換後試啟動失敗會嘗試放回舊檔案並復原 SQLite。**MySQL 需另備可還原的資料庫備份**，程式回退無法保證資料表也已回復。自動復原失敗時依 `data/update/backups/<更新編號>/RESTORE.txt` 操作，確認站點和資料可用後再關閉提示。服務意外中斷也應先核對實際版本與備份。
+下載或驗證失敗時先查進度中的錯誤，這時尚未切換程式。切換後試啟動失敗會嘗試放回舊檔案並復原 SQLite。**MySQL 需另備可還原的資料庫備份**，程式回退無法保證資料表也已回復。自動復原失敗時依 `data/update/backups/<更新編號>/RESTORE.txt` 操作（`data/` 掛載在另一個磁碟時，備份在安裝目錄的 `.dash-update/backups/`）。服務在切換檔案後意外中斷時，先核對實際版本、資料與備份。這兩種狀態都屬於未解決，處理完要在進度頁按「我已處理，關閉提示」，預檢才不再回報 `UPDATE_UNRESOLVED`，也才能再次更新。各狀態的處理方式見[失敗與還原](../../docs/UPDATES.md#失敗與還原)。
+
+無法使用後台更新時，改用[手動更新](../../docs/RELEASE.md#後續版本更新)的指令。它先在 `scresdash.tmp` 備妥新版與相依套件，全部成功才改名並停站，再與舊資料夾交換；舊版留在 `scresdash.old` 供還原。
 
 ## 發布者如何簽署
 

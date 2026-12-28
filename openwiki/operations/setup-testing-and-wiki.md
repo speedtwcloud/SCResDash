@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T13:42:38.135Z
+    at: 2026-12-28T14:32:07.714Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -31,8 +31,12 @@ sources:
     resource: repo://contributing/OPENWIKI.md
   - id: openwiki-source-543ef4ed357f3e01c430928f
     resource: repo://contributing/PUBLISHING.md
+  - id: openwiki-source-8c9cd1ba93ff253e9bb5168f
+    resource: repo://contributing/README.md
   - id: openwiki-source-096c357c5305b4e2a802a00b
     resource: repo://docs/PANEL-MIGRATION.md
+  - id: openwiki-source-774b24653dd5fb423bd74c02
+    resource: repo://docs/RELEASE.md
   - id: openwiki-source-ac38ee680d2b758f4382f019
     resource: repo://docs/setup/configuration.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
@@ -119,7 +123,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
+generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -184,7 +188,7 @@ MySQL 和 Dash 在同一台主機時，`setup:service` 產生的服務檔會在 
 
 ## 管理員命令
 
-使用 `npm --silent run admin` 開啟 **Dash Admin**，可新增、移除、列出管理員或查詢使用者權限。新增時列出最新加入、還不是管理員的會員（最多九位），可直接輸入編號。輸入無效的 Discord ID，可在原提示重試，留空則回到選單。權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。
+使用 `npm --silent run admin` 開啟 **Dash Admin**，可新增、移除、列出管理員或查詢使用者權限。新增時列出最新加入、還不是管理員的會員（最多九位），可直接輸入編號。輸入無效的 Discord ID，可在原提示重試，留空則回到選單。權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。站長版說明在[首次登入與驗收](../../docs/setup/first-login.md#之後新增或移除管理員)。
 
 ## 無法登入時的主機指令
 
@@ -212,7 +216,7 @@ git diff --check
 
 ### 貢獻流程與 CI
 
-[貢獻指南](../../CONTRIBUTING.md)要求從 `main` 開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面五項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
+[貢獻指南](../../CONTRIBUTING.md)以外部貢獻者為主：先 fork 並把原始儲存庫設為 `upstream`，有寫入權限的人可以直接 clone，再開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面五項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
 
 `.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 依序執行 `npm ci`、`npm run check`、`npm run typecheck`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。這些測試使用內建的隔離 SQLite。另一個工作「全新 MySQL 8 安裝」執行下述的安裝檢查。完整的 MySQL 測試、真實 Discord／託管面板與視覺驗收不在 CI 中，需依影響另行記錄。
 
@@ -269,7 +273,9 @@ git diff --check
 | 根目錄 | `AGENTS.md`、`CONTRIBUTING.md`、`DESIGN.md`，工具與 GitHub 從這裡讀取 |
 | `notes/` | 未定案的規劃與筆記，只在擁有者電腦的主資料夾，由 `.gitignore` 與 `.openwikiignore` 排除 |
 
-記憶、聊天紀錄或舊版說明裡的路徑可能已過期。找不到檔案時先查搬移對照，再用 `git ls-files "*.md"` 找檔名，不要在舊位置重建檔案。搬動文件時，在同一次變更更新目錄頁、搬移對照與引用，再執行 `npm run check:docs`。部署封包不含 `docs/` 與 `contributing/`。
+記憶、聊天紀錄或舊版說明裡的路徑可能已過期。找不到檔案時先查搬移對照，再用 `git ls-files "*.md"` 找檔名，不要在舊位置重建檔案。搬動文件時，在同一次變更更新目錄頁、搬移對照與引用，再執行 `npm run check:docs`。
+
+`README.md` 只說明用途、適用條件與開始方式，中文在上、英文在下，細節放在 `docs/`。部署封包含 README，但不含 `docs/` 與 `contributing/`，所以 README 連到它們時使用完整的 GitHub 網址。`main` 的文件比正式版新時，README、`docs/README.md` 與建置文件會附上版本提示，發布下一版時依[發布流程](../../contributing/PUBLISHING.md)移除。
 
 ## AI 開發工作流與視覺驗收
 
@@ -297,7 +303,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 使用 `npm --silent run environment:panel` 可隱藏 npm 的開頭兩行。設定精靈的 Node 程序會略過 SQLite 的實驗功能警告，讓輸入提示保持完整。
 
-新站由 `npm run setup` 連接面板，不必另外執行。既有站切換前先完成託管面板本身的遷移，再執行 `npm run environment:panel`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 核對 Location（只有一個且沒有存過其他值時直接使用），兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址或金鑰不正確時說明原因並重新詢問。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
+新站由 `npm run setup` 連接面板，不必另外執行。既有站切換前先完成託管面板本身的遷移，再執行 `npm run environment:panel`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 核對 Location（只有一個且沒有存過其他值時直接使用），兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址或金鑰不正確時說明原因並重新詢問。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰，所以換到另一套面板時要輸入新金鑰，見[託管面板整合](../integrations/hosting-panels.md)。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
 
 預檢通過後，確認已停止全部 Dash 程序，最後回答 yes 才套用。`--dry-run` 不寫入；無人值守須明確 `--non-interactive`，未加 `--apply` 只預覽。API key 可由 `--key-env` 指定環境變數名稱，避免將金鑰直接放在參數。
 
@@ -313,7 +319,7 @@ Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每�
 
 手動更新到加入登入規則的版本時，MySQL 站與 `DATABASE_AUTO_INIT=false` 的 SQLite 站要在啟動新版前執行 `npm run db:init`，否則啟動會因 schema 過舊而停止。一鍵更新會自動執行。還原到不支援後台登入規則的版本時，舊版只讀 `.env`，要先確認其中的登入設定符合需要。
 
-更新前停止服務，備份 `.env`、使用中的資料庫與[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)。SQLite 另保存當時存在的 WAL／SHM 檔；更新後對預定資料庫遷移並重啟。migration 不保證向下相容，回復通常需要同時還原程式與對應資料庫備份。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
+手動更新的指令在[版本安裝與更新](../../docs/RELEASE.md#後續版本更新)，分成封包與 Git checkout 兩種站點。封包站點先在旁邊的資料夾備妥新版，再停站、複製 `.env` 與 `data/`、交換資料夾，舊版留在 `scresdash.old`。MySQL、放在 `data/` 以外的 SQLite、[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)與 `MYSQL_TLS_CA` 要另外備份或複製，SQLite 連同當時存在的 WAL／SHM 檔。`db:init` 除了補欄位，也會清理過期日誌、已刪除伺服器的紀錄與孤立的兌換紀錄。換回舊資料夾只會還原放在裡面的 SQLite，MySQL 與外置 SQLite 要用備份還原。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 
 ## 安裝與使用 OpenWiki
 
