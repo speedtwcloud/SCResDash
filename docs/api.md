@@ -4,7 +4,7 @@
 
 [快速開始](#快速開始) · [管理 API key](#管理-api-key) · [端點](#端點) · [重試與限流](#重試限流與稽核) · [錯誤](#錯誤) · [範例](#範例)
 
-> **English:** Create a key in **Admin → Settings → Dash API**, then send it as `Authorization: Bearer <key>` to `{APP_URL}/api/v1`. Every POST needs an `Idempotency-Key` header, and a retry with the same key and body within 24 hours returns the first result. Endpoints, fields and scopes are described in English in the [OpenAPI 3.1 specification](../src/openapi.json).
+> **English:** Create a key in **Admin → Settings → Dash API**, then send it as `Authorization: Bearer <key>` to `{APP_URL}/api/v1`. Every POST needs an `Idempotency-Key` header, and repeating a successful request with the same key and body within 24 hours returns the first result. Endpoints, fields and scopes are described in English in the [OpenAPI 3.1 specification](../src/openapi.json).
 
 ## 快速開始
 
@@ -205,7 +205,8 @@ POST /api/v1/logs
 
 **每個 POST 都要帶 `Idempotency-Key`**（8–128 個字元，可用英數字和 `. _ : -`）。每個新的操作使用新的 ID，同一個操作逾時重送時沿用原本的 ID，就不會重複入帳。
 
-- 同一把 key 在 **24 小時**內以相同的 ID、路徑和 JSON 內容重送，會回傳第一次的結果，並加上 `Idempotency-Replayed: true` 標頭。`request_id` 每次都不同。
+- 同一把 key 在 **24 小時**內以相同的 ID、路徑和 JSON 內容重送，會回傳第一次成功的結果，並加上 `Idempotency-Replayed: true` 標頭。`request_id` 每次都不同。
+- 只有成功的寫入會保留結果。第一次失敗的請求，例如代幣不足，用同一個 ID 重送時會重新執行。
 - JSON 欄位的順序不影響判斷。同一個 ID 用在不同的路徑或內容時，回傳 `409 IDEMPOTENCY_CONFLICT`。
 - 寫入、操作日誌與重試紀錄在同一筆資料庫交易中完成，失敗不會只寫入一部分。
 - 輪替後的新 key 不認得舊 key 的 ID。還沒確認結果的操作，請先查清楚再用新 key 送出。

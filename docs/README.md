@@ -34,7 +34,7 @@ Pick a document by task. New sites start with the [setup guide](SETUP.en.md). Mo
 - [管理外掛](PLUGINS.md#管理外掛)：在後台安裝、更新與切換。
 - [開發套件](PLUGINS.md#開發套件)：從範例製作公告卡片、主題或語言包。
 
-## 串接 Dash API / Dash API
+## Dash API
 
 - [Dash API](api.md)：讓網站、機器人或其他服務查詢會員、調整代幣與建立兌換碼。
 

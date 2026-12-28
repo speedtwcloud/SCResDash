@@ -29,7 +29,7 @@ sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:p
 ```
 
 1. 輸入面板根網址，例如 `https://panel.example.com`，不要加上 `/admin`、`/api` 或其他路徑。提示以括號顯示目前值，按 Enter 沿用。
-2. 輸入 Application API Key，輸入與貼上都不會顯示。已有金鑰時顯示 `************`，按 Enter 沿用。改了網址也不會自動清掉原本的金鑰。
+2. 輸入 Application API Key，輸入與貼上都不會顯示。已有金鑰時顯示 `************`，按 Enter 沿用。換到另一套面板時，請輸入新面板的金鑰。直接按 Enter 會把原本的金鑰送到新網址。
 3. 精靈呼叫 Application API 並辨識面板類型。網址或金鑰不正確時會說明原因並重新詢問。
 4. 使用 Pterodactyl 時，選擇新伺服器的預設 Location。只有一個 Location，而且沒有存過其他值時會直接使用。舊的 Location 在這套面板上不存在時，會要求重新選擇。Pelican 沒有這一項。
 5. 選擇新伺服器安裝完成後是否自動啟動。
@@ -49,7 +49,10 @@ sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:p
 
 1. 先完成託管面板本身的帳號、伺服器、節點與 Egg 遷移，並保留完整的伺服器 UUID。數字 ID 可以改變。
 2. 停止 Dash，執行 [設定精靈](#設定精靈)，輸入新面板的網址與金鑰。不需要先修改 `PANEL_PROVIDER`。
-3. 啟動 Dash，從後台重新同步節點與 Egg，檢查啟用狀態、最低資源與節點設定，再開放建立伺服器。
+3. 啟動 Dash，在後台的 **面板設定** 重新同步。同步進來的節點與 Egg 預設就會開放給會員，請依這個順序，避免會員在設定完成前建立伺服器：
+   1. 同步節點，先全部停用。
+   2. 同步 Egg，停用不想開放的項目，並核對最低資源。
+   3. 啟用要開放的節點。
 
 面板類型或網址改變時，Dash 會清空舊的節點與 Egg 清單、登入狀態，以及尚未確認的初始登入資料，避免相同編號對應到另一個項目。會員需要重新登入。網址只差結尾的斜線不算改變。
 
@@ -57,11 +60,13 @@ Pelican 換到 Pterodactyl 也使用相同步驟。
 
 ## 無人值守執行
 
-腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢：
+腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢，但預檢也會把金鑰送到目標網址，請先確認網址正確。
+
+換面板時，新的金鑰要用另一個變數名稱。`.env` 會先載入，用 `PANEL_APPLICATION_API_KEY` 而忘了設定新值時，送出的會是舊面板的金鑰。
 
 ```sh
-npm --silent run environment:panel -- --non-interactive --url https://target.example.com --key-env PANEL_APPLICATION_API_KEY --dry-run
-npm --silent run environment:panel -- --non-interactive --url https://target.example.com --key-env PANEL_APPLICATION_API_KEY --apply
+npm --silent run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY --dry-run
+npm --silent run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY --apply
 ```
 
 | 參數 | 說明 |
@@ -79,12 +84,12 @@ npm --silent run environment:panel -- --non-interactive --url https://target.exa
 
 預檢與套用會核對以下項目，任何一項不符就停止，不會自動刪除或重建資源。
 
-- **帳號**：每個已連結的 Dash 帳號都要在目標面板找到唯一的對應，依據是 Discord external ID，或沒有衝突的舊版 UID username、email。數字 ID 與顯示名稱相同不算。還沒有面板帳號的會員保持未連結，下次登入時再建立。
+- **帳號**：每個已連結的 Dash 帳號都要在目標面板找到唯一的對應，依據是 Discord external ID，或沒有衝突的舊版 UID username、email。數字 ID 與顯示名稱相同不算。原本沒有連結的會員，在目標面板上有符合的帳號時會一起連結，沒有時保持未連結，下次登入時再建立。
 - **名稱與 email**：不能與面板上的其他帳號衝突。名稱規則見 [帳號對應規則](#帳號對應規則)。
 - **伺服器**：Dash 裡每一台未刪除、已建立的伺服器，都要以完整 UUID 在目標面板找到唯一的對應，而且擁有者是同一位會員。
 - **預檢後的變更**：預檢之後 Dash 的資料或面板上的身分有變更時，會拒絕套用，重新執行即可。
 
-套用時會更新既有面板帳號的名稱與外部管理設定，再讀取一次確認，不會送出密碼或管理角色。代幣、配額、Dash 管理權限、伺服器資源與日誌都會保留，面板密碼也仍然有效。
+套用時會依 [帳號對應規則](#帳號對應規則) 更新面板帳號的 username、email、external ID 與各面板專用的欄位，再讀取一次確認。預檢會列出將更新的帳號數量。[Root 管理員](#root-管理員) 的帳號只連結、不修改。過程不會送出密碼或管理角色。代幣、配額、Dash 管理權限、伺服器資源與日誌都會保留，面板密碼也仍然有效。
 
 ## 備份、失敗與還原
 
@@ -98,8 +103,8 @@ npm --silent run environment:panel -- --non-interactive --url https://target.exa
 | 失敗的時間點 | 處理方式 |
 | --- | --- |
 | 預檢 | 沒有任何變更。依訊息在面板修正後重新執行 |
-| 套用途中，例如網路中斷 | Dash 的資料庫會回復原狀，面板上已更新的帳號名稱可能保留。讓 Dash 保持停止，排除原因後重新執行同一個指令即可繼續 |
-| 資料庫已更新，但 `.env` 無法寫入 | 訊息會明確指出。讓 Dash 保持停止，將 `.env` 的面板類型、網址與金鑰改成新的值，或從備份還原 |
+| 套用途中，例如網路中斷 | Dash 的資料庫會回復原狀，面板上已更新的帳號資料會保留。讓 Dash 保持停止，排除原因後重新執行同一個指令即可繼續 |
+| 資料庫已更新，但 `.env` 無法寫入 | 訊息會明確指出。讓 Dash 保持停止，依精靈顯示的結果，在 `.env` 填入 [所有共用的面板設定](#環境設定與舊版相容)，包括安裝完成後是否啟動，以及 Pterodactyl 的 Location ID。不繼續遷移時，依下方步驟一起還原資料庫與 `.env` |
 
 要還原到遷移前：
 
@@ -148,6 +153,6 @@ PANEL_SERVER_START_ON_COMPLETION=true
 - **舊設定仍可使用。** `PTERODACTYL_*` 與 `PELICAN_*` 開頭的面板設定會繼續讀取，精靈成功套用後改成共用欄位並移除舊的。只要 `.env` 裡有 `PANEL_APPLICATION_API_KEY`，即使是空值，也會整組使用共用設定，不會混用舊的網址或金鑰。
 - **服務的環境變數優先於 `.env`。** 由 systemd、Docker 或 shell 提供面板設定時，請一併改成相同的欄位再重新啟動，精靈不會修改 `.env` 以外的設定。
 - **資料庫欄位沿用舊名稱。** 伺服器與節點的 `ptero_*` 欄位同時用於兩種面板，實際連接的面板記錄在 `panel_binding`。已有會員或伺服器連結到原本的面板時，直接修改 `.env` 的面板類型或網址，Dash 會拒絕啟動，請改用精靈。
-- **MySQL 不會在啟動時自動更新結構。** 缺少必要欄位時 Dash 會拒絕啟動，並提示執行 `npm run db:init`。SQLite 會在啟動時自動更新，一鍵更新也會自動執行。
+- **啟動時不一定會更新資料庫結構。** 沒有設定 `DATABASE_AUTO_INIT` 時，SQLite 會自動更新，MySQL 不會。設為 `false` 時兩者都不會。缺少必要欄位時 Dash 會拒絕啟動，並提示執行 `npm run db:init`。一鍵更新會自動執行。
 
 Pelican 的欄位與名稱規則依 [官方 User model](https://github.com/pelican/panel/blob/main/app/Models/User.php)。部署版本的 API 說明可以從面板的 `/docs/api` 查看，見 [官方 API 文件指引](https://pelican.dev/docs/panel/advanced/api-docs/)。

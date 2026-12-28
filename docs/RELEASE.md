@@ -26,45 +26,61 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
 舊版會完整保留在 `/var/www/scresdash.old`，更新失敗時可以直接換回來。
 
-1. 在另一個資料夾準備新版本。這一步不影響執行中的網站，任何一項失敗都會停止。先前更新留下的資料夾還在時也會停止，確認不再需要後移除或改名，再重新執行。
+1. 在另一個資料夾準備新版本。這一步不影響執行中的網站，任何一項失敗都會停止。
 
    ```bash
-   sudo install -d -m 0750 -o dash -g dash /var/www/scresdash.new
-   sudo -u dash -H bash -c '
-     set -e
-     cd /var/www/scresdash.new
-     for path in /var/www/scresdash.old /var/www/scresdash.new/package.json; do
-       if [ -e "$path" ]; then echo "$path 已經存在，請先確認並移除。" >&2; exit 1; fi
-     done
+   cd /var/www &&
+     sudo test ! -e scresdash.tmp -a ! -e scresdash.new -a ! -e scresdash.old &&
+     sudo install -d -m 0750 -o dash -g dash scresdash.tmp &&
+     sudo -u dash -H bash -c '
+       set -e
+       cd /var/www/scresdash.tmp
 
-     # 下載最新版，核對通過後才解壓，並安裝依賴
-     url=https://github.com/speedtwcloud/SCResDash/releases/latest/download
-     curl -fLO "$url/dash.tar.gz"
-     curl -fLO "$url/dash.tar.gz.sha256"
-     sha256sum -c dash.tar.gz.sha256
-     tar -xzf dash.tar.gz
-     rm dash.tar.gz dash.tar.gz.sha256
-     npm ci --omit=dev
-   '
+       # 下載最新版，核對通過後才解壓，並安裝依賴
+       url=https://github.com/speedtwcloud/SCResDash/releases/latest/download
+       curl -fLO "$url/dash.tar.gz"
+       curl -fLO "$url/dash.tar.gz.sha256"
+       sha256sum -c dash.tar.gz.sha256
+       tar -xzf dash.tar.gz
+       rm dash.tar.gz dash.tar.gz.sha256
+       npm ci --omit=dev
+     ' &&
+     sudo mv -T scresdash.tmp scresdash.new &&
+     echo "新版本已準備完成"
    ```
 
-2. 停止 Dash，保留舊版，再把設定與資料複製到新版。第 1 步沒有完成時，這段指令不會做任何變更。
+   看到「新版本已準備完成」才繼續。沒有看到時，先排除畫面上的錯誤，確認 `/var/www` 裡先前留下的 `scresdash.tmp`、`scresdash.new` 與 `scresdash.old` 不再需要，移除或改名後重新執行。
+
+2. 停止 Dash，把設定與資料複製到新版，再交換資料夾。第 1 步沒有完成時，這段指令不會做任何變更。
 
    ```bash
-   sudo test -d /var/www/scresdash.new/node_modules -a ! -e /var/www/scresdash.old &&
+   cd /var/www &&
+     sudo test -d scresdash.new -a ! -e scresdash.new/data -a ! -e scresdash.old &&
      sudo systemctl stop dash.service &&
-     sudo mv -T /var/www/scresdash /var/www/scresdash.old &&
-     sudo cp -a /var/www/scresdash.old/.env /var/www/scresdash.old/data /var/www/scresdash.new/ &&
-     sudo mv -T /var/www/scresdash.new /var/www/scresdash
+     sudo cp -a scresdash/.env scresdash/data scresdash.new/ &&
+     sudo mv -T scresdash scresdash.old &&
+     sudo mv -T scresdash.new scresdash &&
+     echo "資料夾已交換"
    ```
 
-   SQLite 資料庫預設在 `data/` 裡，已經一起保留。`DATABASE_PATH` 或 `DASH_PLUGINS_DIR` 指向 `data/` 以外時，請另外備份那些檔案，SQLite 要包含當時存在的 `-wal`、`-shm` 檔。位置在安裝目錄內時，也要一起複製到新版。使用同一台主機的 MySQL 時，另外匯出資料庫，並將 `dash` 改成 `.env` 裡的 `MYSQL_DATABASE`：
+   沒有看到「資料夾已交換」時不要繼續，依 [更新失敗時](#更新失敗時) 處理。
+
+3. 更新資料庫前，完成符合你站點的項目：
+
+   | 站點的設定 | 要做的事 |
+   | --- | --- |
+   | 使用 MySQL | 匯出資料庫，指令在表格下方。遠端資料庫也要備份 |
+   | `DATABASE_PATH` 指向 `data/` 以外 | 備份 SQLite 檔案，以及當時存在的 `-wal`、`-shm` 檔 |
+   | `DATABASE_PATH`、`DASH_PLUGINS_DIR` 或 `MYSQL_TLS_CA` 指向安裝目錄內、`data/` 以外 | 從 `scresdash.old` 複製到新版的相同位置。漏掉 SQLite 時，下一步會建立空白的資料庫 |
+   | 在 `public/` 放過自己的圖片 | 改放到 `data/images/`，見 [使用自己的圖片](setup/configuration.md#使用自己的圖片) |
+
+   匯出 MySQL 時，將 `dash` 改成 `.env` 裡的 `MYSQL_DATABASE`。資料庫在其他主機時，在 `mysqldump` 後面加上 `-h <主機> -u <帳號> -p --no-tablespaces`，或使用供應商的備份功能：
 
    ```bash
-   sudo sh -c 'umask 077; mysqldump --single-transaction dash > /var/www/scresdash.old/dash.sql'
+   sudo sh -c 'umask 077; mysqldump --single-transaction dash > /var/www/scresdash.old/dash.sql' && echo "資料庫已匯出"
    ```
 
-3. 更新資料庫結構並啟動。`db:init` 會補上新版需要的資料表與欄位，可以重複執行。
+4. 更新資料庫並啟動。`db:init` 會補上新版需要的資料表與欄位，並清理過期的日誌、已刪除伺服器的紀錄，以及兌換碼已不存在的兌換紀錄。可以重複執行。
 
    ```bash
    sudo -u dash -H bash -c 'cd /var/www/scresdash && npm run db:init' &&
@@ -72,47 +88,59 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
    sudo journalctl -u dash.service -n 50 --no-pager
    ```
 
-4. 登入 Dash，確認版本號、面板連線與主要功能。v1.0.0 之後的版本也可以執行 `npm --silent run setup:check` 檢查設定。
-5. 運作正常一段時間後，再刪除 `/var/www/scresdash.old`。裡面有 `.env` 和資料庫，不要放到公開的位置。
+5. 登入 Dash，確認版本號、面板連線與主要功能。v1.0.0 之後的版本也可以執行 `npm --silent run setup:check` 檢查設定。
+6. 運作正常一段時間後，再刪除 `/var/www/scresdash.old`。裡面有 `.env` 和資料庫，不要放到公開的位置。
 
 ### 保留 Git checkout 的站點
 
 以發布頁上的**實際標籤**取代 `vX.Y.Z`，不要在正式站點追蹤未發布的 `main`。
 
-1. 記錄目前的版本，並確認沒有要保留的已追蹤修改。
+1. 記錄目前的版本與完整的提交 ID，並確認沒有要保留的已追蹤修改。
 
    ```sh
    git status --short
    git describe --tags --always
+   git rev-parse HEAD
    git fetch origin --tags
    ```
 
 2. 停止 Dash，將 `.env`、`data/` 與資料庫備份到只有管理者能讀取的位置。SQLite 要包含當時存在的 `-wal`、`-shm` 檔，MySQL 請匯出 Dash 使用的資料庫。不要把備份加入 Git。
-3. 切換到新標籤、安裝依賴並更新資料庫結構。`git status` 顯示有修改而無法切換時，先確認修改的用途，不要強制覆蓋。
+3. 切換到新標籤、安裝依賴並更新資料庫，其中一項失敗就會停止。`git status` 顯示有修改而無法切換時，先確認修改的用途，不要強制覆蓋。
 
    ```sh
-   git switch --detach vX.Y.Z
-   npm ci --omit=dev
-   npm run db:init
+   git switch --detach vX.Y.Z &&
+     npm ci --omit=dev &&
+     npm run db:init
    ```
 
 4. 啟動 Dash，確認登入、面板連線與主要功能。
 
 ### 更新失敗時
 
-封包安裝的站點換回舊版資料夾：
+封包安裝的站點依這次更新的進度處理：
+
+- **沒有看到「資料夾已交換」，而且 `/var/www/scresdash` 還在：** 正式的資料夾沒有換過，執行 `sudo systemctl start dash.service` 就能恢復。重新更新前先移除 `scresdash.new`，再從第 1 步開始。
+- **看到過「資料夾已交換」，或 `/var/www/scresdash` 已經不在：** 執行下方指令換回舊版。看到「已換回舊版」才算完成。
+
 
 ```bash
-sudo systemctl stop dash.service
-sudo mv -T /var/www/scresdash /var/www/scresdash.failed
-sudo mv -T /var/www/scresdash.old /var/www/scresdash
-sudo systemctl start dash.service
+sudo bash -c '
+  set -e
+  cd /var/www
+  test -d scresdash.old -a ! -e scresdash.failed
+  systemctl stop dash.service
+  if [ -e scresdash ]; then mv -T scresdash scresdash.failed; fi
+  mv -T scresdash.old scresdash
+  systemctl start dash.service
+  echo "已換回舊版"
+'
 ```
 
-Git checkout 的站點停止服務後切回記錄的舊標籤，執行 `npm ci --omit=dev`，還原同一次備份的 `.env` 與資料庫，再啟動服務。
+Git checkout 的站點停止服務後切回記錄的提交 ID，執行 `npm ci --omit=dev`，還原同一次備份的 `.env` 與資料庫，再啟動服務。
 
 - 更新後才產生的資料只在新版的資料庫裡，換回舊版後看不到。已經開放會員使用時，先保留 `scresdash.failed` 再處理。
-- MySQL 的資料不在資料夾裡，換回舊版後會沿用更新過的資料庫。新版本只新增欄位和資料表，舊版通常仍可使用。舊版無法啟動時，再將匯出的 `dash.sql` 匯入空的資料庫。
+- MySQL 的資料不在資料夾裡，換回舊版後會沿用更新過的資料庫。新版本的資料表與欄位只會增加，舊版通常仍可使用。舊版無法啟動，或需要完整回復資料時，再將匯出的 `dash.sql` 匯入空的資料庫。
+- SQLite 放在安裝目錄以外時，換回舊版同樣會沿用更新過的檔案。需要回復資料時，停止服務後放回第 3 步的備份。
 
 託管面板自己的資料不在 Dash 的備份裡，請依面板的方式備份。
 

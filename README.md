@@ -10,14 +10,15 @@ SCResDash（SpeedCloud Resource Dashboard）是給免費託管服務使用的資
 
 **會員**
 
-- 用 Discord 登入。第一次登入時，Dash 會建立面板帳號並顯示登入資料。
+- 用 Discord 登入。Dash 會連結會員原有的面板帳號，沒有時自動建立並顯示登入資料。
 - 查看剩餘額度，自行建立、調整與刪除伺服器。
 - 用代幣擴充資源，或輸入兌換碼領取代幣與資源。
 
 **管理員**
 
 - 決定新會員的預設資源、各項資源的價格，以及開放哪些節點和 Egg。
-- 管理會員、伺服器與兌換碼，查看操作紀錄，把面板上既有的伺服器指派給會員。
+- 管理會員、伺服器與兌換碼，查看操作紀錄。
+- 把面板上既有的伺服器歸戶給原本的擁有者，會員確認後計入額度。
 - 限制只有 Discord 社群成員，或擁有指定身分組的人才能登入。
 - 更換站名、標誌、背景與主題，並在後台一鍵更新。介面有繁體中文和英文，可以再加裝語言包。
 
@@ -75,9 +76,9 @@ SpeedCloud 名稱與標誌不在 MIT 授權範圍內。你可以照原樣使用�
 
 SCResDash (SpeedCloud Resource Dashboard) is a resource dashboard for free hosting services. It connects to your existing Pterodactyl or Pelican panel, so members can sign in with Discord and create and manage servers within their own resource quota.
 
-**Members** see their remaining quota, create, resize and delete servers, spend coins on more resources, and redeem codes. Dash creates their panel account at the first sign-in.
+**Members** see their remaining quota, create, resize and delete servers, spend coins on more resources, and redeem codes. At the first sign-in, Dash links their existing panel account or creates one.
 
-**Administrators** set default resources and prices, choose which nodes and Eggs to offer, manage members, servers and codes, and assign existing panel servers to members. Sign-in can be limited to members of your Discord server or to a role. The site name, logo, background and theme can be changed, and new versions can be installed from the admin console. The interface comes in Traditional Chinese and English, and language packs can add more.
+**Administrators** set default resources and prices, choose which nodes and Eggs to offer, and manage members, servers and codes. Existing panel servers can be linked to their owners, and count toward the quota once the member accepts. Sign-in can be limited to members of your Discord server or to a role. The site name, logo, background and theme can be changed, and new versions can be installed from the admin console. The interface comes in Traditional Chinese and English, and language packs can add more.
 
 ### Is it right for your site?
 
