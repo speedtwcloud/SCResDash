@@ -2,6 +2,8 @@
 
 [建置指南](../SETUP.md) · [上一步：Dash 設定](configuration.md) · [下一步：網頁伺服器配置](webserver.md)
 
+> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
+
 systemd 會用 `dash` 帳號執行服務、在主機開機後啟動 Dash，並在程序異常退出時嘗試重啟。
 
 ## 建立 Dash 服務

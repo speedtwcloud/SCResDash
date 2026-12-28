@@ -2,6 +2,8 @@
 
 [建置指南](../SETUP.md) · [下一步：Dash 設定](configuration.md)
 
+> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
+
 ## 開始前準備
 
 需要的主機、網域、面板與 Discord 帳號列在 [建置指南](../SETUP.md#開始前先準備)。網域的 DNS 依你選擇的 [HTTPS 入口](webserver.md#選擇-https-入口) 設定，可以先建立，讓它有時間生效。

@@ -2,6 +2,8 @@
 
 [建置指南](../SETUP.md) · [上一步：首次登入與驗收](first-login.md) · [回報漏洞](../SECURITY.md)
 
+> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
+
 公開站點前逐項確認。後半列出 Dash 已內建的保護，供評估風險時參考。
 
 ## 上線前必要項目

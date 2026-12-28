@@ -2,6 +2,8 @@
 
 [建置指南](../SETUP.md) · [上一步：系統服務與自動啟動](service.md) · [下一步：首次登入與驗收](first-login.md)
 
+> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
+
 如果 Dash 和 Pterodactyl 或 Pelican 在同一台主機，可沿用現有的 [Nginx](#nginx)、[Apache](#apache) 或 [Caddy](#caddy)，為 Dash 新增獨立站點。只需完成所選伺服器的章節。修改前先確認 [Dash 服務](service.md) 能從 `http://127.0.0.1:3000/` 回應，並將下文的 `dash.example.com` 換成實際網域。設定時若改用其他連接埠，也請將 `3000` 換成該連接埠。網頁伺服器、Dash 和選用的 `cloudflared` 都以部署在同一台主機為例。
 
 ## 選擇 HTTPS 入口

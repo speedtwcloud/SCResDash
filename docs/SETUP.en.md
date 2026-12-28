@@ -2,6 +2,10 @@
 
 [繁體中文](SETUP.md) · [All documents](README.md)
 
+> **The current release is v1.0.0. To install it, follow the [setup guide for v1.0.0](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md) (in Traditional Chinese).** This page is for versions after v1.0.0, which does not have `npm run setup` yet.
+>
+> **Before you follow the v1.0.0 guide:** installing `mysql-server` on a server that runs MariaDB removes MariaDB, and a panel on that server stops working. Choose SQLite there, or use MySQL on another server.
+
 Start with an empty Linux server and follow the five steps in order. The commands are written for Ubuntu Server 24.04 LTS. Dash needs Node.js 24 or newer.
 
 This page covers the usual setup. The linked reference pages are in Traditional Chinese, but their commands and configuration examples work in any language.
