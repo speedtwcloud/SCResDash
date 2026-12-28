@@ -2,7 +2,7 @@
 
 [建置指南](../SETUP.md) · [上一步：網頁伺服器配置](webserver.md) · [下一步：上線安全檢查](security.md)
 
-> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
+> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。主機上有 MariaDB 時，不要照該版指南安裝 `mysql-server`，它會移除 MariaDB，面板會跟著停擺。
 
 公開網址可以開啟後，依順序完成以下步驟。
 
@@ -18,9 +18,22 @@
 3. 清單會列出最近加入的會員，輸入你的編號。會員較多而沒有列出時，也可以直接輸入 Discord ID。
 4. 重新載入 Dash，選單會出現管理員控制台。
 
+### 之後新增或移除管理員
+
+再次開啟同一個選單，**Add admin** 新增，**Remove admin** 移除，**Admin list** 列出所有管理員。對方要先登入過 Dash 一次。
+
+要寫進腳本時，在安裝目錄以 `dash` 帳號直接指定動作：
+
+```bash
+npm --silent run admin:promote -- <Discord ID>
+npm --silent run admin:demote -- <Discord ID>
+npm --silent run admin:status -- <Discord ID>
+npm --silent run admin:list
+```
+
 ## 開放節點與 Egg
 
-1. 開啟管理員控制台的 **面板設定**，執行 **連接測試**，再同步節點和 Egg。
+1. 開啟 **管理員控制台 → 系統設定 → 面板設定**，執行 **連接測試**，再同步節點和 Egg。
 2. **同步進來的節點和 Egg 預設就會開放給會員。** 停用不想開放的項目，再核對每個 Egg 的最低資源。
 3. 確認節點還有未使用的 Allocation。
 
