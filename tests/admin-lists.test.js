@@ -90,7 +90,7 @@ test('admin user filters match the status shown in the table', async () => {
 
 test('admin redeem codes are searched, filtered and paged in SQL', async () => {
   const page = await db.listAdminRedeemCodePage({ size: 10 });
-  assert.equal(page.total, 18); // 17 here plus the seeded WELCOME code
+  assert.equal(page.total, 17);
   assert.equal(page.items.length, 10);
   assert.deepEqual((await db.listAdminRedeemCodePage({ q: 'bulk-1' })).items.map((code) => code.code).sort(), ['BULK-10', 'BULK-11', 'BULK-12']);
   assert.deepEqual((await db.listAdminRedeemCodePage({ q: '100%' })).items.map((code) => code.code), ['100%_OFF']);
@@ -100,6 +100,6 @@ test('admin redeem codes are searched, filtered and paged in SQL', async () => {
   assert.deepEqual(await status('expired'), ['ENDED']);
   assert.deepEqual(await status('inactive'), ['OFF']);
   assert.deepEqual(await status('exhausted'), ['FULL']);
-  assert.equal((await status('good')).length, 14);
+  assert.equal((await status('good')).length, 13);
   assert.deepEqual((await db.listAdminRedeemCodePage({ type: 'single', size: 100 })).items.map((code) => code.code), ['FULL']);
 });

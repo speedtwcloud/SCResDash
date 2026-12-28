@@ -61,7 +61,7 @@ const readDatabase = `(async () => {
   const db = require(process.argv[1] + '/src/db');
   await db.init({ initialize: true });
   if (process.env.REMOVE_EXAMPLES) {
-    await db.deleteRedeemCode('WELCOME');
+    for (const { egg_id } of await db.listEggs()) await db.deleteAdminEgg(egg_id);
     await db.close();
     await db.init({ initialize: true });
   }
@@ -90,13 +90,13 @@ test('settings that are not there leave an existing site listening as before and
 
 test('only a new development database gets examples, and only once', async (t) => {
   const development = await site(t).script(readDatabase, {});
-  assert.deepEqual(development.codes, ['WELCOME']);
+  assert.deepEqual(development.codes, [], 'the source code is public, so it contains no redeem code');
   assert.ok(development.eggs > 0 && development.nodes > 0);
   const production = await site(t).script(readDatabase, { NODE_ENV: 'production' });
   assert.deepEqual([production.codes, production.eggs, production.nodes], [[], 0, 0]);
   assert.equal(production.prices, development.prices);
   const removed = await site(t).script(readDatabase, { REMOVE_EXAMPLES: '1' });
-  assert.deepEqual(removed.codes, [], 'a deleted code does not come back with the next start');
+  assert.equal(removed.eggs, 0, 'a deleted example does not come back with the next start');
 });
 
 test('LISTEN_HOST limits who can connect, and a busy port is explained', async (t) => {

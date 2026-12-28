@@ -376,8 +376,7 @@ async function seedDefaults() {
     .run(config.name, nowIso());
 
   // Examples let a development site without a panel be tried out. A production site syncs its own nodes
-  // and Eggs, and a redeem code that everyone can read in this file should not hand out coins there.
-  // Later starts and updates must not bring back what was deleted.
+  // and Eggs. Later starts and updates must not bring back what was deleted.
   if (created && !env.isProduction) await seedExamples();
 
   const priceDefaults = [
@@ -399,14 +398,6 @@ async function seedDefaults() {
 }
 
 async function seedExamples() {
-  await db()
-    .prepare(
-      `INSERT OR IGNORE INTO redeem_code (
-        code, max_uses, used_count, type, prize_coin, created_at, is_active
-      ) VALUES (?, 0, 0, 'reusable', ?, ?, 1)`
-    )
-    .run('WELCOME', 100, nowIso());
-
   await db()
     .prepare(
       `INSERT OR IGNORE INTO egg (
