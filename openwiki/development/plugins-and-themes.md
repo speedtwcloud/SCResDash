@@ -41,7 +41,7 @@ sources:
     resource: repo://tests/plugins.test.js
   - id: openwiki-source-0fab86ca46c56f584bd4cf54
     resource: repo://tests/site-brand.test.js
-generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
+generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 ---
 
 # 外掛套件、主題與救援

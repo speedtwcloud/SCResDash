@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:52:00.821Z
+    at: 2026-12-28T13:42:38.135Z
 sources:
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
     resource: repo://package.json
@@ -13,6 +13,8 @@ sources:
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
     resource: repo://scripts/panel-prompts.js
+  - id: openwiki-source-f52b6042255133b34aacf3b7
+    resource: repo://scripts/setup.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-f06d71e2b5289decf3ce2b3e
@@ -29,6 +31,8 @@ sources:
     resource: repo://src/services/panelRequest.js
   - id: openwiki-source-01cbf810876b011cbb42abd8
     resource: repo://src/services/pterodactyl.js
+  - id: openwiki-source-dda7fcb14b21e844c0242299
+    resource: repo://tests/member-servers.test.js
   - id: openwiki-source-2ef2e325f77fe92fae6c9de4
     resource: repo://tests/mysql.test.js
   - id: openwiki-source-600b99f915cea97c313f57c4
@@ -41,7 +45,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
+generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -95,13 +99,15 @@ Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結�
 
 ## Mock mode 與切換面板
 
-`isConfigured()` 只看所選面板 URL 與 key 是否都存在。缺少任一項時，部分 Dash 流程使用本地 mock 紀錄；例如建立伺服器不會真的向託管面板配置資源。填妥兩個欄位也只表示「已設定」，不是已驗證可連線。
+`isConfigured()` 只看所選面板 URL 與 key 是否都存在。缺少任一項時，部分 Dash 流程使用本地 mock 紀錄。非正式環境建立伺服器只留下 Dash 紀錄，不會真的向託管面板配置資源；正式環境則以 409 `PANEL_NOT_CONFIGURED` 拒絕，不扣款也不留紀錄。填妥兩個欄位也只表示「已設定」，不是已驗證可連線。
 
 資料庫的 `panel_binding` 保存 provider 與 URL。已有 linked panel user 或非 deleted 的面板伺服器時，直接改 provider／已記錄的非空 URL 會在啟動被拒絕。初始化允許切換空綁定時，`ensurePanelBinding()` 以共用交易 helper 一起停用舊 node／Egg 並寫入新綁定，避免直接沿用另一面板的 catalog。正常啟動不自動遷移 IDs；應先完成面板本身的遷移，再執行 `npm run environment:panel` 輸入目標網址／隱藏金鑰，進行偵測與預檢。工具透過 Application API 能力與帳號欄位偵測面板，核對唯一 Discord 身分、完整 server UUID 及 owner；數字 ID 可以改變，UUID 或 owner 不符則停止。
 
-1. **預檢。** 精靈只為 Pterodactyl 詢問 Location。兩種面板都能設定安裝完成後啟動。金鑰只顯示遮罩，改網址後金鑰留空仍沿用原值。目標缺少原 Location 時須重選。`--dry-run` 僅預檢。
+1. **預檢。** 精靈只為 Pterodactyl 處理 Location，只有一個且沒有存過其他值時直接使用。兩種面板都能設定安裝完成後啟動。金鑰只顯示遮罩，改網址後金鑰留空仍沿用原值；網址或金鑰不正確時說明原因並重新詢問。目標缺少原 Location 時須重選。`--dry-run` 僅預檢。
 2. **套用。** 停止所有 Dash 程序再確認。無人值守套用需要 `--non-interactive --apply`。工具備份 `.env` 和資料庫（SQLite 的 `dash.sqlite` 或 MySQL 的 `dash.sql`），更新帳號與伺服器綁定並保存共用面板設定，保留密碼。
 3. **複驗。** 切換綁定會清空舊目錄、sessions 與待確認憑證。重啟後重新同步並檢查節點與 Egg。若遠端部分完成，可核對後重跑。若資料庫已提交但 `.env` 更新失敗，請保持停機，依[面板遷移指南](../../docs/PANEL-MIGRATION.md)對齊設定或還原。
+
+新站由 `npm run setup` 呼叫同一支精靈，不詢問安裝完成後啟動。沒有會員、伺服器，也沒有節點與 Egg 會被清除時直接儲存，其他情況仍要確認。
 
 ## 驗證與擴充
 

@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:52:00.821Z
+    at: 2026-12-28T13:42:38.135Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -59,10 +59,18 @@ sources:
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
     resource: repo://scripts/panel-prompts.js
+  - id: openwiki-source-134567952d5ea1393ed5f0d8
+    resource: repo://scripts/setup-check.js
   - id: openwiki-source-4fac386f1e8aa8d085bcb4a0
     resource: repo://scripts/setup-env.js
   - id: openwiki-source-322b3f4c2edca81845ca524b
     resource: repo://scripts/setup-openwiki.js
+  - id: openwiki-source-0068dbf523b9c0a6c0dc3ac4
+    resource: repo://scripts/setup-service.js
+  - id: openwiki-source-1e7ed7b83a1b534ee693bf65
+    resource: repo://scripts/setup-text.js
+  - id: openwiki-source-f52b6042255133b34aacf3b7
+    resource: repo://scripts/setup.js
   - id: openwiki-source-6f42bca38faf36f549dd6d56
     resource: repo://scripts/user-admin.js
   - id: openwiki-source-ab1052d5b60bdecf8f39a7f7
@@ -105,11 +113,13 @@ sources:
     resource: repo://tests/redeem.test.js
   - id: openwiki-source-483a2f8533cf61b0c6ced0c6
     resource: repo://tests/setup-env.test.js
+  - id: openwiki-source-85fdd0f42f1f83377ba8b957
+    resource: repo://tests/setup.test.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
+generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -120,22 +130,41 @@ Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接
 
 新站先建立 `/var/www/scresdash`、`data/` 與放站點圖片的 `data/images/`，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)以 `dash` 帳號下載最新版的 `dash.tar.gz` 與 `dash.tar.gz.sha256`，核對後直接解壓至站點目錄，不剝除第一層路徑。指令不需要 GitHub token，因此只在儲存庫公開時能下載；目錄裡已有 `package.json` 時會停止，既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
 
-在專案根目錄開啟分類設定選單。
+安裝相依後，在專案根目錄執行新站設定，再檢查結果。
 
 ```sh
 npm ci
-npm --silent run environment:setup
+npm --silent run setup
+npm --silent run setup:check
 ```
 
-也可直接執行 `environment:app`、`environment:discord`、`environment:links`、`environment:api`、`environment:update`、`environment:database` 或 `environment:defaults`。留空保留目前值，`-` 可清除可選欄位，在 Session 金鑰提示則會產生新金鑰。機密欄位隱藏輸入。設定需在最後確認後才儲存，每次只更新所選類別。
+### 新站設定
+
+`scripts/setup.js` 依序設定網站、Discord、資料庫與面板四個部分，訊息有正體中文與英文。
+
+- 每完成一部分就儲存 `.env`。中途按 Ctrl+C 後重跑同一個指令，會略過已完成的部分。
+- Discord 與資料庫的答案先由另一個程序執行 `scripts/setup-check.js --json`，以 Dash 實際使用的程式檢查；面板則使用[面板精靈](#面板帳號與資料遷移)的偵測。不正確時說明原因並重新詢問，通過才儲存。
+- 新站設為正式模式並產生固定的 Session 金鑰，`LISTEN_HOST` 沿用 `.env.example` 的 `127.0.0.1`。已有的 `.env` 保留其他設定。
+- 資料庫不存在或是空的就初始化，已有 Dash 資料時保留沿用。MariaDB、8.0.19 之前的 MySQL，以及放著其他程式資料表的資料庫會被拒絕。
+- 資料夾屬於其他帳號時拒絕以 root 執行，並列出改用該帳號的指令，避免產生服務讀不到的檔案。
+
+### 設定檢查與服務檔
+
+`npm --silent run setup:check` 列出四類設定，以及服務、網址、管理員、節點與 Egg 的狀態，未完成的項目附上指令或文件連結。它不修改任何設定，設定有錯時結束代碼是 1，還沒做完的步驟不算錯誤。
+
+`npm --silent run setup:service` 印出這次安裝的 systemd 服務檔，內容取自安裝目錄、目錄擁有者與執行中的 Node.js。它只輸出文字，由管理員存成 `/etc/systemd/system/dash.service`。檢查發現服務檔已存在時，不會建議覆蓋。
+
+### 之後調整單一類別
+
+`npm --silent run environment:setup` 開啟分類選單，用來修改既有設定。也可直接執行 `environment:app`、`environment:discord`、`environment:links`、`environment:api`、`environment:update`、`environment:database` 或 `environment:defaults`。留空保留目前值，`-` 可清除可選欄位，在 Session 金鑰提示則會產生新金鑰。機密欄位隱藏輸入。設定需在最後確認後才儲存，每次只更新所選類別。分類精靈只核對格式，不連線確認，儲存後用 `setup:check` 檢查。
 
 `environment:discord` 的最後三題是登入規則：是否要求加入社群、是否自動加入社群、是否要求條款身分組。答 `y` 或 `n` 會固定開關，`-` 恢復由社群 ID、Bot Token 與身分組 ID 推算。後台儲存的規則優先於這三項。判斷方式見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)，操作說明見[設定指南](../../docs/setup/configuration.md#登入規則)。
 
 `npm run environment:init` 在 `.env` 不存在時套用範例值並產生固定的隨機 Session 金鑰。明確傳入 `--force` 會整份重設。程序環境值優先於 `.env`，真實密鑰與資料庫不應加入 Git 或 Wiki。
 
-本機測試可使用 development 模式。正式環境須明確設定 `NODE_ENV=production`、`ALLOW_DEV_LOGIN=false`、公開 HTTPS `APP_URL`、固定長隨機 `SESSION_SECRET`、Discord OAuth，並用 `npm run environment:panel` 精靈設定面板的 Application API URL／key。公開網址本身不會設定反向代理；production cookie 使用 Secure，需要正確的 HTTPS 入口。
+本機測試可使用 development 模式。正式環境需要 `NODE_ENV=production`、關閉的 `ALLOW_DEV_LOGIN`、公開 HTTPS `APP_URL`、固定長隨機 `SESSION_SECRET`、Discord OAuth 與面板的 Application API URL／key，新站設定會一次處理。既有站點以 `npm run environment:panel` 精靈更換面板設定。公開網址本身不會設定反向代理；production cookie 使用 Secure，需要正確的 HTTPS 入口。
 
-`SESSION_SECRET` 缺省時每次啟動會隨機生成，影響 session 驗證與待確認面板憑證解密。面板 URL 或 key 不完整時，服務可能使用 mock mode；「HTTP 能啟動」不是正式面板可用的證明。
+`SESSION_SECRET` 缺省時每次啟動會隨機生成，影響 session 驗證與待確認面板憑證解密。面板 URL 或 key 不完整時，非正式環境使用 mock mode，正式環境拒絕建立伺服器；「HTTP 能啟動」不是正式面板可用的證明。
 
 `npm run environment:database` 可選 SQLite 或 MySQL。前者詢問檔案路徑，後者詢問主機、埠、資料庫、使用者、隱藏的密碼、TLS 與連線數（`MYSQL_POOL_SIZE`，預設 10，範圍 1–100）。最後預設略過初始化，只儲存 `.env`。搬遷或匯入好了就選否，Dash 下次啟動會檢查既有 schema 與面板綁定。明確選是會執行 `db:init`，亦可日後獨立執行。
 
@@ -143,7 +172,7 @@ MySQL 主機是 `localhost`、`127.0.0.0/8` 或 `::1` 且未開 TLS 時，Dash �
 
 Dash 最多同時開 `MYSQL_POOL_SIZE` 條 MySQL 連線，讀取可以同時進行，寫入交易仍依序執行。MySQL 的 `max_connections` 較小或多個服務共用同一台 MySQL 時，可調低這個值，見[資料層 API 與交易](../architecture/runtime-and-data.md#資料層-api-與交易)。
 
-MySQL 和 Dash 在同一台主機時，systemd 服務檔在 `After=` 加上 `mysql.service`，並加一行 `Wants=mysql.service`。不要用 `Requires=`，否則 MySQL 套件更新時會連 Dash 一起停止，而且不會自動恢復。MySQL 重開後，Dash 在下一個請求[自動重連](../architecture/runtime-and-data.md#mysql-斷線後的重連)。設定見[系統服務](../../docs/setup/service.md)。
+MySQL 和 Dash 在同一台主機時，`setup:service` 產生的服務檔會在 `Wants=` 與 `After=` 加上 `mysql.service`。不要用 `Requires=`，否則 MySQL 套件更新時會連 Dash 一起停止，而且不會自動恢復。MySQL 重開後，Dash 在下一個請求[自動重連](../architecture/runtime-and-data.md#mysql-斷線後的重連)。設定見[系統服務](../../docs/setup/service.md)。
 
 預設 SQLite 路徑是 `data/dash.sqlite`。舊有 SQLite 設定缺少 `DATABASE_AUTO_INIT` 時沿用自動初始化。完整步驟見 [建置指南](../../docs/SETUP.md)。
 
@@ -155,7 +184,7 @@ MySQL 和 Dash 在同一台主機時，systemd 服務檔在 `After=` 加上 `mys
 
 ## 管理員命令
 
-使用 `npm --silent run admin` 開啟 **Dash Admin**，可新增、移除、列出管理員或查詢使用者權限。輸入無效的 Discord ID，可在原提示重試，留空則回到選單。權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。
+使用 `npm --silent run admin` 開啟 **Dash Admin**，可新增、移除、列出管理員或查詢使用者權限。新增時列出最新加入、還不是管理員的會員（最多九位），可直接輸入編號。輸入無效的 Discord ID，可在原提示重試，留空則回到選單。權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。
 
 ## 無法登入時的主機指令
 
@@ -179,7 +208,7 @@ npm run check:docs
 git diff --check
 ```
 
-`check` 驗證 JS、JSON 與兩個內建語言包的合約。`typecheck` 以 TypeScript 檢查第一行有 `// @ts-check` 的前端模組，不輸出檔案，見[型別檢查](../development/frontend-and-locales.md#型別檢查)。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在，連結帶錨點時也確認目標 Markdown 有該標題。README 等檔案以完整網址連回本儲存庫 `main` 的 `blob`、`raw`、`tree` 連結同樣對照本機檔案。其他外部網址與以 `/` 開頭的路徑不檢查。規則檔、代理設定、程式與設定檔的文字裡寫到的 `docs/`、`contributing/`、`openwiki/` Markdown 路徑也要存在，避免搬動文件後 agent 找不到檔案；生成的 wiki、各版說明、測試與第三方檔案不做這項文字檢查。有缺失時列出檔案、連結與原因，並以非零結束碼結束。
+`check` 驗證 JS、JSON 與兩個內建語言包的合約。`typecheck` 以 TypeScript 檢查第一行有 `// @ts-check` 的前端模組，不輸出檔案，見[型別檢查](../development/frontend-and-locales.md#型別檢查)。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在，連結帶錨點時也確認目標 Markdown 有該標題。README 等檔案以完整網址連回本儲存庫 `main` 的 `blob`、`raw`、`tree` 連結同樣對照本機檔案。其他外部網址與以 `/` 開頭的路徑不檢查。規則檔、代理設定、程式與設定檔的文字裡寫到的 `docs/`、`contributing/`、`openwiki/` Markdown 路徑也要存在，避免搬動文件後 agent 找不到檔案；生成的 wiki、各版說明、測試與第三方檔案不做這項文字檢查。英文建置指南 `docs/SETUP.en.md` 的每一行指令與設定範例也要出現在中文建置文件，所以修改安裝指令時兩種語言要一起改。有缺失時列出檔案、連結與原因，並以非零結束碼結束。
 
 ### 貢獻流程與 CI
 
@@ -200,6 +229,8 @@ git diff --check
 | `panel-binding.test.js` | 已綁定 Pterodactyl ID 不可靜默切成 Pelican |
 | `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema 與 `db:init` 補欄位、UUID／owner、撞名備用名稱與拒絕、root 管理員唯讀重綁、備份與重試 |
 | `panel-env.test.js`、`panel-prompts.test.js` | 共用設定重啟載入、舊設定相容、金鑰不回顯及取消 |
+| `setup.test.js` | 新站設定從頭走完、中斷後接續、錯誤答案重新詢問、沿用既有資料庫、`setup:check` 的結果與文件連結、服務檔內容、訊息都有中文翻譯 |
+| `site-defaults.test.js` | 舊設定檔留下的範例連結、沒有設定時的監聽位址與示範登入、示範內容只建立一次、`APP_URL` 與連接埠錯誤的說明 |
 | `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
 | `branding-settings.test.js` | 品牌路徑與不再隨附的圖片只遷移一次、自訂路徑保留、隨附圖片清單，以及何時顯示站名或圖片標誌 |
 | `site-images.test.js` | `/images/` 只提供 `data/images/` 的圖片，讀不到 `data/` 的其他檔案 |
@@ -266,7 +297,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 使用 `npm --silent run environment:panel` 可隱藏 npm 的開頭兩行。設定精靈的 Node 程序會略過 SQLite 的實驗功能警告，讓輸入提示保持完整。
 
-新站先設定 `.env` 與資料庫，既有站切換前先完成託管面板本身的遷移。執行 `npm run environment:panel`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 詢問並核對 Location，兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
+新站由 `npm run setup` 連接面板，不必另外執行。既有站切換前先完成託管面板本身的遷移，再執行 `npm run environment:panel`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 核對 Location（只有一個且沒有存過其他值時直接使用），兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址或金鑰不正確時說明原因並重新詢問。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
 
 預檢通過後，確認已停止全部 Dash 程序，最後回答 yes 才套用。`--dry-run` 不寫入；無人值守須明確 `--non-interactive`，未加 `--apply` 只預覽。API key 可由 `--key-env` 指定環境變數名稱，避免將金鑰直接放在參數。
 

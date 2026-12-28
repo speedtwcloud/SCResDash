@@ -5,7 +5,7 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:52:00.821Z
+    at: 2026-12-28T13:42:38.135Z
 sources:
   - id: openwiki-source-62e74ab0fe461f562af2532d
     resource: repo://public/assets/app/admin-servers.js
@@ -37,7 +37,7 @@ sources:
     resource: repo://tests/mysql-reconnect.test.js
   - id: openwiki-source-d8d0039f782ba050267f2012
     resource: repo://tests/redeem.test.js
-generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
+generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -80,12 +80,12 @@ RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配�
 
 `POST /api/servers` 需要瀏覽器登入與 CSRF。後端依下列順序處理。
 
-1. 取得啟用的 Egg 與 node，驗證名稱與資源，套用 Egg 的最低 CPU／RAM／disk。
+1. 取得啟用的 Egg 與 node，驗證名稱與資源，套用 Egg 的最低 CPU／RAM／disk。正式環境沒有設定面板時，在這裡以 409 `PANEL_NOT_CONFIGURED` 拒絕，不扣款也不留紀錄。
 2. 確認總使用量加上本次資源與 server count 不超額，重新計價並確認代幣。
 3. 價格大於零時先扣款；面板已設定時，必要時建立／同步使用者，再呼叫面板建立。
 4. 保存本地紀錄與面板識別、資源及狀態，寫入活動日誌。真正面板建立先標 `installing`；mock 紀錄標 `running`。
 
-面板未設定時不呼叫上游，產生本地 UUID 與模擬紀錄。這能測介面與流程，不能當作真的拿到託管資源。
+非正式環境沒有設定面板時不呼叫上游，產生本地 UUID 與模擬紀錄。這能測介面與流程，不能當作真的拿到託管資源。
 
 若面板建立或後續本地寫入失敗，程式嘗試退回本次扣款並保留原始錯誤；面板已建立而本地紀錄寫入失敗時，另外嘗試刪除面板上的那台伺服器。遠端建立與資料庫紀錄分別提交，退款與刪除也可能失敗。排查需核對面板、本地紀錄、代幣與日誌。
 

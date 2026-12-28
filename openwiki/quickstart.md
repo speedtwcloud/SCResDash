@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:52:00.821Z
+    at: 2026-12-28T13:42:38.135Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -27,6 +27,8 @@ sources:
     resource: repo://DESIGN.md
   - id: openwiki-source-196170e31ff8ec60a116165b
     resource: repo://docs/README.md
+  - id: openwiki-source-a21b90d8fc0e9200252d6f59
+    resource: repo://docs/SETUP.en.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
     resource: repo://docs/setup/getting-started.md
   - id: openwiki-source-11a39bc1cdf560b87538312c
@@ -45,10 +47,16 @@ sources:
     resource: repo://public/index.html
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
+  - id: openwiki-source-eeabb994a9e37125840ebd0f
+    resource: repo://scripts/check-doc-links.js
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
-  - id: openwiki-source-4fac386f1e8aa8d085bcb4a0
-    resource: repo://scripts/setup-env.js
+  - id: openwiki-source-134567952d5ea1393ed5f0d8
+    resource: repo://scripts/setup-check.js
+  - id: openwiki-source-0068dbf523b9c0a6c0dc3ac4
+    resource: repo://scripts/setup-service.js
+  - id: openwiki-source-f52b6042255133b34aacf3b7
+    resource: repo://scripts/setup.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-534427e8935d18e07931c3de
@@ -75,7 +83,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
+generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -119,14 +127,16 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki、Playwright Core 和 TypeScript 分別用於 Markdown 連結檢查、文件維護、瀏覽器驗收與前端型別檢查，均為開發相依套件。
 
-初次開發在專案根目錄準備工具與設定：
+架設站點時，在專案根目錄安裝相依並執行新站設定：
 
 ```sh
 npm ci
-npm --silent run environment:setup
+npm --silent run setup
 ```
 
-從選單設定網站、Discord、連結、Dash API、系統更新、資料庫或初始預設值，也可直接執行各分類指令。`npm run environment:database` 會詢問資料庫類型與是否初始化。全新資料庫確認初始化，已有資料則略過。接著用 `npm run environment:panel` 設定面板，最後啟動 `npm run dev` 或 `npm start`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 詢問並使用 Location。完整設定見 [建置指南](../docs/SETUP.md)，版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
+它依序設定網站、Discord、資料庫與面板，每完成一部分就儲存，中斷後重跑會接著做。`npm --silent run setup:check` 檢查設定並列出上線前還沒完成的步驟，`npm --silent run setup:service` 印出 systemd 服務檔，細節見[安裝與環境設定](operations/setup-testing-and-wiki.md#安裝與環境設定)。之後要改單一類別時，用 `npm --silent run environment:setup` 的選單或各分類指令，更換面板用 `npm run environment:panel`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 使用 Location。
+
+只看介面或改前端時，不需要設定站點，`npm run ui:preview` 會以隔離資料啟動預覽。站長文件從[建置指南](../docs/SETUP.md)開始，另有單頁的[英文版](../docs/SETUP.en.md)，兩者的指令要一致。版本部署與回復見 [RELEASE](../docs/RELEASE.md)。
 
 常用驗證是 `npm run check`、`npm run typecheck`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前四項，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。`check:docs` 也檢查規則檔、代理設定與程式裡寫到的文件路徑。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
 
@@ -136,7 +146,7 @@ npm --silent run environment:setup
 
 **Dash 資料與託管面板分開。** Dash 的資料庫保存 Discord 使用者、配額、代幣、目錄、伺服器歸屬與日誌。面板管理真正帳號與伺服器；本地紀錄與上游 HTTP 操作不是跨系統原子交易。正常啟動不會自動遷移既有面板 ID；完成託管面板遷移後，可用 `npm run environment:panel` 互動輸入目標並預檢，確認已停止 Dash 後最後回答 yes，工具會備份並核對 Discord 身分及伺服器 UUID／owner 再重綁及更新共用 .env 欄位；`--dry-run` 只檢查，詳見 [面板遷移指南](../docs/PANEL-MIGRATION.md)。
 
-**已設定與已可用分開。** 缺少所選面板 URL 或 key 時，部分流程使用 mock mode，只建立本地紀錄。OAuth、APP_URL 或面板欄位存在不代表外部可登入或所有權限可用；背景的 Discord 設定檢查與面板測試失敗不會阻擋 HTTP 監聽。登入規則要求的檢查無法執行時，HTTP 仍會啟動，但所有人都無法登入。
+**已設定與已可用分開。** 缺少所選面板 URL 或 key 時，非正式環境的部分流程使用 mock mode，只建立本地紀錄；正式環境拒絕建立伺服器。OAuth、APP_URL 或面板欄位存在不代表外部可登入或所有權限可用；背景的 Discord 設定檢查與面板測試失敗不會阻擋 HTTP 監聽。登入規則要求的檢查無法執行時，HTTP 仍會啟動，但所有人都無法登入。
 
 ## 關鍵實作位置
 
@@ -150,6 +160,7 @@ npm --silent run environment:setup
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
 | `src/services/loginRules.js`、`loginSettings.js`、`discordCheck.js`、`scripts/login-rules.js` | 登入規則的判斷、後台儲存、Discord 設定檢查與主機救援；帳號狀態的定義也在 `loginRules.js`，`db.listAdminUserPage()` 以 SQL 重複同一條件 |
 | `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；兩者都以 Discord 使用者名稱（discord_username）為 username，撞名時加 Discord ID 末 4 碼，Pelican 另標外部管理，Pterodactyl 的 last_name 存 Discord ID |
+| `scripts/setup.js`、`setup-check.js`、`setup-service.js`、`setup-text.js` | 新站設定、設定檢查、服務檔與中文訊息；檢查的文件連結分中英兩份，新增訊息要一併翻譯 |
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
 | `public/assets/app.js`、`public/assets/app/`、`public/locales/` | 原生 ES 模組入口載入主題並啟動應用，頁面、操作和多語言各有獨立模組；`html.js` 的 `html` 樣板自動跳脫插入值，SweetAlert2 在頁面畫好後才載入 |

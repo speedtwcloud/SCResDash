@@ -5,7 +5,7 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:52:00.821Z
+    at: 2026-12-28T13:42:38.135Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -71,7 +71,11 @@ sources:
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
     resource: repo://tests/panel-migration.test.js
-generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
+  - id: openwiki-source-85fdd0f42f1f83377ba8b957
+    resource: repo://tests/setup.test.js
+  - id: openwiki-source-b53f980383a5ac7dffff99f0
+    resource: repo://tests/site-defaults.test.js
+generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 ---
 
 # 執行架構與資料所有權
@@ -82,7 +86,9 @@ Dash 是 Node.js CommonJS 服務，後端使用內建 HTTP、檔案系統與加�
 
 ## 啟動順序
 
-`npm start` 執行 `src/server.js`。模組載入時就建立 HTTP server 物件，但 `start()` 先等待 `db.init()` 完成才開始監聽。資料層依 `DATABASE_DRIVER` 選擇 SQLite 或 MySQL，再依 `DATABASE_AUTO_INIT` 初始化或檢查既有 schema 和面板綁定。資料庫打不開或檢查失敗時，程序印出錯誤並以代碼 1 結束，不會在沒有資料庫的情況下監聽。
+`npm start` 執行 `src/server.js`。模組載入時就建立 HTTP server 物件，但 `start()` 先確認 `APP_URL` 是完整網址，再等待 `db.init()` 完成才開始監聽。資料層依 `DATABASE_DRIVER` 選擇 SQLite 或 MySQL，再依 `DATABASE_AUTO_INIT` 初始化或檢查既有 schema 和面板綁定。資料庫打不開或檢查失敗時，程序印出錯誤並以代碼 1 結束，不會在沒有資料庫的情況下監聽。
+
+服務監聽 `LISTEN_HOST` 指定的位址。`.env.example` 給新站的值是 `127.0.0.1`，只接受同一台主機的連線；沒有設定時監聽所有網路介面，既有站點升級後維持原本行為。連接埠被占用或位址不屬於這台主機時，會說明原因並以代碼 1 結束。
 
 請求進來後，`router` 先套用一鍵更新的維護閘門，再依序分派 `/api/*`、Discord 登入與登出路由、外掛的 `/_dash-theme/` 與 `/_dash-language/` 資產、站點圖片 `/images/`、`public/` 靜態檔，最後由 `sendIndex` 輸出套入主題的 SPA 首頁。
 
@@ -97,7 +103,7 @@ HTTP 開始監聽後，服務先建立放站點圖片的 `data/images/`（建立
 
 ## 設定與狀態所有權
 
-`src/env.js` 從目前工作目錄載入 `.env`，程序環境的同名值優先。它整理 HTTP、Discord、API、面板、一鍵更新與初始品牌設定，並驗證 `PANEL_PROVIDER`。兩種 provider 共用 PANEL_URL、PANEL_APPLICATION_API_KEY 與 PANEL_SERVER_START_ON_COMPLETION，只有 Pterodactyl 讀取 PANEL_DEFAULT_LOCATION_ID。舊前綴保留讀取相容，共用 key 明確存在（包含空值）時整組採新欄位，避免混用新舊 URL／key。資料庫路徑與 `public/` 都受到目前工作目錄影響，因此應從專案根目錄啟動；一鍵更新也要求服務的工作目錄就是安裝目錄。
+`src/env.js` 從目前工作目錄載入 `.env`，程序環境的同名值優先。它整理 HTTP、Discord、API、面板、一鍵更新與初始品牌設定，並驗證 `PANEL_PROVIDER`。兩種 provider 共用 PANEL_URL、PANEL_APPLICATION_API_KEY 與 PANEL_SERVER_START_ON_COMPLETION，只有 Pterodactyl 讀取 PANEL_DEFAULT_LOCATION_ID。舊前綴保留讀取相容，共用 key 明確存在（包含空值）時整組採新欄位，避免混用新舊 URL／key。`ALLOW_DEV_LOGIN` 沒有設定時是關閉，舊版 `.env.example` 留下的 `example.com` 等範例連結視為沒有設定。資料庫路徑與 `public/` 都受到目前工作目錄影響，因此應從專案根目錄啟動；一鍵更新也要求服務的工作目錄就是安裝目錄。
 
 一鍵更新的 `DASH_UPDATE_MODE`、`DASH_UPDATE_REPOSITORY`、`DASH_UPDATE_GITHUB_TOKEN`、`DASH_UPDATE_PUBLIC_KEYS`、`DASH_UPDATE_REQUIRE_SIGNATURE` 與 `DASH_UPDATE_RESTART` 只從 `.env`／程序環境讀取，後台沒有修改入口，避免管理員帳號被盜時被導向其他發布來源。
 
@@ -124,7 +130,7 @@ HTTP 開始監聽後，服務先建立放站點圖片的 `data/images/`（建立
 
 SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 在同一個程序裡用 mysql2 的 Promise API 連線，並以共用 schema 建立 InnoDB 資料表；第一條連線在啟動時建立，位址或密碼錯誤會在啟動時就回報。連線選項統一由 `src/database/mysqlOptions.js` 產生：未開 TLS 時，只有 `localhost`、`127.0.0.0/8` 或 `::1` 會允許向 MySQL 取得驗證公鑰，讓 MySQL 8 的 `caching_sha2_password` 在首次登入與 MySQL 重啟後仍能連線；遠端主機須使用 TLS。資料層的 API 全部回傳 Promise，等待 MySQL 回應時不會擋住同一程序的其他請求，見[資料層 API 與交易](#資料層-api-與交易)。
 
-`DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。停用時只確認資料表、登入需要的欄位（`users.discord_username` 與 `config` 的三個登入規則欄位）、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。缺少這些欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 站與停用自動初始化的 SQLite 站手動升級時要自行執行，一鍵更新會自動執行。新增的登入規則欄位是空的，升級後規則不變。初始化也會執行一次 `removed-bundled-images` 遷移：站點設定的圖示、標誌、側邊欄標誌或背景若仍指向已不隨附的內建圖片，圖示改為預設雲朵，標誌改為空字串，由前端顯示網站圖示與站名。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
+`DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。示範 Egg 與節點只在非正式環境的資料庫第一次建立時寫入，刪除後不會因重新啟動或更新再出現，程式也不內建兌換碼。停用時只確認資料表、登入需要的欄位（`users.discord_username` 與 `config` 的三個登入規則欄位）、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。缺少這些欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 站與停用自動初始化的 SQLite 站手動升級時要自行執行，一鍵更新會自動執行。新增的登入規則欄位是空的，升級後規則不變。初始化也會執行一次 `removed-bundled-images` 遷移：站點設定的圖示、標誌、側邊欄標誌或背景若仍指向已不隨附的內建圖片，圖示改為預設雲朵，標誌改為空字串，由前端顯示網站圖示與站名。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
 
 ### MySQL 斷線後的重連
 
@@ -165,7 +171,7 @@ MySQL 重開或閒置逾時（`wait_timeout`）會切斷連線。連線池裡每
 
 初始化會檢查 `panel_binding`。已有面板帳號或有效面板伺服器綁定時，變更 provider 或已記錄的非空面板 URL 會被拒絕；既有 ID 必須先遷移及核對。空 URL 的填補有相容邏輯，不能把這項保護視為每次開機都成功驗證上游身分。
 
-`npm run environment:panel` 會偵測面板類型，預檢帳號與伺服器，最後詢問是否套用。`--dry-run` 僅預檢，無人值守須指定 `--non-interactive`，再加 `--apply` 才寫入。
+`npm run environment:panel` 會偵測面板類型，預檢帳號與伺服器，最後詢問是否套用。`--dry-run` 僅預檢，無人值守須指定 `--non-interactive`，再加 `--apply` 才寫入。新站設定 `npm run setup` 也用同一支精靈連接面板，只有在沒有會員、伺服器，也沒有節點與 Egg 會被清除時才省略最後的確認。
 
 預檢以 Discord external ID 或無衝突的舊 UID 帳號／信箱核對身分，以完整 UUID 與擁有者核對伺服器。帳號名稱沿用登入規則：已知 Discord 使用者名稱者改用該名稱，名稱被其他面板帳號佔用時改用備用名稱；不知道使用者名稱者保留目前名稱。兩位使用者需要同一名稱，或名稱與備用名稱都被佔用時，預檢停止。停止所有 Dash 程序後才套用。工具備份 `.env` 和資料庫（SQLite 以 `node:sqlite` 的備份功能複製，MySQL 在交易內匯出），在本地交易內重新核對快照與遠端資料，更新 ID 與綁定。切換綁定時清空舊節點、Egg、sessions 與待確認憑證，保留代幣、配額和密碼。最後才替換 `.env` 的面板欄位。若中途失敗，本地回滾無法撤銷已完成的遠端更新，請保持停機並依[面板遷移指南](../../docs/PANEL-MIGRATION.md)核對後重試或還原。
 

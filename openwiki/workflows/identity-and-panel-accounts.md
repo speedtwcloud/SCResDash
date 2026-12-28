@@ -5,7 +5,7 @@ description: 從登入規則的三個開關、Discord OAuth 與社群條款檢�
 tags: [authentication, discord, login-rules, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:52:00.821Z
+    at: 2026-12-28T13:42:38.135Z
 sources:
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
@@ -15,6 +15,8 @@ sources:
     resource: repo://src/api.js
   - id: openwiki-source-94f012d51aa0a45617b98bc3
     resource: repo://src/db.js
+  - id: openwiki-source-ab2cc0d1888358637d0587a5
+    resource: repo://src/env.js
   - id: openwiki-source-783b24d76244dc2fb177bf2e
     resource: repo://src/lib/http.js
   - id: openwiki-source-26925fcdf4b230d37e95056b
@@ -57,7 +59,9 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-45a42aa521d4c64f1a33fec5
     resource: repo://tests/session.test.js
-generated: { by: "claude-code", at: "2026-12-27T15:52:00.821Z" }
+  - id: openwiki-source-b53f980383a5ac7dffff99f0
+    resource: repo://tests/site-defaults.test.js
+generated: { by: "claude-code", at: "2026-12-28T13:42:38.135Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -76,7 +80,7 @@ Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。
 
 `fetchGuildMember()` 在使用者是成員時回傳 `{ roles }`，不在社群時回傳 `null`，是否符合規則由 `decide()` 判斷。Discord 的成員查詢回 404 時依錯誤碼區分兩種情況：Unknown Member（或沒有錯誤碼）代表使用者不在社群；Unknown Guild（10004）代表 Bot 不在設定的社群，屬於站點設定錯誤，丟出錯誤而導向 `discord_check_failed`，不會再嘗試自動加入。其他失敗同樣丟出錯誤。所有 Bot 請求都經過 `botRequest()`，錯誤帶有 `kind`（例如 `unauthorized`、`rate_limited`、`timeout`），訊息不含 token。
 
-沒有 OAuth 設定時，僅允許非 production 且 `ALLOW_DEV_LOGIN=true` 使用固定 Demo profile。這條路徑不詢問 Discord 也略過面板同步，但規則無法執行時同樣會被擋下。正式服務應關閉開發登入並設定真正 OAuth。
+沒有 OAuth 設定時，僅在非 production、`ALLOW_DEV_LOGIN=true`，而且 `APP_URL` 是本機位址時，才使用固定 Demo profile。`ALLOW_DEV_LOGIN` 沒有設定時是關閉。這條路徑不詢問 Discord 也略過面板同步，但規則無法執行時同樣會被擋下。正式服務應關閉開發登入並設定真正 OAuth。
 
 ## 登入規則
 
