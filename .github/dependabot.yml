@@ -11,7 +11,7 @@ updates:
     ignore:
       # wiki 由同一版 OpenWiki 產生與檢查，升級時要一起重跑，由維護者手動處理。
       - dependency-name: openwiki
-        update-types: [version-update:semver-major, version-update:semver-minor]
+        update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
     groups:
       npm:
         update-types: [minor, patch]

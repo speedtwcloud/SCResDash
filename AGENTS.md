@@ -40,7 +40,7 @@ This standing instruction applies to Dash work in every chat, including when an 
 
 - When a task with file changes is complete and verified, commit the task's changes and push them to the configured remote. The owner authorizes these routine Git operations for Dash. Stage only changes that belong to the task and preserve unrelated local work. Write concise commit messages in Traditional Chinese.
 - Before implementing a separate new feature, create a feature branch from the current default branch. When the feature is complete and verified, commit and push the feature branch, merge it into `main`, then push `main`. Follow any applicable branch protections.
-- GitHub deletes the head branch of a merged pull request. After a merge, confirm that every commit is in `origin/main`, then delete the local branch and any worktree created for the task. Keep branches with unmerged commits and work that belongs to other sessions, and report them instead.
+- GitHub deletes the head branch of a merged pull request. After a merge, confirm that all of the branch's changes are in `origin/main`, then delete the local branch and any worktree created for the task. A squash or rebase merge changes the commit IDs, so compare the pull request and its content instead. Keep branches with unmerged changes and work that belongs to other sessions, and report them instead.
 - When the completed changes are a good candidate for a release, tell the owner the suggested version and why. Create the version tag and publish a release after the owner asks to publish.
 
 ## 專案共同開發與驗收
