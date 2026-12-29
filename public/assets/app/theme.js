@@ -74,6 +74,8 @@ export function renderThemeView(name, ...values) {
     if (navigationAttached && attached !== theme.attachNavigation) theme.attachNavigation?.();
     delete root.dataset.shellKey;
     applyDashboardConfig(state.bootstrap?.config);
+    // SpeedCloud has no renderPage: it shows the page content as it is.
+    if (name === 'renderPage' && !theme.renderPage) return args[1];
     return theme[name](...args);
   }
 }

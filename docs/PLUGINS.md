@@ -166,7 +166,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `renderRedeem(logs, receipt)` | 兌換與近期紀錄，保留 `#redeem-form` 及 `name="code"`。紀錄用 `ui.logList` 顯示，會員可展開查看翻譯後的獲得項目與數量。剛兌換成功時 `receipt` 有內容，請在表單的位置改放 `ui.redeemReceipt(receipt)`；其他時候是 `null`。沒有放收據的主題，Dash 會改用對話框請會員看下方的紀錄，所以紀錄要放在表單下方 |
 | `renderPage(path, content)` | 包裝其他頁面的核心內容，保留表單和操作所需的 ID 與資料屬性 |
 
-繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用 SpeedCloud，避免整站無法操作。`renderPage` 出錯時會先顯示錯誤訊息，按「再試一次」後才改用 SpeedCloud，所以沒有要修改的頁面請原樣回傳 `content`。
+繪製函式必須回傳非空白的 HTML 字串。拋出錯誤或回傳空白時，Dash 會卸載主題並改用 SpeedCloud，避免整站無法操作。`renderPage` 出錯時也一樣，沒有要修改的頁面請原樣回傳 `content`，不要省略回傳值。
 
 `renderPage` 會套用在登入後的每個頁面，包含 `/admin` 後台。登入頁由 `renderLogin` 負責。除非刻意改寫後台，請對 `/admin` 開頭的路徑原樣回傳 `content`，讓管理員控制台保有一致版面。文字插入 HTML 前請用 `ui.escapeHtml` 處理。
 
