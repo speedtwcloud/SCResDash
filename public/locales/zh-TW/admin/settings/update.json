@@ -56,6 +56,7 @@
   "admin.update.confirm.title": "更新到 v{version}？",
   "admin.update.confirm.body": "從 v{from} 更新到 v{to}。下載與安裝依賴時網站照常運作，切換檔案到重新啟動之間會暫停服務約一分鐘。",
   "admin.update.confirm.rollback": "資料庫與 .env 會先備份；任何一步失敗都會自動還原為 v{from}。",
+  "admin.update.confirm.rollbackMysql": "資料庫與 .env 會先備份；任何一步失敗都會自動換回 v{from} 的程式檔案。MySQL 資料庫不會自動還原，需要時請用備份資料夾中的 database.sql 手動還原。",
   "admin.update.confirm.start": "開始更新",
   "admin.update.started": "已開始更新",
   "admin.update.done": "已更新到 v{version}",
