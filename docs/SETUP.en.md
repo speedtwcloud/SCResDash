@@ -27,46 +27,39 @@ Install Node.js 24:
 
 ```bash
 sudo apt update
-sudo apt install -y apt-transport-https ca-certificates curl gnupg git tar gzip
-curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh &&
-  sudo bash nodesource_setup.sh &&
-  sudo apt install -y nodejs
+sudo apt install -y curl
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo bash -
+sudo apt install -y nodejs
 node --version
 ```
 
-Create an account that only runs Dash:
+Create an account that only runs Dash, and the folder of the site. Only this account can read `data/`:
 
 ```bash
-sudo useradd --system --user-group \
-  --home-dir /var/www/scresdash/data --shell /usr/sbin/nologin dash &&
-  sudo install -d -m 0750 -o dash -g dash /var/www/scresdash /var/www/scresdash/data /var/www/scresdash/data/images
+sudo useradd -r -U -d /var/www/scresdash/data -s /usr/sbin/nologin dash
+sudo mkdir -p /var/www/scresdash/data
+sudo chown -R dash:dash /var/www/scresdash
+sudo chmod 750 /var/www/scresdash/data
 ```
 
-Download the latest release, check it and install its dependencies:
+Download the latest release and install its dependencies. If you already have a site, [update it](#updates) instead.
 
 ```bash
-sudo -u dash -H bash -c '
-  set -e
-  cd /var/www/scresdash
-  if [ -e package.json ]; then echo "Dash is already installed here. Update it instead." >&2; exit 1; fi
-  url=https://github.com/speedtwcloud/SCResDash/releases/latest/download
-  curl -fLO "$url/dash.tar.gz"
-  curl -fLO "$url/dash.tar.gz.sha256"
-  sha256sum -c dash.tar.gz.sha256
-  tar -xzf dash.tar.gz
-  rm dash.tar.gz dash.tar.gz.sha256
-  npm ci --omit=dev
-'
+cd /var/www/scresdash
+sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz
+sudo -u dash tar -xzf dash.tar.gz
+sudo -u dash npm ci --omit=dev
 ```
 
-You should see `dash.tar.gz: OK`.
+Run every later `npm` command in this folder and with `sudo -u dash` in front, so that the files belong to the account that runs Dash.
 
 ## 2. Configure
 
 One command asks about ten questions. Choose English at the first one.
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup'
+cd /var/www/scresdash
+sudo -u dash npm run setup
 ```
 
 Every answer is checked before it is saved, and a wrong one is explained and asked again. You can stop with Ctrl+C and run the same command later to continue.
@@ -81,19 +74,19 @@ The setup ends with a check. Continue when it shows no `✗`. The `○` lines ar
 ## 3. Start Dash as a service
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:service' |
-  sudo tee /etc/systemd/system/dash.service
+cd /var/www/scresdash
+sudo -u dash npm run setup:service
 ```
 
-The command shows the service it wrote. `User=` should be `dash`, and `WorkingDirectory=` and `ExecStart=` should point to the folder of Dash. If you only see an error, fix it and run the command again.
+The command shows the service it wrote. `User=` should be `dash`, and `WorkingDirectory=` and `ExecStart=` should point to the folder of Dash. Then copy it and start Dash:
 
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now dash.service
-sudo journalctl -u dash.service -n 50 --no-pager
+sudo cp data/dash.service /etc/systemd/system/
+sudo systemctl enable --now dash
+sudo systemctl status dash
 ```
 
-Run `sudo systemctl restart dash.service` after every change to `.env`.
+It should say `active (running)`. Run `sudo systemctl restart dash` after every change to `.env`.
 
 ## 4. Set up HTTPS
 
@@ -115,7 +108,7 @@ sudo systemctl reload caddy
 
 If the server already runs another web server, for example for your panel, add a site to that one. The reference page has examples for [Nginx](setup/webserver.md#nginx), [Apache](setup/webserver.md#apache) and [Cloudflare Tunnel](setup/webserver.md#cloudflare-tunnel).
 
-If the web server runs on another machine or in a container, run `npm --silent run environment:app` as `dash`, set **Listen address** to the internal address of the Dash server, and let the firewall admit only the web server to port 3000.
+If the web server runs on another machine or in a container, run `sudo -u dash npm run environment:app`, set **Listen address** to the internal address of the Dash server, and let the firewall admit only the web server to port 3000.
 
 ## 5. Sign in and open the site
 
@@ -123,7 +116,8 @@ If the web server runs on another machine or in a container, run `npm --silent r
 2. Make yourself an administrator. Choose **Add admin** and pick your name from the list.
 
    ```bash
-   sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run admin'
+   cd /var/www/scresdash
+   sudo -u dash npm run admin
    ```
 
 3. Reload Dash and open the admin console. Test the connection in the panel settings, then sync the nodes and Eggs. **Synced nodes and Eggs are open to members right away.** Switch off the ones you do not want to offer.
@@ -136,7 +130,8 @@ If the web server runs on another machine or in a container, run `npm --silent r
 This lists the state of every setting and the command for whatever is missing. It changes nothing, so you can run it at any time.
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:check'
+cd /var/www/scresdash
+sudo -u dash npm run setup:check
 ```
 
 | Symbol | Meaning |

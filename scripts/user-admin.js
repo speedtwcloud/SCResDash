@@ -13,7 +13,7 @@ const invalidDiscordId = 'Enter a numeric Discord user ID.';
 
 function usage() {
   console.log(`Usage:
-  npm --silent run admin                Open the interactive menu
+  npm run admin                         Open the interactive menu
   npm run admin:promote -- <discord_id>
   npm run admin:demote -- <discord_id>
   npm run admin:list
@@ -146,7 +146,7 @@ async function main(args = process.argv.slice(2), options = {}) {
     return await runAction(action, action === 'list' ? null : assertDiscordId(rawDiscordId));
   }
   if (!options.prompts && !(process.stdin.isTTY && process.stdout.isTTY)) {
-    throw new Error('Open the admin menu in a terminal, or use a direct command. Run npm --silent run admin -- --help for details.');
+    throw new Error('Open the admin menu in a terminal, or use a direct command. Run npm run admin -- --help for details.');
   }
   await menu(options.prompts || createPrompts(process.stdin, process.stdout, cancelled));
 }

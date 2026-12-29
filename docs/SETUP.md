@@ -23,8 +23,8 @@
 
 | 步驟 | 要做的事 | 完成時會看到 |
 | --- | --- | --- |
-| 1. [開始與安裝](setup/getting-started.md) | 安裝 Node.js、建立 `dash` 帳號、下載 Dash | 核對顯示 `dash.tar.gz: OK`，依賴安裝沒有錯誤 |
-| 2. [Dash 設定](setup/configuration.md) | 執行 `npm --silent run setup`，回答約 10 題 | 最後的檢查沒有 `✗`，「上線」只剩 `○` 待辦 |
+| 1. [開始與安裝](setup/getting-started.md) | 安裝 Node.js、建立 `dash` 帳號、下載 Dash | `npm ci` 沒有顯示錯誤 |
+| 2. [Dash 設定](setup/configuration.md) | 執行 `npm run setup`，回答約 10 題 | 最後的檢查沒有 `✗`，「上線」只剩 `○` 待辦 |
 | 3. [系統服務與自動啟動](setup/service.md) | 產生並啟用 systemd 服務 | 檢查顯示「Dash 正在連接埠 3000 執行」 |
 | 4. [網頁伺服器配置](setup/webserver.md) | 用 Nginx、Apache、Caddy 或 Cloudflare Tunnel 提供 HTTPS | 檢查顯示「可以連到 Dash」 |
 | 5. [首次登入與驗收](setup/first-login.md) | 設定管理員、同步節點和 Egg、建立一台測試伺服器 | 檢查顯示「全部完成，可以開放使用」 |
@@ -36,7 +36,8 @@
 在主機執行檢查。它會列出每一項設定的狀態，以及還沒完成的項目該執行什麼指令。它只檢查，不會變更設定，可以隨時執行。
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:check'
+cd /var/www/scresdash
+sudo -u dash npm run setup:check
 ```
 
 | 符號 | 意思 |

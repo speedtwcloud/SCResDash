@@ -138,6 +138,7 @@ const chinese = {
   'The {provider} API key may not read {list}. Create a key with these permissions.': '{provider} 的 API Key 不能讀取 {list}，請建立有這些權限的金鑰。',
   '{provider} answers and the API key can read everything Dash needs.': '{provider} 有回應，API Key 能讀取 Dash 需要的資料。',
   '{provider} has no nodes yet. Create one with Wings running and free allocations.': '{provider} 還沒有節點。請建立節點、啟動 Wings，並準備可用的 Allocation。',
+  'Saved as {file}. Start Dash with these commands:': '已存成 {file}。執行以下指令啟動 Dash：',
   'Dash is not running on port {port} yet ({reason}). Set up its service.': 'Dash 還沒在連接埠 {port} 執行（{reason}）。請設定系統服務。',
   'Dash is running on port {port}.': 'Dash 正在連接埠 {port} 執行。',
   '{url} does not lead to Dash yet, as seen from this computer ({reason}). Set up DNS, HTTPS and the web server.': '從這台主機連 {url} 還到不了 Dash（{reason}）。請設定 DNS、HTTPS 與網頁伺服器。',
@@ -192,7 +193,7 @@ function panelProblem(error, t) {
 function asServiceUser(command) {
   if (process.platform !== 'linux') return command;
   const { username, shell } = os.userInfo();
-  return /\/(?:nologin|false)$/.test(shell || '') ? `sudo -u ${username} -H bash -c 'cd ${process.cwd()} && ${command}'` : command;
+  return /\/(?:nologin|false)$/.test(shell || '') ? `sudo -u ${username} ${command}` : command;
 }
 
 function assertServiceAccount() {
@@ -201,8 +202,7 @@ function assertServiceAccount() {
   if (uid === 0) return;
   const text = 'Run this as the account that owns this folder, not as root. Files made by root cannot be read by the service:';
   const owner = fs.readFileSync('/etc/passwd', 'utf8').split('\n').map((line) => line.split(':')).find((fields) => Number(fields[2]) === uid)?.[0] || `#${uid}`;
-  const command = `npm --silent run ${process.env.npm_lifecycle_event || 'setup'}`;
-  throw new Error(`${translator('zh-TW')(text)}\n${text}\n  sudo -u ${owner} -H bash -c 'cd ${process.cwd()} && ${command}'`);
+  throw new Error(`${translator('zh-TW')(text)}\n${text}\n  sudo -u ${owner} npm run ${process.env.npm_lifecycle_event || 'setup'}`);
 }
 
 module.exports = { asServiceUser, assertServiceAccount, chinese, panelProblem, translator };

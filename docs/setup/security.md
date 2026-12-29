@@ -8,7 +8,7 @@
 
 ## 上線前必要項目
 
-- 執行 `npm --silent run setup:check`，確認沒有 `✗`，並看過每一個 `!`。用 `npm --silent run setup` 建立的新站，已經符合下面三項。
+- 執行 `sudo -u dash npm run setup:check`，確認沒有 `✗`，並看過每一個 `!`。用 `npm run setup` 建立的新站，已經符合下面三項。
 - 設定 `NODE_ENV=production`、公開的 HTTPS `APP_URL`，並在反向代理提供 HTTPS；production 模式的 session cookie 會自動使用 `Secure`。
 - 設定 `ALLOW_DEV_LOGIN=false`，並確認 Discord OAuth 與所選面板的 Application API URL／key 已填妥。
 - 網頁伺服器在同一台主機時，設定 `LISTEN_HOST=127.0.0.1`，讓外部無法繞過 HTTPS 直接連到 Dash。舊版建立的站點沒有這一項，可以自行加上，或用防火牆封鎖 `PORT` 使用的連接埠。

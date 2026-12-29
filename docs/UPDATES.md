@@ -34,10 +34,10 @@
 
 ## 設定
 
-一鍵更新預設開啟，官方發布來源已寫在程式內，不需要額外設定。要調整時，以 `dash` 帳號在安裝目錄執行：
+一鍵更新預設開啟，官方發布來源已寫在程式內，不需要額外設定。要調整時，在安裝目錄執行：
 
 ```bash
-npm --silent run environment:update
+sudo -u dash npm run environment:update
 ```
 
 | 設定 | 用途 |
