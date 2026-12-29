@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# 同一個 PR 有新提交時取消舊的執行。main 的每個提交都跑完，發布前要看該提交的結果。
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   checks:
     name: 檢查程式、測試與文件
@@ -40,6 +45,14 @@ jobs:
 
       - name: 檢查 Markdown 本機連結
         run: npm run check:docs
+
+      - name: 以發布封包的內容再測一次
+        run: |
+          mkdir "$RUNNER_TEMP/package"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/package"
+          cd "$RUNNER_TEMP/package"
+          npm ci --omit=dev
+          npm test
 
   fresh-install:
     name: 全新 MySQL 8 安裝

@@ -254,7 +254,8 @@ test('setup:service fills in the folder, account and Node.js of the installation
   assert.throws(() => unit({ ...values, directory: '/var/www/my dash' }), /without spaces/);
 });
 
-test('every guide the check links to exists in both languages', () => {
+// 發布封包不含 docs/，在封包內跳過。
+test('every guide the check links to exists in both languages', { skip: !fs.existsSync(path.join(root, 'docs')) }, () => {
   const source = fs.readFileSync(path.join(root, 'scripts/setup-check.js'), 'utf8');
   const links = [...source.match(/const GUIDES = \{[\s\S]*?\n\};/)[0].matchAll(/'([^']+\.md)(?:#([^']+))?'/g)];
   assert.equal(links.length, 8);
