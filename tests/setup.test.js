@@ -254,6 +254,40 @@ test('setup:service fills in the folder, account and Node.js of the installation
   assert.throws(() => unit({ ...values, directory: '/var/www/my dash' }), /without spaces/);
 });
 
+test('commands started by root continue as the owner of the folder', (t) => {
+  const useServiceAccount = require('../scripts/service-account');
+  const calls = [];
+  const names = ['getuid', 'initgroups', 'setgroups', 'setgid', 'setuid'];
+  const [own, environment] = [names.map((name) => Object.getOwnPropertyDescriptor(process, name)), { ...process.env }];
+  t.after(() => {
+    names.forEach((name, index) => (own[index] ? Object.defineProperty(process, name, own[index]) : delete process[name]));
+    for (const name of ['HOME', 'USER', 'LOGNAME']) if (environment[name] === undefined) delete process.env[name]; else process.env[name] = environment[name];
+  });
+  for (const name of names) process[name] = (...args) => { calls.push([name, ...args]); return 0; };
+  const owner = { uid: 995, gid: 33 };
+  t.mock.method(fs, 'statSync', () => owner);
+  t.mock.method(fs, 'readFileSync', () => 'root:x:0:0:root:/root:/bin/bash\ndash:x:995:994::/srv/dash/data:/usr/sbin/nologin\n');
+  useServiceAccount();
+  assert.deepEqual(calls.splice(0), [['getuid'], ['initgroups', 'dash', 994], ['setgid', 994], ['setuid', 995]]);
+  assert.equal(process.env.HOME, '/srv/dash/data');
+  owner.uid = 996;
+  useServiceAccount();
+  assert.deepEqual(calls.splice(0), [['getuid'], ['setgroups', [33]], ['setgid', 33], ['setuid', 996]]);
+  owner.uid = 0;
+  useServiceAccount();
+  assert.deepEqual(calls, [['getuid']]);
+});
+
+test('every command for site owners hands over to the service account first', () => {
+  const { scripts } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const files = new Set(Object.entries(scripts).filter(([name]) => /^(?:setup|environment|db|admin|api|login)(?::|$)/.test(name)).map(([, command]) => command.match(/scripts\/[\w-]+\.js/)[0]));
+  assert.equal(files.size, 9);
+  for (const file of files) {
+    const [first] = fs.readFileSync(path.join(root, file), 'utf8').split(/\r?\n/).slice(1).filter((line) => !line.startsWith('//'));
+    assert.match(first, /^if \(require\.main === module\) require\('\.\/service-account'\)\(/, file);
+  }
+});
+
 test('every guide the check links to exists in both languages', () => {
   const source = fs.readFileSync(path.join(root, 'scripts/setup-check.js'), 'utf8');
   const links = [...source.match(/const GUIDES = \{[\s\S]*?\n\};/)[0].matchAll(/'([^']+\.md)(?:#([^']+))?'/g)];

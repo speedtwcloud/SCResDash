@@ -10,6 +10,8 @@
 
 Dash 主機要能連到 Discord 和託管面板的 HTTPS API。選用其他主機上的 MySQL 時，也要能連到該資料庫。
 
+所有指令都用 root 執行。用其他帳號登入主機時，先輸入 `sudo -i` 切換。
+
 後續範例統一使用以下值。更換時，請一併修改指令裡的對應部分。
 
 | 項目 | 範例 |
@@ -26,11 +28,11 @@ Dash 主機要能連到 Discord 和託管面板的 HTTPS API。選用其他主�
 以下以全新安裝的 Ubuntu Server 24.04 LTS 為例，從 NodeSource 安裝 Node.js 24 LTS，裡面已包含 npm。其他 Linux 發行版請依各自的套件管理方式安裝 Node.js 24 以上與 npm。 [Node.js 安裝方式](https://nodejs.org/en/download) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo bash -
-sudo apt install -y nodejs
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+apt install -y nodejs
 ```
 
-Ubuntu Server 已內建 `curl`。主機沒有時，先執行 `sudo apt install curl`。
+Ubuntu Server 已內建 `curl`。主機沒有時，先執行 `apt install curl`。
 
 預設使用 Node.js 內建的 SQLite，不需要另外安裝資料庫。
 
@@ -39,8 +41,7 @@ Ubuntu Server 已內建 `curl`。主機沒有時，先執行 `sudo apt install c
 建立只用來執行 Dash 的 `dash` 帳號，以及放站點的資料夾。這個帳號不能直接登入，`data/` 只有它能讀取。顯示 `user 'dash' already exists` 時，請換一個帳號名稱，並一起修改後續指令。 [Ubuntu useradd 手冊](https://manpages.ubuntu.com/manpages/noble/man8/useradd.8.html)
 
 ```bash
-sudo useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
-sudo chown dash:dash /var/www/scresdash
+useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 ```
 
 ## 取得 Dash 並安裝依賴
@@ -49,12 +50,13 @@ sudo chown dash:dash /var/www/scresdash
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
-sudo -u dash tar -xzf main.tar.gz --strip-components=1
-sudo -u dash npm ci --omit=dev
+curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
+tar -xzf main.tar.gz --strip-components=1
+npm ci --omit=dev
+chown -R dash:dash .
 ```
 
-之後的 `npm` 指令都在這個資料夾執行，前面加上 `sudo -u dash`，檔案才會屬於執行 Dash 的帳號。
+最後一行將檔案交給 `dash` 帳號。之後的 `npm run` 指令都在這個資料夾執行，會自動改用這個帳號，不會以 root 執行 Dash。
 
 下載不完整時，解壓會顯示錯誤，重新下載即可。發布者的簽章只附在正式版，從 `main` 下載的程式沒有。
 

@@ -53,13 +53,13 @@
 
 Dash 只保存 key 的 SHA-256 雜湊。key 與 `SESSION_SECRET` 無關，重新啟動或更換 `SESSION_SECRET` 都不影響。
 
-也可以在主機的安裝目錄管理 key：
+也可以用 root 在主機的安裝目錄管理 key：
 
 ```bash
-sudo -u dash npm run api:keys -- create <管理員的 Discord ID> "會員服務" "status:read,users:read,coins:write" 90 60
-sudo -u dash npm run api:keys -- list
-sudo -u dash npm run api:keys -- rotate <管理員的 Discord ID> <key ID>
-sudo -u dash npm run api:keys -- revoke <管理員的 Discord ID> <key ID>
+npm run api:keys -- create <管理員的 Discord ID> "會員服務" "status:read,users:read,coins:write" 90 60
+npm run api:keys -- list
+npm run api:keys -- rotate <管理員的 Discord ID> <key ID>
+npm run api:keys -- revoke <管理員的 Discord ID> <key ID>
 ```
 
 `create` 最後兩個參數可以省略，依序是有效天數（1–3650 或 `never`，預設 90）與每分鐘上限。`create` 和 `rotate` 會在輸出的 `token` 欄位顯示一次完整的 key，不要把輸出寫進公開的日誌。
@@ -221,7 +221,7 @@ POST /api/v1/logs
 
 ## 設定
 
-在安裝目錄執行 `sudo -u dash npm run environment:api`，或直接修改 `.env` 後重新啟動。
+在安裝目錄執行 `npm run environment:api`，或直接修改 `.env` 後重新啟動。
 
 | 設定 | 用途 |
 | --- | --- |

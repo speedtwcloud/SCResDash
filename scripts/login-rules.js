@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Looks at or opens up the sign-in rules from the host, for when nobody can sign in.
+if (require.main === module) require('./service-account')();
 const db = require('../src/db');
 const loginSettings = require('../src/services/loginSettings');
 

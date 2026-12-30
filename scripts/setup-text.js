@@ -1,7 +1,5 @@
 // What the setup commands say, and to whom. The English text is the key, so a script stays readable
 // and a missing translation shows English instead of a code.
-const fs = require('node:fs');
-const os = require('node:os');
 
 const chinese = {
   // setup.js
@@ -49,7 +47,6 @@ const chinese = {
   'Your choice': '請選擇',
   'Choose a listed number.': '請輸入清單中的編號。',
   'Run this again at any time to see what is left to do:': '隨時可以執行這個指令，查看還有什麼沒完成：',
-  'Run this as the account that owns this folder, not as root. Files made by root cannot be read by the service:': '請用這個資料夾的擁有者帳號執行，不要用 root。root 建立的檔案會讓服務讀不到：',
 
   // Questions and answers from the settings wizard
   saved: '已儲存',
@@ -188,21 +185,4 @@ function panelProblem(error, t) {
   return t('The panel could not be used: {reason}', { reason: t(error.message) });
 }
 
-// The account that runs Dash usually has no login shell, so its commands are written for the
-// administrator who has to run them through sudo.
-function asServiceUser(command) {
-  if (process.platform !== 'linux') return command;
-  const { username, shell } = os.userInfo();
-  return /\/(?:nologin|false)$/.test(shell || '') ? `sudo -u ${username} ${command}` : command;
-}
-
-function assertServiceAccount() {
-  if (process.getuid?.() !== 0) return;
-  const { uid } = fs.statSync(process.cwd());
-  if (uid === 0) return;
-  const text = 'Run this as the account that owns this folder, not as root. Files made by root cannot be read by the service:';
-  const owner = fs.readFileSync('/etc/passwd', 'utf8').split('\n').map((line) => line.split(':')).find((fields) => Number(fields[2]) === uid)?.[0] || `#${uid}`;
-  throw new Error(`${translator('zh-TW')(text)}\n${text}\n  sudo -u ${owner} npm run ${process.env.npm_lifecycle_event || 'setup'}`);
-}
-
-module.exports = { asServiceUser, assertServiceAccount, chinese, panelProblem, translator };
+module.exports = { chinese, panelProblem, translator };

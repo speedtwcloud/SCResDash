@@ -20,7 +20,7 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
 安裝目錄裡沒有 `.git` 時，使用 [Release 封包的步驟](#使用-release-封包的站點)。有 `.git` 時，使用 [Git checkout 的步驟](#保留-git-checkout-的站點)。
 
-範例使用建置指南的安裝目錄 `/var/www/scresdash`、帳號 `dash` 和服務 `dash`。你的站點不同時，請改成實際的值，不用搬移站點。
+範例使用建置指南的安裝目錄 `/var/www/scresdash`、帳號 `dash` 和服務 `dash`。你的站點不同時，請改成實際的值，不用搬移站點。指令都用 root 執行，用其他帳號登入主機時先輸入 `sudo -i`。
 
 ### 使用 Release 封包的站點
 
@@ -32,43 +32,36 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
    ```bash
    cd /var/www/scresdash
-   sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz
-   ```
-
-   舊版文件建立的資料夾只有 `dash` 帳號能進入，`cd` 會顯示 `Permission denied`。先執行這三行再重試，`.env` 和 `data/` 仍然只有 `dash` 能讀取：
-
-   ```bash
-   sudo chmod 600 /var/www/scresdash/.env
-   sudo chmod 750 /var/www/scresdash/data
-   sudo chmod 755 /var/www/scresdash
+   curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz
    ```
 
 2. 停止 Dash，備份整個資料夾。將 `1.0.0` 改成目前的版本。
 
    ```bash
-   sudo systemctl stop dash
-   sudo cp -a /var/www/scresdash /var/www/scresdash-1.0.0
+   systemctl stop dash
+   cp -a /var/www/scresdash /var/www/scresdash-1.0.0
    ```
 
    資料庫不在這個資料夾裡時要另外備份：
 
-   - **MySQL：** 執行 `sudo mysqldump --single-transaction dash > ~/dash.sql` 和 `chmod 600 ~/dash.sql`，將 `mysqldump` 後面的 `dash` 改成 `.env` 裡的 `MYSQL_DATABASE`。資料庫在其他主機時，加上 `-h <主機> -u <帳號> -p --no-tablespaces`，或使用供應商的備份功能。
+   - **MySQL：** 執行 `mysqldump --single-transaction dash > ~/dash.sql` 和 `chmod 600 ~/dash.sql`，將 `mysqldump` 後面的 `dash` 改成 `.env` 裡的 `MYSQL_DATABASE`。資料庫在其他主機時，加上 `-h <主機> -u <帳號> -p --no-tablespaces`，或使用供應商的備份功能。
    - **`DATABASE_PATH` 指向其他位置的 SQLite：** 複製該檔案，以及當時存在的 `-wal`、`-shm` 檔。
 
 3. 解壓新版、安裝依賴並更新資料庫。`.env` 和 `data/` 會保留。
 
    ```bash
-   sudo -u dash tar -xzf dash.tar.gz
-   sudo -u dash npm ci --omit=dev
-   sudo -u dash npm run db:init
+   tar -xzf dash.tar.gz
+   npm ci --omit=dev
+   npm run db:init
+   chown -R dash:dash .
    ```
 
-   `db:init` 會補上新版需要的資料表與欄位，並清理過期的日誌、已刪除伺服器的紀錄，以及兌換碼已不存在的兌換紀錄。可以重複執行。
+   最後一行將檔案交還給 `dash` 帳號。`db:init` 會補上新版需要的資料表與欄位，並清理過期的日誌、已刪除伺服器的紀錄，以及兌換碼已不存在的兌換紀錄。可以重複執行。
 
 4. 沒有錯誤就啟動 Dash。有錯誤時依 [更新失敗時](#更新失敗時) 換回舊版。
 
    ```bash
-   sudo systemctl start dash
+   systemctl start dash
    ```
 
 5. 登入 Dash，確認版本號、面板連線與主要功能。
@@ -104,10 +97,10 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
 ```bash
 cd /var/www
-sudo systemctl stop dash
-sudo mv scresdash scresdash-failed
-sudo mv scresdash-1.0.0 scresdash
-sudo systemctl start dash
+systemctl stop dash
+mv scresdash scresdash-failed
+mv scresdash-1.0.0 scresdash
+systemctl start dash
 ```
 
 Git checkout 的站點停止服務後切回記錄的提交 ID，執行 `npm ci --omit=dev`，還原同一次備份的 `.env` 與資料庫，再啟動服務。

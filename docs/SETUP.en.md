@@ -14,39 +14,41 @@ This page covers the usual setup. The linked reference pages are in Traditional 
 
 | You need | For |
 | --- | --- |
-| A Linux server and an account with `sudo` | Running Dash. It may be the server that runs your panel |
+| A Linux server with root access | Running Dash. It may be the server that runs your panel |
 | A domain for Dash, for example `dash.example.com` | The address your members open. Discord sign-in needs HTTPS |
 | A working Pterodactyl or Pelican panel and its administrator account | Creating an Application API key. The nodes need free allocations |
 | A Discord account, and permission to manage your Discord server if members have to join it | Creating the application and bot for signing in |
+
+Run all commands as root. If you sign in to the server with another account, switch with `sudo -i` first.
 
 The examples use `https://dash.example.com`, the folder `/var/www/scresdash`, the account `dash` and port `3000`. If you change one of them, change it in every command.
 
 ## 1. Install
 
-Install Node.js 24. Ubuntu Server already has `curl`. If your server does not, run `sudo apt install curl` first.
+Install Node.js 24. Ubuntu Server already has `curl`. If your server does not, run `apt install curl` first.
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_24.x | sudo bash -
-sudo apt install -y nodejs
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+apt install -y nodejs
 ```
 
 Create an account that only runs Dash, and the folder of the site. Only this account can read `data/`:
 
 ```bash
-sudo useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
-sudo chown dash:dash /var/www/scresdash
+useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 ```
 
 Download the latest code from `main` and install its dependencies. If you already have a site, [update it](#updates) instead.
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
-sudo -u dash tar -xzf main.tar.gz --strip-components=1
-sudo -u dash npm ci --omit=dev
+curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
+tar -xzf main.tar.gz --strip-components=1
+npm ci --omit=dev
+chown -R dash:dash .
 ```
 
-Run every later `npm` command in this folder and with `sudo -u dash` in front, so that the files belong to the account that runs Dash.
+The last line gives the files to the `dash` account. Run every later `npm run` command in this folder. It continues as that account by itself, so Dash never runs as root.
 
 If `npm run setup` later says `Missing script: "setup"`, the folder holds v1.0.0. Repeat this download to replace it with the code from `main`.
 
@@ -56,7 +58,7 @@ One command asks about ten questions. Choose English at the first one.
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash npm run setup
+npm run setup
 ```
 
 Every answer is checked before it is saved, and a wrong one is explained and asked again. You can stop with Ctrl+C and run the same command later to continue.
@@ -72,14 +74,14 @@ The setup ends with a check. Continue when it shows no `✗`. The `○` lines ar
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash npm run setup:service
-sudo cp data/dash.service /etc/systemd/system/
-sudo systemctl enable --now dash
+npm run setup:service
+cp data/dash.service /etc/systemd/system/
+systemctl enable --now dash
 ```
 
 The `npm` command writes the service for this server and shows it. `User=` should be `dash`. The other two install and start it.
 
-Run `sudo systemctl restart dash` after every change to `.env`.
+Run `systemctl restart dash` after every change to `.env`.
 
 ## 4. Set up HTTPS
 
@@ -87,7 +89,7 @@ Dash only accepts connections from its own server, so a web server or a Cloudfla
 
 For a web server, point the DNS record of your domain to the server and let TCP 80 and 443 through the firewall.
 
-With [Caddy](https://caddyserver.com/docs/automatic-https), add this to `/etc/caddy/Caddyfile`. Caddy gets the certificate by itself. On a new server, install it first with `sudo apt install -y caddy`.
+With [Caddy](https://caddyserver.com/docs/automatic-https), add this to `/etc/caddy/Caddyfile`. Caddy gets the certificate by itself. On a new server, install it first with `apt install -y caddy`.
 
 ```caddyfile
 dash.example.com {
@@ -96,14 +98,14 @@ dash.example.com {
 ```
 
 ```bash
-sudo systemctl reload caddy
+systemctl reload caddy
 ```
 
 If the server already runs another web server, for example for your panel, add a site to that one. The reference page has examples for [Nginx](setup/webserver.md#nginx) and [Apache](setup/webserver.md#apache).
 
 A [Cloudflare Tunnel](setup/webserver.md#cloudflare-tunnel) needs no web server and no open ports. Set its service URL to `http://127.0.0.1:3000`.
 
-If the web server runs on another machine or in a container, run `sudo -u dash npm run environment:app`, set **Listen address** to the internal address of the Dash server, and let the firewall admit only the web server to port 3000.
+If the web server runs on another machine or in a container, run `npm run environment:app`, set **Listen address** to the internal address of the Dash server, and let the firewall admit only the web server to port 3000.
 
 ## 5. Sign in and open the site
 
@@ -112,7 +114,7 @@ If the web server runs on another machine or in a container, run `sudo -u dash n
 
    ```bash
    cd /var/www/scresdash
-   sudo -u dash npm run admin
+   npm run admin
    ```
 
 3. Reload Dash and open the admin console. Test the connection in the panel settings, then sync the nodes and Eggs. **Synced nodes and Eggs are open to members right away.** Switch off the ones you do not want to offer.
@@ -126,7 +128,7 @@ This lists the state of every setting and the command for whatever is missing. I
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash npm run setup:check
+npm run setup:check
 ```
 
 | Symbol | Meaning |

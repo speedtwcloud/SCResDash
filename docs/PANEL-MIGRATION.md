@@ -22,12 +22,14 @@
 
 ## 設定精靈
 
-預檢時 Dash 可以繼續運作。
+用 root 執行。預檢時 Dash 可以繼續運作。
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash npm run environment:panel
+npm run environment:panel
 ```
+
+v1.0.0 與更早的站點要在 `npm` 前面加上 `sudo -u dash`，否則 `.env` 會屬於 root，Dash 讀不到。
 
 1. 輸入面板根網址，例如 `https://panel.example.com`，不要加上 `/admin`、`/api` 或其他路徑。提示以括號顯示目前值，按 Enter 沿用。
 2. 輸入 Application API Key，輸入與貼上都不會顯示。已有金鑰時顯示 `************`，按 Enter 沿用。換到另一套面板時，請輸入新面板的金鑰。直接按 Enter 會把原本的金鑰送到新網址。
@@ -41,7 +43,7 @@ sudo -u dash npm run environment:panel
 檢查失敗、選擇取消或按 Ctrl+C，都不會寫入設定。只想檢查時加上 `--dry-run`，不會詢問是否套用，也不建立備份：
 
 ```bash
-sudo -u dash npm run environment:panel -- --dry-run
+npm run environment:panel -- --dry-run
 ```
 
 預檢無法確認 API key 的寫入權限，權限不足會在套用時才發現。套用後重新啟動 Dash。
@@ -62,7 +64,7 @@ Pelican 換到 Pterodactyl 也使用相同步驟。
 
 ## 無人值守執行
 
-以下指令以 `dash` 帳號在安裝目錄執行。腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢，但預檢也會把金鑰送到目標網址，請先確認網址正確。
+以下指令用 root 在安裝目錄執行。腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢，但預檢也會把金鑰送到目標網址，請先確認網址正確。
 
 換面板時，新的金鑰要用另一個變數名稱。`.env` 會先載入，用 `PANEL_APPLICATION_API_KEY` 而忘了設定新值時，送出的會是舊面板的金鑰。
 
