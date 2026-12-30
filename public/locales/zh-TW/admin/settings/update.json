@@ -74,7 +74,7 @@
   "errors.api.UPDATE_DISABLED": "一鍵更新已在 .env 關閉（DASH_UPDATE_MODE）。",
   "errors.api.UPDATE_PLATFORM_UNSUPPORTED": "一鍵更新需要 Linux 主機。",
   "errors.api.UPDATE_CONTAINER": "Dash 在容器中執行，請更新映像檔後重建容器。",
-  "errors.api.UPDATE_GIT_CHECKOUT": "這是 Git checkout 安裝，請用 git 切換到新版本標籤。",
+  "errors.api.UPDATE_GIT_CHECKOUT": "這個站點是用 git clone 安裝的，請改依手動更新說明操作。",
   "errors.api.UPDATE_LAYOUT": "Dash 的工作目錄與程式目錄不同，無法安全換檔。",
   "errors.api.UPDATE_NO_SUPERVISOR": "找不到會自動重啟 Dash 的服務管理（systemd 或 pm2）。若服務會在結束後重啟，請在 .env 設定 DASH_UPDATE_RESTART=exit。",
   "errors.api.UPDATE_NPM_MISSING": "找不到 npm，無法安裝新版依賴。",

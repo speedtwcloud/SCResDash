@@ -18,11 +18,7 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
 ## 後續版本更新
 
-安裝目錄裡沒有 `.git` 時，使用 [Release 封包的步驟](#使用-release-封包的站點)。有 `.git` 時，使用 [Git checkout 的步驟](#保留-git-checkout-的站點)。
-
 範例使用建置指南的安裝目錄 `/var/www/scresdash`、帳號 `dash` 和服務 `dash`。你的站點不同時，請改成實際的值，不用搬移站點。指令都用 root 執行，用其他帳號登入主機時先輸入 `sudo -i`。
-
-### 使用 Release 封包的站點
 
 > 依現在的建置指南從 `main` 安裝的站點，請等下一個正式版再更新。目前的正式版 v1.0.0 比 `main` 舊，照這裡的步驟會換回舊版。
 
@@ -71,30 +67,9 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
 更新會覆蓋 `public/` 裡同名的檔案。自己的圖片請放在 `data/images/`，見 [使用自己的圖片](setup/configuration.md#使用自己的圖片)。
 
-### 保留 Git checkout 的站點
-
-步驟和上方相同，只有第 1 步和第 3 步的指令不同。
-
-第 1 步改成下載標籤。資料夾屬於 `dash` 時，Git 會拒絕 root 操作，第二行就是允許這個資料夾，只需要執行一次。
-
-```sh
-cd /var/www/scresdash
-git config --global --add safe.directory /var/www/scresdash
-git fetch --tags
-```
-
-第 3 步改成切換到新標籤。以發布頁上的**實際標籤**取代 `vX.Y.Z`，不要在正式站點追蹤未發布的 `main`。因為有本機修改而無法切換時，先用 `git status` 確認修改的用途，不要強制覆蓋。
-
-```sh
-git switch --detach vX.Y.Z
-npm ci --omit=dev
-npm run db:init
-chown -R dash:dash .
-```
-
 ### 更新失敗時
 
-換回第 2 步備份的資料夾，兩種站點都一樣。`scresdash-1.0.0` 要和備份時用的名稱相同，`scresdash-failed` 已經存在時換一個名稱：
+換回第 2 步備份的資料夾。`scresdash-1.0.0` 要和備份時用的名稱相同，`scresdash-failed` 已經存在時換一個名稱：
 
 ```bash
 cd /var/www

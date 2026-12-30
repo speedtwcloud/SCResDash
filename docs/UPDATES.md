@@ -24,7 +24,7 @@
 | 條件 | 說明 |
 | --- | --- |
 | Linux 主機 | Windows 與 Docker 等容器不支援，容器請改為更新映像檔。 |
-| 以 Release 封包安裝 | 保留 `.git` 的 Git checkout 會被拒絕，請改用 `git switch` 手動更新，以免覆蓋本地修改。 |
+| 安裝目錄裡沒有 `.git` | 早期用 `git clone` 安裝的站點請改用 [手動更新](RELEASE.md#後續版本更新)。 |
 | 會自動重啟的服務管理 | 依 [系統服務與自動啟動](setup/service.md) 設定 systemd 並保留 `Restart=on-failure`。也支援 pm2。其他服務管理若會在 Dash 結束後重新啟動，請在 `.env` 設定 `DASH_UPDATE_RESTART=exit`。 |
 | 從安裝目錄啟動 | 服務的 `WorkingDirectory` 必須是安裝目錄（如 `/var/www/scresdash`）。 |
 | 安裝目錄可寫入 | 執行 Dash 的 `dash` 帳號必須能寫入安裝目錄、`src/`、`public/`、`scripts/`、`node_modules/` 與 `data/`。 |
