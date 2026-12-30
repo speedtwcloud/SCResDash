@@ -12,34 +12,34 @@ systemd 會用 `dash` 帳號執行服務、在主機開機後啟動 Dash，並�
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash npm run setup:service
-sudo cp data/dash.service /etc/systemd/system/
-sudo systemctl enable --now dash
+npm run setup:service
+cp data/dash.service /etc/systemd/system/
+systemctl enable --now dash
 ```
 
 再檢查一次設定，「上線」應顯示 Dash 正在執行：
 
 ```bash
-sudo -u dash npm run setup:check
+npm run setup:check
 ```
 
 ## 自行調整服務設定
 
 `Restart=on-failure` 也讓後台的 [一鍵更新](../UPDATES.md) 能在更新完成後重新啟動 Dash，請保留這一行。`ExecStart` 使用和 `npm start` 相同的程式入口。`WorkingDirectory` 必須指向安裝目錄，以便 Dash 讀取 `.env`、`public/` 及相對資料庫路徑。`.env` 由 Dash 自己讀取，金鑰保存在該檔案。
 
-使用同一台主機上的 MySQL 時，`Wants=` 和 `After=` 會多一個 `mysql.service`。改用 MySQL 後，請重新產生並複製服務設定，執行 `sudo systemctl daemon-reload` 後再重新啟動 Dash。不要用 `Requires=`，MySQL 套件更新時會先停止再啟動，`Requires=` 會讓 Dash 跟著停止且不會自動恢復。MySQL 重開後，Dash 會在下一個請求自動重新連線。遠端 MySQL 需要先能從 Dash 主機連線。 [systemd.service 文件](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+使用同一台主機上的 MySQL 時，`Wants=` 和 `After=` 會多一個 `mysql.service`。改用 MySQL 後，請重新產生並複製服務設定，執行 `systemctl daemon-reload` 後再重新啟動 Dash。不要用 `Requires=`，MySQL 套件更新時會先停止再啟動，`Requires=` 會讓 Dash 跟著停止且不會自動恢復。MySQL 重開後，Dash 會在下一個請求自動重新連線。遠端 MySQL 需要先能從 Dash 主機連線。 [systemd.service 文件](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
 
 ## 日常操作
 
 | 操作 | 指令 |
 | --- | --- |
-| 檢查服務狀態 | `sudo systemctl status dash.service` |
-| 修改 `.env` 後重啟 | `sudo systemctl restart dash.service` |
-| 即時查看日誌 | `sudo journalctl -fu dash.service` |
-| 停機備份或遷移 | `sudo systemctl stop dash.service` |
-| 維護結束後啟動 | `sudo systemctl start dash.service` |
+| 檢查服務狀態 | `systemctl status dash.service` |
+| 修改 `.env` 後重啟 | `systemctl restart dash.service` |
+| 即時查看日誌 | `journalctl -fu dash.service` |
+| 停機備份或遷移 | `systemctl stop dash.service` |
+| 維護結束後啟動 | `systemctl start dash.service` |
 | 所有人都無法登入 | 見 [從主機處理登入規則](configuration.md#無法登入時從主機處理) |
 
-修改 `dash.service` 後，先執行 `sudo systemctl daemon-reload` 再重啟。若服務啟動失敗，從日誌確認資料庫是否已初始化、執行帳號是否能讀取 `.env` 和寫入資料庫，以及埠是否已被占用。可用 `sudo ss -ltnp 'sport = :3000'` 查詢監聽程序。
+修改 `dash.service` 後，先執行 `systemctl daemon-reload` 再重啟。若服務啟動失敗，從日誌確認資料庫是否已初始化、執行帳號是否能讀取 `.env` 和寫入資料庫，以及埠是否已被占用。可用 `ss -ltnp 'sport = :3000'` 查詢監聽程序。
 
 繼續 [網頁伺服器配置](webserver.md)。

@@ -13,7 +13,7 @@
 
    ```bash
    cd /var/www/scresdash
-   sudo -u dash npm run admin
+   npm run admin
    ```
 
 3. 清單會列出最近加入的會員，輸入你的編號。會員較多而沒有列出時，也可以直接輸入 Discord ID。
@@ -26,10 +26,10 @@
 要寫進腳本時，在安裝目錄直接指定動作：
 
 ```bash
-sudo -u dash npm run admin:promote -- <Discord ID>
-sudo -u dash npm run admin:demote -- <Discord ID>
-sudo -u dash npm run admin:status -- <Discord ID>
-sudo -u dash npm run admin:list
+npm run admin:promote -- <Discord ID>
+npm run admin:demote -- <Discord ID>
+npm run admin:status -- <Discord ID>
+npm run admin:list
 ```
 
 ## 開放節點與 Egg
@@ -50,7 +50,7 @@ sudo -u dash npm run admin:list
 3. 在主機執行檢查，最後一行應顯示「全部完成，可以開放使用」。
 
    ```bash
-   sudo -u dash npm run setup:check
+   npm run setup:check
    ```
 
 繼續 [上線安全檢查](security.md)。想換上自己的標誌與背景，見 [使用自己的圖片](configuration.md#使用自己的圖片)。

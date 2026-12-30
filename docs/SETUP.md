@@ -14,7 +14,7 @@
 
 | 項目 | 用途 |
 | --- | --- |
-| 一台 Linux 主機和有 `sudo` 權限的帳號 | 執行 Dash。可以和面板同一台 |
+| 一台 Linux 主機和 root 權限 | 執行 Dash。可以和面板同一台 |
 | 一個 Dash 專用的網域，例如 `dash.example.com` | 會員開啟的網址。Discord 登入需要 HTTPS |
 | 已能正常建立伺服器的 Pterodactyl 或 Pelican，以及它的管理員帳號 | 建立 Application API Key。節點要有未使用的 Allocation |
 | Discord 帳號。要檢查或自動加入社群時，還要有該社群的管理權限 | 建立登入用的 Application 和 Bot |
@@ -37,7 +37,7 @@
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash npm run setup:check
+npm run setup:check
 ```
 
 | 符號 | 意思 |

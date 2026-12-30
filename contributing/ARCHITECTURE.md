@@ -27,6 +27,7 @@
 - `scripts/setup.js`（`npm run setup`）：新站設定。依網站、Discord、資料庫、面板的順序詢問，每一段檢查通過就寫入 `.env`。沒有進度檔，哪些段落已完成由 `.env` 與資料庫判斷，所以重跑會接續，也能接手用 `environment:*` 或手動完成的設定。面板段落直接使用 `migrate-panel.js`，已有會員或伺服器的資料庫仍走完整的預檢、確認與備份。
 - `scripts/setup-check.js`（`npm run setup:check`）：唯讀檢查，使用 Dash 自己的設定與服務模組。`src/env.js` 只在載入時讀一次設定，所以 `setup.js` 每次都以獨立程序執行它（`--json`），把還沒儲存的答案當作環境變數傳入。
 - `scripts/setup-service.js`（`npm run setup:service`）：依安裝目錄、擁有者與 Node.js 路徑產生 systemd 服務，存成 `data/dash.service` 並顯示啟用指令，不寫入系統目錄。
+- `scripts/service-account.js`：站長用的指令都先呼叫它。以 root 執行時，在開啟任何檔案前改用安裝目錄擁有者的帳號，所以文件不用 `sudo -u`，產生的檔案也不會屬於 root。安裝目錄屬於 root 時維持原樣。新增站長用的指令時要一併呼叫。
 - `scripts/setup-text.js`：上述指令的繁中文字，以英文原文為鍵。新增句子時要一併加入，`tests/setup.test.js` 會檢查。
 - `scripts/setup-env.js` 與 `env-settings.js`（`environment:*`）：修改單一分類的設定。
 - 示範 Egg 與節點只在非正式環境的資料庫第一次建立時寫入（`src/db.js` 的 `seedExamples`）。正式站從面板同步。程式不內建兌換碼，因為原始碼公開，任何人都看得到。

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+if (require.main === module) require('./service-account')();
 const { createPrompts } = require('./panel-prompts');
 
 const actions = new Map([

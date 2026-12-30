@@ -8,7 +8,7 @@
 
 ## 上線前必要項目
 
-- 執行 `sudo -u dash npm run setup:check`，確認沒有 `✗`，並看過每一個 `!`。用 `npm run setup` 建立的新站，已經符合下面三項。
+- 執行 `npm run setup:check`，確認沒有 `✗`，並看過每一個 `!`。用 `npm run setup` 建立的新站，已經符合下面三項。
 - 設定 `NODE_ENV=production`、公開的 HTTPS `APP_URL`，並在反向代理提供 HTTPS；production 模式的 session cookie 會自動使用 `Secure`。
 - 設定 `ALLOW_DEV_LOGIN=false`，並確認 Discord OAuth 與所選面板的 Application API URL／key 已填妥。
 - 網頁伺服器在同一台主機時，設定 `LISTEN_HOST=127.0.0.1`，讓外部無法繞過 HTTPS 直接連到 Dash。舊版建立的站點沒有這一項，可以自行加上，或用防火牆封鎖 `PORT` 使用的連接埠。
@@ -17,6 +17,7 @@
 - 確認 [登入規則](configuration.md#登入規則)。不要求加入社群時，任何 Discord 帳號都能登入並領取預設資源，容易被開小帳重複領取。規則變嚴只在下次登入生效，登入效期 14 天，使用期間會自動延長。管理員可在後台修改規則，變更會寫入面板日誌；能在主機執行 `npm run login:rules:open` 的人可關閉全部檢查，請限制主機與 `dash` 帳號的存取。
 - Discord Bot 權限最小化。檢查成員與身分組不需要額外權限，自動加入社群需要建立邀請權限。
 - Pterodactyl／Pelican Application API key 使用最小可行權限，並定期輪換。
+- `npm run` 指令由 root 啟動，載入後才改用 `dash` 帳號，而 `dash` 可以修改安裝目錄裡的程式。不想讓 root 執行這些程式時，可以在 `npm run` 前面加上 `sudo -u dash`，結果相同。
 
 ## 已內建的保護
 

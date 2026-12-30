@@ -34,11 +34,13 @@
 
 ## 設定
 
-一鍵更新預設開啟，官方發布來源已寫在程式內，不需要額外設定。要調整時，在安裝目錄執行：
+一鍵更新預設開啟，官方發布來源已寫在程式內，不需要額外設定。要調整時，用 root 在安裝目錄執行：
 
 ```bash
-sudo -u dash npm run environment:update
+npm run environment:update
 ```
+
+v1.0.0 與更早的站點要在前面加上 `sudo -u dash`，否則 `.env` 會屬於 root，Dash 讀不到。
 
 | 設定 | 用途 |
 | --- | --- |

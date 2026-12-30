@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+if (require.main === module) require('./service-account')();
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(`Usage: npm run db:init
 

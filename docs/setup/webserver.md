@@ -21,8 +21,8 @@ Dash 只在本機的 `127.0.0.1:3000` 提供 HTTP，要由網頁伺服器或 Clo
 使用 Nginx、Apache 或 Caddy 時，先將網域的 DNS A 記錄指向主機的公開 IPv4，並讓外部能連到 TCP 80、443。主機有啟用 UFW 時，執行：
 
 ```bash
-sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
+ufw allow 80/tcp
+ufw allow 443/tcp
 ```
 
 主機商有自己的防火牆或安全群組時，也要在那裡開放。
@@ -31,7 +31,7 @@ sudo ufw allow 443/tcp
 
 新站的 Dash 只接受同一台主機的連線。網頁伺服器在另一台主機，或跑在 Docker 容器裡時，會連不到 `127.0.0.1:3000`，請改用 Dash 主機的內部網路位址。
 
-1. 在安裝目錄執行 `sudo -u dash npm run environment:app`，將 **Listen address** 改成 Dash 主機的內部位址，或用 `0.0.0.0` 接受所有網路介面的連線。
+1. 在安裝目錄執行 `npm run environment:app`，將 **Listen address** 改成 Dash 主機的內部位址，或用 `0.0.0.0` 接受所有網路介面的連線。
 2. 用防火牆限制 TCP 3000 只接受網頁伺服器的連線。這條連線是 HTTP，請只在信任的內部網路使用。
 3. 重新啟動 Dash，並將下文的 `127.0.0.1:3000` 換成相同位址。
 
@@ -40,7 +40,7 @@ sudo ufw allow 443/tcp
 安裝 Nginx 和申請憑證的 Certbot。已經安裝的套件會略過。
 
 ```bash
-sudo apt install -y nginx certbot python3-certbot-nginx
+apt install -y nginx certbot python3-certbot-nginx
 ```
 
 建立 `/etc/nginx/sites-available/dash.conf`。`client_max_body_size` 讓後台可以上傳較大的外掛，Nginx 預設只接受 1 MB。
@@ -61,19 +61,19 @@ server {
 啟用站點並申請憑證。Certbot 會詢問 email，再加入 HTTPS 設定、將 HTTP 轉向 HTTPS，並重新載入 Nginx。
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/dash.conf /etc/nginx/sites-enabled/
-sudo certbot --nginx -d dash.example.com
+ln -s /etc/nginx/sites-available/dash.conf /etc/nginx/sites-enabled/
+certbot --nginx -d dash.example.com
 ```
 
-憑證會自動續期，請讓 TCP 80 保持開放。之後修改設定時，執行 `sudo systemctl reload nginx` 套用。設定有錯時會套用失敗，網站沿用原本的設定，可以用 `sudo nginx -t` 查看錯誤的位置。
+憑證會自動續期，請讓 TCP 80 保持開放。之後修改設定時，執行 `systemctl reload nginx` 套用。設定有錯時會套用失敗，網站沿用原本的設定，可以用 `nginx -t` 查看錯誤的位置。
 
 ## Apache
 
 安裝 Apache 和申請憑證的 Certbot，並啟用反向代理模組。已經安裝的套件會略過。
 
 ```bash
-sudo apt install -y apache2 certbot python3-certbot-apache
-sudo a2enmod proxy_http
+apt install -y apache2 certbot python3-certbot-apache
+a2enmod proxy_http
 ```
 
 建立 `/etc/apache2/sites-available/dash.conf`。
@@ -88,18 +88,18 @@ sudo a2enmod proxy_http
 啟用站點並申請憑證。Certbot 會詢問 email，再加入 HTTPS 設定、將 HTTP 轉向 HTTPS，並重新載入 Apache。
 
 ```bash
-sudo a2ensite dash
-sudo certbot --apache -d dash.example.com
+a2ensite dash
+certbot --apache -d dash.example.com
 ```
 
-憑證會自動續期，請讓 TCP 80 保持開放。之後修改設定時，執行 `sudo systemctl reload apache2` 套用。設定有錯時會套用失敗，網站沿用原本的設定，可以用 `sudo apache2ctl configtest` 查看錯誤的位置。
+憑證會自動續期，請讓 TCP 80 保持開放。之後修改設定時，執行 `systemctl reload apache2` 套用。設定有錯時會套用失敗，網站沿用原本的設定，可以用 `apache2ctl configtest` 查看錯誤的位置。
 
 ## Caddy
 
 已經安裝 Caddy 時略過這一行。
 
 ```bash
-sudo apt install -y caddy
+apt install -y caddy
 ```
 
 編輯 `/etc/caddy/Caddyfile`。全新安裝時取代原本的內容，已有其他站點時加在後面。
@@ -113,10 +113,10 @@ dash.example.com {
 套用設定。Caddy 會自己申請和續期憑證，並將 HTTP 轉向 HTTPS。 [Caddy 自動 HTTPS 文件](https://caddyserver.com/docs/automatic-https)
 
 ```bash
-sudo systemctl reload caddy
+systemctl reload caddy
 ```
 
-設定有錯時會套用失敗，網站沿用原本的設定，可以用 `sudo journalctl -u caddy -n 20` 查看原因。
+設定有錯時會套用失敗，網站沿用原本的設定，可以用 `journalctl -u caddy -n 20` 查看原因。
 
 ## Cloudflare Tunnel
 
@@ -139,7 +139,7 @@ Tunnel 由主機上的 `config.yml` 管理時，將這兩行加到 `ingress:` �
 在安裝目錄再檢查一次設定，「上線」應顯示公開網址可以連到 Dash：
 
 ```bash
-sudo -u dash npm run setup:check
+npm run setup:check
 ```
 
 最後用瀏覽器完成 [首次登入與驗收](first-login.md)。
@@ -150,4 +150,4 @@ sudo -u dash npm run setup:check
 | 憑證申請失敗 | 確認 DNS 記錄已生效並指向這台主機，外部可以連到 TCP 80、443。 |
 | Discord 回報 Redirect URI 錯誤或登入後回到登入頁 | 比對公開 HTTPS 網址、Discord Developer Portal、`APP_URL` 及 `DISCORD_REDIRECT_URI`，並確認重啟後沿用同一個 `SESSION_SECRET`。 |
 
-日誌可查看 `/var/log/nginx/error.log`、`/var/log/apache2/error.log`、`sudo journalctl -u caddy -n 50` 或 `sudo journalctl -u cloudflared -n 50`。
+日誌可查看 `/var/log/nginx/error.log`、`/var/log/apache2/error.log`、`journalctl -u caddy -n 50` 或 `journalctl -u cloudflared -n 50`。

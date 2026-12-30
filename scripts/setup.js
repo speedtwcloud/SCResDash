@@ -4,6 +4,7 @@
 // Every part is checked and saved before the next one starts. There is no progress file: what is
 // complete is read from .env and the database, so running it again continues where it stopped, also
 // when some of the settings were made with environment:<category> or by hand.
+if (require.main === module) require('./service-account')({ write: true });
 const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
@@ -15,7 +16,7 @@ const { readOptionalEnvFile, replaceEnvFile, updateEnv, withEnvLock } = require(
 const { categories, databaseFields } = require('./env-settings');
 const { createPrompts } = require('./panel-prompts');
 const { askSetting, initializeDatabase, legacyPlaceholder, newSecret } = require('./setup-env');
-const { asServiceUser, assertServiceAccount, translator } = require('./setup-text');
+const { translator } = require('./setup-text');
 
 const exampleFile = path.join(__dirname, '..', '.env.example');
 const envFile = path.resolve('.env');
@@ -306,7 +307,7 @@ class Setup {
       env: { ...this.environment, DASH_DEFAULT_LANGUAGE: this.language }, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true,
     });
     process.exitCode = await new Promise((resolve, reject) => check.once('error', reject).once('close', resolve));
-    console.log(`\n${this.t('Run this again at any time to see what is left to do:')}\n  ${asServiceUser('npm run setup:check')}`);
+    console.log(`\n${this.t('Run this again at any time to see what is left to do:')}\n  npm run setup:check`);
   }
 }
 
@@ -321,7 +322,6 @@ use npm run environment:setup.`);
     return;
   }
   if (!options.prompts && !(process.stdin.isTTY && process.stdout.isTTY)) throw new Error('請在終端機執行。/ Run this in a terminal.');
-  assertServiceAccount();
   process.umask(0o077);
   // The service gets its settings from .env. A variable that happens to be set in this terminal must
   // not hide what is saved there, neither here nor in the processes started from here.

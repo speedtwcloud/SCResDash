@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+if (require.main === module) require('./service-account')();
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');

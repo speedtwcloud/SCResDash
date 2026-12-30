@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+if (require.main === module) require('./service-account')();
 const db = require('../src/db');
 const store = require('../src/apiStore');
 const keys = require('../src/services/apiKeys');

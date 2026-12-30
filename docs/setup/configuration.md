@@ -10,7 +10,7 @@
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash npm run setup
+npm run setup
 ```
 
 | 段落 | 會詢問的內容 | 先準備 |
@@ -26,7 +26,7 @@ sudo -u dash npm run setup
 
 最後會自動檢查一次。沒有 `✗` 就可以繼續 [系統服務與自動啟動](service.md)，「上線」段落的 `○` 是接下來幾步要完成的事。
 
-本頁其餘內容說明各項設定的作用，以及之後如何修改。`npm` 指令都在安裝目錄執行，前面加上 `sudo -u dash`。
+本頁其餘內容說明各項設定的作用，以及之後如何修改。`npm` 指令都用 root 在安裝目錄執行，會自動改用 `dash` 帳號。
 
 單項設定的精靈會在括號顯示目前值，按 Enter 沿用，輸入 `-` 可清除選填的欄位，最後輸入 `y` 儲存。設定存在 `.env`，修改後要重新啟動 Dash 才會生效。服務的同名環境變數優先於 `.env`。請私下保存 `.env` 與資料庫備份。
 
@@ -35,7 +35,7 @@ sudo -u dash npm run setup
 新站設定會啟用正式模式、關閉開發登入、產生登入金鑰，並讓 Dash 只接受本機連線。要修改時執行：
 
 ```bash
-sudo -u dash npm run environment:app
+npm run environment:app
 ```
 
 | 提示 | `.env` 設定 | 說明 |
@@ -60,7 +60,7 @@ sudo -u dash npm run environment:app
 之後要修改時執行下方指令。**OAuth redirect URI** 留空時，Dash 使用公開網址加上 `/auth/discord/callback`。更換網域時，若先前存過這一項，輸入 `-` 恢復預設值，並到 Discord 更新 Redirects。 [Discord OAuth2 文件](https://docs.discord.com/developers/topics/oauth2)
 
 ```bash
-sudo -u dash npm run environment:discord
+npm run environment:discord
 ```
 
 ### 選用 Discord 社群與條款檢查
@@ -108,7 +108,7 @@ Bot 必須屬於同一個 Application。畫面會產生邀請網址，用它把 
 
 #### 無法登入時從主機處理
 
-Bot 失效等情況讓所有人都無法登入時，在安裝目錄使用這些指令，前面加上 `sudo -u dash`。SQLite 與 MySQL 都適用，不需要登入後台。
+Bot 失效等情況讓所有人都無法登入時，用 root 在安裝目錄執行這些指令。SQLite 與 MySQL 都適用，不需要登入後台。
 
 | 指令 | 作用 |
 | --- | --- |
@@ -136,13 +136,13 @@ Bot 失效等情況讓所有人都無法登入時，在安裝目錄使用這些�
 
 ### MySQL
 
-Dash 需要 MySQL 8.0.19 以上，不能使用 MariaDB。可以使用既有的 MySQL，或在同一台 Ubuntu 主機安裝。以下指令用有 `sudo` 權限的帳號執行，並在新站設定的資料庫段落之前完成。
+Dash 需要 MySQL 8.0.19 以上，不能使用 MariaDB。可以使用既有的 MySQL，或在同一台 Ubuntu 主機安裝。以下指令要在新站設定的資料庫段落之前完成。
 
 > **和面板同一台主機時請先確認。** Pterodactyl 和 Pelican 常用 MariaDB。在這種主機安裝 `mysql-server` 會移除 MariaDB，面板會跟著停擺。請改用 SQLite，或使用其他主機上的 MySQL。下方指令的 `--no-remove` 會在需要移除 MariaDB 時停止安裝，請不要拿掉。
 
 ```bash
-sudo apt install -y --no-remove mysql-server
-sudo mysql
+apt install -y --no-remove mysql-server
+mysql
 ```
 
 在 MySQL 主控台建立 Dash 專用的帳號。畫面會顯示產生的密碼，請存到安全的地方，稍後會用到。
@@ -165,7 +165,7 @@ Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交�
 
 新站設定連到已有 Dash 資料的資料庫時，會保留並沿用。既有站點要換資料庫時，執行 `npm run environment:database`，並在初始化提示輸入 `n`。Dash 啟動時會檢查 schema 和面板綁定。要在兩種引擎間切換，先完成資料轉換與匯入，保留既有 `SESSION_SECRET`，再將精靈指向匯入後的資料庫。版本明確要求遷移時，先停服務和備份，再依版本說明執行 `npm run db:init`。 [版本安裝與更新](../RELEASE.md)
 
-若既有站點的 SQLite 位於安裝目錄外，先停止 Dash 並備份，再將資料庫及當時存在的 `-wal`、`-shm` 檔移到 `/var/www/scresdash/data/`。確認 `dash` 帳號可寫入目錄及資料庫，再用精靈更新路徑並選擇跳過初始化。若服務另有 `DATABASE_PATH` 環境變數，請同步更新。在同一次停機期間，若 `dash` 帳號原有的家目錄也在站點外，可執行 `sudo usermod --home /var/www/scresdash/data dash`，讓後續 npm 快取寫入站點。
+若既有站點的 SQLite 位於安裝目錄外，先停止 Dash 並備份，再將資料庫及當時存在的 `-wal`、`-shm` 檔移到 `/var/www/scresdash/data/`。確認 `dash` 帳號可寫入目錄及資料庫，再用精靈更新路徑並選擇跳過初始化。若服務另有 `DATABASE_PATH` 環境變數，請同步更新。在同一次停機期間，若 `dash` 帳號原有的家目錄也在站點外，可執行 `usermod --home /var/www/scresdash/data dash`，讓後續 npm 快取寫入站點。
 
 ## 連接 Pterodactyl 或 Pelican
 
@@ -181,7 +181,7 @@ Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交�
 新伺服器安裝完成後會自動啟動。要關閉自動啟動、更換金鑰或 Location 時，先停止 Dash，再執行：
 
 ```bash
-sudo -u dash npm run environment:panel
+npm run environment:panel
 ```
 
 既有站若要切換託管面板，先完成面板端遷移，再依 [面板設定與遷移指南](../PANEL-MIGRATION.md) 重綁資料。
@@ -215,7 +215,7 @@ sudo -u dash npm run environment:panel
 1. 將圖片複製到資料夾，並讓執行服務的帳號可以讀取。支援 SVG、PNG、JPG、WebP、AVIF、GIF 與 ICO。
 
    ```bash
-   sudo install -o dash -g dash -m 640 logo.svg /var/www/scresdash/data/images/logo.svg
+   install -o dash -g dash -m 640 logo.svg /var/www/scresdash/data/images/logo.svg
    ```
 
 2. 在後台 **系統設定 → 站點外觀與資源設定 → 外觀設定** 的圖片欄位填入 `/images/logo.svg`，確認左側預覽正常後儲存。

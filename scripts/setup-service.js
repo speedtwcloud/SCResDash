@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Writes the systemd unit for this installation: its folder, its account and the running Node.js.
 // The account that runs Dash may not change system files, so an administrator copies it from data/.
+if (require.main === module) require('./service-account')({ write: true });
 const fs = require('node:fs');
 const path = require('node:path');
 const env = require('../src/env');
 const { isLoopbackHost } = require('../src/database/mysqlOptions');
-const { assertServiceAccount, translator } = require('./setup-text');
+const { translator } = require('./setup-text');
 
 function accountName(file, id) {
   const entry = fs.readFileSync(file, 'utf8').split('\n').map((line) => line.split(':')).find((fields) => Number(fields[2]) === id);
@@ -47,10 +48,9 @@ Write the systemd service for this installation to data/dash.service and show ho
     return;
   }
   if (process.platform !== 'linux') throw new Error('systemd services are only available on Linux.');
-  assertServiceAccount();
   const directory = process.cwd();
   const { uid, gid } = fs.statSync(directory);
-  if (uid === 0) throw new Error(`${directory} belongs to root. Give it to the account that runs Dash first (chown).`);
+  if (uid === 0) throw new Error(`${directory} belongs to root. Give it to the account that runs Dash first, for example: chown -R dash:dash ${directory}`);
   const text = unit({
     directory, node: process.execPath, user: accountName('/etc/passwd', uid), group: accountName('/etc/group', gid), database: env.database,
   });
@@ -59,8 +59,8 @@ Write the systemd service for this installation to data/dash.service and show ho
   fs.writeFileSync(file, text);
   const t = translator(env.branding.defaultLanguage);
   console.log(`${text}\n${t('Saved as {file}. Start Dash with these commands:', { file })}
-  sudo cp ${file} /etc/systemd/system/
-  sudo systemctl enable --now dash`);
+  cp ${file} /etc/systemd/system/
+  systemctl enable --now dash`);
 }
 
 if (require.main === module) {
