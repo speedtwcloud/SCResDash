@@ -157,7 +157,8 @@ async function listEggs() {
 }
 
 function normalizeServer(server) {
-  const user = attrs(server.relationships?.user?.data);
+  // A single relationship is the resource itself, not a list under `data`.
+  const user = attrs(server.relationships?.user?.data || server.relationships?.user);
   const node = attrs(server.relationships?.node?.data);
   const resourceId = (value) => Number(value && typeof value === 'object' ? value.id : value || 0);
   return {
@@ -183,6 +184,12 @@ function normalizeServer(server) {
       cpu: Number(server.limits?.cpu ?? server.cpu ?? 0),
       ram: Number(server.limits?.memory ?? server.memory ?? 0),
       disk: Number(server.limits?.disk ?? server.disk ?? 0),
+    },
+    // Set by the administrator on the panel only.
+    panel_limits: {
+      swap: Number(server.limits?.swap ?? server.swap ?? 0),
+      io: Number(server.limits?.io ?? server.io ?? 500),
+      threads: server.limits?.threads ?? server.threads ?? null,
     },
     feature_limits: {
       databases: Number(server.feature_limits?.databases ?? server.database_limit ?? 0),
@@ -381,6 +388,38 @@ function firstDockerImage(egg) {
   return Object.values(images)[0] || 'ghcr.io/pterodactyl/yolks:java_21';
 }
 
+// Automatic deployment lets the panel use any node in the Location, so Dash asks whether the chosen
+// node has room and takes one of its free allocations.
+async function freeAllocationId(node, egg, form) {
+  const nodeId = Number(node.ptero_node_id);
+  const pelican = env.panelProvider === 'pelican';
+  if (!pelican) {
+    const query = { memory: Number(form.ram), disk: Number(form.disk), egg: Number(egg.egg_id) };
+    const nodes = await request('GET', '/nodes/deployable', null, query).catch((error) => {
+      if (error.details?.errors?.[0]?.code === 'NoViableNodeException') return null;
+      throw error;
+    });
+    if (!listAttrs(nodes).some((item) => Number(item.id) === nodeId)) throw new PterodactylError('NODE_FULL', 409);
+  }
+  const path = `/nodes/${nodeId}/allocations`;
+  const allocations = pelican ? await listAll(path) : listAttrs(await request('GET', path, null, { 'filter[server_id]': 'none', per_page: 100 }));
+  const free = allocations.filter((allocation) => !allocation.server_id && !allocation.assigned);
+  if (!free.length) throw new PterodactylError('NODE_NO_PORTS', 409);
+  return Number(free[crypto.randomInt(free.length)].id);
+}
+
+async function serverPlacement(node, egg, form) {
+  if (form.allocation_id) return { allocation: { default: Number(form.allocation_id) } };
+  try {
+    return { allocation: { default: await freeAllocationId(node, egg, form) } };
+  } catch (error) {
+    // An older API key may not be allowed to read allocations. The panel then picks a node in the Location.
+    if (env.panelProvider === 'pelican' || error.statusCode !== 403) throw error;
+    const locations = [Number(node.location || env.activePanel.defaultLocationId || 1)];
+    return { deploy: { locations, dedicated_ip: false, port_range: [] } };
+  }
+}
+
 async function createServer(user, egg, node, form) {
   const limits = {
     memory: Number(form.ram),
@@ -408,23 +447,16 @@ async function createServer(user, egg, node, form) {
     external_id: `dash-${user.discord_id}-${Date.now()}`,
   };
 
-  if (form.allocation_id) {
-    payload.allocation = { default: Number(form.allocation_id) };
-  } else if (env.panelProvider === 'pelican') {
-    const allocations = await listAll(`/nodes/${Number(node.ptero_node_id)}/allocations`);
-    const available = allocations.find((allocation) => !allocation.server_id && !allocation.assigned);
-    if (!available) throw new PterodactylError('選定的 Pelican 節點沒有可用的連接埠。', 409);
-    payload.allocation = { default: Number(available.id) };
-  } else {
-    payload.deploy = {
-      locations: [Number(node.location || env.activePanel.defaultLocationId || 1)],
-      dedicated_ip: false,
-      port_range: [],
-    };
+  for (let attempt = 1; ; attempt += 1) {
+    const placement = await serverPlacement(node, egg, form);
+    try {
+      return attrs(await request('POST', '/servers', { ...payload, ...placement }));
+    } catch (error) {
+      // Another server took the free allocation first.
+      const taken = !form.allocation_id && error.statusCode === 422 && /allocation/i.test(JSON.stringify(error.details?.errors || ''));
+      if (!taken || attempt === 3) throw error;
+    }
   }
-
-  const created = await request('POST', '/servers', payload);
-  return attrs(created);
 }
 
 async function updateServerDetails(server, values) {
@@ -441,7 +473,7 @@ async function updateServerDetails(server, values) {
 async function updateServerBuild(server, values) {
   const current = await getServer(server.ptero_server_id);
   const limits = {
-    memory: Number(values.ram), swap: 0, disk: Number(values.disk), io: 500, cpu: Number(values.cpu), threads: null,
+    ...current.panel_limits, memory: Number(values.ram), disk: Number(values.disk), cpu: Number(values.cpu),
   };
   const featureLimits = {
     databases: Number(values.databases || 0),

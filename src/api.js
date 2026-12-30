@@ -253,6 +253,15 @@ function panelServerState(panelServer, fallback = {}) {
   }
 
   const rawStatus = String(panelServer.status || '').toLowerCase();
+  if (['install_failed', 'reinstall_failed'].includes(rawStatus)) {
+    return {
+      key: 'installFailed',
+      label: '安裝失敗',
+      detail: 'install_failed',
+      suspended: 0,
+      status: 'install_failed',
+    };
+  }
   if (rawStatus.includes('install')) {
     return {
       key: 'installing',
@@ -698,7 +707,6 @@ function validateServerRequest(body, egg) {
     databases: Math.max(toInt(body.databases), 0),
     backup: Math.max(toInt(body.backup), 0),
     additional_port: Math.max(toInt(body.additional_port), 0),
-    allocation_id: body.allocation_id ? toInt(body.allocation_id) : null,
   };
   return values;
 }
@@ -828,7 +836,7 @@ async function createServer(user, body) {
       identifier: pteroServer?.identifier || uuid.slice(0, 8),
       name: request.name,
       egg_id: egg.egg_id,
-      node_id: node.ptero_node_id,
+      node_id: toInt(pteroServer?.node) || node.ptero_node_id,
       cpu: request.cpu,
       ram: request.ram,
       disk: request.disk,

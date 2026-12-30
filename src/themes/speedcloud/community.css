@@ -315,7 +315,7 @@ body.menu-open { overflow: hidden; }
 .status-badge { min-height: 25px; font-size: .75rem; font-weight: 550; padding: 3px 9px; }
 .status-badge.good, .status-badge.normal { color: var(--community-mint-ink); background: color-mix(in srgb, var(--green) 12%, transparent); }
 .status-badge.pending, .status-badge.installing, .status-badge.recreating, .status-badge.pendingClaim { color: var(--community-sky); background: color-mix(in srgb, var(--community-sky) 10%, transparent); }
-.status-badge.incomplete, .status-badge.suspended, .status-badge.expired, .status-badge.exhausted, .status-badge.panelMissing, .status-badge.recreateFailed { color: var(--amber); background: color-mix(in srgb, var(--amber) 11%, transparent); }
+.status-badge.incomplete, .status-badge.suspended, .status-badge.expired, .status-badge.exhausted, .status-badge.panelMissing, .status-badge.recreateFailed, .status-badge.installFailed { color: var(--amber); background: color-mix(in srgb, var(--amber) 11%, transparent); }
 .status-badge.unknown { color: var(--muted); background: color-mix(in srgb, var(--muted) 11%, transparent); }
 .status-badge.banned, .status-badge.error { color: var(--danger); background: color-mix(in srgb, var(--danger) 11%, transparent); }
 .server-status-stack small { font-size: .75rem; max-width: 220px; }
