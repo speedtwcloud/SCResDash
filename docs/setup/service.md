@@ -6,42 +6,13 @@
 
 systemd 會用 `dash` 帳號執行服務、在主機開機後啟動 Dash，並在程序異常退出時嘗試重啟。
 
-## 建立 Dash 服務
+## 建立並啟動服務
 
-先讓 Dash 產生服務設定，存成 `data/dash.service`。
+第一個 `npm` 指令會依這台主機的帳號、資料夾和 Node.js 產生服務設定並顯示內容，`User=` 應該是 `dash`。後兩行將它安裝到系統並啟動。
 
 ```bash
 cd /var/www/scresdash
 sudo -u dash npm run setup:service
-```
-
-畫面應顯示類似以下的內容。確認 `User=` 是 `dash`，`WorkingDirectory=` 和 `ExecStart=` 指向安裝目錄。
-
-```ini
-[Unit]
-Description=SCResDash
-Wants=network-online.target
-After=network-online.target
-
-[Service]
-Type=simple
-User=dash
-Group=dash
-WorkingDirectory=/var/www/scresdash
-ExecStart=/usr/bin/node /var/www/scresdash/src/server.js
-Restart=on-failure
-RestartSec=5s
-UMask=0077
-
-[Install]
-WantedBy=multi-user.target
-```
-
-## 啟用並驗證
-
-複製服務設定並啟動。
-
-```bash
 sudo cp data/dash.service /etc/systemd/system/
 sudo systemctl enable --now dash
 ```
@@ -50,12 +21,6 @@ sudo systemctl enable --now dash
 
 ```bash
 sudo -u dash npm run setup:check
-```
-
-啟動日誌會列出公開網址、資料庫、登入規則（`Sign-in rules`）和面板連線結果，不應出現 `WARNING`。若看到 `Panel mock mode`，表示還沒連接面板，會員無法建立伺服器。
-
-```bash
-sudo journalctl -u dash -n 50 --no-pager
 ```
 
 ## 自行調整服務設定

@@ -71,20 +71,19 @@ The setup ends with a check. Continue when it shows no `✗`. The `○` lines ar
 ```bash
 cd /var/www/scresdash
 sudo -u dash npm run setup:service
-```
-
-The command shows the service it wrote. `User=` should be `dash`, and `WorkingDirectory=` and `ExecStart=` should point to the folder of Dash. Then copy it and start Dash:
-
-```bash
 sudo cp data/dash.service /etc/systemd/system/
 sudo systemctl enable --now dash
 ```
+
+The `npm` command writes the service for this server and shows it. `User=` should be `dash`. The other two install and start it.
 
 Run `sudo systemctl restart dash` after every change to `.env`.
 
 ## 4. Set up HTTPS
 
-Dash only accepts connections from its own server, so a web server passes the visitors on. Point the DNS record of your domain to the server and let TCP 80 and 443 through the firewall.
+Dash only accepts connections from its own server, so a web server or a Cloudflare Tunnel passes the visitors on.
+
+For a web server, point the DNS record of your domain to the server and let TCP 80 and 443 through the firewall.
 
 With [Caddy](https://caddyserver.com/docs/automatic-https), add this to `/etc/caddy/Caddyfile`. Caddy gets the certificate by itself. On a new server, install it first with `sudo apt install -y caddy`.
 
@@ -98,7 +97,9 @@ dash.example.com {
 sudo systemctl reload caddy
 ```
 
-If the server already runs another web server, for example for your panel, add a site to that one. The reference page has examples for [Nginx](setup/webserver.md#nginx), [Apache](setup/webserver.md#apache) and [Cloudflare Tunnel](setup/webserver.md#cloudflare-tunnel).
+If the server already runs another web server, for example for your panel, add a site to that one. The reference page has examples for [Nginx](setup/webserver.md#nginx) and [Apache](setup/webserver.md#apache).
+
+A [Cloudflare Tunnel](setup/webserver.md#cloudflare-tunnel) needs no web server and no open ports. Set its service URL to `http://127.0.0.1:3000`.
 
 If the web server runs on another machine or in a container, run `sudo -u dash npm run environment:app`, set **Listen address** to the internal address of the Dash server, and let the firewall admit only the web server to port 3000.
 
