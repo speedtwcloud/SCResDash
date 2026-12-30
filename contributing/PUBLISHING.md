@@ -27,6 +27,14 @@
 
 只建立正式 Release。草稿、預先發布和不符合 `vX.Y.Z` 的標籤不會出現在一鍵更新。
 
+## v1.0.0 的下一版：安裝文件改回下載正式版
+
+v1.0.0 沒有 `npm run setup`，所以建置指南暫時改從 `main` 下載。做第 2 步時一起改回來，完成後刪除這一節：
+
+- 用 `git grep -lE "archive/main.tar.gz|正式版 v1.0.0|release, v1.0.0|newer than v1.0.0|Missing script"` 找出相關檔案，刪除 v1.0.0 與 `main` 的提示。
+- 「開始與安裝」和英文指南的下載步驟，改回 `releases/latest/download/dash.tar.gz` 與 `tar -xzf dash.tar.gz`。
+- 在「開始與安裝」補回用 `npm run release:verify` 檢查簽章的說明。
+
 ## 發布金鑰
 
 每位發布者在自己的電腦產生一把 Ed25519 金鑰。私鑰只留在本機，公鑰才放進儲存庫。

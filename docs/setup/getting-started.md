@@ -2,7 +2,7 @@
 
 [建置指南](../SETUP.md) · [下一步：Dash 設定](configuration.md)
 
-> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。主機上有 MariaDB 時，不要照該版指南安裝 `mysql-server`，它會移除 MariaDB，面板會跟著停擺。
+> 本頁安裝 `main` 上最新的程式，包含還沒正式發布的變更。要安裝正式版 v1.0.0，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。主機上有 MariaDB 時，不要照該版指南安裝 `mysql-server`，它會移除 MariaDB，面板會跟著停擺。
 
 ## 開始前準備
 
@@ -45,17 +45,19 @@ sudo chown dash:dash /var/www/scresdash
 
 ## 取得 Dash 並安裝依賴
 
-下載最新正式版並解壓，再安裝依賴。已經有站點時，請改用 [一鍵更新](../UPDATES.md) 或 [手動更新](../RELEASE.md#後續版本更新)。
+從 `main` 下載最新的程式並解壓，再安裝依賴。已經有站點時，請改用 [一鍵更新](../UPDATES.md) 或 [手動更新](../RELEASE.md#後續版本更新)。
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz
-sudo -u dash tar -xzf dash.tar.gz
+sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
+sudo -u dash tar -xzf main.tar.gz --strip-components=1
 sudo -u dash npm ci --omit=dev
 ```
 
 之後的 `npm` 指令都在這個資料夾執行，前面加上 `sudo -u dash`，檔案才會屬於執行 Dash 的帳號。
 
-下載不完整時，解壓會顯示錯誤，重新下載即可。要確認封包由發布者簽署，可在自己的電腦 clone 儲存庫，下載同一版的 `dash.tar.gz` 與 `dash.tar.gz.sig` 放在同一個資料夾，再執行 `npm run release:verify -- <封包路徑>`。
+下載不完整時，解壓會顯示錯誤，重新下載即可。發布者的簽章只附在正式版，從 `main` 下載的程式沒有。
+
+之後執行 `npm run setup` 顯示 `Missing script: "setup"` 時，表示資料夾裡是 v1.0.0。重做這一節就會換成 `main` 的程式。
 
 繼續 [Dash 設定](configuration.md)。
