@@ -13,7 +13,7 @@
    ```
 
    在 Windows 上少了 `core.autocrlf=false`，封包內的文字檔會變成 CRLF 換行，和儲存庫的內容不同。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、`contributing/`、維護設定、AI 指令與 OpenWiki。
-4. 檢查封包包含 `.env.example`、執行檔案及附有 GitHub 文件連結的 README，並排除 `.env`、`data/`、資料庫、私密金鑰與開發專用檔案。封包含有 `data/` 時，既有站點的一鍵更新會拒絕安裝。計算 SHA-256，解壓驗證 `npm ci --omit=dev` 和測試。
+4. 檢查封包包含 `.env.example`、執行檔案及附有 GitHub 文件連結的 README，並排除 `.env`、`data/`、資料庫、私密金鑰與開發專用檔案。封包含有 `data/` 時，既有站點的一鍵更新會拒絕安裝。
 5. 在有 Docker 的 Linux 主機，用實際封包執行一次全新安裝檢查。簽署前必須通過。
 
    ```sh

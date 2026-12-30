@@ -74,7 +74,7 @@
   "errors.api.UPDATE_DISABLED": "One-click updates are turned off in .env (DASH_UPDATE_MODE).",
   "errors.api.UPDATE_PLATFORM_UNSUPPORTED": "One-click updates need a Linux server.",
   "errors.api.UPDATE_CONTAINER": "Dash runs in a container. Update the image and recreate the container instead.",
-  "errors.api.UPDATE_GIT_CHECKOUT": "This is a Git checkout. Switch to the new release tag with git instead.",
+  "errors.api.UPDATE_GIT_CHECKOUT": "This site was installed with git clone. Follow the manual update guide instead.",
   "errors.api.UPDATE_LAYOUT": "Dash's working directory is not its install folder, so files can't be switched safely.",
   "errors.api.UPDATE_NO_SUPERVISOR": "No service manager that restarts Dash (systemd or pm2) was found. If yours restarts Dash after it exits, set DASH_UPDATE_RESTART=exit in .env.",
   "errors.api.UPDATE_NPM_MISSING": "npm was not found, so dependencies cannot be installed.",

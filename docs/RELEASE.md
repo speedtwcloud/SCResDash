@@ -18,11 +18,7 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
 ## 後續版本更新
 
-安裝目錄裡沒有 `.git` 時，使用 [Release 封包的步驟](#使用-release-封包的站點)。有 `.git` 時，使用 [Git checkout 的步驟](#保留-git-checkout-的站點)。
-
 範例使用建置指南的安裝目錄 `/var/www/scresdash`、帳號 `dash` 和服務 `dash`。你的站點不同時，請改成實際的值，不用搬移站點。指令都用 root 執行，用其他帳號登入主機時先輸入 `sudo -i`。
-
-### 使用 Release 封包的站點
 
 > 依現在的建置指南從 `main` 安裝的站點，請等下一個正式版再更新。目前的正式版 v1.0.0 比 `main` 舊，照這裡的步驟會換回舊版。
 
@@ -41,6 +37,8 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
    systemctl stop dash
    cp -a /var/www/scresdash /var/www/scresdash-1.0.0
    ```
+
+   `scresdash-1.0.0` 已經存在時，換一個沒用過的名稱，否則新的備份會放進舊的資料夾裡。
 
    資料庫不在這個資料夾裡時要另外備份：
 
@@ -69,34 +67,9 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
 更新會覆蓋 `public/` 裡同名的檔案。自己的圖片請放在 `data/images/`，見 [使用自己的圖片](setup/configuration.md#使用自己的圖片)。
 
-### 保留 Git checkout 的站點
-
-以發布頁上的**實際標籤**取代 `vX.Y.Z`，不要在正式站點追蹤未發布的 `main`。
-
-1. 下載新版標籤，並記下目前的提交 ID，更新失敗時會用到。資料夾屬於 `dash` 時，Git 會拒絕 root 操作，第一行就是允許這個資料夾，只需要執行一次。
-
-   ```sh
-   git config --global --add safe.directory /var/www/scresdash
-   cd /var/www/scresdash
-   git fetch --tags
-   git rev-parse HEAD
-   ```
-
-2. 停止 Dash，將 `.env`、`data/` 與資料庫備份到只有管理者能讀取的位置。SQLite 要包含當時存在的 `-wal`、`-shm` 檔，MySQL 請匯出 Dash 使用的資料庫。不要把備份加入 Git。
-3. 切換到新標籤、安裝依賴並更新資料庫，每一行都沒有錯誤再繼續。因為有本機修改而無法切換時，先用 `git status` 確認修改的用途，不要強制覆蓋。
-
-   ```sh
-   git switch --detach vX.Y.Z
-   npm ci --omit=dev
-   npm run db:init
-   chown -R dash:dash .
-   ```
-
-4. 啟動 Dash，確認登入、面板連線與主要功能。
-
 ### 更新失敗時
 
-換回第 2 步備份的資料夾，`1.0.0` 是備份時用的版本：
+換回第 2 步備份的資料夾。`scresdash-1.0.0` 要和備份時用的名稱相同，`scresdash-failed` 已經存在時換一個名稱：
 
 ```bash
 cd /var/www
@@ -105,8 +78,6 @@ mv scresdash scresdash-failed
 mv scresdash-1.0.0 scresdash
 systemctl start dash
 ```
-
-Git checkout 的站點停止服務後切回記錄的提交 ID，執行 `npm ci --omit=dev`，還原同一次備份的 `.env` 與資料庫，再執行 `chown -R dash:dash .` 並啟動服務。
 
 - SQLite 放在安裝目錄內時，換回舊版會一併回到更新前的資料。更新後才產生的資料留在 `scresdash-failed`，已經開放會員使用時先不要刪除。
 - MySQL 的資料不在安裝目錄裡，換回舊版後會沿用更新過的資料庫。新版本的資料表與欄位只會增加，舊版通常仍可使用。舊版無法啟動，或需要完整回復資料時，再將匯出的 `~/dash.sql` 匯入空的資料庫。

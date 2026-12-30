@@ -79,7 +79,9 @@ export TARGET_PANEL_API_KEY="新面板的金鑰"
 npm run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY
 ```
 
-預檢沒有問題後停止 Dash，在同一個 `npm` 指令後面加上 `--apply` 寫入。用 `sudo -u dash` 執行時要再加上 `--preserve-env=TARGET_PANEL_API_KEY`，否則環境變數不會帶過去。
+預檢沒有問題後停止 Dash，在同一個 `npm` 指令後面加上 `--apply` 寫入。
+
+v1.0.0 與更早的站點要在 `npm` 前面加上 `sudo -u dash --preserve-env=TARGET_PANEL_API_KEY`，否則 `.env` 會屬於 root，或讀不到金鑰。
 
 | 參數 | 說明 |
 | --- | --- |

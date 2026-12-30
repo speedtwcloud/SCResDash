@@ -136,17 +136,13 @@ Tunnel 由主機上的 `config.yml` 管理時，將這兩行加到 `ingress:` �
 
 ## 驗證
 
-在安裝目錄再檢查一次設定，「上線」應顯示公開網址可以連到 Dash：
+用瀏覽器開啟公開網址，應該會看到登入頁。接著完成 [首次登入與驗收](first-login.md)。
 
-```bash
-npm run setup:check
-```
-
-最後用瀏覽器完成 [首次登入與驗收](first-login.md)。
+打不開時，在安裝目錄執行 `npm run setup:check`，「上線」段落會指出是 Dash 沒有執行，還是公開網址連不到 Dash。
 
 | 現象 | 檢查方式 |
 | --- | --- |
-| 回傳 `502` 或 `503` | 用上方的檢查確認 Dash 正在執行，再核對轉送的位址與 Dash 的連接埠。網頁伺服器在其他主機或容器時，見 [調整監聽位址](#網頁伺服器在其他主機或容器)。 |
+| 回傳 `502` 或 `503` | 用 `npm run setup:check` 確認 Dash 正在執行，再核對轉送的位址與 Dash 的連接埠。網頁伺服器在其他主機或容器時，見 [調整監聽位址](#網頁伺服器在其他主機或容器)。 |
 | 憑證申請失敗 | 確認 DNS 記錄已生效並指向這台主機，外部可以連到 TCP 80、443。 |
 | Discord 回報 Redirect URI 錯誤或登入後回到登入頁 | 比對公開 HTTPS 網址、Discord Developer Portal、`APP_URL` 及 `DISCORD_REDIRECT_URI`，並確認重啟後沿用同一個 `SESSION_SECRET`。 |
 

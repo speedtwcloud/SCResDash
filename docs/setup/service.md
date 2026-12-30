@@ -17,12 +17,6 @@ cp data/dash.service /etc/systemd/system/
 systemctl enable --now dash
 ```
 
-再檢查一次設定，「上線」應顯示 Dash 正在執行：
-
-```bash
-npm run setup:check
-```
-
 ## 自行調整服務設定
 
 `Restart=on-failure` 也讓後台的 [一鍵更新](../UPDATES.md) 能在更新完成後重新啟動 Dash，請保留這一行。`ExecStart` 使用和 `npm start` 相同的程式入口。`WorkingDirectory` 必須指向安裝目錄，以便 Dash 讀取 `.env`、`public/` 及相對資料庫路徑。`.env` 由 Dash 自己讀取，金鑰保存在該檔案。
