@@ -62,10 +62,9 @@ test('Pelican uses its own credentials and lists Eggs without Nests', async () =
   assert.equal(env.panelProvider, 'pelican');
   assert.equal(env.links.panel, 'https://pelican.example.test');
   assert.deepEqual(await panel.testConnection(), { ok: true, totalUsers: 0 });
-  const result = await panel.listNestsWithEggs();
-  assert.deepEqual(result.nests, []);
-  assert.equal(result.eggs[0].egg_id, 31);
-  assert.equal(result.eggs[0].environment.SERVER_JARFILE, 'server.jar');
+  const [egg] = await panel.listEggs();
+  assert.equal(egg.egg_id, 31);
+  assert.equal(egg.environment.SERVER_JARFILE, 'server.jar');
   assert.equal(requests.find((entry) => entry.path.endsWith('/eggs')).query.get('include'), 'variables');
   assert.equal(requests.some((entry) => entry.path.includes('/nests')), false);
 });
@@ -164,6 +163,40 @@ test('Pelican refuses creation when the selected node has no free allocation', a
     { name: 'Example', cpu: 100, ram: 1024, disk: 4096 }
   ), { statusCode: 409 });
   assert.equal(requests.some((entry) => entry.method === 'POST'), false);
+});
+
+test('Pterodactyl 1.x and 2.0 list Eggs and link to their own admin pages', async (t) => {
+  const eggs = [{
+    attributes: { id: 3, name: 'Paper', docker_images: { Java: 'ghcr.io/example/java:25' }, startup: 'java -jar server.jar' },
+    relationships: {
+      variables: { data: [{ attributes: { env_variable: 'SERVER_JARFILE', default_value: 'server.jar' } }] },
+      tags: { data: [{ attributes: { id: 2, name: 'Java', legacy_nest_id: null } }, { attributes: { id: 1, name: 'Minecraft', legacy_nest_id: 1 } }] },
+    },
+  }];
+  let version = 1;
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const lists = {
+      1: { '/nests': [{ attributes: { id: 1, name: 'Minecraft' } }], '/nests/1/eggs': eggs },
+      2: { '/eggs': eggs },
+    }[version];
+    const data = lists[new URL(input).pathname.replace('/api/application', '')];
+    return data ? json({ data }) : json({ errors: [{ detail: 'The route could not be found.' }] }, 404);
+  });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  t.after(() => { env.panelProvider = 'pelican'; });
+  env.panelProvider = 'pterodactyl';
+
+  const before = await panel.listEggs();
+  assert.equal(before[0].egg_nests, 'Minecraft');
+  assert.equal(await panel.adminPageUrl('egg', 3), 'https://pelican.example.test/admin/nests/egg/3');
+  assert.equal(await panel.adminPageUrl('server', 7), 'https://pelican.example.test/admin/servers/view/7');
+
+  // The panel is upgraded while Dash keeps running.
+  version = 2;
+  assert.deepEqual(await panel.listEggs(), before);
+  t.mock.timers.tick(11 * 60 * 1000);
+  assert.equal(await panel.adminPageUrl('egg', 3), 'https://pelican.example.test/panel/eggs/3');
+  assert.equal(await panel.adminPageUrl('server', 7), 'https://pelican.example.test/panel/servers/7');
 });
 
 test('Pelican build updates send nested limits expected by its API', async () => {

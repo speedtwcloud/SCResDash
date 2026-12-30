@@ -66,12 +66,39 @@ async function listNodes() {
   }));
 }
 
-function parseEggEnvironment(egg) {
+const NESTS_CHECK_INTERVAL = 10 * 60 * 1000;
+let nestsCheck = { until: 0, answer: null };
+
+// Pterodactyl 2.0 has no Nests, sorts Eggs by tag and moved its admin pages. The panel is asked
+// again after a while, so upgrading it from 1.x needs no change or restart in Dash.
+function panelHasNests() {
+  if (env.panelProvider === 'pelican') return Promise.resolve(false);
+  if (Date.now() >= nestsCheck.until) {
+    const check = { until: Date.now() + NESTS_CHECK_INTERVAL };
+    check.answer = request('GET', '/nests', null, { per_page: 1 }).then(() => true, (error) => {
+      if (error.statusCode === 404) return false;
+      check.until = Date.now() + 30 * 1000;
+      return true;
+    });
+    nestsCheck = check;
+  }
+  return nestsCheck.answer;
+}
+
+async function adminPageUrl(kind, id) {
+  const { panelUrl } = env.activePanel;
+  if (!panelUrl || !id) return '';
+  if (env.panelProvider === 'pelican') return panelUrl;
+  const pages = await panelHasNests()
+    ? { server: 'admin/servers/view', egg: 'admin/nests/egg' }
+    : { server: 'panel/servers', egg: 'panel/eggs' };
+  return `${panelUrl.replace(/\/+$/, '')}/${pages[kind]}/${encodeURIComponent(id)}`;
+}
+
+function parseEggEnvironment(egg, required = false) {
   const variables = egg.relationships?.variables?.data;
   if (!Array.isArray(variables)) {
-    if (env.panelProvider === 'pelican') {
-      throw new PterodactylError(`Pelican Egg ${egg.id} 未回傳 variables，無法安全同步。`, 502);
-    }
+    if (required) throw new PterodactylError(`Egg ${egg.id} 未回傳 variables，無法安全同步。`, 502);
     return {};
   }
   return Object.fromEntries(
@@ -82,23 +109,35 @@ function parseEggEnvironment(egg) {
   );
 }
 
-async function listNestsWithEggs() {
-  if (env.panelProvider === 'pelican') {
-    const pelicanEggs = await listAll('/eggs', { include: 'variables' });
-    return {
-      nests: [],
-      eggs: pelicanEggs.map((egg) => ({
-        egg_id: egg.id,
-        egg_name: egg.name,
-        egg_nests: 'Pelican',
-        egg_description: egg.description || '',
-        docker_images: egg.docker_images || (egg.docker_image ? { Default: egg.docker_image } : {}),
-        startup_command: egg.startup || Object.values(egg.startup_commands || {})[0] || '',
-        environment: parseEggEnvironment(egg),
-      })),
-    };
+// Upgrading Pterodactyl to 2.0 turns each Nest into a tag, so that tag keeps the Egg in its old group.
+function eggGroup(egg) {
+  const tags = listAttrs(egg.relationships?.tags);
+  return (tags.find((tag) => tag.legacy_nest_id) || tags[0])?.name || '';
+}
+
+async function listEggsWithoutNests() {
+  const pelican = env.panelProvider === 'pelican';
+  const eggs = await listAll('/eggs', { include: pelican ? 'variables' : 'variables,tags' });
+  return eggs.map((egg) => ({
+    egg_id: egg.id,
+    egg_name: egg.name,
+    egg_nests: pelican ? 'Pelican' : eggGroup(egg),
+    egg_description: egg.description || '',
+    docker_images: egg.docker_images || (egg.docker_image ? { Default: egg.docker_image } : {}),
+    startup_command: egg.startup || Object.values(egg.startup_commands || {})[0] || '',
+    environment: parseEggEnvironment(egg, true),
+  }));
+}
+
+async function listEggs() {
+  if (env.panelProvider === 'pelican') return listEggsWithoutNests();
+  let nests;
+  try {
+    nests = await listAll('/nests');
+  } catch (error) {
+    if (error.statusCode === 404) return listEggsWithoutNests();
+    throw error;
   }
-  const nests = await listAll('/nests');
   const eggs = [];
   for (const nest of nests) {
     const nestEggs = await listAll(`/nests/${nest.id}/eggs`, { include: 'variables' });
@@ -114,7 +153,7 @@ async function listNestsWithEggs() {
       });
     }
   }
-  return { nests, eggs };
+  return eggs;
 }
 
 function normalizeServer(server) {
@@ -430,13 +469,14 @@ async function serverAction(server, action) {
 
 module.exports = {
   PterodactylError,
+  adminPageUrl,
   createServer,
   ensurePanelUser,
   generatePassword,
   getRootAdminProfileReview,
   getServer,
   isConfigured,
-  listNestsWithEggs,
+  listEggs,
   listNodes,
   listServers,
   resetPassword,

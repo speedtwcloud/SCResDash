@@ -41,8 +41,9 @@ async function detectPanel(config) {
   const eggs = await probe('/eggs');
   if (eggs && users.data.some((item) => Object.hasOwn(attrs(item), 'is_managed_externally'))) return 'pelican';
   const nests = await probe('/nests');
-  if (eggs && !nests) return 'pelican';
   if (nests && !eggs) return 'pterodactyl';
+  // Pterodactyl 2.0 also lists Eggs without Nests, but only Pterodactyl has Locations.
+  if (eggs && !nests) return await probe('/locations') ? 'pterodactyl' : 'pelican';
   throw new Error('Panel detection is ambiguous. No changes were made; check API permissions and panel version.');
 }
 

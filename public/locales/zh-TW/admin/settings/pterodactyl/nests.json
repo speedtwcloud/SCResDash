@@ -1,7 +1,7 @@
 {
   "admin.nests.actions": "操作",
   "admin.nests.delete": "刪除",
-  "admin.nests.deleteConfirmBody": "只有沒有伺服器紀錄的 Egg 可以刪除。旗下沒有 Egg 的 Nest 會自然不再顯示。",
+  "admin.nests.deleteConfirmBody": "只有沒有伺服器紀錄的 Egg 可以刪除。",
   "admin.nests.deleteConfirmTitle": "刪除 Egg？",
   "admin.nests.deleted": "Egg 已刪除",
   "admin.nests.description": "說明",
@@ -11,13 +11,9 @@
   "admin.nests.id": "ID",
   "admin.nests.openPanel": "前往 Panel",
   "admin.nests.status": "狀態",
-  "admin.nests.subtitle": "依照 Nest 分組管理可建立的 Eggs。",
-  "admin.nests.eggsSubtitle": "管理從 Pelican 同步的 Eggs。",
-  "admin.nests.eggsTitle": "Eggs",
-  "admin.nests.sync": "從 Pterodactyl 同步 Nests / Eggs",
-  "admin.nests.syncEggs": "從 Pelican 同步 Eggs",
-  "admin.nests.synced": "已同步 {nests} 個 Nest、{eggs} 個 Egg",
-  "admin.nests.syncedEggs": "已同步 {eggs} 個 Egg",
-  "admin.nests.title": "Nests / Eggs",
+  "admin.nests.subtitle": "管理從面板同步的 Eggs，選擇會員可以建立哪些。",
+  "admin.nests.sync": "從面板同步 Eggs",
+  "admin.nests.synced": "已同步 {eggs} 個 Egg",
+  "admin.nests.title": "Eggs",
   "admin.nests.uncategorized": "未分類"
 }

@@ -288,7 +288,7 @@ class Setup {
     if (url && (values.PANEL_APPLICATION_API_KEY || values.PTERODACTYL_APPLICATION_API_KEY || values.PELICAN_APPLICATION_API_KEY)) {
       return this.done('Already set: {value}', { value: url });
     }
-    console.log(this.t('Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read nests and locations.'));
+    console.log(this.t('Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read locations, and version 1.x nests as well.'));
     const result = await require('./migrate-panel').main(['--start-on-completion', isOn(values.PANEL_SERVER_START_ON_COMPLETION || 'true') ? 'true' : 'false'], { prompts: this.prompts, setup: true, t: this.t });
     if (!result) return false;
     this.done('Connected to {provider}: {url}', { provider: result.provider === 'pelican' ? 'Pelican' : 'Pterodactyl', url: result.panelUrl });

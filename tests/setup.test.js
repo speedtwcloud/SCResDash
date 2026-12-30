@@ -209,6 +209,11 @@ test('setup:check names what is wrong, where to fix it, and changes nothing', as
   assert.equal(fs.readFileSync(dash.file('.env'), 'utf8'), before);
   for (const secret of ['good-secret', 'good-bot', 'good-key']) assert.equal(output.includes(secret), false);
 
+  // Pterodactyl 2.0 has no Nests. Older Dash versions saved such a panel as Pelican.
+  fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, panelVersion: 2 }));
+  assert.match((await dash.check()).output, /Pterodactyl 有回應/);
+  assert.match((await dash.check({ PANEL_PROVIDER: 'pelican' })).output, /這個面板是 Pterodactyl[^]*npm run environment:panel/);
+
   fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, loginPage: true }));
   assert.match((await dash.check()).output, /不像 Pterodactyl 或 Pelican/);
   // A server that does not answer is not a wrong setting, but not a passed check either.

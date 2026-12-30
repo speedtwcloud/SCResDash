@@ -187,7 +187,10 @@ async function checkPanel() {
     return data;
   };
   const endpoints = ['/users', '/servers', '/nodes', ...(env.panelProvider === 'pelican' ? ['/eggs'] : ['/nests', '/locations'])];
-  const answers = await Promise.all(endpoints.map((endpoint) => first(endpoint).then((data) => ({ endpoint, data }), (error) => ({ endpoint, error }))));
+  // Pterodactyl 2.0 lists Eggs without Nests.
+  const read = (endpoint) => first(endpoint).then((data) => ({ endpoint, data }),
+    (error) => (endpoint === '/nests' && error.statusCode === 404 ? read('/eggs') : { endpoint, error }));
+  const answers = await Promise.all(endpoints.map(read));
   const node = answers.find(({ endpoint }) => endpoint === '/nodes').data?.[0];
   const nodeId = (node?.attributes || node)?.id;
   if (nodeId) answers.push(await first(`/nodes/${nodeId}/allocations`).then((data) => ({ data }), (error) => ({ endpoint: '/allocations', error })));
@@ -202,6 +205,10 @@ async function checkPanel() {
     return [item(away ? 'unknown' : 'fail', '{provider} ({url}): {reason}', { provider, url: config.panelUrl, reason }, fix)];
   }
   if (denied.length) return [item('fail', 'The {provider} API key may not read {list}. Create a key with these permissions.', { provider, list: denied.map(({ endpoint }) => endpoint.slice(1)).join(', ') }, fix)];
+  // Dash v1.0.0 and older took Pterodactyl 2.0 for Pelican. Only Pterodactyl has Locations.
+  if (provider === 'Pelican' && await first('/locations').then(() => true, (error) => error.statusCode === 403)) {
+    return [item('fail', 'The settings say Pelican, but this panel is Pterodactyl. Stop Dash and connect the panel again.', {}, 'npm run environment:panel')];
+  }
   return [
     item('ok', '{provider} answers and the API key can read everything Dash needs.', { provider }),
     ...(config.panelUrl.startsWith('https:') || isLoopbackHost(new URL(config.panelUrl).hostname) ? []

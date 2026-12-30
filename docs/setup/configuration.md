@@ -174,7 +174,7 @@ Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交�
 | 權限 | 項目 |
 | --- | --- |
 | 讀取與寫入 | 使用者（Users）、伺服器（Servers） |
-| 讀取 | 節點（Nodes）、Allocations、Eggs。Pterodactyl 另需 Nests 和 Locations |
+| 讀取 | 節點（Nodes）、Allocations、Eggs。Pterodactyl 另需 Locations，1.x 還需要 Nests |
 
 在新站設定填入面板的首頁網址，例如 `https://panel.example.com`，再貼上金鑰。面板類型會自動判斷。Pterodactyl 只有一個 Location 時會直接使用，有多個時再從清單選擇。
 

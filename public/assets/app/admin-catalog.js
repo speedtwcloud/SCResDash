@@ -85,15 +85,14 @@ export function syncNodeDraft(row) {
 
 export async function adminNestsPage() {
   const { provider, eggs } = await api('/api/admin/settings/pterodactyl/nests');
-  const pelican = provider === 'pelican';
-  const title = t(pelican ? 'admin.nests.eggsTitle' : 'admin.nests.title');
-  const sync = html`<button class="primary" type="button" data-sync-eggs>${icon('refresh')} ${t(pelican ? 'admin.nests.syncEggs' : 'admin.nests.sync')}</button>`;
+  const title = t('admin.nests.title');
+  const sync = html`<button class="primary" type="button" data-sync-eggs>${icon('refresh')} ${t('admin.nests.sync')}</button>`;
   const table = rows => adminTable(title, ['admin.nests.egg', 'admin.nests.description', 'admin.nests.status', 'admin.nests.actions'],
     rows, eggCells, { actions: true, kind: 'eggs', rowAttributes: egg => html`data-egg-id="${egg.egg_id}"` });
   return html`
-    ${adminHead(title, t(pelican ? 'admin.nests.eggsSubtitle' : 'admin.nests.subtitle'), adminPageActions('/admin/settings/panel', sync))}
+    ${adminHead(title, t('admin.nests.subtitle'), adminPageActions('/admin/settings/panel', sync))}
     <section class="admin-table-panel">
-      <p class="admin-surface-meta">${pelican ? 'Pelican' : 'Pterodactyl'} · ${t('admin.ui.eggCount', { count: number(eggs.length) })}</p>
+      <p class="admin-surface-meta">${provider === 'pelican' ? 'Pelican' : 'Pterodactyl'} · ${t('admin.ui.eggCount', { count: number(eggs.length) })}</p>
       ${adminCollection('eggs', eggs, table, {
         searchable: egg => [egg.egg_id, egg.egg_name, egg.egg_description, egg.egg_nests],
         filters: [activationFilter(t('admin.nests.status'))],
@@ -102,22 +101,14 @@ export async function adminNestsPage() {
     </section>`;
 }
 
-function panelEggUrl(eggId) {
-  const panel = state.bootstrap.config.links.panel;
-  if (!panel || panel === '#') return '';
-  if (state.bootstrap.config.panel_provider === 'pelican') return panel;
-  return `${panel.replace(/\/+$/, '')}/admin/nests/egg/${encodeURIComponent(eggId)}`;
-}
-
 function eggCells(egg) {
-  const url = panelEggUrl(egg.egg_id);
   return [
     html`<strong>${egg.egg_name}</strong>
       <small class="table-note">${egg.egg_nests || t('admin.nests.uncategorized')} · ${t('admin.nests.id')} ${egg.egg_id}</small>`,
     egg.egg_description ? adminLongText(egg.egg_description, egg.egg_name) : '-',
     badge(egg.is_active === 1),
     html`<div class="table-actions">
-        ${url && adminIconLink('external', t('admin.nests.openPanel'), egg.egg_name, url)}
+        ${egg.admin_url && adminIconLink('external', t('admin.nests.openPanel'), egg.egg_name, egg.admin_url)}
         ${adminActiveToggle(egg.is_active === 1, egg.egg_name, 'data-admin-egg-toggle')}
         ${adminDeleteAction(t('admin.nests.delete'), egg.egg_name, 'data-admin-egg-delete', egg.server_count)}
       </div>`,
