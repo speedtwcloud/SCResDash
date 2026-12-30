@@ -14,20 +14,19 @@
 ```sh
 git clone https://github.com/<你的帳號>/SCResDash.git
 cd SCResDash
-git remote add upstream https://github.com/speedtwcloud/SCResDash.git
 git switch -c my-change
 npm ci
 ```
 
-已有專案寫入權限時，可以直接 clone 原始儲存庫，不需要 fork 和 `upstream`。
+已有專案寫入權限時，可以直接 clone 原始儲存庫，不需要 fork。
 
 啟動預覽，再打開終端機印出的登入網址：
 
 ```sh
-npm run ui:preview -- --role admin --port 0
+npm run ui:preview
 ```
 
-預覽使用測試帳號和暫存的 SQLite，只接受本機連線，不需要 `.env`、Discord 或面板。`--role user` 會以一般會員登入，結束按 Ctrl+C。要擷取畫面比對，使用 `npm run ui:audit`，做法見 [隔離預覽與取證](contributing/ai/guide.md#瀏覽器與本機測試帳號)。
+預覽使用測試帳號和暫存的 SQLite，只接受本機連線，不需要 `.env`、Discord 或面板。結束按 Ctrl+C。要以一般會員登入，執行 `npm run ui:preview -- --role user`。埠號 3110 被占用時，加上 `--port 0`。要擷取畫面比對，使用 `npm run ui:audit`，做法見 [隔離預覽與取證](contributing/ai/guide.md#瀏覽器與本機測試帳號)。
 
 Windows PowerShell 若阻擋 `npm.ps1`，將 `npm` 改成 `npm.cmd`。
 
@@ -49,10 +48,10 @@ git diff --check
 
 | 指令 | 檢查內容 |
 | --- | --- |
-| `npm run check` | JavaScript、JSON 語法，以及兩種語言的內容是否一致 |
+| `npm run check` | JavaScript、JSON 語法，以及兩種語言的檔案、鍵與變數是否一致 |
 | `npm run typecheck` | 前端模組的型別，不會產生檔案 |
 | `npm test` | 自動化測試，使用獨立的暫存 SQLite 與本機 HTTP 伺服器 |
-| `npm run check:docs` | 文件的連結、標題與路徑，以及中英文建置指南的指令是否一致 |
+| `npm run check:docs` | 文件的連結、標題與路徑，以及英文建置指南的指令是否都和中文版相同 |
 
 PR 會由 GitHub Actions 再執行一次前四項，並在全新的 MySQL 8 上照文件安裝一次。完整的 MySQL 測試、真實的 Discord 與面板連線不在自動檢查內，改到這些部分時請在 PR 說明你怎麼確認。
 

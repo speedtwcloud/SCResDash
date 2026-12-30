@@ -37,7 +37,7 @@ export async function adminPterodactylPage() {
       </details>`, 'link')}
     ${adminRouteGroup('admin.pterodactyl.management.title', `
       ${adminOption('/admin/settings/panel/nodes', t('admin.pterodactyl.nodes.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.nodes) }), 'server')}
-      ${adminOption('/admin/settings/panel/eggs', t(data.provider === 'pelican' ? 'admin.pterodactyl.nests.eggsTitle' : 'admin.pterodactyl.nests.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.eggs) }), 'gift')}
+      ${adminOption('/admin/settings/panel/eggs', t('admin.pterodactyl.nests.title'), t('admin.pterodactyl.localCount', { count: number(data.counts.eggs) }), 'gift')}
     `)}`;
 }
 

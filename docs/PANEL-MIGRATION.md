@@ -6,7 +6,7 @@
 
 | 你要做的事 | 怎麼做 |
 | --- | --- |
-| 新站第一次連接面板 | 依 [建置指南](SETUP.md) 執行 `npm --silent run setup`，不需要本頁的步驟 |
+| 新站第一次連接面板 | 依 [建置指南](SETUP.md) 執行 `npm run setup`，不需要本頁的步驟 |
 | 只換 API key、Location 或啟動選項 | 執行 [設定精靈](#設定精靈)，節點、Egg 與登入狀態都會保留 |
 | 換到另一套面板，或面板換了網址 | 先完成面板端的遷移，再依 [更換面板](#更換面板) 重綁資料 |
 | 先確認能不能遷移，不寫入 | 執行精靈時加上 `-- --dry-run` |
@@ -16,17 +16,20 @@
 
 ## 準備
 
-- 站點已有 `.env` 與資料庫。從舊版升級的 MySQL 站點，請先備份並執行 `npm run db:init`，補上精靈需要的資料表與欄位。
-- 一把 Application API Key，可以讀取 users、servers、Egg 與 Nest，並更新 users。Pterodactyl 另外需要讀取 locations。要讓新會員登入時自動建立面板帳號，還需要建立 users 的權限。
+- 站點已有 `.env` 與資料庫。
+- 一把 Application API Key，可以讀取 users、servers 與 Egg，並更新 users。Pterodactyl 另外需要讀取 locations，1.x 還要能讀取 Nest。要讓新會員登入時自動建立面板帳號，還需要建立 users 的權限。
 - 一段可以停止 Dash 的時間。面板與資料庫是分開寫入的，套用前要停止所有 Dash 程序。
 
 ## 設定精靈
 
-以 `dash` 帳號在安裝目錄執行。預檢時 Dash 可以繼續運作。
+用 root 執行。預檢時 Dash 可以繼續運作。
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:panel'
+cd /var/www/scresdash
+npm run environment:panel
 ```
+
+v1.0.0 與更早的站點要在 `npm` 前面加上 `sudo -u dash`，否則 `.env` 會屬於 root，Dash 讀不到。
 
 1. 輸入面板根網址，例如 `https://panel.example.com`，不要加上 `/admin`、`/api` 或其他路徑。提示以括號顯示目前值，按 Enter 沿用。
 2. 輸入 Application API Key，輸入與貼上都不會顯示。已有金鑰時顯示 `************`，按 Enter 沿用。換到另一套面板時，請輸入新面板的金鑰。直接按 Enter 會把原本的金鑰送到新網址。
@@ -40,7 +43,7 @@ sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:p
 檢查失敗、選擇取消或按 Ctrl+C，都不會寫入設定。只想檢查時加上 `--dry-run`，不會詢問是否套用，也不建立備份：
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:panel -- --dry-run'
+npm run environment:panel -- --dry-run
 ```
 
 預檢無法確認 API key 的寫入權限，權限不足會在套用時才發現。套用後重新啟動 Dash。
@@ -59,16 +62,24 @@ sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:p
 
 Pelican 換到 Pterodactyl 也使用相同步驟。
 
+## Pterodactyl 升級到 2.0
+
+v1.0.0 與更早的 Dash 不支援 Pterodactyl 2.0，請先更新 Dash 再升級面板。網址與金鑰不變時，Dash 的設定不用修改，也不用重新啟動。
+
+v1.0.0 連接 2.0 時會誤存成 Pelican，會員無法建立面板帳號與伺服器。更新 Dash 後停止服務，再執行一次[設定精靈](#設定精靈)就會改正。
+
 ## 無人值守執行
 
-腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢，但預檢也會把金鑰送到目標網址，請先確認網址正確。
+以下指令用 root 在安裝目錄執行。腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢，但預檢也會把金鑰送到目標網址，請先確認網址正確。
 
 換面板時，新的金鑰要用另一個變數名稱。`.env` 會先載入，用 `PANEL_APPLICATION_API_KEY` 而忘了設定新值時，送出的會是舊面板的金鑰。
 
 ```sh
-npm --silent run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY --dry-run
-npm --silent run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY --apply
+export TARGET_PANEL_API_KEY="新面板的金鑰"
+npm run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY
 ```
+
+預檢沒有問題後停止 Dash，在同一個 `npm` 指令後面加上 `--apply` 寫入。用 `sudo -u dash` 執行時要再加上 `--preserve-env=TARGET_PANEL_API_KEY`，否則環境變數不會帶過去。
 
 | 參數 | 說明 |
 | --- | --- |
@@ -123,13 +134,13 @@ npm --silent run environment:panel -- --non-interactive --url https://target.exa
 | --- | --- | --- |
 | external_id | Discord ID | 同左 |
 | username | Discord 使用者名稱 | 同左 |
-| first_name / last_name | 站點名稱 / Discord ID | 不傳送 |
+| first_name / last_name | `.env` 的 `DASH_NAME`（預設 `SCResDash`）/ Discord ID | 不傳送 |
 | is_managed_externally | 不傳送 | `true` |
 
 - **身分以 external ID 為準。** 沒有 external ID 時，才比對舊版以 Discord ID 建立的 username 與 email。已綁定其他 external ID 的帳號不會被接管，名稱相同也不行。
 - **名稱使用 Discord 帳號的使用者名稱**，不是顯示名稱，並存成小寫。會員更改顯示名稱不會影響面板帳號。
 - **名稱不能使用時加上末 4 碼。** 名稱已被其他帳號使用，或不符合 Pterodactyl 規則時，改用 `<名稱>-<Discord ID 末 4 碼>`，例如 `ab-5678`。Pterodactyl 要求至少 3 個字元，頭尾是英數字，Dash 會先去掉頭尾的符號，去掉後沒有字元時使用 Discord ID。兩個名稱都被佔用時登入同步會失敗，要先在面板處理佔用的帳號。
-- **升級後還沒重新登入的會員**，既有面板帳號會保留原本的名稱，下次登入時才改成 Discord 使用者名稱。密碼與面板權限不變，也可以改用 email 登入面板。
+- **升級後還沒重新登入的會員**，既有面板帳號會保留原本的名稱，下次登入或套用設定精靈時才改成 Discord 使用者名稱。密碼與面板權限不變，也可以改用 email 登入面板。
 - **既有帳號不會重設密碼。** 新建立的帳號會在會員首次登入 Dash 時顯示初始密碼。
 
 ### Root 管理員
@@ -154,6 +165,5 @@ PANEL_SERVER_START_ON_COMPLETION=true
 - **舊設定仍可使用。** `PTERODACTYL_*` 與 `PELICAN_*` 開頭的面板設定會繼續讀取，精靈成功套用後改成共用欄位並移除舊的。只要 `.env` 裡有 `PANEL_APPLICATION_API_KEY`，即使是空值，也會整組使用共用設定，不會混用舊的網址或金鑰。
 - **服務的環境變數優先於 `.env`。** 由 systemd、Docker 或 shell 提供面板設定時，請一併改成相同的欄位再重新啟動，精靈不會修改 `.env` 以外的設定。
 - **資料庫欄位沿用舊名稱。** 伺服器與節點的 `ptero_*` 欄位同時用於兩種面板，實際連接的面板記錄在 `panel_binding`。已有會員或伺服器連結到原本的面板時，直接修改 `.env` 的面板類型或網址，Dash 會拒絕啟動，請改用精靈。
-- **啟動時不一定會更新資料庫結構。** 沒有設定 `DATABASE_AUTO_INIT` 時，SQLite 會自動更新，MySQL 不會。設為 `false` 時兩者都不會。缺少必要欄位時 Dash 會拒絕啟動，並提示執行 `npm run db:init`。一鍵更新會自動執行。
 
 Pelican 的欄位與名稱規則依 [官方 User model](https://github.com/pelican/panel/blob/main/app/Models/User.php)。部署版本的 API 說明可以從面板的 `/docs/api` 查看，見 [官方 API 文件指引](https://pelican.dev/docs/panel/advanced/api-docs/)。

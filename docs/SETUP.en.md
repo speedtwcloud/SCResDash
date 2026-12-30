@@ -2,7 +2,7 @@
 
 [繁體中文](SETUP.md) · [All documents](README.md)
 
-> **The current release is v1.0.0. To install it, follow the [setup guide for v1.0.0](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md) (in Traditional Chinese).** This page is for versions after v1.0.0, which does not have `npm run setup` yet.
+> **This guide installs the latest code from `main`, including changes that are not released yet.** The current release, v1.0.0, does not have `npm run setup`. To install that release, follow the [setup guide for v1.0.0](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md) (in Traditional Chinese).
 >
 > **Before you follow the v1.0.0 guide:** installing `mysql-server` on a server that runs MariaDB removes MariaDB, and a panel on that server stops working. Choose SQLite there, or use MySQL on another server.
 
@@ -14,59 +14,51 @@ This page covers the usual setup. The linked reference pages are in Traditional 
 
 | You need | For |
 | --- | --- |
-| A Linux server and an account with `sudo` | Running Dash. It may be the server that runs your panel |
+| A Linux server with root access | Running Dash. It may be the server that runs your panel |
 | A domain for Dash, for example `dash.example.com` | The address your members open. Discord sign-in needs HTTPS |
 | A working Pterodactyl or Pelican panel and its administrator account | Creating an Application API key. The nodes need free allocations |
 | A Discord account, and permission to manage your Discord server if members have to join it | Creating the application and bot for signing in |
+
+Run all commands as root. If you sign in to the server with another account, switch with `sudo -i` first.
 
 The examples use `https://dash.example.com`, the folder `/var/www/scresdash`, the account `dash` and port `3000`. If you change one of them, change it in every command.
 
 ## 1. Install
 
-Install Node.js 24:
+Install Node.js 24. Ubuntu Server already has `curl`. If your server does not, run `apt install curl` first.
 
 ```bash
-sudo apt update
-sudo apt install -y apt-transport-https ca-certificates curl gnupg git tar gzip
-curl -fsSL https://deb.nodesource.com/setup_24.x -o nodesource_setup.sh &&
-  sudo bash nodesource_setup.sh &&
-  sudo apt install -y nodejs
-node --version
+curl -fsSL https://deb.nodesource.com/setup_24.x | bash -
+apt install -y nodejs
 ```
 
-Create an account that only runs Dash:
+Create an account that only runs Dash, and the folder of the site. Only this account can read `data/`:
 
 ```bash
-sudo useradd --system --user-group \
-  --home-dir /var/www/scresdash/data --shell /usr/sbin/nologin dash &&
-  sudo install -d -m 0750 -o dash -g dash /var/www/scresdash /var/www/scresdash/data /var/www/scresdash/data/images
+useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 ```
 
-Download the latest release, check it and install its dependencies:
+Download the latest code from `main` and install its dependencies. If you already have a site, [update it](#updates) instead.
 
 ```bash
-sudo -u dash -H bash -c '
-  set -e
-  cd /var/www/scresdash
-  if [ -e package.json ]; then echo "Dash is already installed here. Update it instead." >&2; exit 1; fi
-  url=https://github.com/speedtwcloud/SCResDash/releases/latest/download
-  curl -fLO "$url/dash.tar.gz"
-  curl -fLO "$url/dash.tar.gz.sha256"
-  sha256sum -c dash.tar.gz.sha256
-  tar -xzf dash.tar.gz
-  rm dash.tar.gz dash.tar.gz.sha256
-  npm ci --omit=dev
-'
+cd /var/www/scresdash
+curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
+tar -xzf main.tar.gz --strip-components=1
+npm ci --omit=dev
+chown -R dash:dash .
 ```
 
-You should see `dash.tar.gz: OK`.
+The last line gives the files to the `dash` account. Run every later `npm run` command in this folder. It continues as that account by itself, so Dash never runs as root.
+
+If `npm run setup` later says `Missing script: "setup"`, the folder holds v1.0.0. Repeat this download to replace it with the code from `main`.
 
 ## 2. Configure
 
 One command asks about ten questions. Choose English at the first one.
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup'
+cd /var/www/scresdash
+npm run setup
 ```
 
 Every answer is checked before it is saved, and a wrong one is explained and asked again. You can stop with Ctrl+C and run the same command later to continue.
@@ -74,32 +66,30 @@ Every answer is checked before it is saved, and a wrong one is explained and ask
 - **Website.** The public address, starting with `https://`. DNS and the web server can follow later.
 - **Discord sign-in.** The setup shows what to do in the [Discord Developer Portal](https://discord.com/developers/applications) and asks who may sign in. If you let in any Discord account, one person can use several accounts to claim resources again.
 - **Database.** SQLite is right for most sites and needs no preparation. MySQL must be 8.0.19 or newer. **Do not install `mysql-server` on a server that runs MariaDB.** It removes MariaDB, and a Pterodactyl or Pelican panel that uses it stops working. See [MySQL](setup/configuration.md#mysql) for the commands.
-- **Hosting panel.** The address of the panel and an Application API key. The key must read and write users and servers, and read nodes, allocations and Eggs. Pterodactyl also needs to read nests and locations.
+- **Hosting panel.** The address of the panel and an Application API key. The key must read and write users and servers, and read nodes, allocations and Eggs. Pterodactyl also needs to read locations, and version 1.x nests as well.
 
 The setup ends with a check. Continue when it shows no `✗`. The `○` lines are the next steps.
 
 ## 3. Start Dash as a service
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:service' |
-  sudo tee /etc/systemd/system/dash.service
+cd /var/www/scresdash
+npm run setup:service
+cp data/dash.service /etc/systemd/system/
+systemctl enable --now dash
 ```
 
-The command shows the service it wrote. `User=` should be `dash`, and `WorkingDirectory=` and `ExecStart=` should point to the folder of Dash. If you only see an error, fix it and run the command again.
+The `npm` command writes the service for this server and shows it. `User=` should be `dash`. The other two install and start it.
 
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now dash.service
-sudo journalctl -u dash.service -n 50 --no-pager
-```
-
-Run `sudo systemctl restart dash.service` after every change to `.env`.
+Run `systemctl restart dash` after every change to `.env`.
 
 ## 4. Set up HTTPS
 
-Dash only accepts connections from its own server, so a web server passes the visitors on. Point the DNS record of your domain to the server and let TCP 80 and 443 through the firewall.
+Dash only accepts connections from its own server, so a web server or a Cloudflare Tunnel passes the visitors on.
 
-With [Caddy](https://caddyserver.com/docs/automatic-https), add this to `/etc/caddy/Caddyfile`. Caddy gets the certificate by itself. On a new server, install it first with `sudo apt install -y caddy`.
+For a web server, point the DNS record of your domain to the server and let TCP 80 and 443 through the firewall.
+
+With [Caddy](https://caddyserver.com/docs/automatic-https), add this to `/etc/caddy/Caddyfile`. Caddy gets the certificate by itself. On a new server, install it first with `apt install -y caddy`.
 
 ```caddyfile
 dash.example.com {
@@ -108,14 +98,14 @@ dash.example.com {
 ```
 
 ```bash
-sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-sudo systemctl enable --now caddy
-sudo systemctl reload caddy
+systemctl reload caddy
 ```
 
-If the server already runs another web server, for example for your panel, add a site to that one. The reference page has examples for [Nginx](setup/webserver.md#nginx), [Apache](setup/webserver.md#apache) and [Cloudflare Tunnel](setup/webserver.md#cloudflare-tunnel).
+If the server already runs another web server, for example for your panel, add a site to that one. The reference page has examples for [Nginx](setup/webserver.md#nginx) and [Apache](setup/webserver.md#apache).
 
-If the web server runs on another machine or in a container, run `npm --silent run environment:app` as `dash`, set **Listen address** to the internal address of the Dash server, and let the firewall admit only the web server to port 3000.
+A [Cloudflare Tunnel](setup/webserver.md#cloudflare-tunnel) needs no web server and no open ports. Set its service URL to `http://127.0.0.1:3000`.
+
+If the web server runs on another machine or in a container, run `npm run environment:app`, set **Listen address** to the internal address of the Dash server, and let the firewall admit only the web server to port 3000.
 
 ## 5. Sign in and open the site
 
@@ -123,7 +113,8 @@ If the web server runs on another machine or in a container, run `npm --silent r
 2. Make yourself an administrator. Choose **Add admin** and pick your name from the list.
 
    ```bash
-   sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run admin'
+   cd /var/www/scresdash
+   npm run admin
    ```
 
 3. Reload Dash and open the admin console. Test the connection in the panel settings, then sync the nodes and Eggs. **Synced nodes and Eggs are open to members right away.** Switch off the ones you do not want to offer.
@@ -136,7 +127,8 @@ If the web server runs on another machine or in a container, run `npm --silent r
 This lists the state of every setting and the command for whatever is missing. It changes nothing, so you can run it at any time.
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:check'
+cd /var/www/scresdash
+npm run setup:check
 ```
 
 | Symbol | Meaning |
@@ -152,6 +144,8 @@ The last line says "Everything is ready." when you can open the site to members.
 ## Updates
 
 Administrators can install new versions in the admin console. Back up `.env` and `data/` before an update by hand. Details: [one-click updates](UPDATES.md), [updating by hand](RELEASE.md).
+
+A site installed with this guide is newer than v1.0.0. Wait for the next release before you update it, because updating by hand now would put v1.0.0 back.
 
 ## Get help
 

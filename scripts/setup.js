@@ -4,6 +4,7 @@
 // Every part is checked and saved before the next one starts. There is no progress file: what is
 // complete is read from .env and the database, so running it again continues where it stopped, also
 // when some of the settings were made with environment:<category> or by hand.
+if (require.main === module) require('./service-account')({ write: true });
 const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
@@ -15,7 +16,7 @@ const { readOptionalEnvFile, replaceEnvFile, updateEnv, withEnvLock } = require(
 const { categories, databaseFields } = require('./env-settings');
 const { createPrompts } = require('./panel-prompts');
 const { askSetting, initializeDatabase, legacyPlaceholder, newSecret } = require('./setup-env');
-const { asServiceUser, assertServiceAccount, translator } = require('./setup-text');
+const { translator } = require('./setup-text');
 
 const exampleFile = path.join(__dirname, '..', '.env.example');
 const envFile = path.resolve('.env');
@@ -287,7 +288,7 @@ class Setup {
     if (url && (values.PANEL_APPLICATION_API_KEY || values.PTERODACTYL_APPLICATION_API_KEY || values.PELICAN_APPLICATION_API_KEY)) {
       return this.done('Already set: {value}', { value: url });
     }
-    console.log(this.t('Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read nests and locations.'));
+    console.log(this.t('Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read locations, and version 1.x nests as well.'));
     const result = await require('./migrate-panel').main(['--start-on-completion', isOn(values.PANEL_SERVER_START_ON_COMPLETION || 'true') ? 'true' : 'false'], { prompts: this.prompts, setup: true, t: this.t });
     if (!result) return false;
     this.done('Connected to {provider}: {url}', { provider: result.provider === 'pelican' ? 'Pelican' : 'Pterodactyl', url: result.panelUrl });
@@ -306,22 +307,21 @@ class Setup {
       env: { ...this.environment, DASH_DEFAULT_LANGUAGE: this.language }, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true,
     });
     process.exitCode = await new Promise((resolve, reject) => check.once('error', reject).once('close', resolve));
-    console.log(`\n${this.t('Run this again at any time to see what is left to do:')}\n  ${asServiceUser('npm --silent run setup:check')}`);
+    console.log(`\n${this.t('Run this again at any time to see what is left to do:')}\n  npm run setup:check`);
   }
 }
 
 async function main(args = process.argv.slice(2), options = {}) {
   if (args.length) {
-    console.log(`Usage: npm --silent run setup
+    console.log(`Usage: npm run setup
 
 Set up a new site: website address, Discord sign-in, database and hosting panel.
 Finished parts are skipped, so run it again to continue. To change a setting later,
-use npm --silent run environment:setup.`);
+use npm run environment:setup.`);
     if (!['--help', '-h'].includes(args[0])) process.exitCode = 1;
     return;
   }
   if (!options.prompts && !(process.stdin.isTTY && process.stdout.isTTY)) throw new Error('請在終端機執行。/ Run this in a terminal.');
-  assertServiceAccount();
   process.umask(0o077);
   // The service gets its settings from .env. A variable that happens to be set in this terminal must
   // not hide what is saved there, neither here nor in the processes started from here.

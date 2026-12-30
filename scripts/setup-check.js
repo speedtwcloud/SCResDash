@@ -3,6 +3,7 @@
 //
 // The first-time setup runs single parts of it in a separate process (--json), so every answer is
 // checked with the settings and code Dash itself would use, before it is saved.
+if (require.main === module) require('./service-account')();
 const fs = require('node:fs');
 const path = require('node:path');
 const env = require('../src/env');
@@ -13,7 +14,7 @@ const loginSettings = require('../src/services/loginSettings');
 const { panelRequest } = require('../src/services/panelRequest');
 const { openDatabase, tableNames } = require('../src/database');
 const { isLoopbackHost } = require('../src/database/mysqlOptions');
-const { asServiceUser, assertServiceAccount, panelProblem, translator } = require('./setup-text');
+const { panelProblem, translator } = require('./setup-text');
 
 const DOCS = 'https://github.com/speedtwcloud/SCResDash/blob/main/docs';
 const GUIDES = {
@@ -26,11 +27,11 @@ const guide = (name) => `${DOCS}/${GUIDES[name][env.branding.defaultLanguage ===
 const MARKS = { ok: '✓', warn: '!', fail: '✗', unknown: '?', todo: '○' };
 const t = translator(env.branding.defaultLanguage);
 const item = (status, text, values, fix) => ({ status, text: t(text, values), ...(fix ? { fix } : {}) });
-const settings = (category) => asServiceUser(`npm --silent run environment:${category}`);
+const settings = (category) => `npm run environment:${category}`;
 
 function checkWebsite() {
   const items = [];
-  const setup = asServiceUser('npm --silent run setup');
+  const setup = 'npm run setup';
   items.push(env.isProduction ? item('ok', 'Production mode')
     : item('fail', 'NODE_ENV is {mode}, not production.', { mode: env.nodeEnv }, setup));
   if (!env.isProduction && env.allowDevLogin) items.push(item('warn', 'The shared demo sign-in is switched on (ALLOW_DEV_LOGIN).', {}, setup));
@@ -48,7 +49,7 @@ function checkWebsite() {
 
   if (process.platform !== 'win32') {
     const file = path.resolve('.env');
-    if (fs.existsSync(file) && fs.statSync(file).mode & 0o077) items.push(item('warn', 'Other accounts on this computer can read .env.', {}, asServiceUser('chmod 600 .env')));
+    if (fs.existsSync(file) && fs.statSync(file).mode & 0o077) items.push(item('warn', 'Other accounts on this computer can read .env.', {}, 'chmod 600 .env'));
   }
   return items;
 }
@@ -141,7 +142,7 @@ async function databaseState() {
     found = await readDatabase(config).catch((error) => {
       if (error.code !== 'ER_BAD_DB_ERROR') throw error;
       missing = true;
-      return readDatabase({ ...config, database: undefined });
+      return readDatabase({ ...config, database: 'information_schema' }); // Every account may open it.
     });
   } catch (error) {
     return { state: 'unreachable', reason: MYSQL_REASONS[error.code] || error.message };
@@ -164,8 +165,8 @@ function checkDatabase({ state, reason }) {
   const name = config.driver === 'mysql' ? `MySQL ${config.host}:${config.port}/${config.database}` : `SQLite ${config.path}`;
   const result = {
     ready: ['ok', '{name} is ready.'],
-    missing: ['fail', '{name} does not exist yet.', asServiceUser('npm --silent run setup')],
-    empty: ['fail', '{name} is empty.', asServiceUser('npm --silent run setup')],
+    missing: ['fail', '{name} does not exist yet.', 'npm run setup'],
+    empty: ['fail', '{name} is empty.', 'npm run setup'],
     outdated: ['fail', '{name} cannot be used by this version: {reason}', guide('release')],
     unbound: ['fail', '{name} belongs to another panel than the one in .env: {reason}', settings('panel')],
     foreign: ['fail', '{name} holds the tables of another program. Give Dash its own database.', settings('database')],
@@ -178,7 +179,7 @@ function checkDatabase({ state, reason }) {
 async function checkPanel() {
   const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
   const fix = settings('panel');
-  if (!env.activePanel.panelUrl || !env.activePanel.apiKey) return [item('fail', 'No hosting panel is connected yet.', {}, asServiceUser('npm --silent run setup'))];
+  if (!env.activePanel.panelUrl || !env.activePanel.apiKey) return [item('fail', 'No hosting panel is connected yet.', {}, 'npm run setup')];
   const config = { ...env.activePanel, provider: env.panelProvider };
   const first = async (endpoint) => {
     const data = (await panelRequest(config, 'GET', endpoint, null, { per_page: 1 }))?.data;
@@ -186,7 +187,10 @@ async function checkPanel() {
     return data;
   };
   const endpoints = ['/users', '/servers', '/nodes', ...(env.panelProvider === 'pelican' ? ['/eggs'] : ['/nests', '/locations'])];
-  const answers = await Promise.all(endpoints.map((endpoint) => first(endpoint).then((data) => ({ endpoint, data }), (error) => ({ endpoint, error }))));
+  // Pterodactyl 2.0 lists Eggs without Nests.
+  const read = (endpoint) => first(endpoint).then((data) => ({ endpoint, data }),
+    (error) => (endpoint === '/nests' && error.statusCode === 404 ? read('/eggs') : { endpoint, error }));
+  const answers = await Promise.all(endpoints.map(read));
   const node = answers.find(({ endpoint }) => endpoint === '/nodes').data?.[0];
   const nodeId = (node?.attributes || node)?.id;
   if (nodeId) answers.push(await first(`/nodes/${nodeId}/allocations`).then((data) => ({ data }), (error) => ({ endpoint: '/allocations', error })));
@@ -201,6 +205,10 @@ async function checkPanel() {
     return [item(away ? 'unknown' : 'fail', '{provider} ({url}): {reason}', { provider, url: config.panelUrl, reason }, fix)];
   }
   if (denied.length) return [item('fail', 'The {provider} API key may not read {list}. Create a key with these permissions.', { provider, list: denied.map(({ endpoint }) => endpoint.slice(1)).join(', ') }, fix)];
+  // Dash v1.0.0 and older took Pterodactyl 2.0 for Pelican. Only Pterodactyl has Locations.
+  if (provider === 'Pelican' && await first('/locations').then(() => true, (error) => error.statusCode === 403)) {
+    return [item('fail', 'The settings say Pelican, but this panel is Pterodactyl. Stop Dash and connect the panel again.', {}, 'npm run environment:panel')];
+  }
   return [
     item('ok', '{provider} answers and the API key can read everything Dash needs.', { provider }),
     ...(config.panelUrl.startsWith('https:') || isLoopbackHost(new URL(config.panelUrl).hostname) ? []
@@ -224,8 +232,8 @@ function serviceCommands() {
   const file = '/etc/systemd/system/dash.service';
   if (process.platform !== 'linux') return guide('service');
   // A service that is already there may have been changed by hand, so it is not replaced.
-  if (fs.existsSync(file)) return 'sudo systemctl enable --now dash.service\nsudo journalctl -u dash.service -n 50 --no-pager';
-  return `${asServiceUser('npm --silent run setup:service')} | sudo tee ${file}\nsudo systemctl daemon-reload && sudo systemctl enable --now dash.service`;
+  if (fs.existsSync(file)) return 'systemctl enable --now dash\njournalctl -u dash -n 50 --no-pager';
+  return 'npm run setup:service';
 }
 
 async function checkLaunch({ ready }) {
@@ -242,7 +250,7 @@ async function checkLaunch({ ready }) {
   if (!ready) return items;
   const [administrators, nodes, eggs] = [await db.listAdministrators(), await db.listNodes(), await db.listEggs()];
   items.push(administrators.length ? item('ok', 'Administrators: {count}', { count: administrators.length })
-    : item('todo', 'There is no administrator yet. Sign in to Dash once, then run this and choose Add admin.', {}, asServiceUser('npm --silent run admin')));
+    : item('todo', 'There is no administrator yet. Sign in to Dash once, then run this and choose Add admin.', {}, 'npm run admin'));
   items.push(nodes.length && eggs.length ? item('ok', 'Open to members: {nodes} nodes, {eggs} Eggs', { nodes: nodes.length, eggs: eggs.length })
     : item('todo', 'Members cannot create servers yet. Sync the nodes and Eggs in the admin console.', {}, guide('firstLogin')));
   return items;
@@ -259,7 +267,7 @@ const lookups = { 'discord-choices': discordChoices };
 
 async function main(args = process.argv.slice(2)) {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log(`Usage: npm --silent run setup:check
+    console.log(`Usage: npm run setup:check
 
 Check the website, Discord, database and panel settings and what is left to do before
 the site can open. Nothing is changed. Ends with code 1 when something is set up wrong.`);
@@ -269,10 +277,9 @@ the site can open. Nothing is changed. Ends with code 1 when something is set up
   const names = json ? args.slice(1) : Object.keys(sections);
   if (json && Object.hasOwn(lookups, args[1])) return process.stdout.write(JSON.stringify({ [args[1]]: await lookups[args[1]]() }));
   if ((!json && args.length) || !names.every((name) => Object.hasOwn(sections, name))) throw new Error('Use --help to see available options.');
-  if (!json) assertServiceAccount();
   // Without any settings every line would be a problem, so only the first step is named.
   if (!json && !fs.existsSync('.env') && !process.env.SESSION_SECRET) {
-    console.log(`${t('Dash is not set up yet. Start with:')}\n  ${asServiceUser('npm --silent run setup')}`);
+    console.log(`${t('Dash is not set up yet. Start with:')}\n  npm run setup`);
     process.exitCode = 1;
     return;
   }

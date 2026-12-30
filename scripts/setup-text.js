@@ -1,7 +1,5 @@
 // What the setup commands say, and to whom. The English text is the key, so a script stays readable
 // and a missing translation shows English instead of a code.
-const fs = require('node:fs');
-const os = require('node:os');
 
 const chinese = {
   // setup.js
@@ -43,13 +41,12 @@ const chinese = {
   'Back up this database, then run npm run db:init and start the setup again.': '請先備份這個資料庫，執行 npm run db:init，再重新開始設定。',
   'This database already holds a Dash site. Its data was kept.': '這個資料庫已有 Dash 的資料，會保留並沿用。',
   'The database was created.': '資料庫已建立。',
-  'Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read nests and locations.':
-    '在 Pterodactyl 或 Pelican 的管理後台建立 Application API Key。需要的權限：讀取節點、Allocation、Egg，以及讀寫使用者與伺服器。Pterodactyl 另需讀取 Nests 與 Locations。',
+  'Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read locations, and version 1.x nests as well.':
+    '在 Pterodactyl 或 Pelican 的管理後台建立 Application API Key。需要的權限：讀取節點、Allocation、Egg，以及讀寫使用者與伺服器。Pterodactyl 另需讀取 Locations，1.x 還需要 Nests。',
   'Connected to {provider}: {url}': '已連接 {provider}：{url}',
   'Your choice': '請選擇',
   'Choose a listed number.': '請輸入清單中的編號。',
   'Run this again at any time to see what is left to do:': '隨時可以執行這個指令，查看還有什麼沒完成：',
-  'Run this as the account that owns this folder, not as root. Files made by root cannot be read by the service:': '請用這個資料夾的擁有者帳號執行，不要用 root。root 建立的檔案會讓服務讀不到：',
 
   // Questions and answers from the settings wizard
   saved: '已儲存',
@@ -136,8 +133,10 @@ const chinese = {
   'The panel address uses http://, so the API key can be read on the way. Use https:// unless this is a private network.': '面板網址使用 http://，API Key 在傳送途中可能被讀取。除非是私人網路，否則請改用 https://。',
   '{provider} ({url}): {reason}': '{provider}（{url}）：{reason}',
   'The {provider} API key may not read {list}. Create a key with these permissions.': '{provider} 的 API Key 不能讀取 {list}，請建立有這些權限的金鑰。',
+  'The settings say Pelican, but this panel is Pterodactyl. Stop Dash and connect the panel again.': '設定寫的是 Pelican，但這個面板是 Pterodactyl。請停止 Dash，再重新連接面板。',
   '{provider} answers and the API key can read everything Dash needs.': '{provider} 有回應，API Key 能讀取 Dash 需要的資料。',
   '{provider} has no nodes yet. Create one with Wings running and free allocations.': '{provider} 還沒有節點。請建立節點、啟動 Wings，並準備可用的 Allocation。',
+  'Saved as {file}. Start Dash with these commands:': '已存成 {file}。執行以下指令啟動 Dash：',
   'Dash is not running on port {port} yet ({reason}). Set up its service.': 'Dash 還沒在連接埠 {port} 執行（{reason}）。請設定系統服務。',
   'Dash is running on port {port}.': 'Dash 正在連接埠 {port} 執行。',
   '{url} does not lead to Dash yet, as seen from this computer ({reason}). Set up DNS, HTTPS and the web server.': '從這台主機連 {url} 還到不了 Dash（{reason}）。請設定 DNS、HTTPS 與網頁伺服器。',
@@ -187,22 +186,4 @@ function panelProblem(error, t) {
   return t('The panel could not be used: {reason}', { reason: t(error.message) });
 }
 
-// The account that runs Dash usually has no login shell, so its commands are written for the
-// administrator who has to run them through sudo.
-function asServiceUser(command) {
-  if (process.platform !== 'linux') return command;
-  const { username, shell } = os.userInfo();
-  return /\/(?:nologin|false)$/.test(shell || '') ? `sudo -u ${username} -H bash -c 'cd ${process.cwd()} && ${command}'` : command;
-}
-
-function assertServiceAccount() {
-  if (process.getuid?.() !== 0) return;
-  const { uid } = fs.statSync(process.cwd());
-  if (uid === 0) return;
-  const text = 'Run this as the account that owns this folder, not as root. Files made by root cannot be read by the service:';
-  const owner = fs.readFileSync('/etc/passwd', 'utf8').split('\n').map((line) => line.split(':')).find((fields) => Number(fields[2]) === uid)?.[0] || `#${uid}`;
-  const command = `npm --silent run ${process.env.npm_lifecycle_event || 'setup'}`;
-  throw new Error(`${translator('zh-TW')(text)}\n${text}\n  sudo -u ${owner} -H bash -c 'cd ${process.cwd()} && ${command}'`);
-}
-
-module.exports = { asServiceUser, assertServiceAccount, chinese, panelProblem, translator };
+module.exports = { chinese, panelProblem, translator };

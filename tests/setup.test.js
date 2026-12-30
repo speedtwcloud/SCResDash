@@ -187,7 +187,7 @@ test('setup:check names what is wrong, where to fix it, and changes nothing', as
   const dash = site(t);
   const empty = await dash.check();
   assert.equal(empty.code, 1);
-  assert.match(empty.output, /^Dash 還沒設定，請先執行：\n  npm --silent run setup\n$/);
+  assert.match(empty.output, /^Dash 還沒設定，請先執行：\n  npm run setup\n$/);
   const half = await dash.check({ SESSION_SECRET: 'x'.repeat(32) });
   assert.match(half.output, /NODE_ENV 是 development/);
   assert.match(half.output, /還沒建立/);
@@ -208,6 +208,11 @@ test('setup:check names what is wrong, where to fix it, and changes nothing', as
   assert.match(output, /需要修正：2 項/);
   assert.equal(fs.readFileSync(dash.file('.env'), 'utf8'), before);
   for (const secret of ['good-secret', 'good-bot', 'good-key']) assert.equal(output.includes(secret), false);
+
+  // Pterodactyl 2.0 has no Nests. Older Dash versions saved such a panel as Pelican.
+  fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, panelVersion: 2 }));
+  assert.match((await dash.check()).output, /Pterodactyl 有回應/);
+  assert.match((await dash.check({ PANEL_PROVIDER: 'pelican' })).output, /這個面板是 Pterodactyl[^]*npm run environment:panel/);
 
   fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, loginPage: true }));
   assert.match((await dash.check()).output, /不像 Pterodactyl 或 Pelican/);
@@ -254,7 +259,8 @@ test('setup:service fills in the folder, account and Node.js of the installation
   assert.throws(() => unit({ ...values, directory: '/var/www/my dash' }), /without spaces/);
 });
 
-test('every guide the check links to exists in both languages', () => {
+// 發布封包不含 docs/，在封包內跳過。
+test('every guide the check links to exists in both languages', { skip: !fs.existsSync(path.join(root, 'docs')) }, () => {
   const source = fs.readFileSync(path.join(root, 'scripts/setup-check.js'), 'utf8');
   const links = [...source.match(/const GUIDES = \{[\s\S]*?\n\};/)[0].matchAll(/'([^']+\.md)(?:#([^']+))?'/g)];
   assert.equal(links.length, 8);
@@ -278,7 +284,7 @@ test('panel problems say what to do and every setup text is translated', () => {
   const missing = new Set();
   const need = (text) => { if (!Object.hasOwn(chinese, text)) missing.add(text); };
   // Everything these files say is a sentence in single quotes.
-  for (const file of ['setup.js', 'setup-check.js']) {
+  for (const file of ['setup.js', 'setup-check.js', 'setup-service.js']) {
     for (const [, text] of fs.readFileSync(path.join(root, 'scripts', file), 'utf8').matchAll(/'((?:(?!Use --help|SELECT |Panel did not return)[A-Z{]|1\.)[^'\n]* [^'\n]*)'/g)) need(text.replaceAll('\\n', '\n'));
   }
   for (const [, text] of fs.readFileSync(path.join(root, 'scripts/setup-text.js'), 'utf8').matchAll(/(?:return t\(|\? |: )'([A-Z][^'\n]*\.)'[,);\n]/g)) need(text);
@@ -288,5 +294,39 @@ test('panel problems say what to do and every setup text is translated', () => {
   assert.deepEqual([...missing], []);
   for (const [english, text] of Object.entries(chinese)) {
     assert.deepEqual((text.match(/\{\w+\}/g) || []).sort(), (english.match(/\{\w+\}/g) || []).sort(), english);
+  }
+});
+
+test('commands started by root continue as the owner of the folder', (t) => {
+  const useServiceAccount = require('../scripts/service-account');
+  const calls = [];
+  const names = ['getuid', 'initgroups', 'setgroups', 'setgid', 'setuid'];
+  const [own, environment] = [names.map((name) => Object.getOwnPropertyDescriptor(process, name)), { ...process.env }];
+  t.after(() => {
+    names.forEach((name, index) => (own[index] ? Object.defineProperty(process, name, own[index]) : delete process[name]));
+    for (const name of ['HOME', 'USER', 'LOGNAME']) if (environment[name] === undefined) delete process.env[name]; else process.env[name] = environment[name];
+  });
+  for (const name of names) process[name] = (...args) => { calls.push([name, ...args]); return 0; };
+  const owner = { uid: 995, gid: 33 };
+  t.mock.method(fs, 'statSync', () => owner);
+  t.mock.method(fs, 'readFileSync', () => 'root:x:0:0:root:/root:/bin/bash\ndash:x:995:994::/srv/dash/data:/usr/sbin/nologin\n');
+  useServiceAccount();
+  assert.deepEqual(calls.splice(0), [['getuid'], ['initgroups', 'dash', 994], ['setgid', 994], ['setuid', 995]]);
+  assert.equal(process.env.HOME, '/srv/dash/data');
+  owner.uid = 996;
+  useServiceAccount();
+  assert.deepEqual(calls.splice(0), [['getuid'], ['setgroups', [33]], ['setgid', 33], ['setuid', 996]]);
+  owner.uid = 0;
+  useServiceAccount();
+  assert.deepEqual(calls, [['getuid']]);
+});
+
+test('every command for site owners hands over to the service account first', () => {
+  const { scripts } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const files = new Set(Object.entries(scripts).filter(([name]) => /^(?:setup|environment|db|admin|api|login)(?::|$)/.test(name)).map(([, command]) => command.match(/scripts\/[\w-]+\.js/)[0]));
+  assert.equal(files.size, 9);
+  for (const file of files) {
+    const [first] = fs.readFileSync(path.join(root, file), 'utf8').split(/\r?\n/).slice(1).filter((line) => !line.startsWith('//'));
+    assert.match(first, /^if \(require\.main === module\) require\('\.\/service-account'\)\(/, file);
   }
 });

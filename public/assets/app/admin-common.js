@@ -116,7 +116,7 @@ export function badge(value, goodText = t('common.enabled'), badText = t('common
 
 export function statusBadge(status) {
   const info = localizedStatusInfo(status || {}, status?.key || 'normal');
-  const tone = { normal: 'success', banned: 'danger', suspended: 'warning', incomplete: 'warning', installing: 'info', pendingClaim: 'warning', panelMissing: 'danger', recreateFailed: 'danger' };
+  const tone = { normal: 'success', banned: 'danger', suspended: 'warning', incomplete: 'warning', installing: 'info', pendingClaim: 'warning', panelMissing: 'danger', recreateFailed: 'danger', installFailed: 'danger' };
   return adminStatus(info.label, tone[info.key], info.detailText);
 }
 

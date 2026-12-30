@@ -37,7 +37,7 @@ sources:
     resource: repo://tests/mysql-reconnect.test.js
   - id: openwiki-source-d8d0039f782ba050267f2012
     resource: repo://tests/redeem.test.js
-generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
+generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 ---
 
 # 伺服器、資源配額與代幣流程

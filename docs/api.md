@@ -9,15 +9,12 @@
 ## 快速開始
 
 1. 以管理員登入，開啟 **管理員控制台 → 系統設定 → Dash API**（`/admin/settings/api`）。
-2. 在 **建立 API 金鑰** 填入名稱，選擇有效期限和權限。第一次試用保留預設勾選的「讀取服務狀態」即可。
+2. 切換到 **API 金鑰** 分頁，按 **建立 API 金鑰**，填入名稱，選擇有效期限和權限。第一次試用保留預設勾選的「讀取服務狀態」即可。
 3. 立即複製 key。完整的 key 只顯示這一次。
-4. 在呼叫端設定網址與 key，再驗證是否可用。`DASH_URL` 是 Dash 的公開網址，不含 `/api/v1`。
+4. 換成你的網址和 key，驗證是否可用：
 
    ```bash
-   export DASH_URL="https://dash.example.com"
-   read -rs DASH_API_KEY && export DASH_API_KEY   # 貼上 key 後按 Enter，畫面不會顯示
-
-   curl "$DASH_URL/api/v1/auth/verify" -H "Authorization: Bearer $DASH_API_KEY"
+   curl https://dash.example.com/api/v1/auth/verify -H "Authorization: Bearer 你的 key"
    ```
 
 成功時會回傳這把 key 的名稱、權限與期限：
@@ -53,18 +50,13 @@
 
 Dash 只保存 key 的 SHA-256 雜湊。key 與 `SESSION_SECRET` 無關，重新啟動或更換 `SESSION_SECRET` 都不影響。
 
-也可以在主機上管理 key。先切換到 `dash` 帳號與安裝目錄，再執行需要的指令：
+也可以用 root 在主機的安裝目錄管理 key：
 
 ```bash
-sudo -u dash -H bash
-cd /var/www/scresdash
-```
-
-```bash
-npm --silent run api:keys -- create <管理員的 Discord ID> "會員服務" "status:read,users:read,coins:write" 90 60
-npm --silent run api:keys -- list
-npm --silent run api:keys -- rotate <管理員的 Discord ID> <key ID>
-npm --silent run api:keys -- revoke <管理員的 Discord ID> <key ID>
+npm run api:keys -- create <管理員的 Discord ID> "會員服務" "status:read,users:read,coins:write" 90 60
+npm run api:keys -- list
+npm run api:keys -- rotate <管理員的 Discord ID> <key ID>
+npm run api:keys -- revoke <管理員的 Discord ID> <key ID>
 ```
 
 `create` 最後兩個參數可以省略，依序是有效天數（1–3650 或 `never`，預設 90）與每分鐘上限。`create` 和 `rotate` 會在輸出的 `token` 欄位顯示一次完整的 key，不要把輸出寫進公開的日誌。
@@ -166,11 +158,11 @@ POST /api/v1/redeem-codes
 
 ```json
 {
-  "code": "WELCOME-2026",
+  "code": "EVENT-100",
   "type": "reusable",
   "max_uses": 100,
   "valid_from": null,
-  "valid_until": "2026-12-31T23:59:59Z",
+  "valid_until": "2030-12-31T23:59:59Z",
   "rewards": { "coin": 100, "ram": 1024, "server": 1 }
 }
 ```
@@ -180,7 +172,7 @@ POST /api/v1/redeem-codes
 | `code` | 4–64 個英數字、`_` 或 `-`，儲存時轉為大寫。省略或留空時自動產生 |
 | `type` | `single`（預設）全站只能兌換一次；`reusable` 可由不同會員兌換。每位會員對同一組代碼最多兌換一次 |
 | `max_uses` | 全站的兌換次數上限，預設 1，0 代表不限。要讓多人兌換 `reusable`，請設為大於 1 或 0 |
-| `valid_from`、`valid_until` | 包含時區的 ISO 日期字串，或 `null`。結束不能早於開始 |
+| `valid_from`、`valid_until` | 包含時區的 ISO 日期字串，或 `null`。結束不能早於開始。結束時間已經過去也會建立，但沒有人能兌換 |
 | `rewards` | 可包含 `coin`、`cpu`、`ram`、`disk`、`databases`、`backup`、`port`、`server`，單位同上表。`port` 加到 `additional_port`，`server` 加到 `max_server` |
 
 `max_uses` 與每一項獎勵都是 0–1,000,000,000 的整數。
@@ -222,11 +214,11 @@ POST /api/v1/logs
 
 ### 稽核紀錄
 
-除了維護期間，每個回應都有 `X-Request-Id` 標頭，JSON 回應另有相同的 `request_id`，查問題時請提供這個 ID。通過 key 驗證的呼叫會記錄 key ID、端點、時間、HTTP 狀態與來源 IP，保留 90 天，後台顯示最新 100 筆。紀錄不含完整的 key、請求內容或網址參數。
+除了維護期間，v1 的每個回應都有 `X-Request-Id` 標頭，查問題時請提供這個 ID。通過 key 驗證的呼叫會記錄 key ID、端點、時間、HTTP 狀態與來源 IP，保留 90 天，後台顯示最新 100 筆。紀錄不含完整的 key、請求內容或網址參數。
 
 ## 設定
 
-在安裝目錄以 `dash` 帳號執行 `npm --silent run environment:api`，或直接修改 `.env` 後重新啟動。
+在安裝目錄執行 `npm run environment:api`，或直接修改 `.env` 後重新啟動。
 
 | 設定 | 用途 |
 | --- | --- |
@@ -272,7 +264,12 @@ API key 存在 Dash 使用的資料庫，不放在 `.env`。
 
 ## 範例
 
-兩個範例都為會員增加 10 代幣，需要 `coins:write` 權限，並從環境變數讀取 `DASH_URL` 與 `DASH_API_KEY`。
+兩個範例都為會員增加 10 代幣，key 需要 `coins:write` 權限。執行前把 `100000000000000001` 換成你站上會員的 Discord ID，並設定網址和 key：
+
+```bash
+export DASH_URL="https://dash.example.com"
+export DASH_API_KEY="你的 key"
+```
 
 ### JavaScript
 
@@ -281,27 +278,19 @@ API key 存在 Dash 使用的資料庫，不放在 `.env`。
 ```js
 import { randomUUID } from 'node:crypto';
 
-const base = process.env.DASH_URL.replace(/\/$/, '') + '/api/v1';
-async function dashRequest(path, { method = 'GET', body, idempotencyKey } = {}) {
-  const response = await fetch(base + path, {
-    method,
-    headers: {
-      Authorization: `Bearer ${process.env.DASH_API_KEY}`,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    signal: AbortSignal.timeout(10000),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(`${result.error} (${result.request_id})`);
-  return result;
-}
-
-const requestId = randomUUID(); // Keep this value when retrying the same operation.
-const result = await dashRequest('/users/100000000000000001/coins', {
-  method: 'POST', body: { amount: 10, reason: 'Membership reward' }, idempotencyKey: requestId,
+const requestId = randomUUID(); // 重試同一個操作時沿用這個 ID
+const response = await fetch(process.env.DASH_URL + '/api/v1/users/100000000000000001/coins', {
+  method: 'POST',
+  headers: {
+    Authorization: 'Bearer ' + process.env.DASH_API_KEY,
+    'Content-Type': 'application/json',
+    'Idempotency-Key': requestId,
+  },
+  body: JSON.stringify({ amount: 10, reason: '會員活動獎勵' }),
+  signal: AbortSignal.timeout(10000),
 });
+const result = await response.json();
+if (!response.ok) throw new Error(`${result.error} (${result.request_id})`);
 console.log(result.coin);
 ```
 
@@ -314,31 +303,16 @@ import os
 import uuid
 import requests
 
-request_id = str(uuid.uuid4())  # Reuse this ID on retries of this operation.
+request_id = str(uuid.uuid4())  # 重試同一個操作時沿用這個 ID
 response = requests.post(
-    os.environ['DASH_URL'].rstrip('/') + '/api/v1/users/100000000000000001/coins',
+    os.environ['DASH_URL'] + '/api/v1/users/100000000000000001/coins',
     headers={
         'Authorization': 'Bearer ' + os.environ['DASH_API_KEY'],
         'Idempotency-Key': request_id,
     },
-    json={'amount': 10, 'reason': 'Membership reward'},
+    json={'amount': 10, 'reason': '會員活動獎勵'},
     timeout=10,
 )
 response.raise_for_status()
 print(response.json()['coin'])
 ```
-
-## 從 `/api/bot/*` 遷移
-
-舊的 `/api/bot/*` 已移除。
-
-1. 將呼叫端改為 `/api/v1/*`。
-2. 在後台建立有適當權限的新 key。舊的 `BOT_INTERNAL_TOKEN` 與 `X-Speedcloud-Bot-Token` 不再接受，也不會自動轉成新 key。
-3. 寫入請求加上 `Idempotency-Key`。
-4. 從 `.env` 移除 `BOT_API_*`、`DASH_INTERNAL_API_URL` 與 `DISCORD_BOT_API_*`。登入規則要求社群或身分組時，`DISCORD_BOT_TOKEN` 仍要保留。
-
-回應也有變更：
-
-- 代幣調整只回傳餘額與調整內容，不再包含完整的會員資料。需要時請另外讀取會員與資源端點。
-- 寫入日誌回傳 201 與 `logged: true`，不再接受呼叫端指定的操作人與舊的欄位別名。
-- 新的日誌類型為 `api_coin_adjust`、`api_code_create` 和 `api_event`，既有的日誌仍可讀取。

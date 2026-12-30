@@ -28,7 +28,8 @@ function panel(state, url, options) {
   if (state.denied.includes(endpoint)) return json({ errors: [{ detail: 'This action is unauthorized.' }] }, 403);
   const lists = {
     '/users': [], '/servers': [], '/nodes': [{ id: 4 }], '/nodes/4/allocations': [{ id: 1 }],
-    ...(state.provider === 'pelican' ? { '/eggs': [] } : { '/nests': [], '/locations': state.locations.map((id) => ({ id, short: `loc${id}` })) }),
+    [state.provider === 'pelican' || state.panelVersion === 2 ? '/eggs' : '/nests']: [],
+    ...(state.provider === 'pelican' ? {} : { '/locations': state.locations.map((id) => ({ id, short: `loc${id}` })) }),
   };
   return lists[endpoint] ? json({ data: lists[endpoint].map((attributes) => ({ attributes })) }) : json({}, 404);
 }

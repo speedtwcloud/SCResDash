@@ -44,14 +44,14 @@ public/locales/
       auth.json
 ```
 
-`en-US` has the same files and keys. The app loads the files listed in `manifest.json`, so a JSON file that is not listed there has no effect.
+`en-US` has the same files and keys. The app loads the files listed in `manifest.json`, so a new JSON file has no effect until it is listed there.
 
 ## Adding or Changing Text
 
 1. Add or change the key in `zh-TW`.
 2. Make the same change in `en-US`. Use the same variables, such as `{count}`; their order in the sentence may differ.
 3. If you create a new JSON file, add it to both `manifest.json` files and to the tree above.
-4. Run `npm run check`. It fails when the two languages differ in files, keys or variables, or when the browser code uses a key that does not exist. It cannot check the wording, so look at the page as well.
+4. Run `npm run check`. It fails when the two languages differ in files, keys or variables, or when the browser code calls `t()` with a literal key that does not exist. It cannot check keys built at run time or the wording, so look at the page as well.
 
 Keep user-facing text short. Avoid implementation words such as API, Dash or Panel on member pages unless the member needs them.
 

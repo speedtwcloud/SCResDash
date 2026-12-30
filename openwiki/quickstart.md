@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T14:32:07.714Z
+    at: 2026-12-30T11:49:12.536Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -23,6 +23,8 @@ sources:
     resource: repo://contributing/ai/workflow.md
   - id: openwiki-source-45ba638bcacd662ebc8941cf
     resource: repo://contributing/OPENWIKI.md
+  - id: openwiki-source-543ef4ed357f3e01c430928f
+    resource: repo://contributing/PUBLISHING.md
   - id: openwiki-source-ca9eabc24825e6ff0edc2967
     resource: repo://DESIGN.md
   - id: openwiki-source-196170e31ff8ec60a116165b
@@ -51,6 +53,8 @@ sources:
     resource: repo://scripts/check-doc-links.js
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
+  - id: openwiki-source-08016e84f32b6d4293f616f7
+    resource: repo://scripts/service-account.js
   - id: openwiki-source-134567952d5ea1393ed5f0d8
     resource: repo://scripts/setup-check.js
   - id: openwiki-source-0068dbf523b9c0a6c0dc3ac4
@@ -83,7 +87,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
+generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -123,7 +127,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 ## 執行與開發入口
 
-部署封包 `dash.tar.gz` 直接展開程式檔案。新站請先建立 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。`main` 的文件與指令適用於下一版，v1.0.0 還沒有下方的 `npm run setup`、`setup:check` 與 `setup:service`，協助正式版站點時改看該標籤的文件。
+正式版的部署封包 `dash.tar.gz` 直接展開程式檔案。建置指南目前改從 `main` 下載原始碼封包，裝在 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。這是因為 v1.0.0 還沒有下方的 `npm run setup`、`setup:check` 與 `setup:service`，下一版發布時會[改回正式版封包](../contributing/PUBLISHING.md#v100-的下一版安裝文件改回下載正式版)。協助 v1.0.0 站點時改看該標籤的文件，從 `main` 安裝的站點在下一版發布前不要手動更新。
 
 SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki、Playwright Core 和 TypeScript 分別用於 Markdown 連結檢查、文件維護、瀏覽器驗收與前端型別檢查，均為開發相依套件。
 
@@ -131,10 +135,10 @@ SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`pack
 
 ```sh
 npm ci
-npm --silent run setup
+npm run setup
 ```
 
-它依序設定網站、Discord、資料庫與面板，每完成一部分就儲存，中斷後重跑會接著做。`npm --silent run setup:check` 檢查設定並列出上線前還沒完成的步驟，`npm --silent run setup:service` 印出 systemd 服務檔，細節見[安裝與環境設定](operations/setup-testing-and-wiki.md#安裝與環境設定)。之後要改單一類別時，用 `npm --silent run environment:setup` 的選單或各分類指令，更換面板用 `npm run environment:panel`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 使用 Location。
+它依序設定網站、Discord、資料庫與面板，每完成一部分就儲存，中斷後重跑會接著做。`npm run setup:check` 檢查設定並列出上線前還沒完成的步驟，`npm run setup:service` 產生 systemd 服務檔 `data/dash.service`。站長以 root 執行這些指令，腳本會自動改用安裝目錄擁有者的帳號，細節見[安裝與環境設定](operations/setup-testing-and-wiki.md#安裝與環境設定)。之後要改單一類別時，用 `npm run environment:setup` 的選單或各分類指令，更換面板用 `npm run environment:panel`。兩種面板共用 PANEL_URL／PANEL_APPLICATION_API_KEY，只有 Pterodactyl 使用 Location。
 
 只看介面或改前端時，不需要設定站點，`npm run ui:preview` 會以隔離資料啟動預覽。站長文件從[建置指南](../docs/SETUP.md)開始，另有單頁的[英文版](../docs/SETUP.en.md)，兩者的指令要一致。手動更新、備份與換回舊版見 [RELEASE](../docs/RELEASE.md)。
 

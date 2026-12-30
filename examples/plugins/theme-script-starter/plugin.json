@@ -6,7 +6,7 @@
   "name": "Script starter (sample)",
   "description": "Keeps SpeedCloud's layout and replaces its slogans, mascot and accent colour.",
   "author": "SCResDash examples",
-  "minDashVersion": "0.7.0",
+  "minDashVersion": "0.8.0",
   "styles": ["starter.css"],
   "script": "theme.js"
 }

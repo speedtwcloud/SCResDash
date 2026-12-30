@@ -10,11 +10,11 @@
 - `src/services/loginRules.js`：登入規則的判斷，不讀環境變數、資料庫或網路。`resolveRules` 由設定推算規則、來源、錯誤與警告，`decide` 依規則和 Discord 查詢結果決定放行或拒絕，`accountState` 是帳號狀態的共用定義。
 - `src/services/loginSettings.js`：這個站點目前生效的規則、日誌文字，以及後台與外部 API 顯示的內容。
 - `src/services/discordCheck.js`：檢查目前規則需要的 Discord 設定。啟動時在背景執行，後台可重新執行。
-- `src/api.js`：瀏覽器用的 `/api/*`。會員與管理員各有一張路由表，格式見 `src/lib/router.js`；新增 endpoint 時在表中加一列，`:id(\d+)` 這類片段可限制網址格式。錯誤一律回傳代碼（例如 `{ "error": "SERVER_NOT_FOUND" }`），需要的細節放在 `params`；前端在 `apiErrorKeys` 把代碼對應到語言包，新代碼要同時補上中英文訊息，`tests/error-codes.test.js` 會檢查。
+- `src/api.js`：瀏覽器用的 `/api/*`。會員與管理員各有一張路由表，格式見 `src/lib/router.js`；新增 endpoint 時在表中加一列，`:id(\\d+)` 這類片段可限制網址格式。錯誤一律回傳代碼（例如 `{ "error": "SERVER_NOT_FOUND" }`），需要的細節放在 `params`；前端在 `apiErrorKeys` 把代碼對應到語言包，新代碼要同時補上中英文訊息，`tests/error-codes.test.js` 會檢查。
 - `src/externalApi.js`：通用 `/api/v1/*` endpoint、JSON 驗證、CORS、重試與錯誤處理。
 - `src/services/apiKeys.js`：API key 產生、雜湊驗證、scopes、期限與管理員資格檢查。
 - `src/apiStore.js`：與 Dash 共用資料庫連線，保存 key、限流、稽核與 idempotency receipts。
-- `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。
+- `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。Pterodactyl 2.0 沒有 Nest，Egg 直接列出並以標籤分組，後台網址也不同，由面板對 `/nests` 的回應判斷。
 - `src/services/panelAccounts.js`：建立面板帳號、產生初始登入提示並加密暫存登入資料。
 - `src/services/update/`：一鍵更新。`github.js` 讀取 Release，`signature.js` 驗證 Ed25519 簽章，`tarball.js` 安全解壓，`index.js` 負責檢查、備份、切換、試啟動、重啟與還原。流程見 [一鍵更新](../docs/UPDATES.md)。
 - `public/assets/app.js`：前端入口，以 `<script type="module">` 載入，在所有模組載入後建立主題並呼叫 `start()`。
@@ -26,7 +26,8 @@
 
 - `scripts/setup.js`（`npm run setup`）：新站設定。依網站、Discord、資料庫、面板的順序詢問，每一段檢查通過就寫入 `.env`。沒有進度檔，哪些段落已完成由 `.env` 與資料庫判斷，所以重跑會接續，也能接手用 `environment:*` 或手動完成的設定。面板段落直接使用 `migrate-panel.js`，已有會員或伺服器的資料庫仍走完整的預檢、確認與備份。
 - `scripts/setup-check.js`（`npm run setup:check`）：唯讀檢查，使用 Dash 自己的設定與服務模組。`src/env.js` 只在載入時讀一次設定，所以 `setup.js` 每次都以獨立程序執行它（`--json`），把還沒儲存的答案當作環境變數傳入。
-- `scripts/setup-service.js`（`npm run setup:service`）：依安裝目錄、擁有者與 Node.js 路徑印出 systemd 服務，不寫入系統目錄。
+- `scripts/setup-service.js`（`npm run setup:service`）：依安裝目錄、擁有者與 Node.js 路徑產生 systemd 服務，存成 `data/dash.service` 並顯示啟用指令，不寫入系統目錄。
+- `scripts/service-account.js`：站長用的指令都先呼叫它。以 root 執行時，在開啟任何檔案前改用安裝目錄擁有者的帳號，所以文件不用 `sudo -u`，產生的檔案也不會屬於 root。安裝目錄屬於 root 時維持原樣。新增站長用的指令時要一併呼叫。
 - `scripts/setup-text.js`：上述指令的繁中文字，以英文原文為鍵。新增句子時要一併加入，`tests/setup.test.js` 會檢查。
 - `scripts/setup-env.js` 與 `env-settings.js`（`environment:*`）：修改單一分類的設定。
 - 示範 Egg 與節點只在非正式環境的資料庫第一次建立時寫入（`src/db.js` 的 `seedExamples`）。正式站從面板同步。程式不內建兌換碼，因為原始碼公開，任何人都看得到。
@@ -58,7 +59,7 @@
 - 不要求加入社群時不呼叫 Bot API。`guilds.join` 只在自動加入生效時要求。自動加入關閉而使用者不在社群時，錯誤碼是 `guild_required`。
 - `users.in_dc_server` 與 `agree_terms` 是上次登入的結果。站點不要求的檢查記為 `1`，後台與 `/api/v1` 以 `requirements` 標示這個站點是否要求該項檢查。登入後不會重新檢查，所以規則變嚴在下次登入生效。
 - 每次登入都重新讀取資料庫的值，所以後台與 `npm run login:rules:*` 的變更不需重新啟動。
-- 規則只能由 `POST /api/admin/settings/discord/rules` 修改，需要管理員 session 與 CSRF。`db.updateConfig` 不接受這三個欄位，儲存站點設定不會影響登入。
+- 後台以 `POST /api/admin/settings/discord/rules` 修改規則，需要管理員 session 與 CSRF。`db.updateConfig` 不接受這三個欄位，儲存站點設定不會影響登入。
 - 儲存時先擋下無法執行的規則。有檢查從關閉變成開啟時，會略過快取重新檢查 Discord，不是全部正常就拒絕；只有放寬時不需要 Discord 回應。請求附上畫面讀到的原值，與資料庫不同就回 `LOGIN_RULES_CHANGED`，寫入交易內會再比對一次。開放所有人登入，或管理員本人不符合新規則時，先回 `LOGIN_RULES_CONFIRM_REQUIRED` 與影響項目，由請求在 `confirmed` 帶回後才儲存。
 - 後台先顯示規則，再由 `GET /api/admin/settings/discord/check` 補上檢查結果；`POST` 會重新檢查。單次請求逾時 5 秒，結果保留 60 秒，暫時失敗保留 15 秒，同時的請求共用一次檢查，被 Discord 限流時等到期限才再送出。
 
