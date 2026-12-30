@@ -34,17 +34,6 @@ Ubuntu Server 已內建 `curl`。主機沒有時，先執行 `sudo apt install c
 
 預設使用 Node.js 內建的 SQLite，不需要另外安裝資料庫。
 
-## 開放網頁連線（可選）
-
-新站的 Dash 只接受同一台主機的連線，外部無法直接連到 TCP 3000。MySQL 的 TCP 3306 也請只開放給需要的主機。TCP 80、443 依所選的 [HTTPS 入口](webserver.md#選擇-https-入口) 開放。
-
-若已透過主機或雲端防火牆限制連線，可沿用現有規則。下方指令適用於準備在全新 Ubuntu 主機使用 UFW 的情況。啟用後預設會擋下所有連入的連線，所以要先允許 SSH。SSH 使用自訂埠時，將 `OpenSSH` 改成實際的埠，例如 `2222/tcp`。啟用後保留原有的 SSH 連線，另開一個連線確認可以登入。 [Ubuntu 防火牆文件](https://ubuntu.com/server/docs/how-to/security/firewalls/)
-
-```bash
-sudo ufw allow OpenSSH
-sudo ufw enable
-```
-
 ## 建立執行帳號
 
 建立只用來執行 Dash 的 `dash` 帳號，以及放站點的資料夾。這個帳號不能直接登入，`data/` 只有它能讀取。顯示 `user 'dash' already exists` 時，請換一個帳號名稱，並一起修改後續指令。 [Ubuntu useradd 手冊](https://manpages.ubuntu.com/manpages/noble/man8/useradd.8.html)
@@ -67,15 +56,6 @@ sudo -u dash npm ci --omit=dev
 
 之後的 `npm` 指令都在這個資料夾執行，前面加上 `sudo -u dash`，檔案才會屬於執行 Dash 的帳號。
 
-### 核對下載的檔案（可選）
-
-要確認下載完整時，在解壓前執行這兩行，應看到 `dash.tar.gz: OK`：
-
-```bash
-sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz.sha256
-sha256sum -c dash.tar.gz.sha256
-```
-
-要另外確認發布者身分，可在自己的電腦 clone 儲存庫，下載同一版的 `dash.tar.gz` 與 `dash.tar.gz.sig` 放在同一個資料夾，再執行 `npm run release:verify -- <封包路徑>`。
+下載不完整時，解壓會顯示錯誤，重新下載即可。要確認封包由發布者簽署，可在自己的電腦 clone 儲存庫，下載同一版的 `dash.tar.gz` 與 `dash.tar.gz.sig` 放在同一個資料夾，再執行 `npm run release:verify -- <封包路徑>`。
 
 繼續 [Dash 設定](configuration.md)。
