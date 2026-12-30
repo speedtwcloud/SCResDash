@@ -2164,11 +2164,11 @@
           },
           "created_at": {
             "type": "string",
-            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+            "description": "UTC date and time, either ISO 8601 or YYYY-MM-DD HH:MM:SS."
           },
           "updated_at": {
             "type": "string",
-            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+            "description": "UTC date and time, either ISO 8601 or YYYY-MM-DD HH:MM:SS."
           }
         },
         "required": [],
@@ -2512,11 +2512,11 @@
           },
           "created_at": {
             "type": "string",
-            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+            "description": "UTC date and time, either ISO 8601 or YYYY-MM-DD HH:MM:SS."
           },
           "updated_at": {
             "type": "string",
-            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+            "description": "UTC date and time, either ISO 8601 or YYYY-MM-DD HH:MM:SS."
           }
         },
         "required": [
@@ -2603,7 +2603,7 @@
           },
           "updated_at": {
             "type": "string",
-            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+            "description": "UTC date and time, either ISO 8601 or YYYY-MM-DD HH:MM:SS."
           }
         },
         "required": [
@@ -2683,7 +2683,7 @@
           },
           "created_at": {
             "type": "string",
-            "description": "Database timestamp string (ISO 8601 or SQLite UTC YYYY-MM-DD HH:MM:SS)."
+            "description": "UTC date and time, either ISO 8601 or YYYY-MM-DD HH:MM:SS."
           },
           "is_active": {
             "type": "integer",
@@ -2691,7 +2691,7 @@
               0,
               1
             ],
-            "description": "SQLite boolean: 1 active, 0 inactive."
+            "description": "1 active, 0 inactive."
           }
         },
         "required": [

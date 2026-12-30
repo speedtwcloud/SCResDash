@@ -56,6 +56,7 @@
   "admin.update.confirm.title": "Update to v{version}?",
   "admin.update.confirm.body": "From v{from} to v{to}. The site keeps running while the release downloads and installs, then pauses for about a minute while files are switched and the service restarts.",
   "admin.update.confirm.rollback": "The database and .env are backed up first. If any step fails, the site is restored to v{from}.",
+  "admin.update.confirm.rollbackMysql": "The database and .env are backed up first. If any step fails, the program files are restored to v{from}. The MySQL database is not restored automatically. If you need to, restore it yourself from database.sql in the backup folder.",
   "admin.update.confirm.start": "Start update",
   "admin.update.started": "Update started",
   "admin.update.done": "Updated to v{version}",

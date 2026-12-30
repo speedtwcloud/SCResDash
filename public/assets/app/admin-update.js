@@ -61,6 +61,7 @@ function adminUpdateOverview(data) {
   const active = UPDATE_ACTIVE.includes(data.status?.state);
   const blocked = data.mode === 'install' && data.available ? data.preflight.errors : [];
   const canInstall = data.mode === 'install' && data.available && !blocked.length && !active;
+  const keepsDatabase = data.preflight.warnings.some(item => item.code === 'UPDATE_MYSQL_NO_RESTORE');
   const version = (label, value) => `<div class="admin-update-version"><span>${escapeHtml(label)}</span><strong>v${escapeHtml(value)}</strong></div>`;
   const versions = `${version(t('admin.update.version.current'), data.current)}${data.available
     ? `<span class="admin-update-arrow" aria-hidden="true">${icon('arrowRight')}</span>${version(t('admin.update.version.latest'), data.latest.version)}`
@@ -70,7 +71,7 @@ function adminUpdateOverview(data) {
     : data.checkedAt ? t('admin.update.checkedAt', { time: formatDate(data.checkedAt) }) : t('admin.update.version.never');
   const actions = data.mode === 'off' ? '' : `<div class="admin-update-actions">
     <button type="button" class="button ghost" data-update-check ${active ? 'disabled' : ''}>${icon('refresh')}${escapeHtml(t('admin.update.check'))}</button>
-    ${canInstall ? `<button type="button" class="primary" data-update-install="${escapeHtml(data.latest.version)}" data-update-from="${escapeHtml(data.current)}">${icon('download')}${escapeHtml(t('admin.update.installTo', { version: data.latest.version }))}</button>` : ''}
+    ${canInstall ? `<button type="button" class="primary" data-update-install="${escapeHtml(data.latest.version)}" data-update-from="${escapeHtml(data.current)}" ${keepsDatabase ? 'data-update-keeps-database' : ''}>${icon('download')}${escapeHtml(t('admin.update.installTo', { version: data.latest.version }))}</button>` : ''}
   </div>`;
   const checkError = data.mode !== 'off' && data.checkError
     ? `<p class="admin-update-reason">${escapeHtml(data.checkRetryAt
@@ -201,10 +202,12 @@ export async function refreshUpdatePage(request, button) {
 export async function startAdminUpdate(button) {
   const version = button.dataset.updateInstall;
   const current = button.dataset.updateFrom || '';
+  // MySQL is not restored after a failed update, only the program files are.
+  const rollback = 'updateKeepsDatabase' in button.dataset ? 'admin.update.confirm.rollbackMysql' : 'admin.update.confirm.rollback';
   const result = await dialog({
     icon: 'warning',
     titleText: t('admin.update.confirm.title', { version }),
-    html: `<p>${escapeHtml(t('admin.update.confirm.body', { from: current, to: version }))}</p><p>${escapeHtml(t('admin.update.confirm.rollback', { from: current }))}</p>`,
+    html: `<p>${escapeHtml(t('admin.update.confirm.body', { from: current, to: version }))}</p><p>${escapeHtml(t(rollback, { from: current }))}</p>`,
     showCancelButton: true,
     confirmButtonText: t('admin.update.confirm.start'),
     cancelButtonText: t('common.cancel'),

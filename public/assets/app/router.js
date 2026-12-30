@@ -20,6 +20,7 @@ import { adminNodesPage, adminNestsPage } from './admin-catalog.js';
 import { adminServersPage } from './admin-servers.js';
 import { adminUsersPage, adminUserEditPage } from './admin-users.js';
 import { adminCodesPage, adminLogsPage } from './admin-codes.js';
+import { theme } from './theme.js';
 
 // Every page of the dashboard, in one place. A route matches its exact `path`, or
 // any path that starts with its `prefix`. `page` builds the content, `resources`
@@ -105,7 +106,10 @@ export async function render() {
     const content = await pageContent(path, route);
     if (renderId !== state.renderId || location.pathname !== path) return;
     const replacesLoader = Boolean(root.querySelector('.main .loading-state'));
+    const drawnBy = theme;
     setShellContent(content, showResources);
+    // The theme failed here and SpeedCloud took over. The content may still be the theme's, so draw the page again.
+    if (theme !== drawnBy) return render();
     if (replacesLoader) revealLoadedContent();
     route.after?.(renderId);
   } catch (error) {
