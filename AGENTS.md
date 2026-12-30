@@ -41,7 +41,8 @@ This standing instruction applies to Dash work in every chat, including when an 
 - When a task with file changes is complete and verified, commit the task's changes and push them to the configured remote. The owner authorizes these routine Git operations for Dash. Stage only changes that belong to the task and preserve unrelated local work. Write concise commit messages in Traditional Chinese.
 - Before implementing a separate new feature, create a feature branch from the current default branch. When the feature is complete and verified, commit and push the feature branch, merge it into `main`, then push `main`. Follow any applicable branch protections.
 - GitHub deletes the head branch of a merged pull request. After a merge, confirm that all of the branch's changes are in `origin/main`, then delete the local branch and any worktree created for the task. A squash or rebase merge changes the commit IDs, so compare the pull request and its content instead. Keep branches with unmerged changes and work that belongs to other sessions, and report them instead.
-- When the completed changes are a good candidate for a release, tell the owner the suggested version and why. Create the version tag and publish a release after the owner asks to publish.
+- When the completed changes are a good candidate for a release, tell the owner the suggested version and why. Only publish when the owner asks.
+- 發布任何版本都要先從最新的 `main` 建立發布分支，依[發布流程](contributing/PUBLISHING.md)準備版本變更，開 PR 至 `main`。即使只改版號和版本說明，也不得直接推送版本提交到 `main`。PR 檢查通過並合併後，等合併結果在 `main` 的所有檢查通過，才可在該提交建立標籤、打包與發布。
 
 ## 專案共同開發與驗收
 

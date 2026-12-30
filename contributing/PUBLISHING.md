@@ -5,8 +5,8 @@
 ## 發布新版本
 
 1. 在最新的 `main` 上執行 `npm run wiki:status -- --strict`。落後、中斷或無法判斷時，先依 [OpenWiki 指南](OPENWIKI.md#keeping-the-wiki-current) 更新並推送 wiki，再重跑到通過。這一步在改版號之前做，版本提交本身不需要寫進 wiki。
-2. 更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。
-3. 把版本提交推送到 `main`，等 GitHub Actions 的所有檢查在這個提交上通過，再於同一個提交建立版本標籤，先不要推送標籤。建立 `dist/vX.Y.Z/` 後，從標籤打包：
+2. 從最新的 `main` 建立發布分支，更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。
+3. 推送發布分支，依[貢獻指南](../CONTRIBUTING.md#送出-pull-request)開 PR 至 `main`。即使只改版號和版本說明，也不得直接推送版本提交到 `main`。PR 檢查通過並合併後，確認 `main` 上該次合併結果的提交 SHA，等 GitHub Actions 在該提交的所有檢查通過，再於該提交建立版本標籤，先不要推送標籤。建立 `dist/vX.Y.Z/` 後，從標籤打包：
 
    ```sh
    git -c core.autocrlf=false archive --format=tar.gz -o dist/vX.Y.Z/dash.tar.gz vX.Y.Z
