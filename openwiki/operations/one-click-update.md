@@ -5,7 +5,7 @@ description: 從後台檢查版本、驗證封包、切換與試啟動，到故�
 tags: [operations, update, release, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T14:16:35.043Z
+    at: 2026-12-30T14:23:30.060Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes

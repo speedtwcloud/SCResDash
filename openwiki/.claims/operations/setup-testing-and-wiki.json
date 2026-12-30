@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ab0f720133f0967cbd4a239cef9e6db9b5f9c3feb21a92aa22fb3560f301801f",
+  "pageVersion": "sha256:c93900e614a1832f556daa6dca3cab265dac5f8313e38b37572ead7e5cf64889",
   "claims": [
     {
       "id": "claim_7023ade50f7040649ff8470ed799752d",
@@ -192,7 +192,7 @@
         },
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
+          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
         }
       ]
     },
@@ -919,6 +919,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T14:16:35.043Z"
+    "at": "2026-12-30T14:23:30.060Z"
   }
 }

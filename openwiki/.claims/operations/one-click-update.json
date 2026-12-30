@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:e874fa22fffa0d8ea44ec50f6391edf300a22ce28bf1e1ab32c20c46f9eada33",
+  "pageVersion": "sha256:ff42c4cd9f322148665eba09538ee12954ffc959b04436256df9943e3e8d0b53",
   "claims": [
     {
       "id": "claim_fcbaa66d237d4de3ad62efffc50089cb",
@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
+          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
         },
         {
           "resource": "repo://scripts/release-key.js",
@@ -160,7 +160,7 @@
       "evidence": [
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
+          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
         }
       ]
     },
@@ -170,7 +170,7 @@
       "evidence": [
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
+          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
         }
       ]
     },
@@ -234,7 +234,7 @@
         },
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
+          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
         },
         {
           "resource": "repo://src/services/update/index.js",
@@ -302,13 +302,13 @@
       "evidence": [
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
+          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T14:16:35.043Z"
+    "at": "2026-12-30T14:23:30.060Z"
   }
 }
