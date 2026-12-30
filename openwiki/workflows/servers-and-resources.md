@@ -5,7 +5,7 @@ description: Dash 的本地伺服器歸屬、配額計算、建立與變更、�
 tags: [servers, quotas, coins, provisioning, inheritance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T13:42:38.135Z
+    at: 2026-12-30T13:39:35.032Z
 sources:
   - id: openwiki-source-62e74ab0fe461f562af2532d
     resource: repo://public/assets/app/admin-servers.js
@@ -15,6 +15,8 @@ sources:
     resource: repo://public/assets/app/events.js
   - id: openwiki-source-fcb81264929a41b7cf6f6aa5
     resource: repo://public/assets/app/member.js
+  - id: openwiki-source-295bf0caa3ebc85735b0f842
+    resource: repo://public/assets/app/messages.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
   - id: openwiki-source-97a7b1196a1edadedfdd6ac0
@@ -27,6 +29,8 @@ sources:
     resource: repo://src/db.js
   - id: openwiki-source-26925fcdf4b230d37e95056b
     resource: repo://src/lib/rateLimit.js
+  - id: openwiki-source-01cbf810876b011cbb42abd8
+    resource: repo://src/services/pterodactyl.js
   - id: openwiki-source-03646104c7b44c70f17e5417
     resource: repo://tests/admin-lists.test.js
   - id: openwiki-source-07e2d793f64509b37854c58f
@@ -37,7 +41,7 @@ sources:
     resource: repo://tests/mysql-reconnect.test.js
   - id: openwiki-source-d8d0039f782ba050267f2012
     resource: repo://tests/redeem.test.js
-generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
+generated: { by: "claude-code", at: "2026-12-30T13:39:35.032Z" }
 ---
 
 # 伺服器、資源配額與代幣流程
@@ -82,8 +86,10 @@ RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配�
 
 1. 取得啟用的 Egg 與 node，驗證名稱與資源，套用 Egg 的最低 CPU／RAM／disk。正式環境沒有設定面板時，在這裡以 409 `PANEL_NOT_CONFIGURED` 拒絕，不扣款也不留紀錄。
 2. 確認總使用量加上本次資源與 server count 不超額，重新計價並確認代幣。
-3. 價格大於零時先扣款；面板已設定時，必要時建立／同步使用者，再呼叫面板建立。
-4. 保存本地紀錄與面板識別、資源及狀態，寫入活動日誌。真正面板建立先標 `installing`；mock 紀錄標 `running`。
+3. 價格大於零時先扣款；面板已設定時，必要時建立／同步使用者，再於會員選的節點建立伺服器。節點的記憶體或硬碟不足時回 409 `NODE_FULL`，沒有空閒連接埠時回 409 `NODE_NO_PORTS`，都會退回扣款。挑選方式見[面板整合](../integrations/hosting-panels.md#帳號與伺服器配置)。
+4. 保存本地紀錄與面板識別、面板回報的節點、資源及狀態，寫入活動日誌。真正面板建立先標 `installing`；mock 紀錄標 `running`。
+
+安裝狀態由 `panelServerState()` 依面板即時資料判斷。面板回報 `install_failed` 或 `reinstall_failed` 時，會員與後台都顯示「安裝失敗」，後台清單可以用這個狀態篩選，不再一直顯示安裝中。
 
 非正式環境沒有設定面板時不呼叫上游，產生本地 UUID 與模擬紀錄。這能測介面與流程，不能當作真的拿到託管資源。
 
@@ -127,6 +133,6 @@ RAM 與磁碟容量在會員和後台以 MiB 顯示。建立或擴充超出配�
 
 ## 修改與驗證入口
 
-先追蹤 `src/api.js` 的 quote／capacity／queue／workflow，再對照 `src/db.js` 的使用量、扣款與紀錄更新，以及 wrapper 的上游動作。`tests/api.test.js` 驗證對外代幣交易與重試；`tests/panel-provider.test.js` 驗證 provider payload；`tests/member-servers.test.js` 驗證扣款、價格核對、排隊與暫停。現有這些測試不能視為所有瀏覽器建立、換 Egg 補償與真實託管環境都已完整覆蓋。
+先追蹤 `src/api.js` 的 quote／capacity／queue／workflow，再對照 `src/db.js` 的使用量、扣款與紀錄更新，以及 wrapper 的上游動作。`tests/api.test.js` 驗證對外代幣交易與重試；`tests/panel-provider.test.js` 驗證 provider payload 與節點配置；`tests/member-servers.test.js` 驗證扣款、價格核對、排隊、暫停與安裝失敗的狀態。現有這些測試不能視為所有瀏覽器建立、換 Egg 補償與真實託管環境都已完整覆蓋。
 
 相關主題：[資料所有權](../architecture/runtime-and-data.md)、[面板帳號](identity-and-panel-accounts.md)、[面板整合](../integrations/hosting-panels.md)、[Dash API](../integrations/dash-api.md)。

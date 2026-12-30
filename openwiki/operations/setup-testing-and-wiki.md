@@ -5,12 +5,14 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T11:49:12.536Z
+    at: 2026-12-30T13:39:35.032Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
+  - id: openwiki-source-79b37831c9c81206da1d88ec
+    resource: repo://.github/dependabot.yml
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
   - id: openwiki-source-ea70eb6c045047448e446296
@@ -129,7 +131,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
+generated: { by: "claude-code", at: "2026-12-30T13:39:35.032Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -229,9 +231,11 @@ git diff --check
 
 ### 貢獻流程與 CI
 
-[貢獻指南](../../CONTRIBUTING.md)以外部貢獻者為主：先 fork 並把原始儲存庫設為 `upstream`，有寫入權限的人可以直接 clone，再開分支、以 `npm run ui:preview` 在隔離資料上預覽，送出前執行上面五項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。
+[貢獻指南](../../CONTRIBUTING.md)以外部貢獻者為主：先 fork 並 clone 自己的 fork，有寫入權限的人可以直接 clone 原始儲存庫，再開分支、以 `npm run ui:preview` 在隔離資料上預覽（埠號 3110 被占用時加上 `--port 0`），送出前執行上面五項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。問題回報與功能建議使用 `.github/ISSUE_TEMPLATE/` 的表單，安全漏洞改走私下回報。
 
-`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 依序執行 `npm ci`、`npm run check`、`npm run typecheck`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。這些測試使用內建的隔離 SQLite。另一個工作「全新 MySQL 8 安裝」執行下述的安裝檢查。完整的 MySQL 測試、真實 Discord／託管面板與視覺驗收不在 CI 中，需依影響另行記錄。
+`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 依序執行 `npm ci`、`npm run check`、`npm run typecheck`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。最後再用 `git archive` 取出發布封包的內容，執行 `npm ci --omit=dev` 與 `npm test`。封包沒有 `docs/`、`contributing/`、開發用腳本與開發相依，所以讀取這些檔案的測試要在檔案不存在時略過，否則這一步會失敗。同一個 PR 有新提交時取消舊的執行，`main` 的每個提交都會跑完。這些測試使用內建的隔離 SQLite。另一個工作「全新 MySQL 8 安裝」執行下述的安裝檢查。完整的 MySQL 測試、真實 Discord／託管面板與視覺驗收不在 CI 中，需依影響另行記錄。
+
+`.github/dependabot.yml` 每月檢查 npm 與 GitHub Actions 的更新，只開合併成組的 PR。`openwiki` 不在自動更新內，因為 wiki 由同一版產生與檢查，升級時要一起重跑。
 
 | 測試 | 主要保護的行為 |
 | --- | --- |
@@ -242,7 +246,7 @@ git diff --check
 | `discord.test.js` | Bot API 的成員查詢、錯誤分類、錯誤訊息不含 token、OAuth scope |
 | `panel-login.test.js` | 首次與回訪登入、憑證交付與重設、root 管理員的唯讀綁定和帳號提醒、兩種面板的 Discord 使用者名稱與撞名後綴、孤立伺服器擁有者比對 |
 | `panel-identity.test.js` | 面板 username 候選與備用名稱、保留既有名稱、更新判斷、root 管理員建議、Discord 使用者名稱正規化 |
-| `panel-provider.test.js` | Pelican 帳號／撞名備用名稱／Egg／allocation／build payload |
+| `panel-provider.test.js` | Pelican 帳號與撞名備用名稱、Pterodactyl 1.x 與 2.0 的 Egg 清單與後台網址、在選定節點挑 allocation、節點已滿或沒有 allocation 的拒絕、build payload |
 | `panel-binding.test.js` | 已綁定 Pterodactyl ID 不可靜默切成 Pelican |
 | `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema 與 `db:init` 補欄位、UUID／owner、撞名備用名稱與拒絕、root 管理員唯讀重綁、備份與重試 |
 | `panel-env.test.js`、`panel-prompts.test.js` | 共用設定重啟載入、舊設定相容、金鑰不回顯及取消 |
@@ -253,6 +257,7 @@ git diff --check
 | `site-images.test.js` | `/images/` 只提供 `data/images/` 的圖片，讀不到 `data/` 的其他檔案 |
 | `site-brand.test.js` | 首頁標題、圖示與載入畫面依站點設定、主題檔案的內容雜湊與載入順序 |
 | `extend-theme.test.js` | 外部主題只改一部分時沿用 SpeedCloud 的其餘內容 |
+| `theme-recovery.test.js` | 主題的繪製函式失敗時改用 SpeedCloud，頁面內容仍在 |
 | `update.test.js` | 封包、簽章、試啟動、維護及回退 |
 | `member-servers.test.js` | 會員只能刪除自己的伺服器，不能解除或以換類型繞過管理員設定的暫停；調整資源與建立伺服器依比例扣款，價格不符時不扣款；同一會員的請求依序處理，排隊期間被停權就不執行 |
 | `redeem.test.js` | 兌換後入帳、日誌與回應的數量一致，日誌說明能解析回獲得內容，舊紀錄不猜測數量 |
@@ -310,7 +315,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 需要手動操作時執行 `npm run ui:preview -- --role admin --port 0`，開啟輸出的本機登入網址，結束時按 Ctrl+C。可改用 `--role user`。預覽在暫存目錄載入獨立設定，以合成帳號、SQLite、獨立外掛目錄、站點圖片資料夾和隨機 session 密鑰執行 Dash，只監聽 `127.0.0.1`。不需站點的 `.env` 或正式服務帳號。
 
-`ui:audit` 用 Playwright Core 啟動瀏覽器，限制請求至預覽來源，核對登入角色和初始路由。可用 `--click` 與 `--wait-for` 重播操作。帶點擊的每個情境會建立新的預覽和瀏覽器工作階段。檢查 `tmp/visual-review/capture-*/` 中的 PNG、ARIA 快照和 `report.json`。指令成功只代表擷取完成且沒有記錄到錯誤，仍須親自看圖並驗證操作。修改前後固定資料、主題、角色和尺寸，跨區元件分區驗收。
+`ui:audit` 用 Playwright Core 啟動瀏覽器，限制請求至預覽來源，核對登入角色和初始路由。可用 `--click` 與 `--wait-for` 重播操作。帶點擊的每個情境會建立新的預覽和瀏覽器工作階段。檢查 `tmp/visual-review/capture-*/` 中的 PNG、ARIA 快照和 `report.json`。換頁時被瀏覽器取消的下載（`net::ERR_ABORTED`）不列入錯誤。指令成功只代表擷取完成且沒有記錄到錯誤，仍須親自看圖並驗證操作。修改前後固定資料、主題、角色和尺寸，跨區元件分區驗收。
 
 ## 面板帳號與資料遷移
 
@@ -326,13 +331,13 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 ## 發布、更新與回復
 
-Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
+Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。PR 合併後 GitHub 會刪除遠端分支，確認內容都在 `origin/main` 後，再刪除本機分支與這次任務的 worktree；還有未合併內容或屬於其他工作階段的分支要保留並回報。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
 
 目前版本以 `package.json` 為準，各版的變更寫在 [docs/releases/](../../docs/releases/)。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../contributing/PUBLISHING.md)從標籤打包。部署封包排除開發工具設定、`docs/`、`contributing/` 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)。發布時附上 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
 
 手動更新到加入登入規則的版本時，MySQL 站與 `DATABASE_AUTO_INIT=false` 的 SQLite 站要在啟動新版前執行 `npm run db:init`，否則啟動會因 schema 過舊而停止。一鍵更新會自動執行。還原到不支援後台登入規則的版本時，舊版只讀 `.env`，要先確認其中的登入設定符合需要。
 
-手動更新的指令在[版本安裝與更新](../../docs/RELEASE.md#後續版本更新)，分成封包與 Git checkout 兩種站點。封包站點停站後複製整個安裝目錄作為備份，再原地解壓新版，`.env` 與 `data/` 會保留，步驟見[一鍵更新與發版簽章](one-click-update.md#失敗時如何處理)。MySQL 與放在安裝目錄以外的 SQLite 要另外備份，SQLite 連同當時存在的 WAL／SHM 檔。`db:init` 除了補欄位，也會清理過期日誌、已刪除伺服器的紀錄與孤立的兌換紀錄。換回備份的資料夾只會還原放在裡面的 SQLite，MySQL 與外置 SQLite 要用備份還原。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
+手動更新的指令在[版本安裝與更新](../../docs/RELEASE.md#後續版本更新)，所有站點都用 `curl` 下載封包，早期用 `git clone` 安裝的站點步驟相同。停站後複製整個安裝目錄作為備份，再原地解壓新版，`.env` 與 `data/` 會保留，步驟見[一鍵更新與發版簽章](one-click-update.md#失敗時如何處理)。MySQL 與放在安裝目錄以外的 SQLite 要另外備份，SQLite 連同當時存在的 WAL／SHM 檔。`db:init` 除了補欄位，也會清理過期日誌、已刪除伺服器的紀錄與孤立的兌換紀錄。換回備份的資料夾只會還原放在裡面的 SQLite，MySQL 與外置 SQLite 要用備份還原。不要只改 provider／URL 當作面板遷移。
 
 ## 安裝與使用 OpenWiki
 

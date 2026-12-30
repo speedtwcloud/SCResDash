@@ -5,7 +5,7 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T13:42:38.135Z
+    at: 2026-12-30T13:39:35.032Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -103,7 +103,7 @@ sources:
     resource: repo://tests/static-assets.test.js
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
+generated: { by: "claude-code", at: "2026-12-30T13:39:35.032Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -151,7 +151,7 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只
 
 `pageRoutes` 集中列出所有頁面。每筆以 `path` 比對完整路徑，或以 `prefix` 比對開頭；`page` 產生內容，`resources` 在旁邊保留資源列，`parent` 是後台麵包屑的上一層，`loading` 取代預設載入畫面，`after` 在頁面上屏後執行（例如儀表板載入伺服器狀態、Discord 設定頁載入 Bot 檢查結果）。`legacyPagePaths` 把舊的 `/admin/settings/pterodactyl*` 網址改寫為 `/admin/settings/panel`、`/panel/nodes` 與 `/panel/eggs`。
 
-`render()` 以遞增的 `renderId` 丟棄過時的渲染。流程依序是：需要時取得 bootstrap，未登入時改到 `/auth/login`，改寫舊網址，找不到路由時改到 `/dashboard`。等待內容時，後台頁顯示後台載入狀態，會員頁沿用目前殼層或顯示會員載入狀態。非管理員開啟 `/admin` 路徑時，`pageContent()` 直接回傳鎖定頁。頁面拋錯時依區域顯示後台或會員的錯誤回饋與重試按鈕；`AUTH_REQUIRED` 不另外顯示錯誤，因為 `api()` 已切回登入頁。
+`render()` 以遞增的 `renderId` 丟棄過時的渲染。流程依序是：需要時取得 bootstrap，未登入時改到 `/auth/login`，改寫舊網址，找不到路由時改到 `/dashboard`。等待內容時，後台頁顯示後台載入狀態，會員頁沿用目前殼層或顯示會員載入狀態。非管理員開啟 `/admin` 路徑時，`pageContent()` 直接回傳鎖定頁。頁面拋錯時依區域顯示後台或會員的錯誤回饋與重試按鈕；`AUTH_REQUIRED` 不另外顯示錯誤，因為 `api()` 已切回登入頁。主題在繪製這一頁時失敗並換成 SpeedCloud，`render()` 會整頁重畫一次，避免留下舊主題的內容。
 
 這些前端檢查只決定畫面，不是授權邊界。後端仍要檢查 session、使用者歸屬與管理員資格，見 [HTTP 請求](../architecture/http-requests.md#瀏覽器-api-的處理順序)。
 
@@ -210,7 +210,7 @@ SpeedCloud 在 980px 以下（含 980px）把帳戶入口搬到手機頁首，�
 
 ## 系統更新頁
 
-`/admin/settings/update` 由 `admin-update.js` 繪製。頁面以 `GET /api/admin/update` 取得目前版本、可用版本、驗證資訊與執行狀態。狀態為 `running` 或 `restarting` 時每 1.5 秒輪詢。服務在更新尾聲重啟，期間連線失敗時頁面顯示離線提示並每 2 秒重試，直到服務回應；看過重啟且結果成功時提示新版本。開始更新前會開確認對話框，說明更新的起訖版本與失敗時會退回原版本，確認後才 `POST`。GitHub 的發布說明只當純文字處理，不解析為 HTML。
+`/admin/settings/update` 由 `admin-update.js` 繪製。頁面以 `GET /api/admin/update` 取得目前版本、可用版本、驗證資訊與執行狀態。狀態為 `running` 或 `restarting` 時每 1.5 秒輪詢。服務在更新尾聲重啟，期間連線失敗時頁面顯示離線提示並每 2 秒重試，直到服務回應；看過重啟且結果成功時提示新版本。開始更新前會開確認對話框，說明更新的起訖版本與失敗時會退回原版本，確認後才 `POST`。使用 MySQL 的站點另外說明資料庫不會自動還原，要用備份資料夾的 `database.sql` 手動還原；前端由預檢警告 `UPDATE_MYSQL_NO_RESTORE` 決定用哪一段文字。GitHub 的發布說明只當純文字處理，不解析為 HTML。
 
 有新版本，或上次更新停在 `rollback_failed`、`interrupted` 時，控制台首頁頂端會顯示連到此頁的提示。更新流程、狀態與後端保護見 [一鍵更新](../operations/one-click-update.md)。
 
@@ -275,13 +275,13 @@ Dash 只隨附 `public/assets/brand/` 的三張雲朵圖示（`speedcloud-avatar
 
 `tests/branding-settings.test.js` 驗證舊預設品牌路徑只遷移一次，以及之後使用者儲存的路徑保持原值；不再隨附的內建圖片也只會換成對應的預設值一次。另外的測試檢查品牌 resolver 尊重已儲存的 icon/header，以及沒有選標誌的站點顯示圖示與站名。不要把特定歷史預設路徑的遷移邏輯擴大成持續改寫自訂設定。
 
-`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList`、`redeemReceipt` 等共用函式，先交給 SpeedCloud 的 `window.SCResDashBaseTheme`，再交給站點主題的 `window.SCResDashTheme`。`extend-theme.js` 的 `extendTheme()` 把站點主題疊在 SpeedCloud 上，主題只需提供要改的部分。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、移除它的樣式、改用 SpeedCloud 並重畫殼層。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
+`theme.js` 的 `loadTheme()` 在所有模組載入後建立一個凍結的 `ui` 物件，內含 `state`、`t`、`icon`、`escapeHtml`、`navigate`、`pageHead`、`resourceStrip`、`logList`、`redeemReceipt` 等共用函式，先交給 SpeedCloud 的 `window.SCResDashBaseTheme`，再交給站點主題的 `window.SCResDashTheme`。`extend-theme.js` 的 `extendTheme()` 把站點主題疊在 SpeedCloud 上，主題只需提供要改的部分。`renderThemeView()` 在主題拋錯或回傳空白時卸載主題、移除它的樣式、改用 SpeedCloud 並重畫殼層。SpeedCloud 沒有 `renderPage`，這個函式失敗時直接顯示頁面原本的內容。修改這個介面會影響外部主題，需同步更新 [外掛套件、主題與救援](plugins-and-themes.md) 的契約說明。
 
 站點主題和個人明暗模式分開。內建 SpeedCloud 在執行時的 ID 是 `default`。若外部主題妨礙操作，可開啟 `/admin/settings/plugins?theme=default` 改用 SpeedCloud，再確認或切換全站主題。套件安裝、資產載入與復原流程見[外掛套件、主題與救援](plugins-and-themes.md)。
 
 ## 面板設定提示
 
-管理員面板設定頁 `/admin/settings/panel` 顯示實際 provider、可複製的 URL 與已遮罩金鑰狀態。設定完成時可從連線區按下測試，前端呼叫 `POST /api/admin/settings/pterodactyl/test`，成功時顯示讀到的面板使用者數，失敗時顯示錯誤原因。尚未設定時，金鑰指引預設展開。繁中與英文的指引都說明先停止 Dash，再執行 `npm run environment:panel` 由主機配置網址與金鑰。頁面下方的管理分組列連到節點與 Egg 目錄，並標明本機已同步的數量；Pterodactyl 顯示為 Nests / Eggs，Pelican 只顯示 Eggs。
+管理員面板設定頁 `/admin/settings/panel` 顯示實際 provider、可複製的 URL 與已遮罩金鑰狀態。設定完成時可從連線區按下測試，前端呼叫 `POST /api/admin/settings/pterodactyl/test`，成功時顯示讀到的面板使用者數，失敗時顯示錯誤原因。尚未設定時，金鑰指引預設展開。繁中與英文的指引都說明先停止 Dash，再執行 `npm run environment:panel` 由主機配置網址與金鑰。頁面下方的管理分組列連到節點與 Egg 目錄，並標明本機已同步的數量，兩種面板的目錄都稱為 Eggs。Egg 與伺服器列表連到託管面板的網址由後端的 `admin_url` 提供，前端不自行組合，因為不同版本的面板後台網址不同。
 
 ## 延伸與驗證邊界
 

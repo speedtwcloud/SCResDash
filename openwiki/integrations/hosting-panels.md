@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T11:49:12.536Z
+    at: 2026-12-30T13:39:35.032Z
 sources:
   - id: openwiki-source-096c357c5305b4e2a802a00b
     resource: repo://docs/PANEL-MIGRATION.md
@@ -15,6 +15,8 @@ sources:
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
     resource: repo://scripts/panel-prompts.js
+  - id: openwiki-source-134567952d5ea1393ed5f0d8
+    resource: repo://scripts/setup-check.js
   - id: openwiki-source-f52b6042255133b34aacf3b7
     resource: repo://scripts/setup.js
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
@@ -47,7 +49,9 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
+  - id: openwiki-source-85fdd0f42f1f83377ba8b957
+    resource: repo://tests/setup.test.js
+generated: { by: "claude-code", at: "2026-12-30T13:39:35.032Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -64,14 +68,29 @@ generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 | Location | `PANEL_DEFAULT_LOCATION_ID` | 不使用 |
 | API 前綴 | `/api/application` | `/api/application` |
 | Accept | `Application/vnd.pterodactyl.v1+json` | `application/json` |
-| Egg 清單 | `/nests` 再逐 Nest 查 `/nests/{id}/eggs` | `/eggs`，要求 variables |
+| Egg 清單 | 1.x：`/nests` 再逐 Nest 查 `/nests/{id}/eggs`。2.0：`/eggs`，要求 variables 與 tags | `/eggs`，要求 variables |
 | username | Discord 使用者名稱（`discord_username`）；去掉頭尾符號後需符合上游規則 | Discord 使用者名稱（`discord_username`） |
 | 外部管理 | 不傳 Pelican 欄位 | is_managed_externally = true |
 | 帳號姓名 | first_name 為站點名稱，last_name 為 Discord ID | 不傳這些 Pterodactyl 專用欄位 |
-| 未指定 allocation 的建立流程 | 傳送 location deploy 設定 | 查選定 node 的 allocations，挑未分配項目 |
+| 選擇節點的方式 | 先以 `/nodes/deployable` 確認選定節點有空間，再挑它的空閒 allocation | 挑選定節點的空閒 allocation |
 | build 更新的資源限制 | 展開 limits 欄位 | 包在巢狀 `limits` object |
 
-面板類型由 `detectPanel()` 判斷。使用者資料有 `is_managed_externally`，或有 `/eggs` 而沒有 `/nests` 時是 Pelican，有 `/nests` 而沒有 `/eggs` 時是 Pterodactyl。Pterodactyl 2.0.0（2026-12-09 發布）的 Application API 已經沒有 `/nests`，2026-12-30 以官方映像實測會被判斷成 Pelican，尚未修正。1.15.3 的偵測、同步與建立面板帳號都正常。
+面板類型由 `detectPanel()` 判斷。使用者資料有 `is_managed_externally` 時是 Pelican，有 `/nests` 而沒有 `/eggs` 時是 Pterodactyl 1.x。只有 `/eggs` 時再看 `/locations`：Pterodactyl 2.0 有，Pelican 沒有。權限或網路錯誤不當成判斷依據，會直接停止。
+
+### Pterodactyl 1.x 與 2.0
+
+Pterodactyl 2.0.0 於 2026-12-09 發布，移除了 Nest，改以標籤整理 Egg，後台網址也不同。兩個版本的 `PANEL_PROVIDER` 都是 `pterodactyl`，差異由面板的回應決定：
+
+| 項目 | 1.x | 2.0 |
+| --- | --- | --- |
+| `/nests` | 有 | 404 |
+| Egg 的分組（`egg_nests`） | Nest 名稱 | 標籤名稱，優先用帶有 `legacy_nest_id` 的標籤，升級後分組不變 |
+| 伺服器後台 | `/admin/servers/view/{id}` | `/panel/servers/{id}` |
+| Egg 後台 | `/admin/nests/egg/{id}` | `/panel/eggs/{id}` |
+
+`panelHasNests()` 詢問 `/nests` 並把結果保留 10 分鐘，失敗時 30 秒後再問，所以面板從 1.x 升級到 2.0 不需要修改 Dash 的設定或重新啟動。`adminPageUrl()` 依結果產生網址，後台 API 以 `admin_url` 交給前端。
+
+v1.0.0 與更早的 Dash 不支援 2.0，連接時會存成 Pelican，會員無法建立面板帳號與伺服器。更新 Dash 後，`npm run setup:check` 會指出設定與面板不符，停止 Dash 再執行一次 `npm run environment:panel` 就會改正，見[面板遷移指南](../../docs/PANEL-MIGRATION.md#pterodactyl-升級到-20)。
 
 這裡使用的是後端 Application API key，與使用者面板登入密碼、Client API key 和 [Dash API key](dash-api.md) 都不同，不送到前端。
 
@@ -85,7 +104,7 @@ generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 
 `testConnection()` 對使用者清單發出小型 GET，以驗證 Application API 可達。啟動時的背景測試失敗不阻擋 HTTP；管理員也可從設定頁手動測試。
 
-管理員同步節點與 Egg 後，`src/db.js` 保存上游 ID、顯示名稱、容量或啟動／環境資訊。一般使用者 catalog 只列出啟用的本地項目；後台可進一步調整顯示與最低資源需求。Pelican Egg 未回傳 variables 時明確失敗，避免同步缺少必要環境參數的目錄。
+管理員同步節點與 Egg 後，`src/db.js` 保存上游 ID、顯示名稱、容量或啟動／環境資訊。一般使用者 catalog 只列出啟用的本地項目；後台可進一步調整顯示與最低資源需求。`listEggs()` 先問 Pterodactyl 的 `/nests`，回 404 才改用 2.0 的 `/eggs`。Pelican 與 Pterodactyl 2.0 的 Egg 未回傳 variables 時明確失敗，避免同步缺少必要環境參數的目錄。
 
 正式開放建立前，需要在實際面板確認節點、Egg、映像、環境變數與可用 allocation。成功的「連線測試」只測一個讀取 endpoint，不代表所有建立／更新權限或每個 Egg 都可用。
 
@@ -97,9 +116,15 @@ generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 
 Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結。登入與遷移保存面板回傳的 username 和外部管理狀態，帳號資料與密碼由託管面板管理。
 
-建立伺服器使用已連結使用者、Egg 的 image／startup／environment、資源 limits 與 feature limits。明確提供 allocation 時直接使用；否則 Pelican 從選定節點挑未使用 allocation，沒有可用項目就以 409 拒絕，尚未 POST 建立。Pterodactyl 使用 location deploy，不能據此認定這條分支一定鎖定使用者挑選的單一 node。
+建立伺服器使用已連結使用者、Egg 的 image／startup／environment、資源 limits 與 feature limits。伺服器一定建在會員選的節點：
 
-改名（details）、資源（build）與 suspend／unsuspend／delete 也經 wrapper；wrapper 不提供 startup 更新與 reinstall。Dash 本地配額與扣款流程位於 `src/api.js`，見[伺服器與資源](../workflows/servers-and-resources.md)。
+1. Pterodactyl 先以 `/nodes/deployable` 確認節點的記憶體與硬碟足夠，不足時回 409 `NODE_FULL`。Pelican 沒有這一步。
+2. 從該節點的空閒 allocation 隨機挑一個，沒有時回 409 `NODE_NO_PORTS`。
+3. 送出建立請求。挑到的 allocation 剛好被別人用掉時（422），重新挑選，最多嘗試 3 次。
+
+更換類型時沿用原伺服器的 allocation，不重新挑選。Pterodactyl 的 API Key 不能讀取節點或 allocation（403）時，改用 location deploy 讓面板自己選，這時伺服器可能落在同一個 Location 的其他節點；Dash 以面板回傳的節點記錄。只有讀取節點與 allocation 的 403 會走這條路，建立請求本身的 403 照常回報錯誤。
+
+調整資源（build）只改記憶體、硬碟、CPU 與 feature limits。swap、io 與 threads 由面板管理員設定，更新時帶回原值。改名（details）、資源（build）與 suspend／unsuspend／delete 也經 wrapper；wrapper 不提供 startup 更新與 reinstall。Dash 本地配額與扣款流程位於 `src/api.js`，見[伺服器與資源](../workflows/servers-and-resources.md)。
 
 ## Mock mode 與切換面板
 
@@ -107,7 +132,7 @@ Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結�
 
 資料庫的 `panel_binding` 保存 provider 與 URL。已有 linked panel user 或非 deleted 的面板伺服器時，直接改 provider／已記錄的非空 URL 會在啟動被拒絕。初始化允許切換空綁定時，`ensurePanelBinding()` 以共用交易 helper 一起停用舊 node／Egg 並寫入新綁定，避免直接沿用另一面板的 catalog。正常啟動不自動遷移 IDs；應先完成面板本身的遷移，再執行 `npm run environment:panel` 輸入目標網址／隱藏金鑰，進行偵測與預檢。工具透過 Application API 能力與帳號欄位偵測面板，核對唯一 Discord 身分、完整 server UUID 及 owner；數字 ID 可以改變，UUID 或 owner 不符則停止。
 
-1. **預檢。** 精靈只為 Pterodactyl 處理 Location，只有一個且沒有存過其他值時直接使用。兩種面板都能設定安裝完成後啟動。金鑰只顯示遮罩，改網址後金鑰留空仍沿用原值，而預檢就會把金鑰送到目標網址，所以換到另一套面板時要輸入新金鑰。`--key-env` 也要用另一個變數名稱，因為 `.env` 會先載入，沿用 `PANEL_APPLICATION_API_KEY` 可能送出舊金鑰。網址或金鑰不正確時說明原因並重新詢問。目標缺少原 Location 時須重選。`--dry-run` 僅預檢。
+1. **預檢。** API Key 需要讀取 users、servers 與 Egg，Pterodactyl 另需 locations，1.x 還要能讀取 Nest。精靈只為 Pterodactyl 處理 Location，只有一個且沒有存過其他值時直接使用。兩種面板都能設定安裝完成後啟動。金鑰只顯示遮罩，改網址後金鑰留空仍沿用原值，而預檢就會把金鑰送到目標網址，所以換到另一套面板時要輸入新金鑰。`--key-env` 也要用另一個變數名稱，因為 `.env` 會先載入，沿用 `PANEL_APPLICATION_API_KEY` 可能送出舊金鑰。網址或金鑰不正確時說明原因並重新詢問。目標缺少原 Location 時須重選。`--dry-run` 僅預檢。
 2. **套用。** 停止所有 Dash 程序再確認。無人值守套用需要 `--non-interactive --apply`。工具備份 `.env` 和資料庫（SQLite 的 `dash.sqlite` 或 MySQL 的 `dash.sql`），更新帳號與伺服器綁定並保存共用面板設定，保留密碼。
 3. **複驗。** 面板類型或網址改變時，會清空舊目錄、sessions 與待確認憑證；兩者都沒變時全部保留，換面板前要先在後台停用所有節點與 Egg。同步進來的項目預設啟用，重啟後先同步節點並全部停用，再同步與核對 Egg，最後啟用要開放的節點，會員才不會提早建立伺服器。若遠端部分完成，可核對後重跑。若資料庫已提交但 `.env` 更新失敗，請保持停機，依[面板遷移指南](../../docs/PANEL-MIGRATION.md)對齊設定或還原。
 
@@ -117,6 +142,6 @@ Application API 回傳 `root_admin: true` 的帳號只做身分核對與連結�
 
 遷移預檢會顯示只需重新綁定的 root 管理員數量。套用時重新確認每個帳號的身分及 root 狀態，狀態若已變動便停止並要求重新預檢。由 root 管理員持有的伺服器同樣需要核對完整 UUID 與 owner。
 
-`tests/panel-provider.test.js` 用 mock fetch 驗證 Pelican headers、Egg、帳號欄位、Discord 使用者名稱與部分比對下的撞名備用名稱、選定 node 的 allocation、沒有 allocation 的拒絕與 build payload。`tests/panel-identity.test.js` 直接驗證兩種面板的名稱候選、保留既有名稱、更新判斷與 root 管理員建議。`tests/panel-binding.test.js` 驗證既有 Pterodactyl 帳號不能靜默接到 Pelican。`tests/panel-migration.test.js` 另驗證唯讀預檢、舊 schema 升級、備份、UUID／owner、撞名改用備用名稱與無法解決時的拒絕、失敗回復及重試；`panel-login.test.js` 以 OAuth 流程驗證兩種面板的名稱規則、撞名後綴、未知使用者名稱保留原名，以及改名時保留初始密碼。`panel-env.test.js` 檢查共用欄位、舊設定相容及程序環境優先；`panel-prompts.test.js` 檢查隱藏金鑰及 Ctrl+C。這些測試沒有連 live panel；新增 provider 或上游版本差異需要另外驗證真實部署。
+`tests/panel-provider.test.js` 用 mock fetch 驗證 Pelican headers、Egg、帳號欄位、Discord 使用者名稱與部分比對下的撞名備用名稱、Pterodactyl 1.x 與 2.0 的 Egg 清單與後台網址、兩種面板在選定節點挑 allocation、節點已滿或沒有 allocation 的拒絕，以及 build payload。`tests/panel-identity.test.js` 直接驗證兩種面板的名稱候選、保留既有名稱、更新判斷與 root 管理員建議。`tests/panel-binding.test.js` 驗證既有 Pterodactyl 帳號不能靜默接到 Pelican。`tests/panel-migration.test.js` 另驗證唯讀預檢、舊 schema 升級、備份、UUID／owner、撞名改用備用名稱與無法解決時的拒絕、失敗回復及重試；`panel-login.test.js` 以 OAuth 流程驗證兩種面板的名稱規則、撞名後綴、未知使用者名稱保留原名，以及改名時保留初始密碼。`panel-env.test.js` 檢查共用欄位、舊設定相容及程序環境優先；`panel-prompts.test.js` 檢查隱藏金鑰及 Ctrl+C。這些測試沒有連 live panel；新增 provider 或上游版本差異需要另外驗證真實部署。2026-12-30 曾以官方映像與真實的 Wings 在 1.15.3 和 2.0.0 完成同步、建立、安裝、啟動、調整、停權、更換類型與刪除，也確認面板從 1.15.3 升級到 2.0.0 後 Dash 可以繼續使用；Pelican 只有自動測試。
 
 相關主題：[安裝與測試](../operations/setup-testing-and-wiki.md)、[帳號生命週期](../workflows/identity-and-panel-accounts.md)、[伺服器與配額](../workflows/servers-and-resources.md)。

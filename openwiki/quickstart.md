@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T11:49:12.536Z
+    at: 2026-12-30T13:39:35.032Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -87,7 +87,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
+generated: { by: "claude-code", at: "2026-12-30T13:39:35.032Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -108,6 +108,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 | 所有人都無法登入 | [無法登入時的主機指令](operations/setup-testing-and-wiki.md#無法登入時的主機指令) |
 | 建立伺服器、配額、代幣、換 Egg、歸戶繼承 | [伺服器與資源流程](workflows/servers-and-resources.md) |
 | Pterodactyl／Pelican payload、Egg、node、allocation | [託管面板整合](integrations/hosting-panels.md) |
+| Pterodactyl 1.x 與 2.0 的差異、面板升級後的處理 | [Pterodactyl 1.x 與 2.0](integrations/hosting-panels.md#pterodactyl-1x-與-20) |
 | 外部服務呼叫、API key、scopes、重試與限流 | [Dash API v1](integrations/dash-api.md) |
 | 新增、修改或審查介面 | [使用者區域與管理員控制台](development/frontend-and-locales.md#使用者區域與管理員控制台) · [分區設計規範](../DESIGN.md#分區設計規範) |
 | AI 協作、隔離預覽、截圖與操作驗收 | [AI 開發工作流與視覺驗收](operations/setup-testing-and-wiki.md#ai-開發工作流與視覺驗收) · [操作指南](../contributing/ai/guide.md) |
@@ -142,7 +143,7 @@ npm run setup
 
 只看介面或改前端時，不需要設定站點，`npm run ui:preview` 會以隔離資料啟動預覽。站長文件從[建置指南](../docs/SETUP.md)開始，另有單頁的[英文版](../docs/SETUP.en.md)，兩者的指令要一致。手動更新、備份與換回舊版見 [RELEASE](../docs/RELEASE.md)。
 
-常用驗證是 `npm run check`、`npm run typecheck`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前四項，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。`check:docs` 也檢查規則檔、代理設定與程式裡寫到的文件路徑。測試涵蓋 API、帳號、Pelican payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
+常用驗證是 `npm run check`、`npm run typecheck`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前四項，再以發布封包的內容測一次，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。`check:docs` 也檢查規則檔、代理設定與程式裡寫到的文件路徑。測試涵蓋 API、帳號、兩種面板的 payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
 
 ## 理解系統的三個邊界
 
@@ -163,7 +164,7 @@ npm run setup
 | `src/services/update/`、`scripts/release-key.js` | `dash.tar.gz` 來源與驗證、信任公鑰、備份、切換、試啟動與重啟 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
 | `src/services/loginRules.js`、`loginSettings.js`、`discordCheck.js`、`scripts/login-rules.js` | 登入規則的判斷、後台儲存、Discord 設定檢查與主機救援；帳號狀態的定義也在 `loginRules.js`，`db.listAdminUserPage()` 以 SQL 重複同一條件 |
-| `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；兩者都以 Discord 使用者名稱（discord_username）為 username，撞名時加 Discord ID 末 4 碼，Pelican 另標外部管理，Pterodactyl 的 last_name 存 Discord ID |
+| `src/services/pterodactyl.js`、`panelIdentity.js`、`panelRequest.js` | 兩種 provider 的 Application API、帳號規則與共用 HTTP；`panelHasNests()` 分辨 Pterodactyl 1.x 與 2.0，伺服器建在會員選的節點；兩者都以 Discord 使用者名稱（discord_username）為 username，撞名時加 Discord ID 末 4 碼，Pelican 另標外部管理，Pterodactyl 的 last_name 存 Discord ID |
 | `scripts/setup.js`、`setup-check.js`、`setup-service.js`、`setup-text.js` | 新站設定、設定檢查、服務檔與中文訊息；檢查的文件連結分中英兩份，新增訊息要一併翻譯 |
 | `scripts/migrate-panel.js`、`services/panelMigration.js` | 互動面板設定、隱藏金鑰、偵測預檢、備份與驗證後重綁 |
 | `src/externalApi.js`、`apiStore.js`、`services/apiKeys.js` | 對外 API、scope、限流與本地冪等交易 |
