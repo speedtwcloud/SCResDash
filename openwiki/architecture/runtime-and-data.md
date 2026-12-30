@@ -5,7 +5,7 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T14:32:07.714Z
+    at: 2026-12-30T10:42:33.791Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -75,7 +75,7 @@ sources:
     resource: repo://tests/setup.test.js
   - id: openwiki-source-b53f980383a5ac7dffff99f0
     resource: repo://tests/site-defaults.test.js
-generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
+generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
 ---
 
 # 執行架構與資料所有權

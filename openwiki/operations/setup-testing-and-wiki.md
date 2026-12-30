@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T14:32:07.714Z
+    at: 2026-12-30T10:42:33.791Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -43,6 +43,8 @@ sources:
     resource: repo://docs/setup/getting-started.md
   - id: openwiki-source-294dd460d15d4f4fe0854c42
     resource: repo://docs/setup/service.md
+  - id: openwiki-source-22e5c3b1d202409b789c99db
+    resource: repo://docs/setup/webserver.md
   - id: openwiki-source-11a39bc1cdf560b87538312c
     resource: repo://docs/UPDATES.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
@@ -91,6 +93,8 @@ sources:
     resource: repo://src/env.js
   - id: openwiki-source-106b62dbf8cb52e43bf39181
     resource: repo://src/services/loginSettings.js
+  - id: openwiki-source-b47ab9cabe606107c0c5cfff
+    resource: repo://src/services/pluginManifest.js
   - id: openwiki-source-07e2d793f64509b37854c58f
     resource: repo://tests/api.test.js
   - id: openwiki-source-49ff2e787456dd5b300f7ecf
@@ -123,7 +127,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
+generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -132,15 +136,17 @@ Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接
 
 ## 安裝與環境設定
 
-新站先建立 `/var/www/scresdash`、`data/` 與放站點圖片的 `data/images/`，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)以 `dash` 帳號下載最新版的 `dash.tar.gz` 與 `dash.tar.gz.sha256`，核對後直接解壓至站點目錄，不剝除第一層路徑。指令不需要 GitHub token，因此只在儲存庫公開時能下載；目錄裡已有 `package.json` 時會停止，既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
+新站先建立 `dash` 帳號與 `/var/www/scresdash`，家目錄 `data/` 只有這個帳號能讀取，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)下載並解壓。v1.0.0 沒有 `npm run setup`，所以指南暫時從 `main` 下載原始碼封包 `main.tar.gz`，解壓時以 `--strip-components=1` 去掉外層資料夾，這個封包沒有發布簽章。正式版的 `dash.tar.gz` 沒有外層資料夾，下一版發布時會[改回下載正式版](../../contributing/PUBLISHING.md#v100-的下一版安裝文件改回下載正式版)。指令不需要 GitHub token，因此只在儲存庫公開時能下載。既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
 
 安裝相依後，在專案根目錄執行新站設定，再檢查結果。
 
 ```sh
 npm ci
-npm --silent run setup
-npm --silent run setup:check
+npm run setup
+npm run setup:check
 ```
+
+站長文件裡的指令一行只做一件事，在安裝目錄以 `sudo -u dash npm run …` 執行，不用 `bash -c` 包成腳本，也不加 `--silent`。程式印出的下一步由 `scripts/setup-text.js` 的 `asServiceUser()` 產生，執行帳號不能登入時寫法相同。
 
 ### 新站設定
 
@@ -149,18 +155,20 @@ npm --silent run setup:check
 - 每完成一部分就儲存 `.env`。中途按 Ctrl+C 後重跑同一個指令，會略過已完成的部分。
 - Discord 與資料庫的答案先由另一個程序執行 `scripts/setup-check.js --json`，以 Dash 實際使用的程式檢查；面板則使用[面板精靈](#面板帳號與資料遷移)的偵測。不正確時說明原因並重新詢問，通過才儲存。
 - 新站設為正式模式並產生固定的 Session 金鑰，`LISTEN_HOST` 沿用 `.env.example` 的 `127.0.0.1`。已有的 `.env` 保留其他設定。
-- 資料庫不存在或是空的就初始化，已有 Dash 資料時保留沿用。MariaDB、8.0.19 之前的 MySQL，以及放著其他程式資料表的資料庫會被拒絕。
-- 資料夾屬於其他帳號時拒絕以 root 執行，並列出改用該帳號的指令，避免產生服務讀不到的檔案。
+- 資料庫不存在或是空的就初始化，已有 Dash 資料時保留沿用。MySQL 裡還沒有該資料庫時，檢查會改連 `information_schema` 確認伺服器與帳號可用，再由設定建立資料庫，因此站長只需先建立帳號。MariaDB、8.0.19 之前的 MySQL，以及放著其他程式資料表的資料庫會被拒絕。
+- 資料夾屬於其他帳號時拒絕以 root 執行，並列出改用該帳號的指令，避免產生服務讀不到的檔案。`setup:check` 與 `setup:service` 也一樣。
 
 ### 設定檢查與服務檔
 
-`npm --silent run setup:check` 列出四類設定，以及服務、網址、管理員、節點與 Egg 的狀態，未完成的項目附上指令或文件連結。它不修改任何設定，設定有錯時結束代碼是 1，還沒做完的步驟不算錯誤。
+`npm run setup:check` 列出四類設定，以及服務、網址、管理員、節點與 Egg 的狀態，未完成的項目附上指令或文件連結。它不修改任何設定，設定有錯時結束代碼是 1，還沒做完的步驟不算錯誤。
 
-`npm --silent run setup:service` 印出這次安裝的 systemd 服務檔，內容取自安裝目錄、目錄擁有者與執行中的 Node.js。它只輸出文字，由管理員存成 `/etc/systemd/system/dash.service`。檢查發現服務檔已存在時，不會建議覆蓋。
+`npm run setup:service` 依安裝目錄、目錄擁有者與執行中的 Node.js 產生 systemd 服務檔，存成 `data/dash.service`，並顯示內容與啟用指令。執行 Dash 的帳號不能改系統檔案，所以由管理員用 `sudo cp` 複製到 `/etc/systemd/system/` 再啟用。檢查發現系統裡已有服務檔時，不會建議重新產生。
+
+[網頁伺服器文件](../../docs/setup/webserver.md)依情況選 Nginx、Apache、Caddy 或 Cloudflare Tunnel，Tunnel 直接連到 `http://127.0.0.1:3000`，不需要網頁伺服器。Nginx 預設只接受 1 MB 的請求，要設定 `client_max_body_size 4m`，後台才能上傳到 4 MB 上限的外掛封包。
 
 ### 之後調整單一類別
 
-`npm --silent run environment:setup` 開啟分類選單，用來修改既有設定。也可直接執行 `environment:app`、`environment:discord`、`environment:links`、`environment:api`、`environment:update`、`environment:database` 或 `environment:defaults`。留空保留目前值，`-` 可清除可選欄位，在 Session 金鑰提示則會產生新金鑰。機密欄位隱藏輸入。設定需在最後確認後才儲存，每次只更新所選類別。分類精靈只核對格式，不連線確認，儲存後用 `setup:check` 檢查。
+`npm run environment:setup` 開啟分類選單，用來修改既有設定。也可直接執行 `environment:app`、`environment:discord`、`environment:links`、`environment:api`、`environment:update`、`environment:database` 或 `environment:defaults`。留空保留目前值，`-` 可清除可選欄位，在 Session 金鑰提示則會產生新金鑰。機密欄位隱藏輸入。設定需在最後確認後才儲存，每次只更新所選類別。分類精靈只核對格式，不連線確認，儲存後用 `setup:check` 檢查。
 
 `environment:discord` 的最後三題是登入規則：是否要求加入社群、是否自動加入社群、是否要求條款身分組。答 `y` 或 `n` 會固定開關，`-` 恢復由社群 ID、Bot Token 與身分組 ID 推算。後台儲存的規則優先於這三項。判斷方式見[登入規則](../workflows/identity-and-panel-accounts.md#登入規則)，操作說明見[設定指南](../../docs/setup/configuration.md#登入規則)。
 
@@ -188,7 +196,7 @@ MySQL 和 Dash 在同一台主機時，`setup:service` 產生的服務檔會在 
 
 ## 管理員命令
 
-使用 `npm --silent run admin` 開啟 **Dash Admin**，可新增、移除、列出管理員或查詢使用者權限。新增時列出最新加入、還不是管理員的會員（最多九位），可直接輸入編號。輸入無效的 Discord ID，可在原提示重試，留空則回到選單。權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。站長版說明在[首次登入與驗收](../../docs/setup/first-login.md#之後新增或移除管理員)。
+使用 `npm run admin` 開啟 **Dash Admin**，可新增、移除、列出管理員或查詢使用者權限。新增時列出最新加入、還不是管理員的會員（最多九位），可直接輸入編號。輸入無效的 Discord ID，可在原提示重試，留空則回到選單。權限變更和操作日誌一起提交。`npm run admin:list` 列出所有管理員的 Discord ID 與顯示名稱。部署腳本可沿用 `admin:promote`、`admin:demote` 和 `admin:status`，各自帶入 Discord ID。站長版說明在[首次登入與驗收](../../docs/setup/first-login.md#之後新增或移除管理員)。
 
 ## 無法登入時的主機指令
 
@@ -301,7 +309,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 ## 面板帳號與資料遷移
 
-使用 `npm --silent run environment:panel` 可隱藏 npm 的開頭兩行。設定精靈的 Node 程序會略過 SQLite 的實驗功能警告，讓輸入提示保持完整。
+設定精靈的 Node 程序會略過 SQLite 的實驗功能警告，讓輸入提示保持完整。
 
 新站由 `npm run setup` 連接面板，不必另外執行。既有站切換前先完成託管面板本身的遷移，再執行 `npm run environment:panel`，輸入網址與隱藏 Application API Key。精靈偵測實際 provider，只在 Pterodactyl 核對 Location（只有一個且沒有存過其他值時直接使用），兩種面板都詢問安裝完成後啟動選項，再核對 Discord 身分及 server UUID／owner。網址或金鑰不正確時說明原因並重新詢問。網址、Location 與啟動選項的括號會顯示目前值，API Key 以遮罩顯示；留空保留原值，另改網址也不會清空留白金鑰，所以換到另一套面板時要輸入新金鑰，見[託管面板整合](../integrations/hosting-panels.md)。原 Location 在目標面板不存在時需重新選擇，不會自動換成其他 ID。
 
@@ -319,7 +327,7 @@ Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每�
 
 手動更新到加入登入規則的版本時，MySQL 站與 `DATABASE_AUTO_INIT=false` 的 SQLite 站要在啟動新版前執行 `npm run db:init`，否則啟動會因 schema 過舊而停止。一鍵更新會自動執行。還原到不支援後台登入規則的版本時，舊版只讀 `.env`，要先確認其中的登入設定符合需要。
 
-手動更新的指令在[版本安裝與更新](../../docs/RELEASE.md#後續版本更新)，分成封包與 Git checkout 兩種站點。封包站點先在旁邊的資料夾備妥新版，再停站、複製 `.env` 與 `data/`、交換資料夾，舊版留在 `scresdash.old`。MySQL、放在 `data/` 以外的 SQLite、[外掛目錄](../../docs/PLUGINS.md#套件目錄與復原)與 `MYSQL_TLS_CA` 要另外備份或複製，SQLite 連同當時存在的 WAL／SHM 檔。`db:init` 除了補欄位，也會清理過期日誌、已刪除伺服器的紀錄與孤立的兌換紀錄。換回舊資料夾只會還原放在裡面的 SQLite，MySQL 與外置 SQLite 要用備份還原。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
+手動更新的指令在[版本安裝與更新](../../docs/RELEASE.md#後續版本更新)，分成封包與 Git checkout 兩種站點。封包站點停站後複製整個安裝目錄作為備份，再原地解壓新版，`.env` 與 `data/` 會保留，步驟見[一鍵更新與發版簽章](one-click-update.md#失敗時如何處理)。MySQL 與放在安裝目錄以外的 SQLite 要另外備份，SQLite 連同當時存在的 WAL／SHM 檔。`db:init` 除了補欄位，也會清理過期日誌、已刪除伺服器的紀錄與孤立的兌換紀錄。換回備份的資料夾只會還原放在裡面的 SQLite，MySQL 與外置 SQLite 要用備份還原。不要只改 provider／URL 當作面板遷移，也不要在未確認工作目錄修改時強制切版本。
 
 ## 安裝與使用 OpenWiki
 

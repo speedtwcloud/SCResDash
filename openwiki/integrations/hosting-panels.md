@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T14:32:07.714Z
+    at: 2026-12-30T10:42:33.791Z
 sources:
   - id: openwiki-source-096c357c5305b4e2a802a00b
     resource: repo://docs/PANEL-MIGRATION.md
@@ -47,7 +47,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "claude-code", at: "2026-12-28T14:32:07.714Z" }
+generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
