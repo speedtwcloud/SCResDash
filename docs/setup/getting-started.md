@@ -44,24 +44,20 @@ useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 
 ## 取得 Dash 並安裝依賴
 
-下載最新正式版，核對 SHA-256 後解壓並安裝依賴。已經有站點時，請改用 [一鍵更新](../UPDATES.md) 或 [手動更新](../RELEASE.md#後續版本更新)。
+下載最新正式版並解壓，再安裝依賴。已經有站點時，請改用 [一鍵更新](../UPDATES.md) 或 [手動更新](../RELEASE.md#後續版本更新)。
+
+每行成功後再執行下一行。
 
 ```bash
-cd /var/www/scresdash &&
-test ! -e .env && test ! -e package.json &&
-base=https://github.com/speedtwcloud/SCResDash/releases/latest/download &&
-curl -fLO "$base/dash.tar.gz" &&
-curl -fLO "$base/dash.tar.gz.sha256" &&
-sha256sum -c dash.tar.gz.sha256 &&
-tar -xzf dash.tar.gz &&
-npm ci --omit=dev &&
+cd /var/www/scresdash
+curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz
+tar -xzf dash.tar.gz
+npm ci --omit=dev
 chown -R dash:dash .
 ```
 
 最後一行將檔案交給 `dash` 帳號。之後的 `npm run` 指令都在這個資料夾執行，會自動改用這個帳號，不會以 root 執行 Dash。
 
-若已有 `.env` 或 `package.json`，指令會停止，避免覆蓋站點。核對失敗時請重新下載封包和摘要檔。
-
-若要另驗發布者簽章，請在已信任的 SCResDash 副本中執行 `npm run release:verify -- /var/www/scresdash/dash.tar.gz`，先把同一版的 `dash.tar.gz.sig` 下載到封包旁。
+若要在解壓前核對 SHA-256，請參閱 [GitHub 最新正式版](https://github.com/speedtwcloud/SCResDash/releases/latest) 的下載與驗證說明。驗證簽章時，在自己的電腦將同一版的 `dash.tar.gz` 和 `dash.tar.gz.sig` 放到已信任的 SCResDash 專案根目錄，再執行 `npm run release:verify -- dash.tar.gz`。
 
 繼續 [Dash 設定](configuration.md)。
