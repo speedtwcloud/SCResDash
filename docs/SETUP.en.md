@@ -117,7 +117,7 @@ If the web server runs on another machine or in a container, run `npm run enviro
    npm run admin
    ```
 
-3. Reload Dash and open the admin console. Test the connection in the panel settings, then sync the nodes and Eggs. **Synced nodes and Eggs are open to members right away.** Switch off the ones you do not want to offer.
+3. Reload Dash and open the panel settings in the admin console. **Synced nodes and Eggs are open to members right away**, so sync the nodes first and switch them all off. Then sync the Eggs, switch off the ones you do not want to offer, and switch on the nodes you offer.
 4. Set the name of the site, the default resources of new members and the prices.
 5. Create a server with a test account and check in the panel that it installs and starts.
 6. From another network, make sure that the site opens over HTTPS and that port 3000 cannot be reached.

@@ -165,8 +165,6 @@ Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交�
 
 新站設定連到已有 Dash 資料的資料庫時，會保留並沿用。既有站點要換資料庫時，執行 `npm run environment:database`，並在初始化提示輸入 `n`。Dash 啟動時會檢查 schema 和面板綁定。要在兩種引擎間切換，先完成資料轉換與匯入，保留既有 `SESSION_SECRET`，再將精靈指向匯入後的資料庫。版本明確要求遷移時，先停服務和備份，再依版本說明執行 `npm run db:init`。 [版本安裝與更新](../RELEASE.md)
 
-若既有站點的 SQLite 位於安裝目錄外，先停止 Dash 並備份，再將資料庫及當時存在的 `-wal`、`-shm` 檔移到 `/var/www/scresdash/data/`。確認 `dash` 帳號可寫入目錄及資料庫，再用精靈更新路徑並選擇跳過初始化。若服務另有 `DATABASE_PATH` 環境變數，請同步更新。在同一次停機期間，若 `dash` 帳號原有的家目錄也在站點外，可執行 `usermod --home /var/www/scresdash/data dash`，讓後續 npm 快取寫入站點。
-
 ## 連接 Pterodactyl 或 Pelican
 
 在託管面板的管理後台建立 **Application API Key**，並給予這些權限：
@@ -178,11 +176,13 @@ Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交�
 
 在新站設定填入面板的首頁網址，例如 `https://panel.example.com`，再貼上金鑰。面板類型會自動判斷。Pterodactyl 只有一個 Location 時會直接使用，有多個時再從清單選擇。
 
-新伺服器安裝完成後會自動啟動。要關閉自動啟動、更換金鑰或 Location 時，先停止 Dash，再執行：
+新伺服器安裝完成後會自動啟動。要關閉自動啟動、更換金鑰或 Location 時執行：
 
 ```bash
 npm run environment:panel
 ```
+
+精靈檢查完會詢問是否套用。先停止 Dash 再輸入 `y`，完成後重新啟動。
 
 既有站若要切換託管面板，先完成面板端遷移，再依 [面板設定與遷移指南](../PANEL-MIGRATION.md) 重綁資料。
 
@@ -199,7 +199,7 @@ npm run environment:panel
 | `npm run environment:panel` | 面板網址與金鑰，見 [連接 Pterodactyl 或 Pelican](#連接-pterodactyl-或-pelican) |
 | `npm run environment:links` | 官網、文件、社群邀請及使用條款等連結。留空的連結不會顯示 |
 | `npm run environment:api` | Dash API 開關、限流、代幣調整上限與 CORS |
-| `npm run environment:defaults` | 初始品牌、語言與資源。只影響之後建立的新資料庫，既有站點請在後台調整 |
+| `npm run environment:defaults` | 新站的初始品牌、語言與資源。既有站點請在後台調整 |
 | `npm run environment:update` | 一鍵更新的模式、私人儲存庫 token 與發布簽章，見 [一鍵更新](../UPDATES.md) |
 
 用腳本部署時，可以執行 `npm run environment:init` 建立含預設值和隨機金鑰的 `.env`，自行填入設定，再執行 `npm run db:init` 建立資料庫。之後用 `npm run setup:check` 確認結果，設定有錯時結束代碼是 1。
@@ -212,10 +212,10 @@ npm run environment:panel
 
 網站圖示、標誌與背景可以換成自己的圖片。圖片放在 Dash 目錄的 `data/images/`，與程式內建的圖片分開，更新時會保留。Dash 啟動時會建立這個資料夾。
 
-1. 將圖片複製到資料夾，並讓執行服務的帳號可以讀取。支援 SVG、PNG、JPG、WebP、AVIF、GIF 與 ICO。
+1. 將圖片複製到資料夾。支援 SVG、PNG、JPG、WebP、AVIF、GIF 與 ICO。
 
    ```bash
-   install -o dash -g dash -m 640 logo.svg /var/www/scresdash/data/images/logo.svg
+   cp logo.svg /var/www/scresdash/data/images/
    ```
 
 2. 在後台 **系統設定 → 站點外觀與資源設定 → 外觀設定** 的圖片欄位填入 `/images/logo.svg`，確認左側預覽正常後儲存。

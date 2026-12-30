@@ -110,7 +110,11 @@ async function captureBatch(browser, scenarios, directory, results) {
     const record = (type, detail) => results.errors.push({ page: new URL(page.url()).pathname, type, detail });
     page.on('console', msg => { if (msg.type() === 'error') record('console', msg.text()); });
     page.on('pageerror', error => record('pageerror', error.message));
-    page.on('requestfailed', req => record('requestfailed', `${new URL(req.url()).pathname} ${req.failure()?.errorText}`));
+    page.on('requestfailed', req => {
+      const reason = req.failure()?.errorText;
+      // 換到下一個路由時，頁面閒置後才載入的檔案可能還沒下載完，瀏覽器會取消它。
+      if (reason !== 'net::ERR_ABORTED') record('requestfailed', `${new URL(req.url()).pathname} ${reason}`);
+    });
     page.on('response', res => { if (res.status() >= 400) record('http', `${res.status()} ${new URL(res.url()).pathname}`); });
     await page.goto(origin + '/auth/discord');
     await page.locator('main h1').first().waitFor();

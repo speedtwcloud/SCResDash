@@ -25,8 +25,8 @@
 | --- | --- | --- |
 | 1. [開始與安裝](setup/getting-started.md) | 安裝 Node.js、建立 `dash` 帳號、下載 Dash | `npm ci` 沒有顯示錯誤 |
 | 2. [Dash 設定](setup/configuration.md) | 執行 `npm run setup`，回答約 10 題 | 最後的檢查沒有 `✗`，「上線」只剩 `○` 待辦 |
-| 3. [系統服務與自動啟動](setup/service.md) | 產生並啟用 systemd 服務 | 檢查顯示「Dash 正在連接埠 3000 執行」 |
-| 4. [網頁伺服器配置](setup/webserver.md) | 用 Nginx、Apache、Caddy 或 Cloudflare Tunnel 提供 HTTPS | 檢查顯示「可以連到 Dash」 |
+| 3. [系統服務與自動啟動](setup/service.md) | 產生並啟用 systemd 服務 | `systemctl status dash` 顯示 `active (running)` |
+| 4. [網頁伺服器配置](setup/webserver.md) | 用 Nginx、Apache、Caddy 或 Cloudflare Tunnel 提供 HTTPS | 瀏覽器開啟公開網址會看到登入頁 |
 | 5. [首次登入與驗收](setup/first-login.md) | 設定管理員、同步節點和 Egg、建立一台測試伺服器 | 檢查顯示「全部完成，可以開放使用」 |
 
 開放給會員前，再看一次 [上線安全檢查](setup/security.md)。
