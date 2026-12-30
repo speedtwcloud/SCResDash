@@ -2,7 +2,7 @@
 
 [繁體中文](SETUP.md) · [All documents](README.md)
 
-> **The current release is v1.0.0. To install it, follow the [setup guide for v1.0.0](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md) (in Traditional Chinese).** This page is for versions after v1.0.0, which does not have `npm run setup` yet.
+> **This guide installs the latest code from `main`, including changes that are not released yet.** The current release, v1.0.0, does not have `npm run setup`. To install that release, follow the [setup guide for v1.0.0](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md) (in Traditional Chinese).
 >
 > **Before you follow the v1.0.0 guide:** installing `mysql-server` on a server that runs MariaDB removes MariaDB, and a panel on that server stops working. Choose SQLite there, or use MySQL on another server.
 
@@ -37,16 +37,18 @@ sudo useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 sudo chown dash:dash /var/www/scresdash
 ```
 
-Download the latest release and install its dependencies. If you already have a site, [update it](#updates) instead.
+Download the latest code from `main` and install its dependencies. If you already have a site, [update it](#updates) instead.
 
 ```bash
 cd /var/www/scresdash
-sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz
-sudo -u dash tar -xzf dash.tar.gz
+sudo -u dash curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
+sudo -u dash tar -xzf main.tar.gz --strip-components=1
 sudo -u dash npm ci --omit=dev
 ```
 
 Run every later `npm` command in this folder and with `sudo -u dash` in front, so that the files belong to the account that runs Dash.
+
+If `npm run setup` later says `Missing script: "setup"`, the folder holds v1.0.0. Repeat this download to replace it with the code from `main`.
 
 ## 2. Configure
 
@@ -140,6 +142,8 @@ The last line says "Everything is ready." when you can open the site to members.
 ## Updates
 
 Administrators can install new versions in the admin console. Back up `.env` and `data/` before an update by hand. Details: [one-click updates](UPDATES.md), [updating by hand](RELEASE.md).
+
+A site installed with this guide is newer than v1.0.0. Wait for the next release before you update it, because updating by hand now would put v1.0.0 back.
 
 ## Get help
 
