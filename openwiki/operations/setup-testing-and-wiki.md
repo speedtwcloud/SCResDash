@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T14:23:30.060Z
+    at: 2026-12-30T14:43:15.129Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -131,7 +131,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "codex", at: "2026-12-30T14:16:35.043Z" }
+generated: { by: "codex", at: "2026-12-30T14:43:15.129Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -140,7 +140,7 @@ Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接
 
 ## 安裝與環境設定
 
-新站先建立 `dash` 帳號與 `/var/www/scresdash`，家目錄 `data/` 只有這個帳號能讀取，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)下載並解壓。下載最新正式版的 `dash.tar.gz` 和摘要檔，先用 `sha256sum -c` 核對再直接解壓。目錄已有 `.env` 或 `package.json` 時停止。指令不需要 GitHub token，因此只在儲存庫公開時能下載。既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
+新站先建立 `dash` 帳號與 `/var/www/scresdash`，家目錄 `data/` 只有這個帳號能讀取，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)下載並解壓。五行指令依序進入站點目錄、從 `releases/latest/download/dash.tar.gz` 下載正式版、直接解壓、執行 `npm ci --omit=dev`、以 `chown -R dash:dash .` 交給執行帳號。逐行確認成功後再繼續，SHA-256 與簽章驗證另列為選用步驟。指令不需要 GitHub token，因此只在儲存庫公開時能下載。既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
 
 安裝相依後，在專案根目錄執行新站設定，再檢查結果。
 
@@ -331,7 +331,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 ## 發布、更新與回復
 
-Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。PR 合併後 GitHub 會刪除遠端分支，確認內容都在 `origin/main` 後，再刪除本機分支與這次任務的 worktree；還有未合併內容或屬於其他工作階段的分支要保留並回報。有適合的發布內容時，先告知建議版號與原因，收到發布指示後再建立標籤與 Release。
+Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。PR 合併後 GitHub 會刪除遠端分支，確認內容都在 `origin/main` 後，再刪除本機分支與這次任務的 worktree；還有未合併內容或屬於其他工作階段的分支要保留並回報。有適合的發布內容時，先告知建議版號與原因，收到發布指示後從最新的 `main` 開發布分支並送 PR。即使只有版號及版本說明也不可直接推到 `main`。PR 通過並合併後，等 `main` 上合併結果的檢查全部通過，再於該提交建立標籤並依流程發布。
 
 目前版本以 `package.json` 為準，各版的變更寫在 [docs/releases/](../../docs/releases/)。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../contributing/PUBLISHING.md)從標籤打包。部署封包排除開發工具設定、`docs/`、`contributing/` 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)。發布時附上 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
 

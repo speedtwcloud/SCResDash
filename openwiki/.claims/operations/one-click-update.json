@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ff42c4cd9f322148665eba09538ee12954ffc959b04436256df9943e3e8d0b53",
+  "pageVersion": "sha256:dfadff9a03dca94c50b94fdd721c6ef2351d26a7737b753e6c68aa68414c91c7",
   "claims": [
     {
       "id": "claim_fcbaa66d237d4de3ad62efffc50089cb",
@@ -90,7 +90,7 @@
       "evidence": [
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
+          "version": "repo-file-v1:sha256:ed697aca239faad15973a691af93e8ad4d72bb00a48aea252d205def66191744"
         },
         {
           "resource": "repo://scripts/release-key.js",
@@ -160,17 +160,21 @@
       "evidence": [
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
+          "version": "repo-file-v1:sha256:ed697aca239faad15973a691af93e8ad4d72bb00a48aea252d205def66191744"
         }
       ]
     },
     {
       "id": "claim_1019ba9c229a4a9e9319edb79b717707",
-      "statement": "標籤建在 CI 所有檢查都通過的版本提交上；簽署前須在有 Docker 的 Linux 主機對實際封包執行 npm run release:check-install -- --archive。",
+      "statement": "每版都要從最新 main 建立發布分支並開 PR。PR 通過並合併後，等 main 合併結果的所有檢查通過才在該提交建立標籤。簽署前須在有 Docker 的 Linux 主機對實際封包執行 npm run release:check-install -- --archive。",
       "evidence": [
         {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:dccfe480f1ea43720fd4e3b7b763fb401bf62de7521d4a77d4ecc72dc3bb0ff8"
+        },
+        {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
+          "version": "repo-file-v1:sha256:ed697aca239faad15973a691af93e8ad4d72bb00a48aea252d205def66191744"
         }
       ]
     },
@@ -234,7 +238,7 @@
         },
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
+          "version": "repo-file-v1:sha256:ed697aca239faad15973a691af93e8ad4d72bb00a48aea252d205def66191744"
         },
         {
           "resource": "repo://src/services/update/index.js",
@@ -302,13 +306,13 @@
       "evidence": [
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
+          "version": "repo-file-v1:sha256:ed697aca239faad15973a691af93e8ad4d72bb00a48aea252d205def66191744"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T14:23:30.060Z"
+    "at": "2026-12-30T14:43:15.129Z"
   }
 }

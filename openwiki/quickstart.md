@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T14:16:35.043Z
+    at: 2026-12-30T14:43:15.129Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -23,6 +23,8 @@ sources:
     resource: repo://contributing/ai/workflow.md
   - id: openwiki-source-45ba638bcacd662ebc8941cf
     resource: repo://contributing/OPENWIKI.md
+  - id: openwiki-source-543ef4ed357f3e01c430928f
+    resource: repo://contributing/PUBLISHING.md
   - id: openwiki-source-ca9eabc24825e6ff0edc2967
     resource: repo://DESIGN.md
   - id: openwiki-source-196170e31ff8ec60a116165b
@@ -85,7 +87,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "codex", at: "2026-12-30T14:16:35.043Z" }
+generated: { by: "codex", at: "2026-12-30T14:43:15.129Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -126,7 +128,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 ## 執行與開發入口
 
-正式版的部署封包 `dash.tar.gz` 直接展開程式檔案。建置指南從 GitHub Releases 下載最新正式版，核對 SHA-256 後裝在 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。
+正式版的部署封包 `dash.tar.gz` 直接展開程式檔案。建置指南從 GitHub Releases 下載最新正式版，直接解壓至 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。
 
 SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki、Playwright Core 和 TypeScript 分別用於 Markdown 連結檢查、文件維護、瀏覽器驗收與前端型別檢查，均為開發相依套件。
 
@@ -180,4 +182,4 @@ npm run setup
 
 開始任務執行 `npm run wiki:status`，查看累積變更、可能受影響的頁面與進行中的更新。功能 PR 維護人工文件。合併後若目前說明會誤導開發，由負責的本機 agent 在乾淨、與 origin/main 同步的 checkout 執行繁體中文增量更新。小改動留到下次一起核對。一次只由一個工作階段寫入，中斷時回原目錄接續。完成後只提交 `openwiki/` 並註明來源提交，對該提交執行 `npm run wiki:status -- --strict`，通過才推送 `main`；不要為了確認 noop 重跑 update。無法執行時回報待更新頁面。
 
-發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../contributing/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理，發布步驟見[發布流程](../contributing/PUBLISHING.md)。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。
+發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../contributing/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理，每版都要從最新的 `main` 建立發布分支並開 PR。合併後須等 `main` 上該提交的所有檢查通過，再於該提交建立標籤。發布步驟見[發布流程](../contributing/PUBLISHING.md)。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。

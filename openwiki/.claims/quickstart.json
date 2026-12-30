@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7f97ecf5584f2367401736e1e4a18e32325a1060b3e085990e4a802a10607e0c",
+  "pageVersion": "sha256:c02756e1eed7b98da694e9915c3d1289dc54bc3029678ad303133ec5fca83aca",
   "claims": [
     {
       "id": "claim_1a5d56c355bc4203931fc4a66dc9551b",
@@ -203,7 +203,7 @@
       "statement": "Codex 和 Claude Code 共用本機 OpenWiki 整合。任務開始查狀態，合併後依影響增量更新，完成後只提交 openwiki/ 並對該提交通過 strict 檢查才推送 main，調版號前也做嚴格檢查。",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L64-L73",
+          "resource": "repo://AGENTS.md#L65-L74",
           "version": "repo-lines-v1:sha256:9e7f813b1a86cfa6d99b8df05ee199bcd106e27a5323a8c6a6a3f8dfc6d75be9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyNDM1YTE3Nzc0YzFlZDI5OWY2MjE1NzRkYmJlYWYwNzBmYWM5NGM4OTdkZWFiYzk3NjY5ODQwOWI2MmFlMmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMjIxZDAwY2RhYzBhOGEzMzk1ZGQ0M2MzMTdkZmE5ZjhjOTg3OTY1MWFmZGQwYjcyMWZlZDljYzJlOWIxM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiOWI0MjZmOWUwYWQ4YmJlZGEyMTVkZjkwOTMyMWU5MGZmMmNmYjg1N2U5NDZiM2M2MmJlYmNlNDlkNjAyOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxNjVkNmYyMGQ2NDI2MjE3OTM0ZTE3NTBiNTI2ZDU4OTQ2MWIxOWJmZTcyODYyYjM5NDIzZjU1MTFlNTEyNTgifQ"
         },
         {
@@ -267,14 +267,14 @@
           "version": "repo-lines-v1:sha256:205c6fdfb7976b37403b44a733bc3f13acb920ccc9cf11c9bffd6729adb0db06:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTVjYzBhOTZiMDljYWMyYmZkNDRjOGVhZjlhOGU0NGVkMGYwNDVlNGE4N2JhZTIyZGY2ZDljZWU5YmEyYjM5ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGVmNDU4OWMyMWJkYjAxYTg5NGZmOTNmNTk1MzM5MmIwODJkNWJiY2RmMGQ3ZmM1N2M4Y2QwMWJlOGY4MjJkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjQ4YTVlNDg5ZTZiZWYwZWI2YTM2ZjE2ZmUxOGJmNGQzYzliZjc4NDBhMWI4NmM2YTFjMDM3NTU1MTI3OTY2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODI2MzdkNTdiZDk1OTBmMDZhYjExM2M5YjBmOTNmOGM5NGE1NzUyMDg4YTU5OTc2YmZjZDM1NWQ1OThkZjc0YyJ9"
         },
         {
-          "resource": "repo://AGENTS.md#L54-L56",
+          "resource": "repo://AGENTS.md#L55-L57",
           "version": "repo-lines-v1:sha256:c68c01120860671be107df7be347b54ee7215bd2560ecc60d19754b543435959:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDIwYTQwOTg3NGNiOWEyYjkxNGJkOGI2Y2Y2YTc1YThmNmMyMmYwMWYwNmE2YjI5NTExYjY3MDUwY2QxZDEzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIzMTg2OWNmNzM1MTdhODQ0MjMyNTU5Yzc5MWZlZGFkNGY5ZDc5ODQzMjZlY2YwNTQyMzhiMjBiYTc1ZGRiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGY4M2QyMTJkZWM1YzQ5NjU3Zjk5MTExNmMyOGYyMDczZjljOGRmZjViNzQ4ODFiNmZiYjRlZDlkMWYwNzI0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzAyMGVmYzdiOTk0M2NlNzFlNzVlNzdlMDgzZGQ4YThhMWNlYWJjMzQ4NGFjNjJjMmY3MWQ2NjVlZTRlNzU4MCJ9"
         }
       ]
     },
     {
       "id": "claim_962e2e27fdce44129df92ef0979d1854",
-      "statement": "建置指南下載最新正式版並核對 SHA-256，解壓至 /var/www/scresdash，v0.7.0 及更早版本需要手動更新一次。",
+      "statement": "新站以五行指令取得最新正式版並直接解壓到 /var/www/scresdash，摘要與簽章驗證另列。v0.7.0 及更早版本須手動更新一次。",
       "evidence": [
         {
           "resource": "repo://docs/RELEASE.md",
@@ -282,7 +282,7 @@
         },
         {
           "resource": "repo://docs/setup/getting-started.md",
-          "version": "repo-file-v1:sha256:15ccb9f5a33c3783598158e17b185c04d7e8c2a62250cfc72837ebf3b92480d1"
+          "version": "repo-file-v1:sha256:a55b7f30da6df17a7ab9dcff1a4acad0dc8d46e57f712bb84c06823e92726f31"
         }
       ]
     },
@@ -374,17 +374,31 @@
       "evidence": [
         {
           "resource": "repo://docs/SETUP.en.md",
-          "version": "repo-file-v1:sha256:ef9cade3fa34e14823b792bb06a08f9d48a840dcb40c0012c1e1d59ac7e60cf3"
+          "version": "repo-file-v1:sha256:f0a838d2b83be25686ff99dedc42ec6a48248738c6119faf2425a5e42159fdd0"
         },
         {
           "resource": "repo://scripts/check-doc-links.js#L86-L102",
           "version": "repo-lines-v1:sha256:282baf0528dea5c9ec903d949b1a03d1c3ad705538ad87c8c0992ada40fb594c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3NmM5YjczMGFmZWFkZDFkMTRjNTVmMGMwYTI5ZDdmZmU2MTBhMGI0ZDA4MzY1NmE0ZTZiMzA5OTFhNDdiMjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0N2E1MGQwNzQ3NTJmZjQyY2NkZTI0NzI3NDVlYjE3ZDJkZjlhNDc3ODA4YmU5ODU1N2MwYzc5NmIwZjcxYmIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_6c96b9ef85434ef79318695f756e48d1",
+      "statement": "發布每一版都要從最新 main 建立發布分支並開 PR，合併後在 main 的合併結果通過所有檢查才對該提交建立標籤。",
+      "evidence": [
+        {
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:dccfe480f1ea43720fd4e3b7b763fb401bf62de7521d4a77d4ecc72dc3bb0ff8"
+        },
+        {
+          "resource": "repo://contributing/PUBLISHING.md",
+          "version": "repo-file-v1:sha256:ed697aca239faad15973a691af93e8ad4d72bb00a48aea252d205def66191744"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T14:16:35.043Z"
+    "at": "2026-12-30T14:43:15.129Z"
   }
 }

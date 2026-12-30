@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c93900e614a1832f556daa6dca3cab265dac5f8313e38b37572ead7e5cf64889",
+  "pageVersion": "sha256:f019ed94361efeaf57258141acbb0550da84d6cce75d157c2af7f08f03ba35a4",
   "claims": [
     {
       "id": "claim_7023ade50f7040649ff8470ed799752d",
@@ -192,7 +192,7 @@
         },
         {
           "resource": "repo://contributing/PUBLISHING.md",
-          "version": "repo-file-v1:sha256:8330769c85a40e2734b89dbf90890012842fca991219f4c89217545552908822"
+          "version": "repo-file-v1:sha256:ed697aca239faad15973a691af93e8ad4d72bb00a48aea252d205def66191744"
         }
       ]
     },
@@ -262,11 +262,15 @@
     },
     {
       "id": "claim_0690ca45eefb477688ae72e21ac7b09d",
-      "statement": "Dash 的 AGENTS.md 將 Git 工作約定套用於新舊對話：驗證後提交與推送，獨立新功能從分支開發並合回 main，合併後確認內容已在 origin/main 再刪除自己的分支與 worktree；適合發布時先告知建議版號，收到發布指示再建立版本。",
+      "statement": "Git 工作約定適用新舊對話，驗證後提交推送，新功能分支合回 main 後核對內容再清理自己的分支與 worktree。發版須先取得擁有者指示，從最新 main 建發布分支開 PR，合併後等 main 合併結果通過全部檢查再標記該提交。",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L37-L44",
-          "version": "repo-lines-v1:sha256:10e9c02f436022bb9e535f36c9b8056652f49fb1cafbf29bd0c230f961827866:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMwZmNhM2YxODVmZjNhNDE0ZGI2MDAwYTE4YjAwMDIzZWRmYmQ0OTcwYmM5YzgyMjU5ZmM3MmE3MDM5MTU3YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWIxYmY4ZDNmYTVlYmM5OWI2ZDQyNjAyYzBlOTM3OTMxNTAzYTE5ZGM5Yzk2ZjU1MGUyNWVlMWFmZmNkOTM0OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjZmMzdlYmYzNTdkYzVkZDcxN2I4NDYzMTVmNjYwYmMxNGY4OWFiNTRkODc0MTA3ZDIwZGJlN2E5OTdkMDA0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDU5OTgzODNlOTU3ZTZkODFiMmRmZWI2NTU5YjczZjZmMWY3Y2M0N2I3Njk2ZDM3MzVhNzU3OTg5N2NhZGIzYiJ9"
+          "resource": "repo://AGENTS.md",
+          "version": "repo-file-v1:sha256:dccfe480f1ea43720fd4e3b7b763fb401bf62de7521d4a77d4ecc72dc3bb0ff8"
+        },
+        {
+          "resource": "repo://contributing/PUBLISHING.md",
+          "version": "repo-file-v1:sha256:ed697aca239faad15973a691af93e8ad4d72bb00a48aea252d205def66191744"
         }
       ]
     },
@@ -275,7 +279,7 @@
       "statement": "AI 開發依影響範圍分級，L1、L2 由主代理處理。涉及實質設計取捨、複雜介面驗收或跨模組權限時分別使用設計、視覺審查或程式審查角色，並限制委派層數與並行數。",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L46-L52",
+          "resource": "repo://AGENTS.md#L47-L53",
           "version": "repo-lines-v1:sha256:b737fa5921f1169d8f116a05d64c943f2709fe899d50a1f46eab2612a2dcdbee:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzNmMGIxZDA3NDdmYjRkYWVlZmI0ZDk3MmRkNWNkODJiMGVhNzAxZjg2MmVhZGUwYTZiYjIzMTE0MGM0YjUxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ0OGRhNGIxZDdhMmU2NmYzZjVkZDM5OGUxMzdjNGU3MmNmYTg3YTUyNTFjNTAwMmE4MDNkY2ZhOGEwODYxOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhhOTg3NDBlMDg5MWI0NzNiMTc5NjQ5OTI2ODI3NmQwYjM4YWE5YmM2Yzk2NDc2MWFlNzllODkzNzQ4YzQ3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjczZDg5YjY2MzEzOWQxZDliNDFkYzAyYjA3MGJmNGM3M2NjMWI2OTNkYmY2YTEyODIyZDM1NmMzYjU5ZDEwNSJ9"
         },
         {
@@ -349,7 +353,7 @@
       "statement": "功能 PR 更新人工文件，維護者合併後判斷是否更新 Wiki。",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L64-L71",
+          "resource": "repo://AGENTS.md#L65-L72",
           "version": "repo-lines-v1:sha256:1ed8902d5357f1d5eb0c99c37e5cb13fb37ad10f87b00b8fa021feef06d98c7e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjI0MzVhMTc3NzRjMWVkMjk5ZjYyMTU3NGRiYmVhZjA3MGZhYzk0Yzg5N2RlYWJjOTc2Njk4NDA5YjYyYWUyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE1MDhjMzViOWJjYzAyYTYwODQyNTdmZmRmZWExN2Q0MWY3MDk5ZGRmMmRjMjBjNTEzNzNhZjc5OTBmOTI3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWI5YjQyNmY5ZTBhZDhiYmVkYTIxNWRmOTA5MzIxZTkwZmYyY2ZiODU3ZTk0NmIzYzYyYmViY2U0OWQ2MDI4ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWE0M2E0Y2Q0MTZkYzc4NWJkNzhlNThhZjY5ZTZiNzMzOWE4ZDY5ZjA0Yzc1MzJjZGIyOGI0YjU1ZDI4ZmRmNCJ9"
         },
         {
@@ -373,7 +377,7 @@
       "statement": "本機 agent 在乾淨且同步的 checkout 依變更影響增量更新，同一輪回原目錄接續。",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L66-L71",
+          "resource": "repo://AGENTS.md#L67-L72",
           "version": "repo-lines-v1:sha256:cbe0227d3d657779d83b4a749985238146f6f66510c291b717968d15b4f27e6f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWU1ZGQ4NWM3OTY4MzY1ZTY5ZGUzMjNkNTMwZTM1ZGRhZTI4NjVlZTdmMDMwMzdjY2Y1OGFjYzFjY2I4MTg1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWE1MDhjMzViOWJjYzAyYTYwODQyNTdmZmRmZWExN2Q0MWY3MDk5ZGRmMmRjMjBjNTEzNzNhZjc5OTBmOTI3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGE5M2U1Y2YyYWI5NWQ1OTljNDViMjhkNzRhODNkNDUxMjRhMzA2MDMxZDM5MTI0MDNlNDFkMzE5MmIwOGIyZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWE0M2E0Y2Q0MTZkYzc4NWJkNzhlNThhZjY5ZTZiNzMzOWE4ZDY5ZjA0Yzc1MzJjZGIyOGI0YjU1ZDI4ZmRmNCJ9"
         },
         {
@@ -431,7 +435,7 @@
       "statement": "更新完成後先執行 check:docs 與 git diff --check，只提交 openwiki/ 並註明來源提交，再對該提交執行 wiki:status --strict，通過才推送 main；專用 worktree 以 git push origin HEAD:main 推送後可移除。",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L70-L70",
+          "resource": "repo://AGENTS.md#L71-L71",
           "version": "repo-lines-v1:sha256:7daca9116f47ea176f3f1feda003a7d2aaabe45d4acdbf9d493bf03eedecc96b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RhY2E5MTE2ZjQ3ZWExNzZmM2YxZmVkYTAwM2E3ZDJhYWFiZTQ1ZDRhY2RiZjlkNDkzYmYwM2VlZGVjYzk2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2RhY2E5MTE2ZjQ3ZWExNzZmM2YxZmVkYTAwM2E3ZDJhYWFiZTQ1ZDRhY2RiZjlkNDkzYmYwM2VlZGVjYzk2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzY1NzM1OWFhMmQ4YzdjZjYyNTJiOTk5M2IzODEzNDJjZGY4YjQwMDIzODNhYmJkODZlNjNlMDc5NWQ1ZTU0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODIxMDQzNGI2ZDI4ZDhlNTAzY2I2OTk4NzAwZGU3ZGU3NWJkNDM2NzQxOTNkNmJlM2IyNjMyMWEyZDRiY2JkNSJ9"
         },
         {
@@ -463,7 +467,7 @@
           "version": "repo-lines-v1:sha256:9dc06efe01519f0a6338587f150868ddd5dfde165988c5027608fc06b9d3d48e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDIzNjI3N2FjNjMyODdhZjY2NWRmYjZjYjk2ZmJhODdmZWE5OTAwMzdjOTIyMWNjMWFmYzhmMzJjNDllNTIzMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWJmY2ExY2UwNzk3NTQwNzJkMWMzMmQyZmNkNDAzMTZiMWM4YmU5YTI1NGU2MGE2MWEyN2I4NjlhZjlhZjQ5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWY0NzA3ZTIyZTE0YmNhYWViYzkyNzVlZjBiMDdiMmU2OTY1ZmFmMTE4NmQzM2RiZDRiYmUxNjc4YTk4Y2MyOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDI1ZjQ5NTkxNTNhMjRkZGNlN2Q3ZTIyOTIyNjZjNTViMmU1ZTZmYTA5MWY4ZDY5YWYzZTYwOTJiYjQ1OTU4YSJ9"
         },
         {
-          "resource": "repo://AGENTS.md#L54-L56",
+          "resource": "repo://AGENTS.md#L55-L57",
           "version": "repo-lines-v1:sha256:c68c01120860671be107df7be347b54ee7215bd2560ecc60d19754b543435959:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDIwYTQwOTg3NGNiOWEyYjkxNGJkOGI2Y2Y2YTc1YThmNmMyMmYwMWYwNmE2YjI5NTExYjY3MDUwY2QxZDEzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmIzMTg2OWNmNzM1MTdhODQ0MjMyNTU5Yzc5MWZlZGFkNGY5ZDc5ODQzMjZlY2YwNTQyMzhiMjBiYTc1ZGRiZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGY4M2QyMTJkZWM1YzQ5NjU3Zjk5MTExNmMyOGYyMDczZjljOGRmZjViNzQ4ODFiNmZiYjRlZDlkMWYwNzI0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzAyMGVmYzdiOTk0M2NlNzFlNzVlNzdlMDgzZGQ4YThhMWNlYWJjMzQ4NGFjNjJjMmY3MWQ2NjVlZTRlNzU4MCJ9"
         }
       ]
@@ -480,15 +484,15 @@
     },
     {
       "id": "claim_59f8f134a648481c9516ac1849402e98",
-      "statement": "新站以 root 取得最新正式版與 SHA-256 摘要，檢查既有站點並核對摘要後直接解壓，安裝相依後交給 dash 帳號。",
+      "statement": "中英文新站指南以五行指令進入目錄、下載最新正式版、直接解壓、安裝正式相依套件並交給 dash 帳號。逐行確認成功，摘要和簽章核對另行說明。",
       "evidence": [
         {
           "resource": "repo://docs/SETUP.en.md",
-          "version": "repo-file-v1:sha256:ef9cade3fa34e14823b792bb06a08f9d48a840dcb40c0012c1e1d59ac7e60cf3"
+          "version": "repo-file-v1:sha256:f0a838d2b83be25686ff99dedc42ec6a48248738c6119faf2425a5e42159fdd0"
         },
         {
           "resource": "repo://docs/setup/getting-started.md",
-          "version": "repo-file-v1:sha256:15ccb9f5a33c3783598158e17b185c04d7e8c2a62250cfc72837ebf3b92480d1"
+          "version": "repo-file-v1:sha256:a55b7f30da6df17a7ab9dcff1a4acad0dc8d46e57f712bb84c06823e92726f31"
         }
       ]
     },
@@ -593,7 +597,7 @@
       "statement": "agent 使用擁有者的瀏覽器完成工作後，須在回報前刪除自己建立的分頁群組，無法刪除或確認時在回報列出群組名稱。",
       "evidence": [
         {
-          "resource": "repo://AGENTS.md#L58-L62",
+          "resource": "repo://AGENTS.md#L59-L63",
           "version": "repo-lines-v1:sha256:b1debef5480d6fbc60b5cec54c3ba094334eca65ebbeab05aed542da13c6bee5:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjBjMWQ5YjZjOGQwNmNiZjQ5Y2FmN2RhNDc3NTcyYjIwZWViZmY0MDRiMDUzYjUzZDYwY2MwMWE0ZDRlN2NiNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc4ZDIyOTRkZjkyNjYzOWVjYzQ4NDRlY2E5ODdiNzUyZTVhNDZhNmIxNDlhNjdiODk1OTY5ODAxMzk1ZmE1NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2ZhNWQwNmMzMzdkN2VhOTBkNjUzMzhhZGU3OGE0NmY1OGIyYzFhZjJiMWNiZTY0YjlmNTVjZjI2MGRkMTExYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGE5M2U1Y2YyYWI5NWQ1OTljNDViMjhkNzRhODNkNDUxMjRhMzA2MDMxZDM5MTI0MDNlNDFkMzE5MmIwOGIyZiJ9"
         }
       ]
@@ -919,6 +923,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T14:23:30.060Z"
+    "at": "2026-12-30T14:43:15.129Z"
   }
 }

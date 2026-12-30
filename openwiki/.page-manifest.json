@@ -44,25 +44,25 @@
       "completedRunId": "6545a93e-8397-4d9c-a30b-3dacc1c6310a"
     },
     "/openwiki/operations/one-click-update.md": {
-      "pageVersion": "sha256:ff42c4cd9f322148665eba09538ee12954ffc959b04436256df9943e3e8d0b53",
+      "pageVersion": "sha256:dfadff9a03dca94c50b94fdd721c6ef2351d26a7737b753e6c68aa68414c91c7",
       "completedBy": "codex",
-      "completedRunId": "b6cdd616-1936-48a4-ba19-a745f089dae1",
-      "gitHead": "8a35f3ca7505f354b1c890d6620120c949996c77",
-      "sourceFingerprint": "sha256:3ba609720d1c5d9a631fb7f5e85ec81592f06f3b1ca8cd2d5ffb19d7b7d5b21d"
+      "completedRunId": "a50689e8-4a27-4718-b5bc-36790a687e79",
+      "gitHead": "e9d41f5e7ee364ca34c1ecdf2e4cbe4c5ba39c29",
+      "sourceFingerprint": "sha256:f41e336b2b81e1907800da6f026a4c5c81c09ecbbbc35f3e47be8a1f119677a0"
     },
     "/openwiki/operations/setup-testing-and-wiki.md": {
-      "pageVersion": "sha256:c93900e614a1832f556daa6dca3cab265dac5f8313e38b37572ead7e5cf64889",
+      "pageVersion": "sha256:f019ed94361efeaf57258141acbb0550da84d6cce75d157c2af7f08f03ba35a4",
       "completedBy": "codex",
-      "completedRunId": "b6cdd616-1936-48a4-ba19-a745f089dae1",
-      "gitHead": "8a35f3ca7505f354b1c890d6620120c949996c77",
-      "sourceFingerprint": "sha256:3ba609720d1c5d9a631fb7f5e85ec81592f06f3b1ca8cd2d5ffb19d7b7d5b21d"
+      "completedRunId": "a50689e8-4a27-4718-b5bc-36790a687e79",
+      "gitHead": "e9d41f5e7ee364ca34c1ecdf2e4cbe4c5ba39c29",
+      "sourceFingerprint": "sha256:f41e336b2b81e1907800da6f026a4c5c81c09ecbbbc35f3e47be8a1f119677a0"
     },
     "/openwiki/quickstart.md": {
-      "gitHead": "89d66710d1d7005ddd43de33ea1944bf253e9515",
-      "sourceFingerprint": "sha256:5319a6df309ebe181d6560eb65970b57faf60cd5b9da801dc2266ad5ea1dd692",
-      "pageVersion": "sha256:7f97ecf5584f2367401736e1e4a18e32325a1060b3e085990e4a802a10607e0c",
+      "pageVersion": "sha256:c02756e1eed7b98da694e9915c3d1289dc54bc3029678ad303133ec5fca83aca",
       "completedBy": "codex",
-      "completedRunId": "6545a93e-8397-4d9c-a30b-3dacc1c6310a"
+      "completedRunId": "a50689e8-4a27-4718-b5bc-36790a687e79",
+      "gitHead": "e9d41f5e7ee364ca34c1ecdf2e4cbe4c5ba39c29",
+      "sourceFingerprint": "sha256:f41e336b2b81e1907800da6f026a4c5c81c09ecbbbc35f3e47be8a1f119677a0"
     },
     "/openwiki/workflows/identity-and-panel-accounts.md": {
       "gitHead": "89d66710d1d7005ddd43de33ea1944bf253e9515",
