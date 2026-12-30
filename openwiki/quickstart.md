@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T13:39:35.032Z
+    at: 2026-12-30T14:16:35.043Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -23,18 +23,16 @@ sources:
     resource: repo://contributing/ai/workflow.md
   - id: openwiki-source-45ba638bcacd662ebc8941cf
     resource: repo://contributing/OPENWIKI.md
-  - id: openwiki-source-543ef4ed357f3e01c430928f
-    resource: repo://contributing/PUBLISHING.md
   - id: openwiki-source-ca9eabc24825e6ff0edc2967
     resource: repo://DESIGN.md
   - id: openwiki-source-196170e31ff8ec60a116165b
     resource: repo://docs/README.md
+  - id: openwiki-source-774b24653dd5fb423bd74c02
+    resource: repo://docs/RELEASE.md
   - id: openwiki-source-a21b90d8fc0e9200252d6f59
     resource: repo://docs/SETUP.en.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
     resource: repo://docs/setup/getting-started.md
-  - id: openwiki-source-11a39bc1cdf560b87538312c
-    resource: repo://docs/UPDATES.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -87,7 +85,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-30T13:39:35.032Z" }
+generated: { by: "codex", at: "2026-12-30T14:16:35.043Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -128,7 +126,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 ## 執行與開發入口
 
-正式版的部署封包 `dash.tar.gz` 直接展開程式檔案。建置指南目前改從 `main` 下載原始碼封包，裝在 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。這是因為 v1.0.0 還沒有下方的 `npm run setup`、`setup:check` 與 `setup:service`，下一版發布時會[改回正式版封包](../contributing/PUBLISHING.md#v100-的下一版安裝文件改回下載正式版)。協助 v1.0.0 站點時改看該標籤的文件，從 `main` 安裝的站點在下一版發布前不要手動更新。
+正式版的部署封包 `dash.tar.gz` 直接展開程式檔案。建置指南從 GitHub Releases 下載最新正式版，核對 SHA-256 後裝在 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。
 
 SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki、Playwright Core 和 TypeScript 分別用於 Markdown 連結檢查、文件維護、瀏覽器驗收與前端型別檢查，均為開發相依套件。
 

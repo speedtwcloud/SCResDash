@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:daecf8105c7c6034808c9601e08ca5f3749b9e2ac78cc0ca2067370ddc7c6b99",
+  "pageVersion": "sha256:e874fa22fffa0d8ea44ec50f6391edf300a22ce28bf1e1ab32c20c46f9eada33",
   "claims": [
     {
       "id": "claim_fcbaa66d237d4de3ad62efffc50089cb",
@@ -89,16 +89,16 @@
       "statement": "發布者在調版前檢查 Wiki，簽署階段的檢查只警告；發布須附封包、簽章與 SHA-256 摘要檔，release:verify 也核對摘要檔。",
       "evidence": [
         {
-          "resource": "repo://contributing/PUBLISHING.md#L5-L31",
-          "version": "repo-lines-v1:sha256:a53f900089994571e3c6a0aa088e344f9f86bf2f14930e041632c9803337bb14:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MWE5MjE1MDUyYjczNjQxMzNmODgzYzZhMTUyZDZjNDcxY2NlMWUxMmE3ZjJmYTUzNmJmYTFiNzM0MzIxMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYmVjY2MwYzAxZjk4NTI4Y2QxZjk1Zjk4YThmNWU0NmY3YTBmZDBjN2IwY2QyN2ViNjk2ODA1NDlmNjFkMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0NjRlMWExYTJkZWJkMGJhZjI3ODhjNjVhOTM4YmU1MjVjMDgyMzVmMzhkZjYwZjQ4NTA3YTAwOGZjMjNlNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZDk5Y2IwZTNjYjhhYTNjZDA2MTdkOThjYzJiZjQ3MmVmOTY2NGE2ZTI2ZTk5ZDljNjljMmQ0MmFiNzU4NTQifQ"
+          "resource": "repo://contributing/PUBLISHING.md",
+          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
         },
         {
-          "resource": "repo://scripts/release-key.js#L93-L138",
-          "version": "repo-lines-v1:sha256:4e86e41aeb11857ef4a4ac9c8bc0bec08434272e419a3760e2fc845ec2eb4060:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwM2U3OWFlZjdlMDM3MTM2MjFlNmQ5YTk0ODQ3Y2JiOWYxMWMwNWJiYTA1YmI5OWY1MzE1MjM3OTUyOWNlNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhYzIwOTE0N2I1NjBiMjcxMWI3NDEyMGMzMjk3NmM1NWUzYzFmZWYwMjU0Y2QxOWQwMDFmZjE1MDBkMDdkY2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MDYyMGM2Mjk0ZjlhMWFmMTAwY2YyZmExNDkzNTgyYjdkYjMyN2VhMDBmM2Q1Y2U4MDhjMmQzOWFhMmY5YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzMmZkMWQ5NTRhYzg5NDMyZTEzM2Q4NmVjMDE5YTNjNjZhMzAzZDg4ZmQzY2JhYjlmNTIyZjEwY2M2YmU5NDYifQ"
+          "resource": "repo://scripts/release-key.js",
+          "version": "repo-file-v1:sha256:58894c5559c29d58b524f1e47e52cf3db7d72e69a19d99dc212600c8026b034c"
         },
         {
-          "resource": "repo://tests/update.test.js#L191-L213",
-          "version": "repo-lines-v1:sha256:295112f8f0fe3ba9f2fddd9f970b159bacf567d247796946cf2478d5ef5f3c48:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNmMzNWY2NWVjNGE3YjhkNDk3OWVjMmM2MDQ2YTBjMWQwYTdhY2JmMjA2YTg2OTVjNmYyNjFkODY1Yjc1YmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3NzhhOTU2ZmNmN2JjMmNhMGZjYWEwODhiNzA3MDMyMDMxNGU1MzQ3ZGU1ZGI1NzM1YzVjM2RhNzEwOGY2ZWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4NDcyMGM3YTZjYjI1YTE3NDcwYzk2ZTNjMGE4ZjlmNmJjYzNhNGQ0ZmFlYTNjN2VjZTkxYzAxMTcyNjIyNWQifQ"
+          "resource": "repo://tests/update.test.js",
+          "version": "repo-file-v1:sha256:0a3afc7f5a3f6ebbcf5c0f3c98c867edd252630ba9490b3f0ab21da0c3d0b51d"
         }
       ]
     },
@@ -159,8 +159,8 @@
       "statement": "發布標題與版本說明大標題統一為 SCResDash vX.Y.Z。",
       "evidence": [
         {
-          "resource": "repo://contributing/PUBLISHING.md#L31-L31",
-          "version": "repo-lines-v1:sha256:51beccc0c01f98528cd1f95f98a8f5e46f7a0fd0c7b0cd27eb69680549f61d13:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFiZWNjYzBjMDFmOTg1MjhjZDFmOTVmOThhOGY1ZTQ2ZjdhMGZkMGM3YjBjZDI3ZWI2OTY4MDU0OWY2MWQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFiZWNjYzBjMDFmOTg1MjhjZDFmOTVmOThhOGY1ZTQ2ZjdhMGZkMGM3YjBjZDI3ZWI2OTY4MDU0OWY2MWQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UxMGMzNzYxMjgxYmJlMjIzYTAwNDYyODAwZDkxMTY2ZmIxZDM0M2M3YWY4NzAzOWEzZjBlYWU3NGRmNzAyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJkOTljYjBlM2NiOGFhM2NkMDYxN2Q5OGNjMmJmNDcyZWY5NjY0YTZlMjZlOTlkOWM2OWMyZDQyYWI3NTg1NCJ9"
+          "resource": "repo://contributing/PUBLISHING.md",
+          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
         }
       ]
     },
@@ -169,8 +169,8 @@
       "statement": "標籤建在 CI 所有檢查都通過的版本提交上；簽署前須在有 Docker 的 Linux 主機對實際封包執行 npm run release:check-install -- --archive。",
       "evidence": [
         {
-          "resource": "repo://contributing/PUBLISHING.md#L9-L23",
-          "version": "repo-lines-v1:sha256:17e23eb3a12663f6715c03bcb91683a6ac67ffeacee2c2e14dab8f1e01f4c6ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllMTJmMmMyOTdhMDZjZjk3NDljM2JlYzhhZDFmZjBkYzRmYTRlZjYzODg2OTYzOGMyOWY2NzRhYjE3MmVkNWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNzZlN2FmZDY2ZWQ5MDIwNjU0ZDU0MWZhMjM2MGQwYWZjYmEwMDZmYjg0MjAzYjA3NGUyMjY4ZDliNjIxODciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwOTI0YTEzNzBmYTg1YjkzMWQ0NDNhMDQ2ZjMzNGUzY2U4N2U5NWNlYzQ2ZTBlMDYzZTlmOTFmNGQ3NGQyYmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3OGNkZWU4MzE5OGMyNjE4ZWY0MDQwYjQxMmVkZmViYjgzMDNhNTk2NzBiMzBjYTY2ODQyNzJkZmUzMjNlZDEifQ"
+          "resource": "repo://contributing/PUBLISHING.md",
+          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
         }
       ]
     },
@@ -211,16 +211,16 @@
       "statement": "一鍵更新保留 data/images/ 的站長圖片，整個換掉 public/；更新前的自動備份只含 .env、資料庫與程式檔案，不含這些圖片。",
       "evidence": [
         {
-          "resource": "repo://docs/UPDATES.md#L73-L74",
-          "version": "repo-lines-v1:sha256:ba10f33da205e1647d9ec48ade987834a1a3a54fd33c38c0c38e8ffa99b612e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2YzMjI4MWY1MjVmZjMyYzUzNzljNGFlNGY3MTkwNTFjZTM4MjdhOTMzOGZjZmM3MjI0Yjc0N2FkYzhhYzEyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzZkNzBmZmNjMzU0YjlhOTE2ZjFmZDhlOWFiZjEwMTc3NTI5MDBmOWIxYWYwNTdlZDNiOGJhNGRlMTkyZjNmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmZjYzc3OGIzNGUzZmMyNjk2Mzg0OWY5MWI3MWIyOTBhYjlhMjM5YmQ4ZDA4NmE5NGZiZDlkNTljNzgxOTRmMyJ9"
+          "resource": "repo://docs/UPDATES.md",
+          "version": "repo-file-v1:sha256:08cdd2cceab8d92bbfb457db50bcaa27d53ffe902a369ca416eed373da63e818"
         },
         {
-          "resource": "repo://docs/setup/configuration.md#L211-L223",
-          "version": "repo-lines-v1:sha256:06faf0ceb2bb7756018733840ef32ac838f6fb19ea877c18110bd92e28291f8b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNDI4MGFlMjk2OTRjZWI4OTkzNzZkNTA5YWE2NTFhNWM4OWMzY2U3Y2RlNjE0NDRiZDkzZTUzYmIzYmY2YzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNzM0NTAyZTNkYzhmMTZjZGJjNGZjZmIzM2IzOGEwNjY4MWY3ZTg5M2MyNTJhZjgwODZhYTc2MDBmZTdmYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4ZjAzOGNhNjM4NDlhYjRmNmIyNzk2NDViMWE2MjdlMmU4ZDU4ZWNhMDYxZWZkODJhY2ZkZTdiMjc0ODI3YjQifQ"
+          "resource": "repo://docs/setup/configuration.md",
+          "version": "repo-file-v1:sha256:a6e3e48b2ad5a068d67863371415f8ece47c3ef99ebc8f0c8c9eb9657611d5c4"
         },
         {
-          "resource": "repo://src/services/update/index.js#L288-L290",
-          "version": "repo-lines-v1:sha256:9f928d4b3e65e3fb851c5a508d281832787e346e2fe19c75e7aefed71c2e38c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTQ2ZDVjYzY0MTFmZTY2OGU5NTRkZTUyNDM3NmJiMjhiMWEzMzRlYjIyZjIyNjk1YTliNTE2ODYwNjI1NDNiMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY2YjdlYmJhNTNhZGJhNDkwNzg5MGExNjk3YmJkMDk0YmNlZTRlY2IwYjliYjQxZDhjNTYyYzBlYTc1YTExNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWIyODFmZWU3MjYxZGZlNTE4NGI2ODUzMjkxNDNmZGFjMWE3MjljZmUyMmEyMzYyNTk3MzFhYzJkMDQ5ZmJjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDJkNmU0Y2E5MDZiZjgyNTBlYzVkMGZhNmJhMDQxNzE2MTI1ZTZiMWM4M2U5NDA4MGIyMWJmZWMxM2RlZmZjMiJ9"
+          "resource": "repo://src/services/update/index.js",
+          "version": "repo-file-v1:sha256:615e9fc170a1aae1fff2b968eb5c9c3803c20631e12209b0602750886829001c"
         }
       ]
     },
@@ -229,20 +229,20 @@
       "statement": "封包含有 data/ 等受保護路徑時一鍵更新會拒絕安裝，儲存庫的 data/ 由 .gitattributes 排除在封包外。",
       "evidence": [
         {
-          "resource": "repo://.gitattributes#L14-L15",
-          "version": "repo-lines-v1:sha256:869cf3925bf7a94e0df192efeac6ad56dcd21ad57a8135740472c132e1e5c630:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzI3NmJkN2U3OWQxNmRjNzQ2MjJjNWUzMGEzYTU4ZmI3NzczY2Q5MGRiMTM5YzhjM2ViNjBmMGYyNTE5NDhmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTNhZjNlOGQ1YmZjYzNlOGFiNjlmNDdjNzE3YTMyNDE4MmM4ZDNkMDAzOTA2NTUxZmUyYWU4NTIyMTQ0YmI1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzVmMDkxZjFjY2M1MmIzMGM2NzQyZDE0MjZjZjYzMTE4ODEzYWNkY2U5ZDUyMWI5ZTFkZDc3MmIzNjAxNjA3ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU1ZjM2NGVkYTQyN2UzMDllYmE0ZjI1MTQ4ZWU3YWMxOWNhMWNmYTY3YzQ0Njk4Y2FkODNkMmFiNDVhZmZlNCJ9"
+          "resource": "repo://.gitattributes",
+          "version": "repo-file-v1:sha256:e1485b4f846f16c3da67da7266322d833976d8f98775e99d722821d37c42bc8d"
         },
         {
-          "resource": "repo://contributing/PUBLISHING.md#L15-L16",
-          "version": "repo-lines-v1:sha256:2d8fca3c6fd835c7845892c4dd69c9d4f78642878de67f3fa3643646635c3fa8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg5OWMwNDg4N2YxNjAyNjNiMzNiN2M3ODc1ZjBhNjBlMzNhNjdjZjg4ZWNkNzA5MTY1ODc2ZTAxYmU0NzdmYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQwODBlZjRkMmJlNjY0YWRjNDg0NDg3NDU4MTliMWZmN2UyMGM3Yzk2N2UyNjQ3OWIzNjdmMWJmOWVjYWE4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVmZTJhNDI0NTkyNDFkYTVjMTJkOTU1YTNiYzEzMDA2MDY2MGYzYTllMjg5ODBlM2RjYzg2M2IwNzVhYjZiNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzc4NzBkY2Q0MzA3NWJhMTZhZDc1ZmUxNDJkZTJjMzM0MWIyMzY2MmMzNDdiOGU0YmU5MTgxNTFlZDJlNzE5ZCJ9"
+          "resource": "repo://contributing/PUBLISHING.md",
+          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
         },
         {
-          "resource": "repo://src/services/update/index.js#L288-L300",
-          "version": "repo-lines-v1:sha256:0ac9a8117019c96ea29b3e095a7077ed5c312ecc0a545bc8f9cd58d66ad5dc38:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NmQ1Y2M2NDExZmU2NjhlOTU0ZGU1MjQzNzZiYjI4YjFhMzM0ZWIyMmYyMjY5NWE5YjUxNjg2MDYyNTQzYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMzQ1MTgwMTA1YjBjNjZhNzdkYWQ1MWJiMzc5MDFhMzczMmM5NjU0YmE0ZGUzOTgxZjgxZTE4MTc1MjQ4YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViMjgxZmVlNzI2MWRmZTUxODRiNjg1MzI5MTQzZmRhYzFhNzI5Y2ZlMjJhMjM2MjU5NzMxYWMyZDA0OWZiY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwNDFiZTAwNDQ5YTlkNGNlOTE0MTNiOTA4MDhhMTBmMTVjY2JkNzQxNTliZmJiYWQyMGYxODNmN2JkZWZmMWEifQ"
+          "resource": "repo://src/services/update/index.js",
+          "version": "repo-file-v1:sha256:615e9fc170a1aae1fff2b968eb5c9c3803c20631e12209b0602750886829001c"
         },
         {
-          "resource": "repo://src/services/update/tarball.js#L120-L130",
-          "version": "repo-lines-v1:sha256:ba0b755fe4bcacb0003d7dddd1eec9cb8218273a817f69b92ca4de0d37baf511:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhNzAwNGY1NzMwNjgwODU5ZTBlMzM2NDY3ZDk0NzRjYWM5OTk1MDI1Y2ZmZDg4OTZjMzViZmQyMmY4NDcwY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0MGExMjRiNWM5ZThhOGIwNzVlMjczOTFjMTA4MTkyNTMwMjBmM2UxM2JmMmY3NDliY2IyZThiZjg1MzliNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiMjE4NDA1MmFlMDU4N2E2MDVlMzRhNjFjNTRhNzdmMzUzZjYxNGFlODNiZWI2OGE0YTA1Y2FkYWM4NWYzYmUifQ"
+          "resource": "repo://src/services/update/tarball.js",
+          "version": "repo-file-v1:sha256:20c7070da8f3845d66d584efde694f3309391a92b50c854936625adbf8b38ffb"
         }
       ]
     },
@@ -273,12 +273,12 @@
       "statement": "以 root 手動更新時先下載新版，停站並複製整個安裝目錄作為備份，再原地解壓、安裝相依、執行 db:init，最後用 chown 將檔案交還給 dash；.env 與 data/ 留在原地，還原時把失敗的資料夾改名為 scresdash-failed 並換回備份。早期用 git clone 安裝的站點使用相同步驟。",
       "evidence": [
         {
-          "resource": "repo://docs/RELEASE.md#L19-L80",
-          "version": "repo-lines-v1:sha256:ab7ab8077c9abb0bf5445a4806764687f5e13c039af266c34d05bd5d717e8531:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmNGU2NGU5MWJiNDA3OTI4NTdkOWUzNGVjOWNlZDRlNjUxNDEzZTRjNjRmNjgxZDEyNGYwYTUwZjU0NWVkYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYzU2OGVhZGRjYzQ4NDAyNmYxZTMyYWYyMmM3NWYzODUzNjJjZjJjNWMxZGQ5NjhjMDU5MmY1NzE5NTgzMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkMWRjMjQzYmQwOTMyYWVjMjhlYWU2OGMxZDAzYjY0ZDJmM2Y1ODgzYmM4OTJiNDcwZTExNWExM2NiMzdiODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5NGExNDBhOGQ1NTJkZjA0ZjhlMzIzZTJlNGIwZTljNTczZGM2Y2MwZDY1ZmM3YjI2ZTg5MTI4ZWY5NWUzNTkifQ"
+          "resource": "repo://docs/RELEASE.md",
+          "version": "repo-file-v1:sha256:0d28e726eb4b85ebeeba47c5ad562f0a322f5d7d956fcfd91be13a900d73a8d6"
         },
         {
-          "resource": "repo://docs/UPDATES.md#L22-L28",
-          "version": "repo-lines-v1:sha256:782704e0435453519fbfa3d06c7beb5fb0bc0822abf1132df0c014ced521cf30:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWRhNTRmNDY1M2QzZTFjNmUxN2RkZTdiZjJjYzZlMzM1YWU2N2U3YjI0NGZhZWVjMzUyYjc2N2IwMGU1ZGYyNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjBlYWY5YWY0MmM3ZDdjNTBlZjNkZTlmYjcxMjE1ZDNhZjI5NjhlM2VkN2I1MWU4NDFkNWUyMjNhOTcwZDgxMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzQ4ZWNhZjZjMjgwZDkwOWQ0NjgyYTkwNTM4OWQxYjI3MmI2NWE2ODU2OGUxZjMxZjQyZTk0NDEyZTZiOWNiZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTZmYTQ3ODExZmU1YTRkYjc5ZTU4NDRmNmQ4NTgxN2YzYmM1NGI3NWY2NzM3NGUzYjgzMjBmMDYzMDNkZTg1YyJ9"
+          "resource": "repo://docs/UPDATES.md",
+          "version": "repo-file-v1:sha256:08cdd2cceab8d92bbfb457db50bcaa27d53ffe902a369ca416eed373da63e818"
         }
       ]
     },
@@ -297,42 +297,18 @@
       ]
     },
     {
-      "id": "claim_24b85a029e0e4e99b4c2a344db2a676f",
-      "statement": "依建置指南從 main 安裝的站點，在 v1.0.0 的下一版發布前不要手動更新，因為最新的正式版比 main 舊。",
-      "evidence": [
-        {
-          "resource": "repo://docs/RELEASE.md#L21-L23",
-          "version": "repo-lines-v1:sha256:ffe2bade9f65a88e465b36f973b74beea9b7b764c68b48fc1bc53952b5dce839:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWFiZGMzZTU1YmY2MWI0ODI3OTJkN2YyZDhlODNlNDRhNjAzZGZjMDZlNGFlNzQ4ZTYxMWNlMTgwNTBmZjFmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGZkMzQ3YmYyODk1NjFhZjBhMGI3YWFiZjNjYzMzMTZlOWM0MWY5YTMzMGE1ZDdhZDk5ZTJhYzk0MTM5Y2ZlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY0ZmVkNTA5MDkyMjE3MzlmNWFhMWIxN2Q5NjIzOThmZWM3YzBiY2JmYmQ0NjNmMDQ5N2U1Y2IxOTg4MTZkYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWI2ZWYwZDJlYWQ3MzY2NjU2ZmMzM2VlNDM0MGUzOGNlNzViZWU1ODQzZGJkODAwMzdiZDg3MzY0NjdkMzkwZSJ9"
-        }
-      ]
-    },
-    {
-      "id": "claim_ee9b34ee94914e62a80284ee7078ecce",
-      "statement": "v1.0.0 的下一版要在更新版本號的步驟把安裝文件的下載來源從 main 改回正式版封包，並刪除 v1.0.0 與 main 的提示。",
-      "evidence": [
-        {
-          "resource": "repo://contributing/PUBLISHING.md#L38-L44",
-          "version": "repo-lines-v1:sha256:454b4d1458aa68823d8b76e14188e5e34ee1039e3e8204bf99d925c93ef9e16b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgwOWY3YzUwMzY0YTkwMGYxYzZjMDNjOWI3ZTY0MWZkM2ZkNzM5MDZlZjgxNjg5NzUxMDUyNmQwZDEyNGUwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFmNDhhOGQ0MThiYTYyYTRmNzc2MDlmZWExOTFkMWQyYTNkZWUwNzE1Y2VmOWFlMzlhMWE2ZWYyZDlkYzIyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU0YjE1YzYxYmMwMjg1N2MyMzI3MGY3NDRhNWIzMWExZGE2MWEyODQzY2JhYmQ1ZTRmZGU0YmFkYWYxODliMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzVhY2NhODhmNTdjZTI4MjM5MmU4YTIwODY3YjRkNzNiMjE3N2NjOTliMmNmNTYwMDEyMDRjZDU0MjkwNDIxNyJ9"
-        }
-      ]
-    },
-    {
       "id": "claim_b390b086e44747c982512fb4af8d618c",
       "statement": "正式封包從版本標籤以 git -c core.autocrlf=false archive 打包，避免在 Windows 上變成 CRLF；儲存庫開啟不可變版本，檔案與標籤要在 Release 草稿階段確認完成。",
       "evidence": [
         {
-          "resource": "repo://contributing/PUBLISHING.md#L31-L33",
-          "version": "repo-lines-v1:sha256:6c2da991bc728cf14f729df087e44f9bba59383640441a1fde96db2cf92a6c9f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTFiZWNjYzBjMDFmOTg1MjhjZDFmOTVmOThhOGY1ZTQ2ZjdhMGZkMGM3YjBjZDI3ZWI2OTY4MDU0OWY2MWQxMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmEwNmMyZmUzNGEyYzlmZGJkOGYyYWVmOTk4NTg3NDhkNWZhZWJjZGIzZjg0ODUyN2Y0MDdmZGUzZDU1ODdhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UxMGMzNzYxMjgxYmJlMjIzYTAwNDYyODAwZDkxMTY2ZmIxZDM0M2M3YWY4NzAzOWEzZjBlYWU3NGRmNzAyYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU2NjhiOGIwZmM5YzdhMjczZGQwYTJhOWJhZTUzOTY4MDdiZDVlZWM5NmY4YjBiMmI2ZjM4OWEyMjkxOGQ3NCJ9"
-        },
-        {
-          "resource": "repo://contributing/PUBLISHING.md#L9-L15",
-          "version": "repo-lines-v1:sha256:4e3aa0a177b1cf7c8631b844bf417db3cfdf4c97990ed15a1634571c8955a109:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWUxMmYyYzI5N2EwNmNmOTc0OWMzYmVjOGFkMWZmMGRjNGZhNGVmNjM4ODY5NjM4YzI5ZjY3NGFiMTcyZWQ1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg5OWMwNDg4N2YxNjAyNjNiMzNiN2M3ODc1ZjBhNjBlMzNhNjdjZjg4ZWNkNzA5MTY1ODc2ZTAxYmU0NzdmYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDA5MjRhMTM3MGZhODViOTMxZDQ0M2EwNDZmMzM0ZTNjZTg3ZTk1Y2VjNDZlMGUwNjNlOWY5MWY0ZDc0ZDJiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTU1YTFjM2RhMzMwNTFiOWJjMjYxZjhmNTIxZTdhNWFkM2YwZmQ2NGUwMDA5ZDkwYWMwZDRhZTBjNWM2ZTdjMCJ9"
+          "resource": "repo://contributing/PUBLISHING.md",
+          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T13:39:35.032Z"
+    "at": "2026-12-30T14:16:35.043Z"
   }
 }

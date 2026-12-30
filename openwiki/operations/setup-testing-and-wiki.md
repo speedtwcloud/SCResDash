@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T13:39:35.032Z
+    at: 2026-12-30T14:16:35.043Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -39,6 +39,8 @@ sources:
     resource: repo://docs/PANEL-MIGRATION.md
   - id: openwiki-source-774b24653dd5fb423bd74c02
     resource: repo://docs/RELEASE.md
+  - id: openwiki-source-a21b90d8fc0e9200252d6f59
+    resource: repo://docs/SETUP.en.md
   - id: openwiki-source-ac38ee680d2b758f4382f019
     resource: repo://docs/setup/configuration.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
@@ -49,8 +51,6 @@ sources:
     resource: repo://docs/setup/service.md
   - id: openwiki-source-22e5c3b1d202409b789c99db
     resource: repo://docs/setup/webserver.md
-  - id: openwiki-source-11a39bc1cdf560b87538312c
-    resource: repo://docs/UPDATES.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -131,7 +131,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-30T13:39:35.032Z" }
+generated: { by: "codex", at: "2026-12-30T14:16:35.043Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -140,7 +140,7 @@ Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接
 
 ## 安裝與環境設定
 
-新站先建立 `dash` 帳號與 `/var/www/scresdash`，家目錄 `data/` 只有這個帳號能讀取，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)下載並解壓。v1.0.0 沒有 `npm run setup`，所以指南暫時從 `main` 下載原始碼封包 `main.tar.gz`，解壓時以 `--strip-components=1` 去掉外層資料夾，這個封包沒有發布簽章。正式版的 `dash.tar.gz` 沒有外層資料夾，下一版發布時會[改回下載正式版](../../contributing/PUBLISHING.md#v100-的下一版安裝文件改回下載正式版)。指令不需要 GitHub token，因此只在儲存庫公開時能下載。既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
+新站先建立 `dash` 帳號與 `/var/www/scresdash`，家目錄 `data/` 只有這個帳號能讀取，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)下載並解壓。下載最新正式版的 `dash.tar.gz` 和摘要檔，先用 `sha256sum -c` 核對再直接解壓。目錄已有 `.env` 或 `package.json` 時停止。指令不需要 GitHub token，因此只在儲存庫公開時能下載。既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
 
 安裝相依後，在專案根目錄執行新站設定，再檢查結果。
 
@@ -273,7 +273,7 @@ git diff --check
 
 `npm run release:check-install` 執行 `scripts/check-fresh-install.js`，確認新站照文件裝得起來。MySQL 8 會記住登入過的帳號並略過部分驗證，沿用舊帳號測不出第一次連線的問題，所以每次都用全新的 `mysql:8.4` 容器與帳號。
 
-1. 從目前的 `HEAD` 打包，也可用 `--ref <標籤或提交>` 或 `--archive <dash.tar.gz>` 指定，再執行 `npm ci --omit=dev`。
+1. CI 會從 `HEAD` 打包、列印 SHA-256，再以 `--archive` 指定該封包，供發布者比對。手動執行時預設從目前的 `HEAD` 打包，也可用 `--ref <標籤或提交>` 或 `--archive <dash.tar.gz>` 指定，再執行 `npm ci --omit=dev`。
 2. 執行 `docs/setup/configuration.md` 裡的 MySQL 建立指令。文件的指令改變時檢查會失敗，提醒同步調整腳本。
 3. 寫入站點自己的 `.env`、執行 `db:init` 並啟動 Dash。
 4. 重開 MySQL 兩次，確認重開後的第一個寫入與第一個讀取都成功，且原本的 session 仍在。

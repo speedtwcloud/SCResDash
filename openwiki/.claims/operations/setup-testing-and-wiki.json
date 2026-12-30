@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d463632b7508e7dd02f8424da7e696fcb0dc20451a51a92215115530d939d927",
+  "pageVersion": "sha256:ab0f720133f0967cbd4a239cef9e6db9b5f9c3feb21a92aa22fb3560f301801f",
   "claims": [
     {
       "id": "claim_7023ade50f7040649ff8470ed799752d",
@@ -106,15 +106,15 @@
       "evidence": [
         {
           "resource": "repo://.github/copilot-instructions.md",
-          "version": "repo-file-v1:sha256:3d3d951a8bd59cedc955667e9e16364abaff62eea7f3306bb870408f2b32df3e"
+          "version": "repo-file-v1:sha256:31e82c714bc538a01b05645b65868a46d2ea9fd2ae5dc017f10b935bdc604b45"
         },
         {
           "resource": "repo://CLAUDE.md",
-          "version": "repo-file-v1:sha256:d631d88045f74623d568adfb4783b72e3d1b732330d749bc6c72e6648d4581d3"
+          "version": "repo-file-v1:sha256:336cc4fbf19beaada7ccf9986414fa91851a8d7a07dfb3ccbe800a69eed0ab49"
         },
         {
           "resource": "repo://GEMINI.md",
-          "version": "repo-file-v1:sha256:6777ed89b951af94506c8e357c0b1671f359393a123a8782aca8cf03377dc453"
+          "version": "repo-file-v1:sha256:d03bca99d07f04b24469140e13cd5a2890866b67b59976d167e24b7f66ed5729"
         },
         {
           "resource": "repo://contributing/OPENWIKI.md#L20-L35",
@@ -127,16 +127,16 @@
       "statement": "environment:panel 預設互動收集網址與隱藏金鑰，檢查 provider、必要選項及既有資料，最後確認後才備份、遷移並儲存共用 PANEL_* 設定；dry-run 只讀，無人值守需 non-interactive 並以 apply 套用。",
       "evidence": [
         {
-          "resource": "repo://package.json#L24-L24",
-          "version": "repo-lines-v1:sha256:47af048930cf4a79b97d59c81bdba2fe2465836dc36e6e9776052301b2188adb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdhZjA0ODkzMGNmNGE3OWI5N2Q1OWM4MWJkYmEyZmUyNDY1ODM2ZGMzNmU2ZTk3NzYwNTIzMDFiMjE4OGFkYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdhZjA0ODkzMGNmNGE3OWI5N2Q1OWM4MWJkYmEyZmUyNDY1ODM2ZGMzNmU2ZTk3NzYwNTIzMDFiMjE4OGFkYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGU1MGE1ZDRhMDU5NTI1MDdjYjE4MzEzYTFjNjlhZGYxMDI2ZjY5ZDQwN2E0MDY4OGNiZWVmNDc5NTk0ODMzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2M4NGZhYWU1ZWNmZGFiMzJkODA0YTAwYmNmODk3MjBkMDdiODcyYTk1NTRhMDMzYjBlNjM0ZjRlNTg1NmFlZSJ9"
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:c9c91549b997d0757c407318a3003766dcf693ae019a04cc867ca545e4c58e56"
         },
         {
-          "resource": "repo://scripts/migrate-panel.js#L51-L200",
-          "version": "repo-lines-v1:sha256:54e774b05c7869fad53747046f19074b6722b2643c3e137a73823f0c20b92795:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmNDA0MjRiZmU5ZThkZjA1OGIxMWQwNDk5NDA1OThkMzU0MTA1N2EwZTE5ZDE1ZjZmOTk0MjZlMjRmZTgyNjUyIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI1YzgzODIxNjRmODk2YTE0NWJmNjhjMTdjNmU1MTg1YmUxOTAyYzE2NGY5MmE0YjZjZTYyY2VkMTYwMmU2ZWM1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJmNGNhY2EwZmE3NTE5OWI0YWRjNTIyMjY5ODA1Y2E0YWI0OWE3ZDZhN2U2Njc5Yjc4MTYzMGYxZDEzNmU4NjJmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzOTUzZDU1MmYwYjA5MDdmMjdmNGJmOTNhYzRjNWM2OWVmMGJiNTY0MmJkMzg3NWJjZTViZjk4OTdhYjhhYjFlIn0"
+          "resource": "repo://scripts/migrate-panel.js",
+          "version": "repo-file-v1:sha256:c79c70ab896a8a5705abf9daf129e149f319404da158408dbc9150297f42a69a"
         },
         {
-          "resource": "repo://scripts/panel-prompts.js#L1-L37",
-          "version": "repo-lines-v1:sha256:65c2be6dc91cf667690d44950652c4eef5e7c14e10c2cd82e81474b7f8243fe8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNzAzYzM4ODUzZTlkNmNiOGIzOWU0YmE1Y2RjNGNlNjZjMGNhNjEyZTJiNWJmOTRiN2I0NjdhMzYwMmY3YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMTE0OThiNTg0YzcwYWM3ZDBlM2VlNmIzYWJlZTJjYTZkOTc3OGJmY2M4YmIzZTU5MjFlMTk3OWU1NWM0MjMifQ"
+          "resource": "repo://scripts/panel-prompts.js",
+          "version": "repo-file-v1:sha256:ac401565f7fea111c50125e6183286a33abc3779f9c688f95b372f8e657564bc"
         }
       ]
     },
@@ -155,16 +155,16 @@
       "statement": "共用面板欄位由精靈轉換，舊前綴在成功套用後移除，Discord 等非面板 .env 設定保留；Pterodactyl 保存並驗證 Location，Pelican 不使用。",
       "evidence": [
         {
-          "resource": "repo://scripts/migrate-panel.js#L118-L195",
-          "version": "repo-lines-v1:sha256:b02f5cd6e58c421d2c88589c7d1cbc15548084ca6d33f79572e00a1e67da809f:eyJzZWxlY3RlZExpbmVDb3VudCI6NzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyN2MyZDNmNmY0Zjc5OGQ4MjU2ODllOWMzMTEyZjc2NjM5ZWJhZDg5ZDYwZGI0ZjQxNzY5YWQ4NDYzMTM2YWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMDU5YzhjZmI1YTA3MmM2ZjY0ZGQzZDFiZmRiYzM1NmZiZWM5M2FlZWM4ODc5MWRhN2VkYmE4OWMwODg1ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkMGY5Nzc0MDU1MzliOWRhMzRiZWFhZjliYjRkZjU4NDliMTcyY2IwZjcwOWEyMjU1MzQzYmE1NDE3MzA0YjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmODYzZDQyMThkNTk0OWUzMDRiNTQ3Y2MwMDExMWYyODIzZTQ4OTQyZTYwNWQwMGI5YTMxMmVhMmJlMmRmNjQifQ"
+          "resource": "repo://scripts/migrate-panel.js",
+          "version": "repo-file-v1:sha256:c79c70ab896a8a5705abf9daf129e149f319404da158408dbc9150297f42a69a"
         },
         {
-          "resource": "repo://src/env.js#L48-L74",
-          "version": "repo-lines-v1:sha256:da83693f6196934a7eec652088dcd3eef28d385ed1fcc4b607b86e498e6800c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYjBlMTljZjhjZTkwYTAwMzQ4MjExYTU2MWE3Y2Q1MzQ4YWJiNzkxYTBiOTRlMzFkOWMyOTU2NTgzNDU5MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZTExYTcxMmI4YzczYzA5N2U4YTFmMGFjYmE5YzQyMjYxNWMzYjllZTc3ZjdhNzBiMTZhZGYxMTk3MTNlMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1ODFmYTUxMTkyZGI0MjQyNmUyMzMwMzkxMzlmZmMwZDg3MzY0YWI4OGU4ODM4Zjk4MzEyMGI3NjVhMGQ5ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNjNiMTY0YWZmMmI4MWIxYTQ4OTIwMjc1ODVhNDNlOWRkNjg0ZGRhZTAxOWMzMzYxOGE5MTkwMDAwYTQ0MGUifQ"
+          "resource": "repo://src/env.js",
+          "version": "repo-file-v1:sha256:95ace0cca3ed1b6d81e58b7851420eaf5f1d0c9fa4e28484f4323d72307eb4ef"
         },
         {
-          "resource": "repo://tests/panel-env.test.js#L27-L69",
-          "version": "repo-lines-v1:sha256:632a7d8e783be85921c3636af3ce6a330ca914ffd171ed96f56c9e30089b276e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMTQ0NWUxZjk1ZTVjYzBjNmRkYWM3ZmM1MzE3NjM4YTA4ZDFhMGFlY2Q1ZWE1ZGRmZGY3YmRiMzZkYjRhYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5YWUxYTBlM2NmMTJiYWUxYjgzNmY1NDNkMjEwMzdhYWE2MjI4ZGM4MGUwYmQ3NzgxYzkyYzFkODc2NjllZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2ZjA2MTdkZjNlZmY4ZTAzMjc2MTZmYjRlMTdjYmIzYmFhMGJhNmMwYjI2MDFkN2RkYTdjN2Q0NDNhZjk0NDYifQ"
+          "resource": "repo://tests/panel-env.test.js",
+          "version": "repo-file-v1:sha256:07512860d544e6a468950f1e70e15c2239ec1e9e529370eb6cc36b00c6adc825"
         }
       ]
     },
@@ -191,8 +191,8 @@
           "version": "repo-file-v1:sha256:e1485b4f846f16c3da67da7266322d833976d8f98775e99d722821d37c42bc8d"
         },
         {
-          "resource": "repo://contributing/PUBLISHING.md#L5-L31",
-          "version": "repo-lines-v1:sha256:a53f900089994571e3c6a0aa088e344f9f86bf2f14930e041632c9803337bb14:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5MWE5MjE1MDUyYjczNjQxMzNmODgzYzZhMTUyZDZjNDcxY2NlMWUxMmE3ZjJmYTUzNmJmYTFiNzM0MzIxMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxYmVjY2MwYzAxZjk4NTI4Y2QxZjk1Zjk4YThmNWU0NmY3YTBmZDBjN2IwY2QyN2ViNjk2ODA1NDlmNjFkMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0NjRlMWExYTJkZWJkMGJhZjI3ODhjNjVhOTM4YmU1MjVjMDgyMzVmMzhkZjYwZjQ4NTA3YTAwOGZjMjNlNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZDk5Y2IwZTNjYjhhYTNjZDA2MTdkOThjYzJiZjQ3MmVmOTY2NGE2ZTI2ZTk5ZDljNjljMmQ0MmFiNzU4NTQifQ"
+          "resource": "repo://contributing/PUBLISHING.md",
+          "version": "repo-file-v1:sha256:6d4fd4b1c2a9689055e605bc65b6895566a7fd1739762e55ae348cdd2ace3427"
         }
       ]
     },
@@ -321,8 +321,8 @@
       "statement": "CI 在開往 main 的 PR 與 main 推送時，以 contents read 權限和 Node.js 24 依序執行 npm ci、npm run check、npm run typecheck、npm test 與 npm run check:docs，再以 git archive 取出的發布內容執行 npm ci --omit=dev 與 npm test。",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L1-L55",
-          "version": "repo-lines-v1:sha256:aa51d2475bd90d8c65ca91da04113ca20ff08b2c0c088eb8811ca7449627fcc6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNWYzYTRlNGQ5NTExYzdjODVkNjY0MWRkZmJiZGMyMjg4YWM4ODgwNDljMTJhZjZjZGUxMDdjNjMxZDRhNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3Njc3MGNiMTg2NzgwMmRkMjE0NGFhOTk3NDkzMDNhMTdiMDQzM2U0MjQyMjhiN2JjNDM1NzU5N2NiMDVjMmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQyN2Q3Y2E3OGVlNmJkZTMwMDZjZGYxMjc1ZTgwMTQzNjAyMWE2ZTVjZGFlYzJmM2MzZGJlYTQ5MDE1NWEwZDUifQ"
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:51ffe4bd81d246b143cd085a465f6f70905779d65127248245f3c0bd834465b8"
         }
       ]
     },
@@ -480,19 +480,15 @@
     },
     {
       "id": "claim_59f8f134a648481c9516ac1849402e98",
-      "statement": "新站以 root 從 main 下載原始碼封包，解壓到 /var/www/scresdash 時去掉外層資料夾，安裝相依後用 chown 將檔案交給 dash 帳號；這個封包沒有發布簽章，v1.0.0 的下一版發布時改回下載正式版封包。舊站不用搬移，v0.7.0 及更早版本要先手動更新一次。",
+      "statement": "新站以 root 取得最新正式版與 SHA-256 摘要，檢查既有站點並核對摘要後直接解壓，安裝相依後交給 dash 帳號。",
       "evidence": [
         {
-          "resource": "repo://contributing/PUBLISHING.md#L38-L44",
-          "version": "repo-lines-v1:sha256:454b4d1458aa68823d8b76e14188e5e34ee1039e3e8204bf99d925c93ef9e16b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgwOWY3YzUwMzY0YTkwMGYxYzZjMDNjOWI3ZTY0MWZkM2ZkNzM5MDZlZjgxNjg5NzUxMDUyNmQwZDEyNGUwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjFmNDhhOGQ0MThiYTYyYTRmNzc2MDlmZWExOTFkMWQyYTNkZWUwNzE1Y2VmOWFlMzlhMWE2ZWYyZDlkYzIyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGU0YjE1YzYxYmMwMjg1N2MyMzI3MGY3NDRhNWIzMWExZGE2MWEyODQzY2JhYmQ1ZTRmZGU0YmFkYWYxODliMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzVhY2NhODhmNTdjZTI4MjM5MmU4YTIwODY3YjRkNzNiMjE3N2NjOTliMmNmNTYwMDEyMDRjZDU0MjkwNDIxNyJ9"
+          "resource": "repo://docs/SETUP.en.md",
+          "version": "repo-file-v1:sha256:ef9cade3fa34e14823b792bb06a08f9d48a840dcb40c0012c1e1d59ac7e60cf3"
         },
         {
-          "resource": "repo://docs/UPDATES.md#L7-L8",
-          "version": "repo-lines-v1:sha256:13e896131ab6263865df1a62a91bf1d806169b8139dac35a711a7f1e7cb4d5d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTU5ODgxMjc2YzUyZWFlNWQ5YmUyNjAwYjhmZmFjZGUxMjdmNWFjYmU5ZjlkNGRhZmI1MmI0MjIwNGU2ODQxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNlMGE4MDdkOWY3NWMzNDZkNWEyMGE5ZmQ3M2M2NGQzNWJlNzhkMGE2N2JiNmYwZDMwYWY1MmY5ZDliM2I3MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDJhZTEzODczODc1NTNlYzVlNjJkMGEwMDhmYWNmNDc3NjMwNDczOThiNWM2ZjAwMDNhNDk5ODc4Y2NmNTQ3MiJ9"
-        },
-        {
-          "resource": "repo://docs/setup/getting-started.md#L39-L65",
-          "version": "repo-lines-v1:sha256:cf682d2b9da0eb8d55c170dbf836bbd8577f019af238fb686c625d550878e9ba:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYmIxZmFjOWNhNzczMTAzZjViNGI4NjUyN2EzZTMzOWZlYWNjMzVkMjBlMjAxOGJlNTZlOWM3OTI5MGNlOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MDdlMzBmNDQ1NDNmMTAxNTVmY2UxZWUyNGU0MWFmNzRmYmNkNDc3MWM4YmJjNTMzOGI1NDk5MDNhZjY5NmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzZjljNjE5MTIxNDJlMzg2NmFjZTczOTEyODg3MmY2MTg4MDQwNGQ1NmFiMTA2NWRiZDUwZTE0NDkyNzE0NzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://docs/setup/getting-started.md",
+          "version": "repo-file-v1:sha256:15ccb9f5a33c3783598158e17b185c04d7e8c2a62250cfc72837ebf3b92480d1"
         }
       ]
     },
@@ -501,12 +497,12 @@
       "statement": "MySQL 主機為 localhost、127.0.0.0/8 或 ::1 且未開 TLS 時，Dash 允許取得驗證公鑰，本機不必自備憑證；遠端連線必須使用 TLS。",
       "evidence": [
         {
-          "resource": "repo://docs/setup/configuration.md#L158-L160",
-          "version": "repo-lines-v1:sha256:93772c05eb1a721d172421bd9884fb57769228d776a45a7a886de062a137ffa6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2E0MTdjOTRmMzQ3ZWNkN2Q4NWYxZDNmZjM3MTc3MjY0MGU4ODQ3ZDFkMzA5OTJhOGM1ODI4NjE0YmQwZTYyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjhiZjkzYzc2NzA3YmQwNTNhYmU5YzdhNzAxOTVjY2M3NjRmYzFmZGUxOTkwYzg0NjUxZWQxZmUxMmE0NDY0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQwNmRiN2I5M2RkMTExMmEwOTYxYjViOTczOTAzOTU4YmQ3NTIxOWExYzFiN2MxNDliY2Y5NmIyZGM3ODBiZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2MxOWE3NDQ3NTdiNGU5NmUyMTZmMTg2NjVjZjhiMThjZmUxYmY5OWQ2Mjk5MjBkZDQ0NzY2MWY4NGFhZTgyNyJ9"
+          "resource": "repo://docs/setup/configuration.md",
+          "version": "repo-file-v1:sha256:a6e3e48b2ad5a068d67863371415f8ece47c3ef99ebc8f0c8c9eb9657611d5c4"
         },
         {
-          "resource": "repo://src/database/mysqlOptions.js#L7-L35",
-          "version": "repo-lines-v1:sha256:1c8a0d56fb553bc402500285695d5309fbc3ed6bcb4fc9c80a959ebd482818c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkNTMzNWRjNGQzMDlkNTIzMzc2ZjgxN2JkOGI5NThhNTUzZDYzZTA4Y2YyYWIxNjEwOTk0Njc0M2MwYmYxNDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhZWRkMTU2ZGE1OTNhMzA0M2Y4ZDJlMDc0NGZiMDYzY2E4ZjBhZWQ0MDg2NDkxZmJjNWVmMmQ2MjZlOGRkZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0MDFmNTY0MzIwNDk0Mjc5ZGJjNzk0ZmI4NDQ0NWY0MWU0N2NmZTdhNzVmNzViNjFjYjUyNTQ4MjE3MWViNWEifQ"
+          "resource": "repo://src/database/mysqlOptions.js",
+          "version": "repo-file-v1:sha256:2612befdf4914e5a71f02e31feaee1fe2f12e7a114e26a9b53e65b957a3e8922"
         }
       ]
     },
@@ -534,15 +530,15 @@
     },
     {
       "id": "claim_42feb3c2d7414e2fa3a47fef4ba92c20",
-      "statement": "CI 另有工作「全新 MySQL 8 安裝」，在開往 main 的 PR 與 main 推送時執行 npm run release:check-install。",
+      "statement": "CI 的全新 MySQL 8 安裝工作從 HEAD 打包，印出 SHA-256 並以 release:check-install -- --archive 測試同一封包。",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L1-L10",
-          "version": "repo-lines-v1:sha256:2786ac4897251d8dc047710e19a5db95fcc83f5354df404035b669f620a60dcb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNWYzYTRlNGQ5NTExYzdjODVkNjY0MWRkZmJiZGMyMjg4YWM4ODgwNDljMTJhZjZjZGUxMDdjNjMxZDRhNDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhZjUxMDMyOGZiNDAyYjZiNjkyNDdiOGZkZmNiOWY3MjY0NTU2NTljMTI0YzI1MzIxODQzNjc1ZDgyYjliY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ4NDFlNGNhZjlmYTM4NDllY2M3ZjliYmNhZDVmMTAyYjE0MzJmNDVhODkxODA0NmYwZmEyNDZjY2NjNGVkMDUifQ"
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:51ffe4bd81d246b143cd085a465f6f70905779d65127248245f3c0bd834465b8"
         },
         {
-          "resource": "repo://.github/workflows/ci.yml#L57-L73",
-          "version": "repo-lines-v1:sha256:7e2e4b48451d38d5edd0ba43beb555716e0410e8a3f35ebd4c952b0108848a8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZjczMzQ1MjNlOGNmYWQyNWJlOTUwY2VmZGM5M2JmN2FlZDMwNDNiYzViNmZiYjU5YzFhNWY5MjI4NzJkOGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExZmZjNWMxYzI4ZTYxNTRhYzZmZWI4NGVjYzcxMDIyMmEzYjY3MzFmMTE3YjFiYWIxNDMxMjlkZTJhMzg4ZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIxMTYwY2VhMzViY2ZlNjQ4ZTFiOGQwZDhhZDk1YmEzNmYzODE0MTlmZDllZjc0ZDVlMmI5MzQ1MDZlMmJlYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://scripts/check-fresh-install.js",
+          "version": "repo-file-v1:sha256:e7e4e75caa80297028a0652128864d8201777076fb14014cae4a2b4412d48a51"
         }
       ]
     },
@@ -565,16 +561,16 @@
       "statement": "MySQL 與 Dash 在同一台主機時，setup:service 產生的 systemd 服務檔在 After= 與 Wants= 加上 mysql.service，不使用 Requires=，避免 MySQL 套件更新時連 Dash 一起停止。",
       "evidence": [
         {
-          "resource": "repo://docs/setup/service.md#L24-L24",
-          "version": "repo-lines-v1:sha256:aa6a3ee944faa3c46b781fee3ff05bb12bb2458729ebac63689373bfba3d7ce4:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWE2YTNlZTk0NGZhYTNjNDZiNzgxZmVlM2ZmMDViYjEyYmIyNDU4NzI5ZWJhYzYzNjg5MzczYmZiYTNkN2NlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWE2YTNlZTk0NGZhYTNjNDZiNzgxZmVlM2ZmMDViYjEyYmIyNDU4NzI5ZWJhYzYzNjg5MzczYmZiYTNkN2NlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzNhMGNhNGRiMmUzYjQwMzM5NjFkMTMzZTgxNzVkYTcxOTI0ODBkMjllMTNmODljOTBjYWE0YTViNWFhYzhlYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmVmYTk5NjQzMDcyMjg1YjNiZDRjYmRhNzg4M2E0NWU5NDgyYTI0YTNiZmE3YTAwZDVhYmJiNWRmM2UwOGFjOSJ9"
+          "resource": "repo://docs/setup/service.md",
+          "version": "repo-file-v1:sha256:563cb443132035a3c4c1d40ea791915942f392e3691b4709eb1046d0bc0e2c2b"
         },
         {
-          "resource": "repo://scripts/setup-service.js#L17-L40",
-          "version": "repo-lines-v1:sha256:a881a5e88f999d6006e49577c6423205226784c1370e2c129b4395fb62c7445a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc0N2RiYTRiMGJiNmJiM2UwMWZlMDFiOGNlYTQ3YjJjZTI2ZTNhNWRlMDg2OTMxYThjOTJhYjMzNGUzNGZhNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxYzA4Njk3YzhmY2I0NzhhNzgzODgxNDMxY2Y3N2Q2M2Q4Njg0ZmM4OTRhZTA1ZWI5YTA5OWE2Mzc5ZmE4YjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQzMjdlZDBlMjYxYTlkZGUzNDAzNzljYjViNTVlODc3OThmOTQxYjFhZThmMTg4M2YxOGU5YzA3ZWE5YmQ1MjcifQ"
+          "resource": "repo://scripts/setup-service.js",
+          "version": "repo-file-v1:sha256:b9c1a884eab320a3bd03c8735d0035b54d66460bcd0e20c984559012694814d6"
         },
         {
-          "resource": "repo://tests/setup.test.js#L252-L261",
-          "version": "repo-lines-v1:sha256:48560d7a5fb0a4507baf24ddcb0d710aeaafebe1f7b4d0c1f5f24e14bfac6a88:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxNzI0MTc3MWYzZjcwMmE5ODViMThjYWQwYzMxNWU5ZWE1MmMzNDU4YmY2MzBiNjU1ZDVlODZhZWZiZDdlOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwZmM4YTIwMjUxNjA3MGRmZjVkYjE0Yjg5ZjMyNDI3NzJmMDNhNjBmY2EyZWE2NzJmN2Y4YzJlYjJmNzcyNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0ODA3OTYxZGM5YTExM2FhYzY5ZGUyMmZiZWEzMzlhZTY3ODFkMmRjOTUxNDU1ODg5ZjFkOTg1MjZmMjA2OWUifQ"
+          "resource": "repo://tests/setup.test.js",
+          "version": "repo-file-v1:sha256:5046f1cdb8ba03986f2dc024aafc89e672599af9522d7358e66909a7c5bb9169"
         }
       ]
     },
@@ -639,12 +635,12 @@
       "statement": "手動更新時，MySQL 站與停用自動初始化的 SQLite 站要先執行 npm run db:init 補上登入規則欄位，否則啟動會因 schema 過舊而停止。",
       "evidence": [
         {
-          "resource": "repo://docs/setup/configuration.md#L121-L124",
-          "version": "repo-lines-v1:sha256:40a19f94e4826d3527ba5a5a0933bb9f120c7be4097172b9437b7ddf929530a9:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjM0MDI3Nzc1NjNkNDExYWFiODVjNDY1ZjA4M2M5NzdhNDhmNmRjNDU1YjZlY2U0M2JjNWIwODdhYzcwODZkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VkNjI2ZTllOTBmMzkyYzNmYjcyODJmNDFjOTFhMTQwNzBjOGViNGY1MmM3ZGIzZmE0NWU3MTgwY2Y2YTU3NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTM3MTk5NDY1YWNmZGI1ZDgzMTE1ZWRjMjVhMjA4MTgxMWY3NWUzNGI4YzBlMmViNTliYjVkMGE1ZWY2ZjBjOCJ9"
+          "resource": "repo://docs/setup/configuration.md",
+          "version": "repo-file-v1:sha256:a6e3e48b2ad5a068d67863371415f8ece47c3ef99ebc8f0c8c9eb9657611d5c4"
         },
         {
-          "resource": "repo://src/db.js#L55-L63",
-          "version": "repo-lines-v1:sha256:6ce24eb31b9298d420bdbc3ccec1b90182afde1d8c397a62f43750846468c502:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFmZGM2Mjg5NzU2OTdhZDc4NTExYWQ1NzZjOTExZmFjYzI3NTNlODg1MDEzNTI4NGZiMjhkYjc3OTYwM2E5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWUxMjM2ZjJhZWExY2U0MmZhMmIwY2NiMjc4MzJjNzhmNWQ4YzFjMTkyMzhhMjQwOTIyMTA2NjNkNTM5ZWQ2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWE0M2E1YzczNGY0NDVjMjEyNjZjODg2NWE3NjdmN2IwN2NjMTE4ZTI0MjMwOGFmMDY5N2EzZGU1Y2I2YWNmMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGQxYTVjY2Y4YjIzNmYzMWM3MDA3NTcxYjZjZGNlODlhMWU4ZTBmMWI1Y2M3OGUzMDg5YTYyOWM3N2I2Y2RjZCJ9"
+          "resource": "repo://src/db.js",
+          "version": "repo-file-v1:sha256:ac884ec883b299788f16b21e12d7c70f5a454e4fbb8b1f3e0142f8846bf27f33"
         }
       ]
     },
@@ -653,16 +649,16 @@
       "statement": "資料庫精靈詢問 MySQL 連線數 MYSQL_POOL_SIZE（預設 10，範圍 1–100）；讀取可以同時進行，寫入交易仍依序執行。",
       "evidence": [
         {
-          "resource": "repo://docs/setup/configuration.md#L162-L162",
-          "version": "repo-lines-v1:sha256:c83cf9af38853d229f63ceb5302fc95945cf779622fad02181fb2c20758a985e:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgzY2Y5YWYzODg1M2QyMjlmNjNjZWI1MzAyZmM5NTk0NWNmNzc5NjIyZmFkMDIxODFmYjJjMjA3NThhOTg1ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgzY2Y5YWYzODg1M2QyMjlmNjNjZWI1MzAyZmM5NTk0NWNmNzc5NjIyZmFkMDIxODFmYjJjMjA3NThhOTg1ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjU3NjZkNDcwODMzMmZiNzZiYWY3MjU4ODJmMDNlYmQ3NWZkN2YzYjVmYjQzNjRjODYzNDE4YjVjMmU1MTEzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWJlNWQ1MDVlYjE0N2I2ZjRlZjFjYTI1ZmNiOWIwODM0YTZkMWQ3MjdlNDY4YjEzMmM5M2QxYjAwMmQ5NzE3MiJ9"
+          "resource": "repo://docs/setup/configuration.md",
+          "version": "repo-file-v1:sha256:a6e3e48b2ad5a068d67863371415f8ece47c3ef99ebc8f0c8c9eb9657611d5c4"
         },
         {
-          "resource": "repo://scripts/env-settings.js#L188-L188",
-          "version": "repo-lines-v1:sha256:c7d6e5a6814bc6c6a2566bbf1c9b7703f3af57511a20cf3f0951edebebea0204:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdkNmU1YTY4MTRiYzZjNmEyNTY2YmJmMWM5Yjc3MDNmM2FmNTc1MTFhMjBjZjNmMDk1MWVkZWJlYmVhMDIwNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzdkNmU1YTY4MTRiYzZjNmEyNTY2YmJmMWM5Yjc3MDNmM2FmNTc1MTFhMjBjZjNmMDk1MWVkZWJlYmVhMDIwNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjhmZmEwNDYyZDI1NDdjMDEzODkwYjkxNDc0MzA0NGRkMDJmMDc1MTQ4MmM5ZTM4NTUwMGI0MGI0ZDZlODI4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTdkN2ViMjQ2YTBjODFjOGJlNjRjOWVmNjE5YzFkNmM0OWI2Zjk3MGRjMzA1MGNjZDFmZmVkZDM4OTUzN2QzZiJ9"
+          "resource": "repo://scripts/env-settings.js",
+          "version": "repo-file-v1:sha256:7b2c94bbbe8957356526ddd1e0775d732c8ea744b047a2196e1f1f727cdc08cb"
         },
         {
-          "resource": "repo://src/database/config.js#L3-L20",
-          "version": "repo-lines-v1:sha256:fbf78ca602fe8446c79b47cc201f2629b5e8d557984788076fc5931bf1b96c23:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwOTJlM2I2OGRjMDgyNzM2M2NmNTVhYzNmOGExY2FjZGIzZDI4NjRkOTM1NGU3NmNmZmI2YTZkZGU0MmI3YjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmZDYzMjU5ODIyNDFhMzA5OGM3MDgwMzFhZjdlNDE1NzZhZjI0ZjQ1MjlmY2IxMmZjMmEwYjcyYzQyNTg5OGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNTNkMGQxNWU3OTQwMWMyZjQyN2MwMjY5ZjE3ZjlmOTQ2YmFjZjM1YWU4Y2MzYjZkYTI4NDU0MzBkNzUzYjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlOGU3OGQwNmZjYzNlZWM4OWNjMzVmNThmY2MzYmI4MTg0YjAwNWJmMjYxOWY1YjA4OTg5NzA2YWU3ZTU4MjEifQ"
+          "resource": "repo://src/database/config.js",
+          "version": "repo-file-v1:sha256:16fa1407624a815115f7fc6ed1f771774aee0811279c8fc90021ee474a1df9b9"
         }
       ]
     },
@@ -825,12 +821,8 @@
       "statement": "手動更新時停站後複製整個安裝目錄作為備份，再原地解壓新版；MySQL 與安裝目錄以外的 SQLite 要另外備份，換回備份的資料夾只會還原放在裡面的 SQLite。",
       "evidence": [
         {
-          "resource": "repo://docs/RELEASE.md#L27-L57",
-          "version": "repo-lines-v1:sha256:1133f2380f46daf02a4b1f2cabd03c0a3deb68bb0381d1330f903b04d55427f1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzZjQwN2NmZDI0Y2YzOWU2ZmNlYjZkNjVkODQwOWU1NzFjM2ZiNGYyZTMzNTVlMTkxMTZjNWM0NmRiYjI2MjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NjlmNjIyMDNhMGJiZGQ0ZTMwODAyNWQyOThmOGU1YjMyZmNhYzBmOGI1MjM5NmM0ZDM0M2Y4Y2EyMTczM2EiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiNmVmMGQyZWFkNzM2NjY1NmZjMzNlZTQzNDBlMzhjZTc1YmVlNTg0M2RiZDgwMDM3YmQ4NzM2NDY3ZDM5MGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2MDI0NWYzM2NkYmU4MzFmMGFhYWU0ZjYwNWNhODRkOWVlYTJiMzZlODg0ZWVkN2EzNTlhOTMwYWIzMTJjNjkifQ"
-        },
-        {
-          "resource": "repo://docs/RELEASE.md#L70-L86",
-          "version": "repo-lines-v1:sha256:163d66c5b5bbf42ed907b54f646e7ebc6c404d0f70190e7413c8fbb1f21c0f76:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNzRkNTJiYTYzYmVkMmQzMGI4ZjUzZTg1NTliYWQ0YTNmMjFmODg3YzQzZWM4NjFjZjlmNjcyN2Q0MWRjNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZjZlZGVhYzM4MDFmNWEwYWM5ZTMwN2Q2NTUwZjhiNGUyNjlkZmQ2OWI1ZjVkNjQwMmQxNWU5NmQ4NTdlMzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkN2VmNTE4OTFkY2VkZTRhMTg5YmRmNTA0ZGZhNjMyYmFmZTk1MjMwM2JlY2E5MDlkNzM2YzVhZmZkZWMyOWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4YTUwMWZhNDg1MzFhNjFlZTQ0NjNjNzc1M2Q5ZWFjZWMxNDVmNzgxOTg1OTM0YjBiZjMwZmRkMTY3ZjE3ZmEifQ"
+          "resource": "repo://docs/RELEASE.md",
+          "version": "repo-file-v1:sha256:0d28e726eb4b85ebeeba47c5ad562f0a322f5d7d956fcfd91be13a900d73a8d6"
         }
       ]
     },
@@ -877,16 +869,12 @@
       "statement": "Nginx 範例設定 client_max_body_size 4m，配合外掛封包的 4 MB 上限；Cloudflare Tunnel 直接連到 Dash 的 127.0.0.1:3000，不需要網頁伺服器。",
       "evidence": [
         {
-          "resource": "repo://docs/setup/webserver.md#L121-L126",
-          "version": "repo-lines-v1:sha256:e61916f84bd50f05d12fe2403253e00579a2390682d37f735ec383da398106dc:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzEwOTU3ZTgwOWQ4NjZlMzQ4NTdjNmUwZmRkNWIwMWVmOTg2NzE4YjA4OTc0NDZhNzJmZDJjNzY4OTc2ZTE0OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWZmZmFkYjRhNGM3NmU3MDg0M2Y1ZDA5NzY3YTU0YjA4OTY4OTVhNzNmZDE3ODJiZDlkNWIzZmZiN2U1YjI2NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTg4NmM0MzRiYzZjZGRiYTE0MjIwZmJiYWRjNWM2NTE1Njg3N2VlNmJmYzk5NjM3N2JlZDEwMzc1MGJhM2QzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMThkODAyOTYyYWQzOTdjMmUyYWNkODdjOTVlMjA1NGNiYjhjODMxYTliZTVlNzAyZWI4ZDgzZDIzZDU1NjQ2OCJ9"
+          "resource": "repo://docs/setup/webserver.md",
+          "version": "repo-file-v1:sha256:28cb7010c3d4812722124af4b27f78dc69285718191ad30a47d3607db29d3a63"
         },
         {
-          "resource": "repo://docs/setup/webserver.md#L46-L60",
-          "version": "repo-lines-v1:sha256:f4e28ae49fc36c4f26ac70cbad82f6998118f264b0704969b06629a7f0dc522b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMTJkYTQyNTFjY2ZkNzYxYmJmZmMyZWRjMzRhOWZiY2NmMzljOTE1ZDdkMjcyMWQyNjY1MDVmNWY2ZDUzNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzNWYwYWE3Yjk0YWJkZjAwYWYyODZlMDE5MTE1YjU0Y2IyN2ZhMWFkZjViNzVkMzBmOTExM2QwYTRlNmFhNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4Yzk1MzU4ODU3YWRlZDA4OGFmNmY2NTQ1ZDNkNWIyOWYwYjNmNTI4YzY2OTVmODAwNGYyYzUzMGI4ZDRjMDIifQ"
-        },
-        {
-          "resource": "repo://src/services/pluginManifest.js#L25-L25",
-          "version": "repo-lines-v1:sha256:0e92ec92007a2fcb0e9e5809abe4bbf947d03f19c11b11c6c233ecbcfa54038b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGU5MmVjOTIwMDdhMmZjYjBlOWU1ODA5YWJlNGJiZjk0N2QwM2YxOWMxMWIxMWM2YzIzM2VjYmNmYTU0MDM4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGU5MmVjOTIwMDdhMmZjYjBlOWU1ODA5YWJlNGJiZjk0N2QwM2YxOWMxMWIxMWM2YzIzM2VjYmNmYTU0MDM4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTI2NWE4YjcwOTQzY2RiZWIzNDI1MDk0ZmExMWZkNjAyYTYyOWNlOTNkOGRhNjhiNWJkYzdmOTA0ZjI3ZTk5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGU1ZDE3YmY4MGZjYzgxNDFhODRkMzJjM2UxYmVkMTFlNTU1Yzg4N2ZjNTk0MDQzMDQwNmM0YWEyMmRkNzNmZCJ9"
+          "resource": "repo://src/services/pluginManifest.js",
+          "version": "repo-file-v1:sha256:19605bb4f68a718f5bede3afd111fbc486456847acd94d800f5c3066348197fa"
         }
       ]
     },
@@ -909,12 +897,12 @@
       "statement": "npm run 由 root 啟動並載入安裝目錄裡的程式後才切換帳號，而 dash 可以修改這些程式；要避免時可在前面加上 sudo -u dash，結果相同。",
       "evidence": [
         {
-          "resource": "repo://docs/setup/security.md#L20-L20",
-          "version": "repo-lines-v1:sha256:a6a0a84d13f283027b21f7f69bc26a659c154f18b9fa80781cd706aea2aecd76:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZhMGE4NGQxM2YyODMwMjdiMjFmN2Y2OWJjMjZhNjU5YzE1NGYxOGI5ZmE4MDc4MWNkNzA2YWVhMmFlY2Q3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZhMGE4NGQxM2YyODMwMjdiMjFmN2Y2OWJjMjZhNjU5YzE1NGYxOGI5ZmE4MDc4MWNkNzA2YWVhMmFlY2Q3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzIzZTkxZGU4YmE0N2I4OWM4MDY1Yzk1ODFmNjJhMDBkOTQzOTQ1ZDFlYTFiNzBmODIwOGEwYTI4NTNkMDAyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjY4ZDNmYjAyOTdjY2MyYjZlNGEwOGY0MWNhMWVkMDMwNTM2YTFmY2VlYjE3MTM2NzQ0NjcwOWE4ZDdlNDI3OCJ9"
+          "resource": "repo://docs/setup/security.md",
+          "version": "repo-file-v1:sha256:2cd7ec5aa5120c6d3a91a6208c0beb796d79bc2c2844991c77b2f4927bd58cfc"
         },
         {
-          "resource": "repo://scripts/service-account.js#L15-L30",
-          "version": "repo-lines-v1:sha256:5ec65e7214124b51b9e836a33deceea1cb58ed06c650c779fd2e6826fd06027c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwNzA5YTc3NTdiNjUzMmY0N2FiYTQ2NDNlODIwNDllNWViNzUyOTg0OWY4NmVlZTIxNjc5MTU3YWIzMmI4NWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZTExYTcxMmI4YzczYzA5N2U4YTFmMGFjYmE5YzQyMjYxNWMzYjllZTc3ZjdhNzBiMTZhZGYxMTk3MTNlMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3YTEzYzUwMGUxZTBhMWQwNTlkMzdiMjg0YWM0ZTFjZjY5MmQ0MTY4Y2JlN2JiYWY4OTJlM2RkZDFhMDRkNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://scripts/service-account.js",
+          "version": "repo-file-v1:sha256:928643a51731c020f9457a7de5609d52c1d3a5cba37a714f95fc40faada74e9b"
         }
       ]
     },
@@ -931,6 +919,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T13:39:35.032Z"
+    "at": "2026-12-30T14:16:35.043Z"
   }
 }

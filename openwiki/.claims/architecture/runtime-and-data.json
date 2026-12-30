@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:9c14a3434ded6eeffeefff087e27b633e6457145ff9429f70498276278c40e32",
+  "pageVersion": "sha256:a1a4a9f11d9e22ec1f9da80eb27f886f4e3c039a095c8d6b72a898ea0e52fad3",
   "claims": [
     {
       "id": "claim_77e5aa502c594ce7bb8869135c341dec",
@@ -25,28 +25,24 @@
       "statement": "SQLite 初始化啟用 foreign keys、WAL 與 busy timeout。MySQL 在同一程序以 mysql2 的 Promise API 建立連線池並使用 InnoDB，第一條連線在啟動時開啟。網站業務與 apiStore 共用同一個 Database 物件。",
       "evidence": [
         {
-          "resource": "repo://src/database/index.js#L5-L15",
-          "version": "repo-lines-v1:sha256:d5639627992b9252bff7f23068e629b28468ea59f1e6cc10bf2222fa9d264918:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0NDliYmI3YTk1NTQwMmY5MjQzN2U0YzkwOWQ3ZTA2Y2UwYjhmNDA0ODUzMGYwMGIyOTQ4YjE5ZmI3NmJjODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhMjNlNDBiYmY4YWViYTg1YWMxYTZlOTNkZDI4ZGRjYThiZGM1OGFmZmJlNGMzMzFiYTM3YzNkNGVhYTEwMjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFhODM5OGEzMzk4NGY4Y2QyNTkzYjQ4M2NjZGE0YzU0NjgyNTQ0NjAyYWMzNDkzZjRlOWJhYTcwNDg3MjMyNTMifQ"
+          "resource": "repo://src/database/index.js",
+          "version": "repo-file-v1:sha256:742371fca6a2606c9a6fb792282cb97cea3899678f6d1ef5ca0019e96ecaaa3c"
         },
         {
-          "resource": "repo://src/database/mysql.js#L254-L259",
-          "version": "repo-lines-v1:sha256:68dcbf9a82d103befe6016a694a600b37a890fd5824d4e6abe6dda6a8b04f0c1:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY2MzBhM2NlMGMxOThmMTc3NjY1NWIxZmIyZjE5NzhhNDZjYzQ2OTBmMzRlM2E5ZDM1ZWFiZmVlOTkwNDk0NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDQ3ZjIyMDNkZTNhY2E2NWE2NWE2MWZiNTcyZWY5NGQxMDljNDc5ZmI0NDMyNmQxOGFlYTM0ZTZiOGI1MzliNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDZkY2I4YWVjMzc5N2IwNTYyYWZiY2Q3OWJhN2I3Njk1ZTFkZDZhM2ZhMjNlOTQ3NTQ1ZTM1MzVmOTdiODJmYyJ9"
+          "resource": "repo://src/database/mysql.js",
+          "version": "repo-file-v1:sha256:880b99eaa351e2c0c50ab1c8f66e85880bfb04423cdfeac4fd923edbd947c22b"
         },
         {
-          "resource": "repo://src/database/mysql.js#L51-L58",
-          "version": "repo-lines-v1:sha256:cb285b0ae618b9133d09c899a7a58d248681d7aebb77c6556e0057ee9d84db74:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E3ZmY2ZmFlMjg2NmEyMDc2NThhNTRjOTI0MmY0MzQ1YjE0NGY4MWUzZGY0ZDM0Y2M5Zjk0ZWRhNDYwOTNiMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzg5N2M4Y2FiNzBmMDQ4MWJmNDc5ZjE0MzYyODJjZjU1MmE5OTVkOTIyZWU0YjMxN2IzZTA1NzI3NWI3NGU2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWQwN2M0YWYzODI2NzViZDAzNTg4NzAxYjc5MmMxNTk3OTA5MWFjOGUwNjVlMDU1ODYyNjkyN2U4Yjg0ZjQ5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDMxM2M3OGRkNjU2MmE5MjRkZjk0MGQ4ZmE1N2IxMjg4ZTZkNGJlMzExZDNhYmZhNDVhNzljNjA0ZTM4NzYwOCJ9"
+          "resource": "repo://src/database/mysqlSql.js",
+          "version": "repo-file-v1:sha256:c99a854ecc60dbf4288e5aad7c77f4dd8e74182f44f0d96e4779fce284de9d66"
         },
         {
-          "resource": "repo://src/database/mysqlSql.js#L24-L47",
-          "version": "repo-lines-v1:sha256:9f21f3f27168fe3ebefd99d7c200f668e17c597973180a873b2fc9006a577652:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMGJhOTI2N2ZkNmVkM2EyZWViMTZlYWJiZGYyOGJmZjM1OGNiNGJmODdmYTkxODkwNjM3NTdlODI2MDI2NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmYjNkNzQyYWMyMGViMmNiNjc2ODcxM2IyZTViZjk5ODBhYTI1ZDQyYTJkMDcwYWVmN2E0MmVmZDE5OGY5ZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNWNhNjhmY2EzYjNhODNmMDhhYjU1MzU4Zjg5ZmZjMjZjYWZiMTRlZDlhYTM5NmJhNjYwZDlmYzJhMDAwZTkifQ"
+          "resource": "repo://src/database/sqlite.js",
+          "version": "repo-file-v1:sha256:db1343c55ab5086d82e988b7c70035d082bc8b865131086fdc74c440253377e9"
         },
         {
-          "resource": "repo://src/database/sqlite.js#L67-L77",
-          "version": "repo-lines-v1:sha256:6e7ea845dc0ec5c58d2d0079833ff6dad29aa2545f6ff69c037f7cb89c3f5c64:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ODNhNTI0YmE0N2ZmMzY4NDAwYzM2YWFlZTRkMmNiODRjOTcwNTVkZjEwYTllZjVkZjU0MjQ3YmRlMTlhZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5Y2JmZmJhNmI4N2M5NGQ0Y2E0OGM3N2FiYzBlMDlhYTE2NTZkNGRlNjdhNTIyNDNkNjg2YWYwM2UxODU3ZmQifQ"
-        },
-        {
-          "resource": "repo://src/db.js#L50-L58",
-          "version": "repo-lines-v1:sha256:63e46a66170eadb473122a03a37f82051167f5e58514396f118b19c696fbf5b8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzlmMmYyYTFhMjgwMWNmZjAzZTJjY2ZhZTJkNzhlNzY2MTc1NTY1ZjllZDIwZTdhZWUwMjk3NDIwYjQyZGE2YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2ExMjg3M2RkZDMwNmJhOTJiY2M0ZDNlYjQwNTcxMGNjNmRiODc0NGUwZTQyOWU3YzEzMDdjMWM4ZjhjNjliNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTk4ZWM2Mjg0Y2M0NWU1N2RiZTdmMTg5ODY1NmM5ZmU0ZGVmNzI3NDA4ZmRkNjJmZWNhYjNiMjI4ZDE0MjQ5ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTkwZWQ1MzRmZWU4Mzk0Njg2MjhjNDY5OTkzOTU0OTM1ZWRmZTU0YjgzZjM1OTNlYzQzNmMzYzgzMzA1OGVhNiJ9"
+          "resource": "repo://src/db.js",
+          "version": "repo-file-v1:sha256:ac884ec883b299788f16b21e12d7c70f5a454e4fbb8b1f3e0142f8846bf27f33"
         }
       ]
     },
@@ -155,12 +151,12 @@
       "statement": "兩種面板共用 PANEL_URL、PANEL_APPLICATION_API_KEY 與啟動選項；只有 Pterodactyl 讀取 Location。舊前綴只作相容讀取，共用 key 明確存在時不混用舊 URL／key。",
       "evidence": [
         {
-          "resource": "repo://src/env.js#L48-L75",
-          "version": "repo-lines-v1:sha256:394724881a31eec65bffaaa115dbd586b3347a0eea0fa3f976a8c557e24c845e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYjBlMTljZjhjZTkwYTAwMzQ4MjExYTU2MWE3Y2Q1MzQ4YWJiNzkxYTBiOTRlMzFkOWMyOTU2NTgzNDU5MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1ODFmYTUxMTkyZGI0MjQyNmUyMzMwMzkxMzlmZmMwZDg3MzY0YWI4OGU4ODM4Zjk4MzEyMGI3NjVhMGQ5ZGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMjUyZWI3ZmY2MWY2NGI3ZDZiM2EzNThhOTc1YjgxMzdmY2NiZmY2MjBiZDNjODE5ODY3OTA1YjE4ZWE5YWYifQ"
+          "resource": "repo://src/env.js",
+          "version": "repo-file-v1:sha256:95ace0cca3ed1b6d81e58b7851420eaf5f1d0c9fa4e28484f4323d72307eb4ef"
         },
         {
-          "resource": "repo://tests/panel-env.test.js#L27-L69",
-          "version": "repo-lines-v1:sha256:632a7d8e783be85921c3636af3ce6a330ca914ffd171ed96f56c9e30089b276e:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxMTQ0NWUxZjk1ZTVjYzBjNmRkYWM3ZmM1MzE3NjM4YTA4ZDFhMGFlY2Q1ZWE1ZGRmZGY3YmRiMzZkYjRhYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZGRlZjcyNDc4NmI0YWY0NWFiN2NhZDgxZDM3N2FlNTQzYmI3ODQxMjk2NTY4ZmI1MjI2OTk4YWVjMjE2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5YWUxYTBlM2NmMTJiYWUxYjgzNmY1NDNkMjEwMzdhYWE2MjI4ZGM4MGUwYmQ3NzgxYzkyYzFkODc2NjllZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2ZjA2MTdkZjNlZmY4ZTAzMjc2MTZmYjRlMTdjYmIzYmFhMGJhNmMwYjI2MDFkN2RkYTdjN2Q0NDNhZjk0NDYifQ"
+          "resource": "repo://tests/panel-env.test.js",
+          "version": "repo-file-v1:sha256:07512860d544e6a468950f1e70e15c2239ec1e9e529370eb6cc36b00c6adc825"
         }
       ]
     },
@@ -187,16 +183,16 @@
       "statement": "分類精靈與面板精靈共用 .env 寫入鎖及儲存前的原始內容核對，避免從過期快照覆蓋已更新的設定。",
       "evidence": [
         {
-          "resource": "repo://scripts/env-file.js#L34-L58",
-          "version": "repo-lines-v1:sha256:5a08fe47b2f058c164b0e939d7270d7d5db47a81eb5893157ed34fdb4d313590:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZGJjYTlkOTNjY2M3Njc2MDEzMzU3YzI2ZGY0YTY3NGQzZTc4NmQ5Y2VmNzhkMDk1MDQxOTRiMjNhMDRmYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1MjQ5MmFmMTNlYzkyZDAyNGY2NWFmYWVlNmFkYjAzMjY3ZmY2OTI0ZGI5MTE1OWYwNmM1MTg4NWQ0OGNmYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyZmExZGJmZDllOTNiNzVmMmE3OGExOTlhMzQzNWYwMTg5NDE1ZmNlYTgwOWQ4YjgxOTMwYTRlN2IyZDdhYzMifQ"
+          "resource": "repo://scripts/env-file.js",
+          "version": "repo-file-v1:sha256:405e45cd7e5b15ee978ba343571e4f3d1d7fedffbdeb11c5e51bf7f24b0fc360"
         },
         {
-          "resource": "repo://scripts/migrate-panel.js#L174-L195",
-          "version": "repo-lines-v1:sha256:3fa4e9430de02f3fa6de2d8e8da1abeb3b86682f63e8dc555e86d1d1dd797ba8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZDEyNzc5ODc1NzViNjViOTc2NjZlZTRiMjIwZWZkMmIwOTAzMTJmNjE0MzRiM2NhMWU0YTc4MWJkZTcxZWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMDU5YzhjZmI1YTA3MmM2ZjY0ZGQzZDFiZmRiYzM1NmZiZWM5M2FlZWM4ODc5MWRhN2VkYmE4OWMwODg1ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE5ZTg1OWE3ZDIxYWUwZTg2Nzk2MWQwODA3ZmRlNzU1Y2Q0NDdkNGY1MDE3ZjdmNjFmZDc3NWNkYTI0ZTk0ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRmODYzZDQyMThkNTk0OWUzMDRiNTQ3Y2MwMDExMWYyODIzZTQ4OTQyZTYwNWQwMGI5YTMxMmVhMmJlMmRmNjQifQ"
+          "resource": "repo://scripts/migrate-panel.js",
+          "version": "repo-file-v1:sha256:c79c70ab896a8a5705abf9daf129e149f319404da158408dbc9150297f42a69a"
         },
         {
-          "resource": "repo://scripts/setup-env.js#L121-L154",
-          "version": "repo-lines-v1:sha256:5e63370b1a9ffa46e9f5a93e33710c6a0904704fce163f442f7b61f47df650c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMjZmNjY1MDRmNTliZmIyYWQ2M2IyNDMxNTk0OWRmYzYxM2ViMTExODBkMzNkYWRhOGM0MmYwZmRhNTdhMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxMDU5YzhjZmI1YTA3MmM2ZjY0ZGQzZDFiZmRiYzM1NmZiZWM5M2FlZWM4ODc5MWRhN2VkYmE4OWMwODg1ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhNmJjMzQxNTYzZTQyNmFjZTE3M2NjZWVjODgwNjNkNzA5ZDJkNTNhOTJlNWM4ZmE2YzdlYzc5MWI2M2Q4MjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NWY2MDdmNTUxYzAzMTQ4MmU0MzM0ZmNiOGQ2NDRkM2U5YTc0NTk4MmJjZDI1MTY5OGVkM2IzMTg3ZjdlMmIifQ"
+          "resource": "repo://scripts/setup-env.js",
+          "version": "repo-file-v1:sha256:ad582ddc486150f04c99ff583297af8abdf6ffc1e9850bd3362d830f4e7128fc"
         }
       ]
     },
@@ -546,7 +542,7 @@
       "evidence": [
         {
           "resource": "repo://docs/setup/security.md",
-          "version": "repo-file-v1:sha256:c7742ee63b5310b625e29e8b9e567a754be1da04eeb383d65467235a819418d0"
+          "version": "repo-file-v1:sha256:2cd7ec5aa5120c6d3a91a6208c0beb796d79bc2c2844991c77b2f4927bd58cfc"
         },
         {
           "resource": "repo://src/api.js#L757-L773",
@@ -625,6 +621,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T13:39:35.032Z"
+    "at": "2026-12-30T14:16:35.043Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:69403410596cf3dfd21f0962690743670c4af68aea41dd10ce51570f02eba59b",
+  "pageVersion": "sha256:4a032085b1cc729787c739595aa7e93a8f6f64e9069a7f606400768f4eac271c",
   "claims": [
     {
       "id": "claim_ac526db8d0414ee68ffb9fd3fc1b5724",
@@ -587,28 +587,28 @@
       "statement": "npm run typecheck 以 tsconfig.json 檢查 public/assets/app/ 且不輸出檔案；checkJs 關閉，只有第一行寫 // @ts-check 的模組被檢查，目前為 html、core、format、messages、admin-common、admin-codes、admin-catalog 與 admin-servers；CI 在 npm run check 之後執行。",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml#L37-L41",
-          "version": "repo-lines-v1:sha256:b4319f223b3af46647ff86de8db9ba519b2c9649eb77e0a8de9378bf7d982e4c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2EwYWVlYmFkN2U5MWIxYzNlZWQ2NjYzOGYzNDE4OGM5ODYzNTBmOTc5NDgyYjIyMzRkZmJiYTIzYzhmOGFhNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQ3MGI0MDdiNTY4MTEyNDI5MjFhMjI0ODc0YjY5ZDcyYmZmYmU5NWQwYjE4M2I2Y2E0ZmRhZTQ5YjMxNDc5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTU2NDg0OTY3ZTVjYWMwODQwZGVmYTlkOTgzZTQ4NWFlZDg0MTgyYTlkYWZlNDZkMjc1YmYyZTYwN2UyYTMwYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGVhOWNjZDQyNWZkZmQxMDAzZGIyYWQwYTEzYTYwYjZmMDk5ZDlkYTBjMjc0MjljYmY3YTdmNDNjYjlhNmQ4YSJ9"
+          "resource": "repo://.github/workflows/ci.yml",
+          "version": "repo-file-v1:sha256:51ffe4bd81d246b143cd085a465f6f70905779d65127248245f3c0bd834465b8"
         },
         {
-          "resource": "repo://package.json#L30-L30",
-          "version": "repo-lines-v1:sha256:58aa54019a3d0cf77ed8922e89e32b6ada7ea119d775da9ae3fd16d20769ccfb:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNThhYTU0MDE5YTNkMGNmNzdlZDg5MjJlODllMzJiNmFkYTdlYTExOWQ3NzVkYTlhZTNmZDE2ZDIwNzY5Y2NmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNThhYTU0MDE5YTNkMGNmNzdlZDg5MjJlODllMzJiNmFkYTdlYTExOWQ3NzVkYTlhZTNmZDE2ZDIwNzY5Y2NmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTcyZGQxOTAzYTc2NjA1Y2UxNGNkOWZkMDY2MDgxNTdjYjVhNmEyYjdkMzM3ZDQ1YjY1MWUxYzkyYTk1MGJlNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTZiMjc0MTJhZTE5MDU2MWQ5N2U5Y2VmZWU0MThkOGQ2YmEyNjZlZDEwNzc5YzI5NDA2YTUyZDYxOWU1Yjg2MiJ9"
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:c9c91549b997d0757c407318a3003766dcf693ae019a04cc867ca545e4c58e56"
         },
         {
-          "resource": "repo://public/assets/app/admin-servers.js#L1-L1",
-          "version": "repo-lines-v1:sha256:4334d07a368b6a3678d9e6ac168f302e1022de6185e60f2d753ae7f14172902d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDMzNGQwN2EzNjhiNmEzNjc4ZDllNmFjMTY4ZjMwMmUxMDIyZGU2MTg1ZTYwZjJkNzUzYWU3ZjE0MTcyOTAyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDMzNGQwN2EzNjhiNmEzNjc4ZDllNmFjMTY4ZjMwMmUxMDIyZGU2MTg1ZTYwZjJkNzUzYWU3ZjE0MTcyOTAyZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzA0M2VhMzU5MjY3OWJjMTA1Mjk3OTRiOTczMjE3ZDZmYmE0ZmMyYjQxMzBjZDljZmI4NTg2ZjRhMjIwNWYzNiJ9"
+          "resource": "repo://public/assets/app/admin-servers.js",
+          "version": "repo-file-v1:sha256:16d69e9de935d0a17f1bf1ede033c793afca4400cacf84f56d14c24d8d5e65da"
         },
         {
-          "resource": "repo://public/assets/app/core.js#L1-L1",
-          "version": "repo-lines-v1:sha256:4334d07a368b6a3678d9e6ac168f302e1022de6185e60f2d753ae7f14172902d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDMzNGQwN2EzNjhiNmEzNjc4ZDllNmFjMTY4ZjMwMmUxMDIyZGU2MTg1ZTYwZjJkNzUzYWU3ZjE0MTcyOTAyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDMzNGQwN2EzNjhiNmEzNjc4ZDllNmFjMTY4ZjMwMmUxMDIyZGU2MTg1ZTYwZjJkNzUzYWU3ZjE0MTcyOTAyZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2UyMTZlNTc1MzM0MzU3YzVhZGYxZmQwMTU4M2I0NTc0Mjg3YWRkYmQ1MTkxNDU2OTdmZTU0ZGYwNzdlYzQ2OCJ9"
+          "resource": "repo://public/assets/app/core.js",
+          "version": "repo-file-v1:sha256:3377cffcb4890cec8424967d12ded04363d7e7675fc9552b0eb57e43f2e032ed"
         },
         {
-          "resource": "repo://public/assets/app/html.js#L1-L1",
-          "version": "repo-lines-v1:sha256:4334d07a368b6a3678d9e6ac168f302e1022de6185e60f2d753ae7f14172902d:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDMzNGQwN2EzNjhiNmEzNjc4ZDllNmFjMTY4ZjMwMmUxMDIyZGU2MTg1ZTYwZjJkNzUzYWU3ZjE0MTcyOTAyZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDMzNGQwN2EzNjhiNmEzNjc4ZDllNmFjMTY4ZjMwMmUxMDIyZGU2MTg1ZTYwZjJkNzUzYWU3ZjE0MTcyOTAyZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTM1ODZiYjc2ZTQ4ZDc1ZGQ2MjM3MDA5Zjg5NDNiMDFiZWYyZGNiNjZhN2VhMTc0MDA5NDk5OWJhYTI0NWQ1NyJ9"
+          "resource": "repo://public/assets/app/html.js",
+          "version": "repo-file-v1:sha256:5905396223dc839855e8d7e1936135694317f30c6870fc81f613fec400f88a28"
         },
         {
-          "resource": "repo://tsconfig.json#L1-L20",
-          "version": "repo-lines-v1:sha256:918740cd25e3f884db793b2353c8d9ba955424c5a4ddc2cb4b11416b574ae760:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZWFlN2U2YTRkM2M3MWJjYzk2MzI4YzUxOWZiYTI5NDFlZTQ4Njk2OGE2ZDYzMjJmYjA4Y2ViNDRlM2VmZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://tsconfig.json",
+          "version": "repo-file-v1:sha256:918740cd25e3f884db793b2353c8d9ba955424c5a4ddc2cb4b11416b574ae760"
         }
       ]
     },
@@ -807,6 +807,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T13:39:35.032Z"
+    "at": "2026-12-30T14:16:35.043Z"
   }
 }
