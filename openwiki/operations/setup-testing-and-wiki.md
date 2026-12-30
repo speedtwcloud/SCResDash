@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T10:42:33.791Z
+    at: 2026-12-30T11:49:12.536Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -41,6 +41,8 @@ sources:
     resource: repo://docs/setup/configuration.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
     resource: repo://docs/setup/getting-started.md
+  - id: openwiki-source-748d348da13e21302290a871
+    resource: repo://docs/setup/security.md
   - id: openwiki-source-294dd460d15d4f4fe0854c42
     resource: repo://docs/setup/service.md
   - id: openwiki-source-22e5c3b1d202409b789c99db
@@ -65,6 +67,8 @@ sources:
     resource: repo://scripts/migrate-panel.js
   - id: openwiki-source-6696a8e66cd04e6c15c7a2ae
     resource: repo://scripts/panel-prompts.js
+  - id: openwiki-source-08016e84f32b6d4293f616f7
+    resource: repo://scripts/service-account.js
   - id: openwiki-source-134567952d5ea1393ed5f0d8
     resource: repo://scripts/setup-check.js
   - id: openwiki-source-4fac386f1e8aa8d085bcb4a0
@@ -73,8 +77,6 @@ sources:
     resource: repo://scripts/setup-openwiki.js
   - id: openwiki-source-0068dbf523b9c0a6c0dc3ac4
     resource: repo://scripts/setup-service.js
-  - id: openwiki-source-1e7ed7b83a1b534ee693bf65
-    resource: repo://scripts/setup-text.js
   - id: openwiki-source-f52b6042255133b34aacf3b7
     resource: repo://scripts/setup.js
   - id: openwiki-source-6f42bca38faf36f549dd6d56
@@ -127,7 +129,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
+generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -146,7 +148,11 @@ npm run setup
 npm run setup:check
 ```
 
-站長文件裡的指令一行只做一件事，在安裝目錄以 `sudo -u dash npm run …` 執行，不用 `bash -c` 包成腳本，也不加 `--silent`。程式印出的下一步由 `scripts/setup-text.js` 的 `asServiceUser()` 產生，執行帳號不能登入時寫法相同。
+站長文件裡的指令一行只做一件事，全部以 root 執行，不加 `sudo`，不用 `bash -c` 包成腳本，也不加 `--silent`。下載、解壓與 `npm ci` 產生的檔案屬於 root，所以安裝與手動更新的最後一步是 `chown -R dash:dash .`。程式印出的下一步也是同樣的寫法。
+
+`setup*`、`environment:*`、`db:init`、`admin*`、`login:rules*` 與 `api:keys` 的腳本一開始就呼叫 `scripts/service-account.js`。以 root 執行時，它在開啟任何檔案前改用安裝目錄擁有者的帳號，因此 `.env` 與資料庫不會變成 root 的檔案。目錄屬於 root 時維持 root，其他帳號讀不到 `.env` 時會結束並提示改用 root。以 `sudo -u dash` 執行的舊做法照常可用。新增站長用的指令時要一併呼叫，`tests/setup.test.js` 會檢查。
+
+v1.0.0 與更早的版本沒有這個切換，仍要加上 `sudo -u dash`。另外，`npm run` 由 root 啟動，載入安裝目錄裡的程式後才切換帳號，而 `dash` 可以修改這些程式，取捨見[上線安全檢查](../../docs/setup/security.md#上線前必要項目)。
 
 ### 新站設定
 
@@ -156,13 +162,12 @@ npm run setup:check
 - Discord 與資料庫的答案先由另一個程序執行 `scripts/setup-check.js --json`，以 Dash 實際使用的程式檢查；面板則使用[面板精靈](#面板帳號與資料遷移)的偵測。不正確時說明原因並重新詢問，通過才儲存。
 - 新站設為正式模式並產生固定的 Session 金鑰，`LISTEN_HOST` 沿用 `.env.example` 的 `127.0.0.1`。已有的 `.env` 保留其他設定。
 - 資料庫不存在或是空的就初始化，已有 Dash 資料時保留沿用。MySQL 裡還沒有該資料庫時，檢查會改連 `information_schema` 確認伺服器與帳號可用，再由設定建立資料庫，因此站長只需先建立帳號。MariaDB、8.0.19 之前的 MySQL，以及放著其他程式資料表的資料庫會被拒絕。
-- 資料夾屬於其他帳號時拒絕以 root 執行，並列出改用該帳號的指令，避免產生服務讀不到的檔案。`setup:check` 與 `setup:service` 也一樣。
 
 ### 設定檢查與服務檔
 
 `npm run setup:check` 列出四類設定，以及服務、網址、管理員、節點與 Egg 的狀態，未完成的項目附上指令或文件連結。它不修改任何設定，設定有錯時結束代碼是 1，還沒做完的步驟不算錯誤。
 
-`npm run setup:service` 依安裝目錄、目錄擁有者與執行中的 Node.js 產生 systemd 服務檔，存成 `data/dash.service`，並顯示內容與啟用指令。執行 Dash 的帳號不能改系統檔案，所以由管理員用 `sudo cp` 複製到 `/etc/systemd/system/` 再啟用。檢查發現系統裡已有服務檔時，不會建議重新產生。
+`npm run setup:service` 依安裝目錄、目錄擁有者與執行中的 Node.js 產生 systemd 服務檔，存成 `data/dash.service`，並顯示內容與啟用指令。執行 Dash 的帳號不能改系統檔案，所以由 root 用 `cp` 複製到 `/etc/systemd/system/` 再啟用。安裝目錄屬於 root 時會拒絕產生，並提示先用 `chown` 交給執行帳號。檢查發現系統裡已有服務檔時，不會建議重新產生。
 
 [網頁伺服器文件](../../docs/setup/webserver.md)依情況選 Nginx、Apache、Caddy 或 Cloudflare Tunnel，Tunnel 直接連到 `http://127.0.0.1:3000`，不需要網頁伺服器。Nginx 預設只接受 1 MB 的請求，要設定 `client_max_body_size 4m`，後台才能上傳到 4 MB 上限的外掛封包。
 

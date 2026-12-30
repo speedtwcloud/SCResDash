@@ -5,7 +5,7 @@ description: 從後台檢查版本、驗證封包、切換與試啟動，到故�
 tags: [operations, update, release, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T10:42:33.791Z
+    at: 2026-12-30T11:49:12.536Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -33,7 +33,7 @@ sources:
     resource: repo://src/services/update/trust.json
   - id: openwiki-source-cb55ca5cbc7e1b4a02fb495f
     resource: repo://tests/update.test.js
-generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
+generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 ---
 
 # 一鍵更新與發版簽章
@@ -69,7 +69,7 @@ generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
 
 下載或驗證失敗時先查進度中的錯誤，這時尚未切換程式。切換後試啟動失敗會嘗試放回舊檔案並復原 SQLite。**MySQL 需另備可還原的資料庫備份**，程式回退無法保證資料表也已回復。自動復原失敗時依 `data/update/backups/<更新編號>/RESTORE.txt` 操作（`data/` 掛載在另一個磁碟時，備份在安裝目錄的 `.dash-update/backups/`）。服務在切換檔案後意外中斷時，先核對實際版本、資料與備份。這兩種狀態都屬於未解決，處理完要在進度頁按「我已處理，關閉提示」，預檢才不再回報 `UPDATE_UNRESOLVED`，也才能再次更新。各狀態的處理方式見[失敗與還原](../../docs/UPDATES.md#失敗與還原)。
 
-無法使用後台更新時，改用[手動更新](../../docs/RELEASE.md#後續版本更新)的指令。先下載新版，停站後把整個安裝目錄複製成以目前版本命名的備份（例如 `scresdash-1.0.0`），再原地解壓、執行 `npm ci --omit=dev` 與 `npm run db:init` 並啟動。`.env` 和 `data/` 留在原地，新版已移除的舊程式檔不會被刪除。還原時把失敗的資料夾改名為 `scresdash-failed`，再換回備份。
+無法使用後台更新時，改用[手動更新](../../docs/RELEASE.md#後續版本更新)的指令。先下載新版，停站後把整個安裝目錄複製成以目前版本命名的備份（例如 `scresdash-1.0.0`），再原地解壓、執行 `npm ci --omit=dev` 與 `npm run db:init`，用 `chown -R dash:dash .` 把檔案交還給執行帳號後啟動。全部以 root 執行，少了 `chown` 時一鍵更新會因為不能寫入安裝目錄而無法使用。`.env` 和 `data/` 留在原地，新版已移除的舊程式檔不會被刪除。還原時把失敗的資料夾改名為 `scresdash-failed`，再換回備份。
 
 依建置指南從 `main` 安裝的站點，在 v1.0.0 的下一版發布前不要更新。最新的正式版比 `main` 舊，手動更新會換回舊版。
 

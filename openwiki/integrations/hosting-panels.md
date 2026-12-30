@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T10:42:33.791Z
+    at: 2026-12-30T11:49:12.536Z
 sources:
   - id: openwiki-source-096c357c5305b4e2a802a00b
     resource: repo://docs/PANEL-MIGRATION.md
@@ -47,7 +47,7 @@ sources:
     resource: repo://tests/panel-migration.test.js
   - id: openwiki-source-6eb6f80f431718dd8b3d0c08
     resource: repo://tests/panel-provider.test.js
-generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
+generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -70,6 +70,8 @@ generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
 | 帳號姓名 | first_name 為站點名稱，last_name 為 Discord ID | 不傳這些 Pterodactyl 專用欄位 |
 | 未指定 allocation 的建立流程 | 傳送 location deploy 設定 | 查選定 node 的 allocations，挑未分配項目 |
 | build 更新的資源限制 | 展開 limits 欄位 | 包在巢狀 `limits` object |
+
+面板類型由 `detectPanel()` 判斷。使用者資料有 `is_managed_externally`，或有 `/eggs` 而沒有 `/nests` 時是 Pelican，有 `/nests` 而沒有 `/eggs` 時是 Pterodactyl。Pterodactyl 2.0.0（2026-12-09 發布）的 Application API 已經沒有 `/nests`，2026-12-30 以官方映像實測會被判斷成 Pelican，尚未修正。1.15.3 的偵測、同步與建立面板帳號都正常。
 
 這裡使用的是後端 Application API key，與使用者面板登入密碼、Client API key 和 [Dash API key](dash-api.md) 都不同，不送到前端。
 

@@ -61,7 +61,7 @@ sources:
     resource: repo://tests/session.test.js
   - id: openwiki-source-b53f980383a5ac7dffff99f0
     resource: repo://tests/site-defaults.test.js
-generated: { by: "claude-code", at: "2026-12-30T10:42:33.791Z" }
+generated: { by: "claude-code", at: "2026-12-30T11:49:12.536Z" }
 ---
 
 # Discord 登入與面板帳號生命週期

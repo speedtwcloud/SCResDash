@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:3f2899cadec28fdb2db86791348a1bd434a0769025ef1ac7d91e530f54f2e3d8",
+  "pageVersion": "sha256:5724a1e39c7a581a07786aa3548f32da85d272e28ad60203d6f4a74c1ef79e15",
   "claims": [
     {
       "id": "claim_fcbaa66d237d4de3ad62efffc50089cb",
@@ -211,12 +211,12 @@
       "statement": "一鍵更新保留 data/images/ 的站長圖片，整個換掉 public/；更新前的自動備份只含 .env、資料庫與程式檔案，不含這些圖片。",
       "evidence": [
         {
-          "resource": "repo://docs/UPDATES.md#L71-L72",
+          "resource": "repo://docs/UPDATES.md#L73-L74",
           "version": "repo-lines-v1:sha256:ba10f33da205e1647d9ec48ade987834a1a3a54fd33c38c0c38e8ffa99b612e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2YzMjI4MWY1MjVmZjMyYzUzNzljNGFlNGY3MTkwNTFjZTM4MjdhOTMzOGZjZmM3MjI0Yjc0N2FkYzhhYzEyMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzZkNzBmZmNjMzU0YjlhOTE2ZjFmZDhlOWFiZjEwMTc3NTI5MDBmOWIxYWYwNTdlZDNiOGJhNGRlMTkyZjNmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmZjYzc3OGIzNGUzZmMyNjk2Mzg0OWY5MWI3MWIyOTBhYjlhMjM5YmQ4ZDA4NmE5NGZiZDlkNTljNzgxOTRmMyJ9"
         },
         {
           "resource": "repo://docs/setup/configuration.md#L211-L224",
-          "version": "repo-lines-v1:sha256:25e68184b4afb84235bf5fa66eb219c3a0d05e3d2ce1ddf4815f7e2953d7576b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNDI4MGFlMjk2OTRjZWI4OTkzNzZkNTA5YWE2NTFhNWM4OWMzY2U3Y2RlNjE0NDRiZDkzZTUzYmIzYmY2YzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4ZjAzOGNhNjM4NDlhYjRmNmIyNzk2NDViMWE2MjdlMmU4ZDU4ZWNhMDYxZWZkODJhY2ZkZTdiMjc0ODI3YjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNzM0NTAyZTNkYzhmMTZjZGJjNGZjZmIzM2IzOGEwNjY4MWY3ZTg5M2MyNTJhZjgwODZhYTc2MDBmZTdmYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "version": "repo-lines-v1:sha256:b1c59cffb4a41134c1595e8386b50b8b9369f22c0336ac5b023a9a9db53763a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNDI4MGFlMjk2OTRjZWI4OTkzNzZkNTA5YWE2NTFhNWM4OWMzY2U3Y2RlNjE0NDRiZDkzZTUzYmIzYmY2YzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4ZjAzOGNhNjM4NDlhYjRmNmIyNzk2NDViMWE2MjdlMmU4ZDU4ZWNhMDYxZWZkODJhY2ZkZTdiMjc0ODI3YjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNzM0NTAyZTNkYzhmMTZjZGJjNGZjZmIzM2IzOGEwNjY4MWY3ZTg5M2MyNTJhZjgwODZhYTc2MDBmZTdmYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
           "resource": "repo://src/services/update/index.js#L288-L290",
@@ -251,7 +251,7 @@
       "statement": "更新狀態是 rollback_failed 或 interrupted 時，預檢回報 UPDATE_UNRESOLVED，管理員要在進度頁確認已處理並關閉提示後才能再次更新。",
       "evidence": [
         {
-          "resource": "repo://docs/UPDATES.md#L73-L82",
+          "resource": "repo://docs/UPDATES.md#L75-L84",
           "version": "repo-lines-v1:sha256:a6babe92da639750c9f03c77cd267fe63104bf82f01a078e36dbd0f5d8ca9549:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkMDNjZjE1MDBmMzIxMTI5MzFjNzlhYmY1Mjk5OTU4MzlkMmQzOTcxNDM1ZDk5ODBmMDk2ZDk0YzBlMmEwNjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZDRmZDg1OTk3NGRkYzk1YjM2YzdjYTdjYmJkMWEyODgwYzliOTY1NzAxMGZkM2FkNGYyOTUzNDUyN2E5OTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3OTFlNGE0Nzc4MWVjMjExNDVlN2QxZmM1NGE0YjNjNjJmNTJmYWJmNDMwMzVkNzk3ZDc2NjViMmM1Y2I2MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNTAwOTQ1ZDQ4ZjFlMTUyNWJjNjE1MTk3NTZhNmNmZDM0MWU5NTNhMWYzMzAwMDhlY2EwODI0MTE4ZmU3NDgifQ"
         },
         {
@@ -270,15 +270,15 @@
     },
     {
       "id": "claim_fbf1a24e7f55415488a88a62a1193411",
-      "statement": "封包站點手動更新時先下載新版，停站並複製整個安裝目錄作為備份，再原地解壓、安裝相依並執行 db:init；.env 與 data/ 留在原地，還原時把失敗的資料夾改名為 scresdash-failed 並換回備份。",
+      "statement": "封包站點以 root 手動更新時先下載新版，停站並複製整個安裝目錄作為備份，再原地解壓、安裝相依、執行 db:init，最後用 chown 將檔案交還給 dash；.env 與 data/ 留在原地，還原時把失敗的資料夾改名為 scresdash-failed 並換回備份。",
       "evidence": [
         {
-          "resource": "repo://docs/RELEASE.md#L101-L111",
-          "version": "repo-lines-v1:sha256:5e568fc1da1ac5b1ac15caec911852893181ec44b74bff0bb3aa62d1007112a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNzRkNTJiYTYzYmVkMmQzMGI4ZjUzZTg1NTliYWQ0YTNmMjFmODg3YzQzZWM4NjFjZjlmNjcyN2Q0MWRjNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYzU2OGVhZGRjYzQ4NDAyNmYxZTMyYWYyMmM3NWYzODUzNjJjZjJjNWMxZGQ5NjhjMDU5MmY1NzE5NTgzMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOWEyNjMxNGJlNWIzMDdhMDFiNzMwYTI2OWNlMDJmMGRiNzcwNzBlNDllYjY4MmFhYjA1NWI5YjU3YzI4NTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiYzNhNzQ0YjNmNGFkNTRjM2FlNDEyMjI5NmM3ZGJiYzI0MmI3YTBkOTUzYmMzNWRiOThmMTVmNzkxY2U1MzEifQ"
+          "resource": "repo://docs/RELEASE.md#L25-L70",
+          "version": "repo-lines-v1:sha256:58551053751158ee37edd9fadcd89aaa8a7e2dd15830a614d67261a47b11fafe:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ZDRlZjkzYjFkMmY4NjRlMjQ0ZmE5YWU4NDBhNmJiZWU4ZmZlYmU4M2Y2ZDc4NzRjOWE4M2Y2YTViYzc4MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxM2UwNTY0ZjE5ZGZiOGYzZjRkMDEzODJkNjJkZWY5NjVmMmJmODAyMTAxOGQ5M2Y2ZjJiZWNjZDEyMDhlNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI3Yzk0OTFiOGNhMjJlMWI1MjcwNGU0YjY1NTk3N2U1YzhiMWZmMzdlNmZiZWUyYmZkOTJhZDQxNjg4MTRkZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiOGJmODNmNTA5ZDU4M2I4NWUxZWRhODJhMmVjODA3YjUxZTlhODlkYzM3NTg3YmQyMDA2ZTYzNzVkNWVjMWIifQ"
         },
         {
-          "resource": "repo://docs/RELEASE.md#L25-L77",
-          "version": "repo-lines-v1:sha256:c304f2e5340071d9280a5c965006c56c4a7197ad038d3b9c556c19ef147d2f28:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ZDRlZjkzYjFkMmY4NjRlMjQ0ZmE5YWU4NDBhNmJiZWU4ZmZlYmU4M2Y2ZDc4NzRjOWE4M2Y2YTViYzc4MmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxM2UwNTY0ZjE5ZGZiOGYzZjRkMDEzODJkNjJkZWY5NjVmMmJmODAyMTAxOGQ5M2Y2ZjJiZWNjZDEyMDhlNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYwYTUzOTVmZWZhYTcwYTJmMjEwMWE5MTNlNDA0ZTczNmFhZjg2MzIzNzVhYTMxN2FhOTk3ODIwNGVlMGJmYmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiOGJmODNmNTA5ZDU4M2I4NWUxZWRhODJhMmVjODA3YjUxZTlhODlkYzM3NTg3YmQyMDA2ZTYzNzVkNWVjMWIifQ"
+          "resource": "repo://docs/RELEASE.md#L97-L107",
+          "version": "repo-lines-v1:sha256:550815fe7bdf2544d0028e3dff4235c7d8747be0fa34434ca6853544760bb7ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNzRkNTJiYTYzYmVkMmQzMGI4ZjUzZTg1NTliYWQ0YTNmMjFmODg3YzQzZWM4NjFjZjlmNjcyN2Q0MWRjNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYzU2OGVhZGRjYzQ4NDAyNmYxZTMyYWYyMmM3NWYzODUzNjJjZjJjNWMxZGQ5NjhjMDU5MmY1NzE5NTgzMzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyOWEyNjMxNGJlNWIzMDdhMDFiNzMwYTI2OWNlMDJmMGRiNzcwNzBlNDllYjY4MmFhYjA1NWI5YjU3YzI4NTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0YmNkMmNjMTdiMjI4MWMzNmVkMzA3ODFmNDM3YWJjZjk1YzAzNzRlZmExYTZkMTZkZGQ1YzU5NzIxNjMwYmIifQ"
         }
       ]
     },
@@ -287,7 +287,7 @@
       "statement": "data/ 與安裝目錄不在同一個磁碟時，更新的暫存與備份改放在安裝目錄的 .dash-update/。",
       "evidence": [
         {
-          "resource": "repo://docs/UPDATES.md#L63-L63",
+          "resource": "repo://docs/UPDATES.md#L65-L65",
           "version": "repo-lines-v1:sha256:00362005561794ef744f215b1c8cee98c18a6f3adadd26fc4721911cb5a27a5c:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDAzNjIwMDU1NjE3OTRlZjc0NGYyMTViMWM4Y2VlOThjMThhNmYzYWRhZGQyNmZjNDcyMTkxMWNiNWEyN2E1YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDAzNjIwMDU1NjE3OTRlZjc0NGYyMTViMWM4Y2VlOThjMThhNmYzYWRhZGQyNmZjNDcyMTkxMWNiNWEyN2E1YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTMwYmFiMjk0YzY1MjU5NTIwZGI0MzdhNDg3OTg3ZmEzZjFjZmVlMjg4ODgzNGYxMmY2ZGRmNWFhYjk5ZmJkNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI3ZDhiYzBlMWQxNDNhY2FhMTgyMjg4ZjcxMzcxYjE4ZTkxYTcyMTA3MTBlN2ZiZTQ1NTE0NjBjNmRiNDhmMyJ9"
         },
         {
@@ -319,6 +319,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T10:42:33.791Z"
+    "at": "2026-12-30T11:49:12.536Z"
   }
 }
