@@ -33,8 +33,8 @@ function answerBoolean(value, fallback) {
 
 async function main(args = process.argv.slice(2), options = {}) {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log(`Usage: npm --silent run environment:panel
-       npm --silent run environment:panel -- [--dry-run | --apply] [--non-interactive]
+    console.log(`Usage: npm run environment:panel
+       npm run environment:panel -- [--dry-run | --apply] [--non-interactive]
          [--url https://panel.example.com] [--key-env VARIABLE]
          [--location ID] [--start-on-completion true|false]
 
@@ -67,7 +67,7 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
   const interactive = !nonInteractive && Boolean(options.prompts || (process.stdin.isTTY && process.stdout.isTTY));
   if (!interactive && !nonInteractive) throw new Error('Use a terminal for the setup wizard, or pass --non-interactive for automation.');
   const envPath = path.resolve('.env');
-  if (!fs.existsSync(envPath)) throw new Error('There is no .env yet. Start with npm --silent run setup.');
+  if (!fs.existsSync(envPath)) throw new Error('There is no .env yet. Start with npm run setup.');
   const originalEnv = fs.readFileSync(envPath, 'utf8');
   const env = require('../src/env');
   const migration = require('../src/services/panelMigration');

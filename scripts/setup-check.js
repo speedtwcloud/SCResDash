@@ -26,11 +26,11 @@ const guide = (name) => `${DOCS}/${GUIDES[name][env.branding.defaultLanguage ===
 const MARKS = { ok: '✓', warn: '!', fail: '✗', unknown: '?', todo: '○' };
 const t = translator(env.branding.defaultLanguage);
 const item = (status, text, values, fix) => ({ status, text: t(text, values), ...(fix ? { fix } : {}) });
-const settings = (category) => asServiceUser(`npm --silent run environment:${category}`);
+const settings = (category) => asServiceUser(`npm run environment:${category}`);
 
 function checkWebsite() {
   const items = [];
-  const setup = asServiceUser('npm --silent run setup');
+  const setup = asServiceUser('npm run setup');
   items.push(env.isProduction ? item('ok', 'Production mode')
     : item('fail', 'NODE_ENV is {mode}, not production.', { mode: env.nodeEnv }, setup));
   if (!env.isProduction && env.allowDevLogin) items.push(item('warn', 'The shared demo sign-in is switched on (ALLOW_DEV_LOGIN).', {}, setup));
@@ -141,7 +141,7 @@ async function databaseState() {
     found = await readDatabase(config).catch((error) => {
       if (error.code !== 'ER_BAD_DB_ERROR') throw error;
       missing = true;
-      return readDatabase({ ...config, database: undefined });
+      return readDatabase({ ...config, database: 'information_schema' }); // Every account may open it.
     });
   } catch (error) {
     return { state: 'unreachable', reason: MYSQL_REASONS[error.code] || error.message };
@@ -164,8 +164,8 @@ function checkDatabase({ state, reason }) {
   const name = config.driver === 'mysql' ? `MySQL ${config.host}:${config.port}/${config.database}` : `SQLite ${config.path}`;
   const result = {
     ready: ['ok', '{name} is ready.'],
-    missing: ['fail', '{name} does not exist yet.', asServiceUser('npm --silent run setup')],
-    empty: ['fail', '{name} is empty.', asServiceUser('npm --silent run setup')],
+    missing: ['fail', '{name} does not exist yet.', asServiceUser('npm run setup')],
+    empty: ['fail', '{name} is empty.', asServiceUser('npm run setup')],
     outdated: ['fail', '{name} cannot be used by this version: {reason}', guide('release')],
     unbound: ['fail', '{name} belongs to another panel than the one in .env: {reason}', settings('panel')],
     foreign: ['fail', '{name} holds the tables of another program. Give Dash its own database.', settings('database')],
@@ -178,7 +178,7 @@ function checkDatabase({ state, reason }) {
 async function checkPanel() {
   const provider = env.panelProvider === 'pelican' ? 'Pelican' : 'Pterodactyl';
   const fix = settings('panel');
-  if (!env.activePanel.panelUrl || !env.activePanel.apiKey) return [item('fail', 'No hosting panel is connected yet.', {}, asServiceUser('npm --silent run setup'))];
+  if (!env.activePanel.panelUrl || !env.activePanel.apiKey) return [item('fail', 'No hosting panel is connected yet.', {}, asServiceUser('npm run setup'))];
   const config = { ...env.activePanel, provider: env.panelProvider };
   const first = async (endpoint) => {
     const data = (await panelRequest(config, 'GET', endpoint, null, { per_page: 1 }))?.data;
@@ -225,7 +225,7 @@ function serviceCommands() {
   if (process.platform !== 'linux') return guide('service');
   // A service that is already there may have been changed by hand, so it is not replaced.
   if (fs.existsSync(file)) return 'sudo systemctl enable --now dash.service\nsudo journalctl -u dash.service -n 50 --no-pager';
-  return `${asServiceUser('npm --silent run setup:service')} | sudo tee ${file}\nsudo systemctl daemon-reload && sudo systemctl enable --now dash.service`;
+  return asServiceUser('npm run setup:service');
 }
 
 async function checkLaunch({ ready }) {
@@ -242,7 +242,7 @@ async function checkLaunch({ ready }) {
   if (!ready) return items;
   const [administrators, nodes, eggs] = [await db.listAdministrators(), await db.listNodes(), await db.listEggs()];
   items.push(administrators.length ? item('ok', 'Administrators: {count}', { count: administrators.length })
-    : item('todo', 'There is no administrator yet. Sign in to Dash once, then run this and choose Add admin.', {}, asServiceUser('npm --silent run admin')));
+    : item('todo', 'There is no administrator yet. Sign in to Dash once, then run this and choose Add admin.', {}, asServiceUser('npm run admin')));
   items.push(nodes.length && eggs.length ? item('ok', 'Open to members: {nodes} nodes, {eggs} Eggs', { nodes: nodes.length, eggs: eggs.length })
     : item('todo', 'Members cannot create servers yet. Sync the nodes and Eggs in the admin console.', {}, guide('firstLogin')));
   return items;
@@ -259,7 +259,7 @@ const lookups = { 'discord-choices': discordChoices };
 
 async function main(args = process.argv.slice(2)) {
   if (args.includes('--help') || args.includes('-h')) {
-    console.log(`Usage: npm --silent run setup:check
+    console.log(`Usage: npm run setup:check
 
 Check the website, Discord, database and panel settings and what is left to do before
 the site can open. Nothing is changed. Ends with code 1 when something is set up wrong.`);
@@ -272,7 +272,7 @@ the site can open. Nothing is changed. Ends with code 1 when something is set up
   if (!json) assertServiceAccount();
   // Without any settings every line would be a problem, so only the first step is named.
   if (!json && !fs.existsSync('.env') && !process.env.SESSION_SECRET) {
-    console.log(`${t('Dash is not set up yet. Start with:')}\n  ${asServiceUser('npm --silent run setup')}`);
+    console.log(`${t('Dash is not set up yet. Start with:')}\n  ${asServiceUser('npm run setup')}`);
     process.exitCode = 1;
     return;
   }

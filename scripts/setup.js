@@ -306,17 +306,17 @@ class Setup {
       env: { ...this.environment, DASH_DEFAULT_LANGUAGE: this.language }, stdio: ['ignore', 'inherit', 'inherit'], windowsHide: true,
     });
     process.exitCode = await new Promise((resolve, reject) => check.once('error', reject).once('close', resolve));
-    console.log(`\n${this.t('Run this again at any time to see what is left to do:')}\n  ${asServiceUser('npm --silent run setup:check')}`);
+    console.log(`\n${this.t('Run this again at any time to see what is left to do:')}\n  ${asServiceUser('npm run setup:check')}`);
   }
 }
 
 async function main(args = process.argv.slice(2), options = {}) {
   if (args.length) {
-    console.log(`Usage: npm --silent run setup
+    console.log(`Usage: npm run setup
 
 Set up a new site: website address, Discord sign-in, database and hosting panel.
 Finished parts are skipped, so run it again to continue. To change a setting later,
-use npm --silent run environment:setup.`);
+use npm run environment:setup.`);
     if (!['--help', '-h'].includes(args[0])) process.exitCode = 1;
     return;
   }

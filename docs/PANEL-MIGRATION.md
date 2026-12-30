@@ -6,7 +6,7 @@
 
 | 你要做的事 | 怎麼做 |
 | --- | --- |
-| 新站第一次連接面板 | 依 [建置指南](SETUP.md) 執行 `npm --silent run setup`，不需要本頁的步驟 |
+| 新站第一次連接面板 | 依 [建置指南](SETUP.md) 執行 `npm run setup`，不需要本頁的步驟 |
 | 只換 API key、Location 或啟動選項 | 執行 [設定精靈](#設定精靈)，節點、Egg 與登入狀態都會保留 |
 | 換到另一套面板，或面板換了網址 | 先完成面板端的遷移，再依 [更換面板](#更換面板) 重綁資料 |
 | 先確認能不能遷移，不寫入 | 執行精靈時加上 `-- --dry-run` |
@@ -22,10 +22,11 @@
 
 ## 設定精靈
 
-以 `dash` 帳號在安裝目錄執行。預檢時 Dash 可以繼續運作。
+預檢時 Dash 可以繼續運作。
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:panel'
+cd /var/www/scresdash
+sudo -u dash npm run environment:panel
 ```
 
 1. 輸入面板根網址，例如 `https://panel.example.com`，不要加上 `/admin`、`/api` 或其他路徑。提示以括號顯示目前值，按 Enter 沿用。
@@ -40,7 +41,7 @@ sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:p
 檢查失敗、選擇取消或按 Ctrl+C，都不會寫入設定。只想檢查時加上 `--dry-run`，不會詢問是否套用，也不建立備份：
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run environment:panel -- --dry-run'
+sudo -u dash npm run environment:panel -- --dry-run
 ```
 
 預檢無法確認 API key 的寫入權限，權限不足會在套用時才發現。套用後重新啟動 Dash。
@@ -61,13 +62,13 @@ Pelican 換到 Pterodactyl 也使用相同步驟。
 
 ## 無人值守執行
 
-腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢，但預檢也會把金鑰送到目標網址，請先確認網址正確。
+以下指令以 `dash` 帳號在安裝目錄執行。腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢，但預檢也會把金鑰送到目標網址，請先確認網址正確。
 
 換面板時，新的金鑰要用另一個變數名稱。`.env` 會先載入，用 `PANEL_APPLICATION_API_KEY` 而忘了設定新值時，送出的會是舊面板的金鑰。
 
 ```sh
-npm --silent run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY --dry-run
-npm --silent run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY --apply
+npm run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY --dry-run
+npm run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY --apply
 ```
 
 | 參數 | 說明 |

@@ -187,7 +187,7 @@ test('setup:check names what is wrong, where to fix it, and changes nothing', as
   const dash = site(t);
   const empty = await dash.check();
   assert.equal(empty.code, 1);
-  assert.match(empty.output, /^Dash 還沒設定，請先執行：\n  npm --silent run setup\n$/);
+  assert.match(empty.output, /^Dash 還沒設定，請先執行：\n  npm run setup\n$/);
   const half = await dash.check({ SESSION_SECRET: 'x'.repeat(32) });
   assert.match(half.output, /NODE_ENV 是 development/);
   assert.match(half.output, /還沒建立/);
@@ -278,7 +278,7 @@ test('panel problems say what to do and every setup text is translated', () => {
   const missing = new Set();
   const need = (text) => { if (!Object.hasOwn(chinese, text)) missing.add(text); };
   // Everything these files say is a sentence in single quotes.
-  for (const file of ['setup.js', 'setup-check.js']) {
+  for (const file of ['setup.js', 'setup-check.js', 'setup-service.js']) {
     for (const [, text] of fs.readFileSync(path.join(root, 'scripts', file), 'utf8').matchAll(/'((?:(?!Use --help|SELECT |Panel did not return)[A-Z{]|1\.)[^'\n]* [^'\n]*)'/g)) need(text.replaceAll('\\n', '\n'));
   }
   for (const [, text] of fs.readFileSync(path.join(root, 'scripts/setup-text.js'), 'utf8').matchAll(/(?:return t\(|\? |: )'([A-Z][^'\n]*\.)'[,);\n]/g)) need(text);

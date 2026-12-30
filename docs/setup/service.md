@@ -8,14 +8,14 @@ systemd 會用 `dash` 帳號執行服務、在主機開機後啟動 Dash，並�
 
 ## 建立 Dash 服務
 
-以有 `sudo` 權限的帳號執行以下指令。Dash 會依安裝目錄、執行帳號、Node.js 路徑和資料庫產生服務設定，存檔後也會顯示在畫面上。
+先讓 Dash 產生服務設定，存成 `data/dash.service`。
 
 ```bash
-sudo -u dash -H bash -c 'cd /var/www/scresdash && npm --silent run setup:service' |
-  sudo tee /etc/systemd/system/dash.service
+cd /var/www/scresdash
+sudo -u dash npm run setup:service
 ```
 
-畫面應顯示類似以下的內容。確認 `User=` 是 `dash`，`WorkingDirectory=` 和 `ExecStart=` 指向安裝目錄。只看到錯誤訊息時，排除原因後再執行一次。
+畫面應顯示類似以下的內容。確認 `User=` 是 `dash`，`WorkingDirectory=` 和 `ExecStart=` 指向安裝目錄。
 
 ```ini
 [Unit]
@@ -37,27 +37,32 @@ UMask=0077
 WantedBy=multi-user.target
 ```
 
-想自己撰寫或調整設定時，請留意以下幾點。
+## 啟用並驗證
+
+複製服務設定並啟動。
+
+```bash
+sudo cp data/dash.service /etc/systemd/system/
+sudo systemctl enable --now dash
+```
+
+再檢查一次設定，「上線」應顯示 Dash 正在執行：
+
+```bash
+sudo -u dash npm run setup:check
+```
+
+啟動日誌會列出公開網址、資料庫、登入規則（`Sign-in rules`）和面板連線結果，不應出現 `WARNING`。若看到 `Panel mock mode`，表示還沒連接面板，會員無法建立伺服器。
+
+```bash
+sudo journalctl -u dash -n 50 --no-pager
+```
+
+## 自行調整服務設定
 
 `Restart=on-failure` 也讓後台的 [一鍵更新](../UPDATES.md) 能在更新完成後重新啟動 Dash，請保留這一行。`ExecStart` 使用和 `npm start` 相同的程式入口。`WorkingDirectory` 必須指向安裝目錄，以便 Dash 讀取 `.env`、`public/` 及相對資料庫路徑。`.env` 由 Dash 自己讀取，金鑰保存在該檔案。
 
-使用同一台主機上的 MySQL 時，`Wants=` 和 `After=` 會多一個 `mysql.service`。改用 MySQL 後請重新產生服務設定。不要用 `Requires=`，MySQL 套件更新時會先停止再啟動，`Requires=` 會讓 Dash 跟著停止且不會自動恢復。MySQL 重開後，Dash 會在下一個請求自動重新連線。遠端 MySQL 需要先能從 Dash 主機連線。 [systemd.service 文件](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
-
-## 啟用並驗證
-
-確認前景模式的 `npm start` 或其他 Dash 程序已停止後，再啟動服務。設定時若改用其他連接埠，請將下方的 `3000` 換成該連接埠。
-
-```bash
-sudo systemd-analyze verify /etc/systemd/system/dash.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now dash.service
-sudo systemctl is-enabled dash.service
-sudo systemctl is-active dash.service
-sudo journalctl -u dash.service -n 50 --no-pager
-curl --retry 5 --retry-connrefused -sS -I http://127.0.0.1:3000/
-```
-
-`is-enabled` 應顯示 `enabled`，`is-active` 應顯示 `active`，根路徑會回應 302 並導向 `/dashboard`。啟動日誌會列出公開網址、資料庫、登入規則（`Sign-in rules`）和面板連線結果，不應出現 `WARNING`。若看到 `Panel mock mode`，表示還沒連接面板，會員無法建立伺服器。
+使用同一台主機上的 MySQL 時，`Wants=` 和 `After=` 會多一個 `mysql.service`。改用 MySQL 後，請重新產生並複製服務設定，執行 `sudo systemctl daemon-reload` 後再重新啟動 Dash。不要用 `Requires=`，MySQL 套件更新時會先停止再啟動，`Requires=` 會讓 Dash 跟著停止且不會自動恢復。MySQL 重開後，Dash 會在下一個請求自動重新連線。遠端 MySQL 需要先能從 Dash 主機連線。 [systemd.service 文件](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
 
 ## 日常操作
 
