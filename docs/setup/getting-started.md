@@ -23,17 +23,14 @@ Dash 主機要能連到 Discord 和託管面板的 HTTPS API。選用其他主�
 
 ## 依賴套件安裝
 
-以下以全新安裝的 Ubuntu Server 24.04 LTS 為例，使用 Bash、APT 和 NodeSource 安裝 Node.js 24 LTS 與 npm。其他 Linux 發行版請依各自的套件管理方式安裝 Node.js 24 以上與 npm。 [Node.js 安裝方式](https://nodejs.org/en/download) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
+以下以全新安裝的 Ubuntu Server 24.04 LTS 為例，從 NodeSource 安裝 Node.js 24 LTS，裡面已包含 npm。其他 Linux 發行版請依各自的套件管理方式安裝 Node.js 24 以上與 npm。 [Node.js 安裝方式](https://nodejs.org/en/download) · [NodeSource 安裝文件](https://nodesource.com/products/distributions)
 
 ```bash
-sudo apt update
-sudo apt install -y curl
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo bash -
 sudo apt install -y nodejs
-node --version
 ```
 
-最後應顯示 `v24` 以上的版本。
+Ubuntu Server 已內建 `curl`。主機沒有時，先執行 `sudo apt install curl`。
 
 預設使用 Node.js 內建的 SQLite，不需要另外安裝資料庫。
 
@@ -41,25 +38,20 @@ node --version
 
 新站的 Dash 只接受同一台主機的連線，外部無法直接連到 TCP 3000。MySQL 的 TCP 3306 也請只開放給需要的主機。TCP 80、443 依所選的 [HTTPS 入口](webserver.md#選擇-https-入口) 開放。
 
-若已透過主機或雲端防火牆限制連線，可沿用現有規則。下方指令適用於準備在全新 Ubuntu 主機使用 UFW 的情況。範例假設 SSH 使用 TCP 22。SSH 使用自訂埠時，先將 `OpenSSH` 那一行改成允許實際埠。啟用後保留原有 SSH 連線，另開一個連線確認可登入，並檢查 IPv4 和 IPv6 的規則。 [Ubuntu 防火牆文件](https://ubuntu.com/server/docs/how-to/security/firewalls/)
+若已透過主機或雲端防火牆限制連線，可沿用現有規則。下方指令適用於準備在全新 Ubuntu 主機使用 UFW 的情況。啟用後預設會擋下所有連入的連線，所以要先允許 SSH。SSH 使用自訂埠時，將 `OpenSSH` 改成實際的埠，例如 `2222/tcp`。啟用後保留原有的 SSH 連線，另開一個連線確認可以登入。 [Ubuntu 防火牆文件](https://ubuntu.com/server/docs/how-to/security/firewalls/)
 
 ```bash
-sudo apt install -y ufw
 sudo ufw allow OpenSSH
-sudo ufw default deny incoming
 sudo ufw enable
-sudo ufw status verbose
 ```
 
 ## 建立執行帳號
 
-建立只用來執行 Dash 的 `dash` 帳號，以及放站點的資料夾。這個帳號不能直接登入，`data/` 只有它能讀取。若主機已有專供 Dash 的帳號，可先用 `id dash` 和 `getent passwd dash` 核對群組、家目錄和登入 Shell，再沿用該帳號。 [Ubuntu useradd 手冊](https://manpages.ubuntu.com/manpages/noble/man8/useradd.8.html)
+建立只用來執行 Dash 的 `dash` 帳號，以及放站點的資料夾。這個帳號不能直接登入，`data/` 只有它能讀取。顯示 `user 'dash' already exists` 時，請換一個帳號名稱，並一起修改後續指令。 [Ubuntu useradd 手冊](https://manpages.ubuntu.com/manpages/noble/man8/useradd.8.html)
 
 ```bash
-sudo useradd -r -U -d /var/www/scresdash/data -s /usr/sbin/nologin dash
-sudo mkdir -p /var/www/scresdash/data
-sudo chown -R dash:dash /var/www/scresdash
-sudo chmod 750 /var/www/scresdash/data
+sudo useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
+sudo chown dash:dash /var/www/scresdash
 ```
 
 ## 取得 Dash 並安裝依賴

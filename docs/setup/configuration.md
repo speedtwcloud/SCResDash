@@ -17,7 +17,7 @@ sudo -u dash npm run setup
 | --- | --- | --- |
 | 1. 網站 | 公開網址 | `https://` 開頭的網域。DNS 和網頁伺服器可以之後再設定 |
 | 2. Discord 登入 | Client ID、Client Secret、誰可以登入。要檢查社群時再詢問 Bot Token 和身分組 | 畫面會列出要在 Discord 做的事，以及要貼上的網址 |
-| 3. 資料庫 | SQLite 或 MySQL | 選 SQLite 不用準備。選 MySQL 時先 [建立資料庫與帳號](#mysql) |
+| 3. 資料庫 | SQLite 或 MySQL | 選 SQLite 不用準備。選 MySQL 時先 [安裝並建立帳號](#mysql) |
 | 4. 託管面板 | 面板網址、Application API Key | 在面板的管理後台 [建立金鑰](#連接-pterodactyl-或-pelican) |
 
 - 機密輸入時不會顯示在畫面上。
@@ -138,34 +138,24 @@ Bot 失效等情況讓所有人都無法登入時，在安裝目錄使用這些�
 
 Dash 需要 MySQL 8.0.19 以上，不能使用 MariaDB。可以使用既有的 MySQL，或在同一台 Ubuntu 主機安裝。以下指令用有 `sudo` 權限的帳號執行，並在新站設定的資料庫段落之前完成。
 
-> **和面板同一台主機時請先確認。** Pterodactyl 和 Pelican 常用 MariaDB。在這種主機安裝 `mysql-server` 會移除 MariaDB，面板會跟著停擺。請改用 SQLite，或使用其他主機上的 MySQL。下方指令發現 MariaDB 時會停止。
+> **和面板同一台主機時請先確認。** Pterodactyl 和 Pelican 常用 MariaDB。在這種主機安裝 `mysql-server` 會移除 MariaDB，面板會跟著停擺。請改用 SQLite，或使用其他主機上的 MySQL。下方指令的 `--no-remove` 會在需要移除 MariaDB 時停止安裝，請不要拿掉。
 
 ```bash
-if dpkg -s mariadb-server 2>/dev/null | grep -q '^Status:.* installed'; then
-  echo '這台主機有 MariaDB，請不要安裝 mysql-server。' >&2
-else
-  sudo apt install -y mysql-server && sudo systemctl enable --now mysql
-fi
+sudo apt install -y --no-remove mysql-server
+sudo mysql
 ```
 
-安裝完成後開啟 MySQL 主控台。
-
-```bash
-sudo env MYSQL_HISTFILE=/dev/null mysql
-```
-
-建立 Dash 專用資料庫與帳號。MySQL 會顯示產生的密碼，請存到安全的地方，稍後會用到。
+在 MySQL 主控台建立 Dash 專用的帳號。畫面會顯示產生的密碼，請存到安全的地方，稍後會用到。
 
 ```sql
-CREATE DATABASE dash CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'dash'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
 GRANT ALL PRIVILEGES ON dash.* TO 'dash'@'127.0.0.1';
 EXIT;
 ```
 
-這組權限只套用到 Dash 的資料庫，包含初始化與後續 schema 更新所需權限。遠端 MySQL 請由資料庫管理員建立資料庫，並將帳號來源限制為 Dash 主機。 [MySQL CREATE USER 文件](https://dev.mysql.com/doc/refman/8.0/en/create-user.html)
+這組權限只套用到名為 `dash` 的資料庫，包含建立資料庫與後續 schema 更新所需權限。遠端 MySQL 請由資料庫管理員建立資料庫，並將帳號來源限制為 Dash 主機。 [MySQL CREATE USER 文件](https://dev.mysql.com/doc/refman/8.0/en/create-user.html)
 
-回到新站設定，在資料庫段落選 MySQL。照上方步驟建立時，前四題都按 Enter 使用預設值，再貼上產生的密碼。連線成功後會自動建立資料表。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，不必另外準備憑證。
+回到新站設定，在資料庫段落選 MySQL。照上方步驟建立時，前四題都按 Enter 使用預設值，再貼上產生的密碼。連線成功後會自動建立資料庫和資料表。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，不必另外準備憑證。
 
 跨主機連線必須使用 TLS，輸入與伺服器憑證相符的主機名稱。使用私有 CA 時，填入服務帳號可讀取的 CA 憑證 PEM 檔路徑。連遠端 MySQL 時若出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，表示連線沒有使用 TLS，請執行 `npm run environment:database` 啟用 TLS 後重試。
 
@@ -220,7 +210,7 @@ sudo -u dash npm run environment:panel
 
 ## 使用自己的圖片
 
-網站圖示、標誌與背景可以換成自己的圖片。圖片放在 Dash 目錄的 `data/images/`，與程式內建的圖片分開，更新時會保留。安裝步驟會建立這個資料夾，缺少時 Dash 啟動也會補上。
+網站圖示、標誌與背景可以換成自己的圖片。圖片放在 Dash 目錄的 `data/images/`，與程式內建的圖片分開，更新時會保留。Dash 啟動時會建立這個資料夾。
 
 1. 將圖片複製到資料夾，並讓執行服務的帳號可以讀取。支援 SVG、PNG、JPG、WebP、AVIF、GIF 與 ICO。
 

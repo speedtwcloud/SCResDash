@@ -23,23 +23,18 @@ The examples use `https://dash.example.com`, the folder `/var/www/scresdash`, th
 
 ## 1. Install
 
-Install Node.js 24:
+Install Node.js 24. Ubuntu Server already has `curl`. If your server does not, run `sudo apt install curl` first.
 
 ```bash
-sudo apt update
-sudo apt install -y curl
 curl -fsSL https://deb.nodesource.com/setup_24.x | sudo bash -
 sudo apt install -y nodejs
-node --version
 ```
 
 Create an account that only runs Dash, and the folder of the site. Only this account can read `data/`:
 
 ```bash
-sudo useradd -r -U -d /var/www/scresdash/data -s /usr/sbin/nologin dash
-sudo mkdir -p /var/www/scresdash/data
-sudo chown -R dash:dash /var/www/scresdash
-sudo chmod 750 /var/www/scresdash/data
+sudo useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
+sudo chown dash:dash /var/www/scresdash
 ```
 
 Download the latest release and install its dependencies. If you already have a site, [update it](#updates) instead.
@@ -83,10 +78,9 @@ The command shows the service it wrote. `User=` should be `dash`, and `WorkingDi
 ```bash
 sudo cp data/dash.service /etc/systemd/system/
 sudo systemctl enable --now dash
-sudo systemctl status dash
 ```
 
-It should say `active (running)`. Run `sudo systemctl restart dash` after every change to `.env`.
+Run `sudo systemctl restart dash` after every change to `.env`.
 
 ## 4. Set up HTTPS
 
@@ -101,8 +95,6 @@ dash.example.com {
 ```
 
 ```bash
-sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-sudo systemctl enable --now caddy
 sudo systemctl reload caddy
 ```
 

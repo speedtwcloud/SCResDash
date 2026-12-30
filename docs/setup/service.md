@@ -39,15 +39,14 @@ WantedBy=multi-user.target
 
 ## 啟用並驗證
 
-確認前景模式的 `npm start` 或其他 Dash 程序已停止後，複製服務設定並啟動。
+複製服務設定並啟動。
 
 ```bash
 sudo cp data/dash.service /etc/systemd/system/
 sudo systemctl enable --now dash
-sudo systemctl status dash
 ```
 
-應顯示 `active (running)`。再檢查一次設定，「上線」應顯示 Dash 正在執行：
+再檢查一次設定，「上線」應顯示 Dash 正在執行：
 
 ```bash
 sudo -u dash npm run setup:check

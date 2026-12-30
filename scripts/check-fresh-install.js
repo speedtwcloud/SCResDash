@@ -107,7 +107,7 @@ async function main() {
       { input: documentedSql(), env: { ...process.env, MYSQL_PWD: rootPassword }, label: '文件的 MySQL 建立指令' });
     const password = account.split('\n').find((line) => line.startsWith('dash\t'))?.split('\t')[2];
     if (!password) throw new Error('MySQL 沒有回傳 dash 帳號的密碼。');
-    console.log('3. 照文件建立資料庫與 dash 帳號：完成');
+    console.log('3. 照文件建立 dash 帳號：完成');
 
     const port = await freePort();
     npm('run', 'environment:init');
@@ -118,8 +118,11 @@ async function main() {
       DATABASE_DRIVER: 'mysql', MYSQL_HOST: '127.0.0.1', MYSQL_PORT: mysqlPort, MYSQL_DATABASE: 'dash',
       MYSQL_USER: 'dash', MYSQL_PASSWORD: password, MYSQL_TLS: 'false',
     }));
+    // The guide leaves creating the database to the setup, which looks for it with this check first.
+    const [found] = JSON.parse(run(process.execPath, ['--disable-warning=ExperimentalWarning', 'scripts/setup-check.js', '--json', 'database'], { cwd: site, env, label: '資料庫檢查' })).database;
+    if (found.state !== 'missing') throw new Error(`資料庫還沒建立，檢查卻回報 ${found.state}：${found.text}`);
     npm('run', 'db:init');
-    console.log('4. 第一次登入 MySQL 並初始化資料庫：完成');
+    console.log('4. 第一次登入 MySQL 並建立資料庫：完成');
 
     dash = spawn(process.execPath, ['src/server.js'], { cwd: site, env, stdio: ['ignore', 'pipe', 'pipe'] });
     for (const stream of [dash.stdout, dash.stderr]) stream.on('data', (data) => { log += data; });

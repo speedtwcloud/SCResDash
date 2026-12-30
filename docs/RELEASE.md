@@ -8,7 +8,7 @@
 | v0.8.0 或更新的站點 | 優先使用後台的 [一鍵更新](UPDATES.md)，不能用時再依本頁手動更新 |
 | v0.7.0 或更早的站點 | 依本頁手動更新一次。舊版的更新器無法辨識現在的封包，之後就能在後台更新 |
 
-Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的程式。封包不含站點自己的 `.env`、資料庫和圖片。儲存庫公開，下載不需要 GitHub 帳號或 token。目前的版本需要 Node.js 24 以上，更新前先用 `node --version` 確認。
+Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的程式。封包不含站點自己的 `.env`、資料庫和圖片。儲存庫公開，下載不需要 GitHub 帳號或 token。每一版都需要 Node.js 24 以上。
 
 ## 各版說明
 
@@ -78,17 +78,15 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
 以發布頁上的**實際標籤**取代 `vX.Y.Z`，不要在正式站點追蹤未發布的 `main`。
 
-1. 記錄目前的版本與完整的提交 ID，並確認沒有要保留的已追蹤修改。
+1. 下載新版標籤，並記下目前的提交 ID，更新失敗時會用到。
 
    ```sh
-   git status --short
-   git describe --tags --always
+   git fetch --tags
    git rev-parse HEAD
-   git fetch origin --tags
    ```
 
 2. 停止 Dash，將 `.env`、`data/` 與資料庫備份到只有管理者能讀取的位置。SQLite 要包含當時存在的 `-wal`、`-shm` 檔，MySQL 請匯出 Dash 使用的資料庫。不要把備份加入 Git。
-3. 切換到新標籤、安裝依賴並更新資料庫，每一行都沒有錯誤再繼續。`git status` 顯示有修改而無法切換時，先確認修改的用途，不要強制覆蓋。
+3. 切換到新標籤、安裝依賴並更新資料庫，每一行都沒有錯誤再繼續。因為有本機修改而無法切換時，先用 `git status` 確認修改的用途，不要強制覆蓋。
 
    ```sh
    git switch --detach vX.Y.Z

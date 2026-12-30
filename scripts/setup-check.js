@@ -141,7 +141,7 @@ async function databaseState() {
     found = await readDatabase(config).catch((error) => {
       if (error.code !== 'ER_BAD_DB_ERROR') throw error;
       missing = true;
-      return readDatabase({ ...config, database: undefined });
+      return readDatabase({ ...config, database: 'information_schema' }); // Every account may open it.
     });
   } catch (error) {
     return { state: 'unreachable', reason: MYSQL_REASONS[error.code] || error.message };

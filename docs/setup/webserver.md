@@ -66,12 +66,10 @@ server {
 
 若選擇 **HTTP 來源**，將上面兩行 `listen` 換成一行 `listen 127.0.0.1:8080;`。若先前已為此網域設置 Nginx HTTPS 轉向，請讓 Tunnel 指向這個會轉送給 Dash 的 HTTP 站點。 [Nginx 反向代理文件](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
 
-首次啟用時建立符號連結。修改已啟用的站點時，從 `nginx -t` 開始。
+啟用站點並套用。之後修改設定時，只要執行第二行。設定有錯時會套用失敗，網站沿用原本的設定，可以用 `sudo nginx -t` 查看錯誤的位置。
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/dash.conf /etc/nginx/sites-enabled/dash.conf
-sudo nginx -t
-sudo systemctl enable --now nginx
+sudo ln -s /etc/nginx/sites-available/dash.conf /etc/nginx/sites-enabled/
 sudo systemctl reload nginx
 ```
 
@@ -81,19 +79,18 @@ sudo systemctl reload nginx
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx --redirect -d dash.example.com
-sudo nginx -t
+sudo certbot --nginx -d dash.example.com
 ```
 
-完成後依 [Certbot 憑證續期](#certbot-憑證續期) 檢查排程。
+之後會自動續期，見 [Certbot 憑證續期](#certbot-憑證續期)。
 
 ## Apache
 
-新主機請先安裝 Apache。沿用現有 Apache 時，從啟用 `proxy`、`proxy_http` 模組開始。
+新主機請先安裝 Apache。沿用現有 Apache 時，從啟用 `proxy_http` 模組開始。
 
 ```bash
 sudo apt install -y apache2
-sudo a2enmod proxy proxy_http
+sudo a2enmod proxy_http
 ```
 
 建立或編輯 `/etc/apache2/sites-available/dash.conf`。
@@ -111,10 +108,10 @@ sudo a2enmod proxy proxy_http
 
 若選擇 **HTTP 來源**，將第一行改成 `<VirtualHost 127.0.0.1:8080>`，並在該區塊上方新增 `Listen 127.0.0.1:8080`。每個監聽位址只需一個 `Listen`。 [Apache 反向代理文件](https://httpd.apache.org/docs/2.4/howto/reverse_proxy.html)
 
+啟用站點並套用。之後修改設定時，只要執行第二行。設定有錯時會套用失敗，網站沿用原本的設定，可以用 `sudo apache2ctl configtest` 查看錯誤的位置。
+
 ```bash
-sudo a2ensite dash.conf
-sudo apache2ctl configtest
-sudo systemctl enable --now apache2
+sudo a2ensite dash
 sudo systemctl reload apache2
 ```
 
@@ -124,11 +121,10 @@ sudo systemctl reload apache2
 
 ```bash
 sudo apt install -y certbot python3-certbot-apache
-sudo certbot --apache --redirect -d dash.example.com
-sudo apache2ctl configtest
+sudo certbot --apache -d dash.example.com
 ```
 
-完成後依 [Certbot 憑證續期](#certbot-憑證續期) 檢查排程。
+之後會自動續期，見 [Certbot 憑證續期](#certbot-憑證續期)。
 
 ## Caddy
 
@@ -161,21 +157,17 @@ http://dash.example.com:8080 {
 }
 ```
 
-完成其中一個區塊後，檢查並套用。
+完成其中一個區塊後套用。設定有錯時會套用失敗，網站沿用原本的設定，可以用 `sudo journalctl -u caddy -n 20` 查看原因。
 
 ```bash
-sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-sudo systemctl enable --now caddy
 sudo systemctl reload caddy
 ```
 
 ## Certbot 憑證續期
 
-使用 Certbot 的 Nginx 或 Apache 站點可用以下指令檢查自動續期。保留簽發時所需的 DNS 與 TCP 80 連線。 [Certbot 使用指南](https://eff-certbot.readthedocs.io/en/latest/using.html#renewing-certificates)
+Certbot 套件會自動排程續期，不需要另外設定，但要保留簽發時所需的 DNS 與 TCP 80 連線。想先確認能不能續期時，可以試跑一次。 [Certbot 使用指南](https://eff-certbot.readthedocs.io/en/latest/using.html#renewing-certificates)
 
 ```bash
-sudo systemctl enable --now certbot.timer
-sudo systemctl list-timers certbot.timer --all
 sudo certbot renew --dry-run
 ```
 
@@ -204,14 +196,13 @@ sudo certbot renew --dry-run
 curl -sS -I -H 'Host: dash.example.com' http://127.0.0.1:8080/
 ```
 
-正式部署再從外部網路檢查公開 HTTPS。
+正式部署時，在安裝目錄再檢查一次設定，「上線」應顯示公開網址可以連到 Dash：
 
 ```bash
-curl -sS -I https://dash.example.com/
-curl -sS -I http://dash.example.com/
+sudo -u dash npm run setup:check
 ```
 
-HTTPS 應通過憑證驗證並回應 302，導向 `/dashboard`。啟用 HTTP 轉向時，公開 HTTP 應轉至 HTTPS。最後用瀏覽器完成 [首次登入與驗收](first-login.md)。
+最後用瀏覽器完成 [首次登入與驗收](first-login.md)。
 
 | 現象 | 檢查方式 |
 | --- | --- |
