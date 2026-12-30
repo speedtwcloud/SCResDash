@@ -41,7 +41,7 @@ SCResDash（SpeedCloud Resource Dashboard）是給免費託管服務使用的資
 
 ## 開始架站
 
-依 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) 安裝。它使用 `main` 上最新的程式，包含還沒正式發布的變更。要安裝正式版 v1.0.0，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
+依 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) 安裝。
 
 **主機上有 MariaDB 時，不要安裝 `mysql-server`。** 它會移除 MariaDB，使用 MariaDB 的面板會跟著停擺。這種主機請選 SQLite，或使用其他主機上的 MySQL。
 
@@ -93,7 +93,7 @@ The built-in SQLite database needs no preparation. MySQL 8.0.19 or newer also wo
 
 ### Set up a site
 
-Follow the [English setup guide](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.en.md). It installs the latest code from `main`, including changes that are not released yet. To install the current release, v1.0.0, follow [its own guide](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md) (in Traditional Chinese).
+Follow the [English setup guide](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.en.md).
 
 **Do not install `mysql-server` on a server that runs MariaDB.** It removes MariaDB, and a panel that uses it stops working. Choose SQLite there, or use MySQL on another server.
 

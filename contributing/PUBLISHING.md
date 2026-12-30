@@ -5,7 +5,7 @@
 ## 發布新版本
 
 1. 在最新的 `main` 上執行 `npm run wiki:status -- --strict`。落後、中斷或無法判斷時，先依 [OpenWiki 指南](OPENWIKI.md#keeping-the-wiki-current) 更新並推送 wiki，再重跑到通過。這一步在改版號之前做，版本提交本身不需要寫進 wiki。
-2. 更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。v1.0.0 的下一版還要刪除 README 與安裝文件開頭「請改看 v1.0.0 的建置指南」的提示，用 `git grep -l "blob/v1.0.0/docs/SETUP.md"` 找出這些檔案，再刪除這句話。
+2. 更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。
 3. 把版本提交推送到 `main`，等 GitHub Actions 的所有檢查在這個提交上通過，再於同一個提交建立版本標籤，先不要推送標籤。建立 `dist/vX.Y.Z/` 後，從標籤打包：
 
    ```sh
@@ -37,11 +37,7 @@
 
 ## v1.0.0 的下一版：安裝文件改回下載正式版
 
-v1.0.0 沒有 `npm run setup`，所以建置指南暫時改從 `main` 下載。做第 2 步時一起改回來，完成後刪除這一節：
-
-- 用 `git grep -lE "archive/main.tar.gz|正式版 v1.0.0|release, v1.0.0|newer than v1.0.0|Missing script"` 找出相關檔案，刪除 v1.0.0 與 `main` 的提示。
-- 「開始與安裝」和英文指南的下載步驟，改回 `releases/latest/download/dash.tar.gz` 與 `tar -xzf dash.tar.gz`。
-- 在「開始與安裝」補回用 `npm run release:verify` 檢查簽章的說明。
+自 v1.1.0 起，中英文建置指南都從 GitHub Releases 下載最新正式版。既有站點請依[更新步驟](../docs/RELEASE.md#後續版本更新)操作。
 
 ## 發布金鑰
 

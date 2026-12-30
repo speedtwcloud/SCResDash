@@ -70,4 +70,7 @@ jobs:
           node-version: '24'
 
       - name: 照文件安裝並重開 MySQL
-        run: npm run release:check-install
+        run: |
+          git archive --format=tar.gz -o "$RUNNER_TEMP/dash.tar.gz" HEAD
+          sha256sum "$RUNNER_TEMP/dash.tar.gz"
+          npm run release:check-install -- --archive "$RUNNER_TEMP/dash.tar.gz"

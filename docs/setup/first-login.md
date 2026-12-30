@@ -2,8 +2,6 @@
 
 [建置指南](../SETUP.md) · [上一步：網頁伺服器配置](webserver.md) · [下一步：上線安全檢查](security.md)
 
-> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。主機上有 MariaDB 時，不要照該版指南安裝 `mysql-server`，它會移除 MariaDB，面板會跟著停擺。
-
 公開網址可以開啟後，依順序完成以下步驟。
 
 ## 設定第一位管理員

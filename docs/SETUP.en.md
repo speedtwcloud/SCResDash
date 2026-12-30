@@ -2,10 +2,6 @@
 
 [繁體中文](SETUP.md) · [All documents](README.md)
 
-> **This guide installs the latest code from `main`, including changes that are not released yet.** The current release, v1.0.0, does not have `npm run setup`. To install that release, follow the [setup guide for v1.0.0](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md) (in Traditional Chinese).
->
-> **Before you follow the v1.0.0 guide:** installing `mysql-server` on a server that runs MariaDB removes MariaDB, and a panel on that server stops working. Choose SQLite there, or use MySQL on another server.
-
 Start with an empty Linux server and follow the five steps in order. The commands are written for Ubuntu Server 24.04 LTS. Dash needs Node.js 24 or newer.
 
 This page covers the usual setup. The linked reference pages are in Traditional Chinese, but their commands and configuration examples work in any language.
@@ -38,19 +34,23 @@ Create an account that only runs Dash, and the folder of the site. Only this acc
 useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 ```
 
-Download the latest code from `main` and install its dependencies. If you already have a site, [update it](#updates) instead.
+Download the latest release, check its SHA-256 checksum and install its dependencies. If you already have a site, [update it](#updates) instead.
 
 ```bash
-cd /var/www/scresdash
-curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
-tar -xzf main.tar.gz --strip-components=1
-npm ci --omit=dev
+cd /var/www/scresdash &&
+test ! -e .env && test ! -e package.json &&
+base=https://github.com/speedtwcloud/SCResDash/releases/latest/download &&
+curl -fLO "$base/dash.tar.gz" &&
+curl -fLO "$base/dash.tar.gz.sha256" &&
+sha256sum -c dash.tar.gz.sha256 &&
+tar -xzf dash.tar.gz &&
+npm ci --omit=dev &&
 chown -R dash:dash .
 ```
 
 The last line gives the files to the `dash` account. Run every later `npm run` command in this folder. It continues as that account by itself, so Dash never runs as root.
 
-If `npm run setup` later says `Missing script: "setup"`, the folder holds v1.0.0. Repeat this download to replace it with the code from `main`.
+The commands stop if `.env` or `package.json` already exists. If the checksum fails, download both files again. To verify the signature, save the matching `dash.tar.gz.sig` beside the archive and run `npm run release:verify -- /var/www/scresdash/dash.tar.gz` from a trusted copy of SCResDash.
 
 ## 2. Configure
 
@@ -144,8 +144,6 @@ The last line says "Everything is ready." when you can open the site to members.
 ## Updates
 
 Administrators can install new versions in the admin console. Back up `.env` and `data/` before an update by hand. Details: [one-click updates](UPDATES.md), [updating by hand](RELEASE.md).
-
-A site installed with this guide is newer than v1.0.0. Wait for the next release before you update it, because updating by hand now would put v1.0.0 back.
 
 ## Get help
 

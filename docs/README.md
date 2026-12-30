@@ -4,10 +4,6 @@
 
 Pick a document by task. New sites start with the [setup guide](SETUP.en.md). Most other documents are in Traditional Chinese.
 
-> 這裡的文件以 `main` 的程式為準。建置指南也安裝 `main` 上最新的程式。要安裝正式版 v1.0.0，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。主機上有 MariaDB 時，不要照該版指南安裝 `mysql-server`，它會移除 MariaDB，面板會跟著停擺。
->
-> These documents describe `main`. The setup guide installs the latest code from `main` too. To install the current release, v1.0.0, follow its own guide, linked above. Do not install `mysql-server` on a server that runs MariaDB, because it removes MariaDB and the panel stops working.
-
 ## 第一次架站 / Setup
 
 - [建置指南](SETUP.md)：從空白 Linux 主機到首次登入，共五個步驟。[English setup guide](SETUP.en.md)

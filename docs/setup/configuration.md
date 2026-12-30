@@ -2,8 +2,6 @@
 
 [建置指南](../SETUP.md) · [上一步：開始與安裝](getting-started.md) · [下一步：系統服務與自動啟動](service.md)
 
-> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。主機上有 MariaDB 時，不要照該版指南安裝 `mysql-server`，它會移除 MariaDB，面板會跟著停擺。
-
 ## 新站設定
 
 執行一個指令，依畫面回答約 10 題，就能完成網站、Discord 登入、資料庫與託管面板的設定。每個答案都會先檢查再儲存，填錯時會說明原因並重新詢問。

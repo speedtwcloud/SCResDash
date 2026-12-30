@@ -2,8 +2,6 @@
 
 [建置指南](../SETUP.md) · [上一步：系統服務與自動啟動](service.md) · [下一步：首次登入與驗收](first-login.md)
 
-> 本頁適用於 v1.0.0 之後的版本。使用 v1.0.0 時，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。主機上有 MariaDB 時，不要照該版指南安裝 `mysql-server`，它會移除 MariaDB，面板會跟著停擺。
-
 Dash 只在本機的 `127.0.0.1:3000` 提供 HTTP，要由網頁伺服器或 Cloudflare Tunnel 提供公開的 HTTPS。將下文的 `dash.example.com` 換成實際網域，Dash 使用其他連接埠時也一起修改 `3000`。
 
 ## 選擇 HTTPS 入口

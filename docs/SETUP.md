@@ -4,10 +4,6 @@
 
 [English setup guide](SETUP.en.md)
 
-> **本指南安裝 `main` 上最新的程式，包含還沒正式發布的變更。** 目前的正式版 v1.0.0 還沒有 `npm run setup` 等指令，要安裝它請看 [v1.0.0 的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。
->
-> **照 v1.0.0 的指南安裝時請注意：** 在使用 MariaDB 的主機上安裝 `mysql-server` 會移除 MariaDB，同一台主機上的面板會跟著停擺。這種主機請選 SQLite，或使用其他主機上的 MySQL。
-
 ## 開始前先準備
 
 設定途中會用到這些資料，先準備好可以一次做完。

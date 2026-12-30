@@ -2,8 +2,6 @@
 
 [建置指南](../SETUP.md) · [下一步：Dash 設定](configuration.md)
 
-> 本頁安裝 `main` 上最新的程式，包含還沒正式發布的變更。要安裝正式版 v1.0.0，請看 [該版的建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.0.0/docs/SETUP.md)。主機上有 MariaDB 時，不要照該版指南安裝 `mysql-server`，它會移除 MariaDB，面板會跟著停擺。
-
 ## 開始前準備
 
 需要的主機、網域、面板與 Discord 帳號列在 [建置指南](../SETUP.md#開始前先準備)。網域的 DNS 依你選擇的 [HTTPS 入口](webserver.md#選擇-https-入口) 設定，可以先建立，讓它有時間生效。
@@ -46,20 +44,24 @@ useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 
 ## 取得 Dash 並安裝依賴
 
-從 `main` 下載最新的程式並解壓，再安裝依賴。已經有站點時，請改用 [一鍵更新](../UPDATES.md) 或 [手動更新](../RELEASE.md#後續版本更新)。
+下載最新正式版，核對 SHA-256 後解壓並安裝依賴。已經有站點時，請改用 [一鍵更新](../UPDATES.md) 或 [手動更新](../RELEASE.md#後續版本更新)。
 
 ```bash
-cd /var/www/scresdash
-curl -fLO https://github.com/speedtwcloud/SCResDash/archive/main.tar.gz
-tar -xzf main.tar.gz --strip-components=1
-npm ci --omit=dev
+cd /var/www/scresdash &&
+test ! -e .env && test ! -e package.json &&
+base=https://github.com/speedtwcloud/SCResDash/releases/latest/download &&
+curl -fLO "$base/dash.tar.gz" &&
+curl -fLO "$base/dash.tar.gz.sha256" &&
+sha256sum -c dash.tar.gz.sha256 &&
+tar -xzf dash.tar.gz &&
+npm ci --omit=dev &&
 chown -R dash:dash .
 ```
 
 最後一行將檔案交給 `dash` 帳號。之後的 `npm run` 指令都在這個資料夾執行，會自動改用這個帳號，不會以 root 執行 Dash。
 
-下載不完整時，解壓會顯示錯誤，重新下載即可。發布者的簽章只附在正式版，從 `main` 下載的程式沒有。
+若已有 `.env` 或 `package.json`，指令會停止，避免覆蓋站點。核對失敗時請重新下載封包和摘要檔。
 
-之後執行 `npm run setup` 顯示 `Missing script: "setup"` 時，表示資料夾裡是 v1.0.0。重做這一節就會換成 `main` 的程式。
+若要另驗發布者簽章，請在已信任的 SCResDash 副本中執行 `npm run release:verify -- /var/www/scresdash/dash.tar.gz`，先把同一版的 `dash.tar.gz.sig` 下載到封包旁。
 
 繼續 [Dash 設定](configuration.md)。
