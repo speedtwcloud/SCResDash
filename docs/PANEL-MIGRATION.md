@@ -62,18 +62,16 @@ Pelican 換到 Pterodactyl 也使用相同步驟。
 
 ## 無人值守執行
 
-腳本或沒有終端機的環境要加上 `--non-interactive`。以 `dash` 帳號在安裝目錄執行：
+以下指令以 `dash` 帳號在安裝目錄執行。腳本或沒有終端機的環境要加上 `--non-interactive`。金鑰放在環境變數，參數只傳變數名稱，不要把金鑰寫在指令裡。沒有加上 `--apply` 時只會預檢，但預檢也會把金鑰送到目標網址，請先確認網址正確。
+
+換面板時，新的金鑰要用另一個變數名稱。`.env` 會先載入，用 `PANEL_APPLICATION_API_KEY` 而忘了設定新值時，送出的會是舊面板的金鑰。
 
 ```sh
 export TARGET_PANEL_API_KEY="新面板的金鑰"
 npm run environment:panel -- --non-interactive --url https://target.example.com --key-env TARGET_PANEL_API_KEY
 ```
 
-這只會預檢。沒有問題後停止 Dash，在同一個指令後面加上 `--apply` 寫入。預檢也會把金鑰送到目標網址，請先確認網址正確。
-
-用 `sudo` 切換帳號時，環境變數不會跟著帶過去，要寫成 `sudo -u dash --preserve-env=TARGET_PANEL_API_KEY npm run …`。
-
-換面板時，新的金鑰要用另一個變數名稱。`.env` 會先載入，用 `PANEL_APPLICATION_API_KEY` 而忘了設定新值時，送出的會是舊面板的金鑰。
+預檢沒有問題後停止 Dash，在同一個 `npm` 指令後面加上 `--apply` 寫入。用 `sudo -u dash` 執行時要再加上 `--preserve-env=TARGET_PANEL_API_KEY`，否則環境變數不會帶過去。
 
 | 參數 | 說明 |
 | --- | --- |

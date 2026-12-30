@@ -53,13 +53,13 @@ Dash 只保存 key 的 SHA-256 雜湊。key 與 `SESSION_SECRET` 無關，重新
 也可以在主機的安裝目錄管理 key：
 
 ```bash
-sudo -u dash npm run api:keys -- create <管理員的 Discord ID> "會員服務" "status:read,users:read,coins:write"
+sudo -u dash npm run api:keys -- create <管理員的 Discord ID> "會員服務" "status:read,users:read,coins:write" 90 60
 sudo -u dash npm run api:keys -- list
 sudo -u dash npm run api:keys -- rotate <管理員的 Discord ID> <key ID>
 sudo -u dash npm run api:keys -- revoke <管理員的 Discord ID> <key ID>
 ```
 
-`create` 後面可以再加有效天數（1–3650 或 `never`，預設 90）和每分鐘上限，例如 `never 120`。`create` 和 `rotate` 會在輸出的 `token` 欄位顯示一次完整的 key，不要把輸出寫進公開的日誌。
+`create` 最後兩個參數可以省略，依序是有效天數（1–3650 或 `never`，預設 90）與每分鐘上限。`create` 和 `rotate` 會在輸出的 `token` 欄位顯示一次完整的 key，不要把輸出寫進公開的日誌。
 
 ## 驗證
 
