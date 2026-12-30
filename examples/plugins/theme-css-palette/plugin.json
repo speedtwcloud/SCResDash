@@ -6,6 +6,6 @@
   "name": "Harbor palette (sample)",
   "description": "A CSS-only theme. It keeps SpeedCloud's layout and changes its colour tokens.",
   "author": "SCResDash examples",
-  "minDashVersion": "0.7.0",
+  "minDashVersion": "0.8.0",
   "styles": ["palette.css"]
 }

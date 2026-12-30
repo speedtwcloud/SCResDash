@@ -10,7 +10,7 @@
 - `src/services/loginRules.js`：登入規則的判斷，不讀環境變數、資料庫或網路。`resolveRules` 由設定推算規則、來源、錯誤與警告，`decide` 依規則和 Discord 查詢結果決定放行或拒絕，`accountState` 是帳號狀態的共用定義。
 - `src/services/loginSettings.js`：這個站點目前生效的規則、日誌文字，以及後台與外部 API 顯示的內容。
 - `src/services/discordCheck.js`：檢查目前規則需要的 Discord 設定。啟動時在背景執行，後台可重新執行。
-- `src/api.js`：瀏覽器用的 `/api/*`。會員與管理員各有一張路由表，格式見 `src/lib/router.js`；新增 endpoint 時在表中加一列，`:id(\d+)` 這類片段可限制網址格式。錯誤一律回傳代碼（例如 `{ "error": "SERVER_NOT_FOUND" }`），需要的細節放在 `params`；前端在 `apiErrorKeys` 把代碼對應到語言包，新代碼要同時補上中英文訊息，`tests/error-codes.test.js` 會檢查。
+- `src/api.js`：瀏覽器用的 `/api/*`。會員與管理員各有一張路由表，格式見 `src/lib/router.js`；新增 endpoint 時在表中加一列，`:id(\\d+)` 這類片段可限制網址格式。錯誤一律回傳代碼（例如 `{ "error": "SERVER_NOT_FOUND" }`），需要的細節放在 `params`；前端在 `apiErrorKeys` 把代碼對應到語言包，新代碼要同時補上中英文訊息，`tests/error-codes.test.js` 會檢查。
 - `src/externalApi.js`：通用 `/api/v1/*` endpoint、JSON 驗證、CORS、重試與錯誤處理。
 - `src/services/apiKeys.js`：API key 產生、雜湊驗證、scopes、期限與管理員資格檢查。
 - `src/apiStore.js`：與 Dash 共用資料庫連線，保存 key、限流、稽核與 idempotency receipts。
@@ -59,7 +59,7 @@
 - 不要求加入社群時不呼叫 Bot API。`guilds.join` 只在自動加入生效時要求。自動加入關閉而使用者不在社群時，錯誤碼是 `guild_required`。
 - `users.in_dc_server` 與 `agree_terms` 是上次登入的結果。站點不要求的檢查記為 `1`，後台與 `/api/v1` 以 `requirements` 標示這個站點是否要求該項檢查。登入後不會重新檢查，所以規則變嚴在下次登入生效。
 - 每次登入都重新讀取資料庫的值，所以後台與 `npm run login:rules:*` 的變更不需重新啟動。
-- 規則只能由 `POST /api/admin/settings/discord/rules` 修改，需要管理員 session 與 CSRF。`db.updateConfig` 不接受這三個欄位，儲存站點設定不會影響登入。
+- 後台以 `POST /api/admin/settings/discord/rules` 修改規則，需要管理員 session 與 CSRF。`db.updateConfig` 不接受這三個欄位，儲存站點設定不會影響登入。
 - 儲存時先擋下無法執行的規則。有檢查從關閉變成開啟時，會略過快取重新檢查 Discord，不是全部正常就拒絕；只有放寬時不需要 Discord 回應。請求附上畫面讀到的原值，與資料庫不同就回 `LOGIN_RULES_CHANGED`，寫入交易內會再比對一次。開放所有人登入，或管理員本人不符合新規則時，先回 `LOGIN_RULES_CONFIRM_REQUIRED` 與影響項目，由請求在 `confirmed` 帶回後才儲存。
 - 後台先顯示規則，再由 `GET /api/admin/settings/discord/check` 補上檢查結果；`POST` 會重新檢查。單次請求逾時 5 秒，結果保留 60 秒，暫時失敗保留 15 秒，同時的請求共用一次檢查，被 Discord 限流時等到期限才再送出。
 
