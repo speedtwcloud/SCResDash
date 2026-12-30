@@ -14,7 +14,7 @@
 - `src/externalApi.js`：通用 `/api/v1/*` endpoint、JSON 驗證、CORS、重試與錯誤處理。
 - `src/services/apiKeys.js`：API key 產生、雜湊驗證、scopes、期限與管理員資格檢查。
 - `src/apiStore.js`：與 Dash 共用資料庫連線，保存 key、限流、稽核與 idempotency receipts。
-- `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。
+- `src/services/pterodactyl.js`：Pterodactyl／Pelican Application API wrapper；使用共用 `PANEL_URL`／`PANEL_APPLICATION_API_KEY`，依 `PANEL_PROVIDER` 選擇欄位格式；Location 僅 Pterodactyl 使用。Pterodactyl 2.0 沒有 Nest，Egg 直接列出並以標籤分組，後台網址也不同，由面板對 `/nests` 的回應判斷。
 - `src/services/panelAccounts.js`：建立面板帳號、產生初始登入提示並加密暫存登入資料。
 - `src/services/update/`：一鍵更新。`github.js` 讀取 Release，`signature.js` 驗證 Ed25519 簽章，`tarball.js` 安全解壓，`index.js` 負責檢查、備份、切換、試啟動、重啟與還原。流程見 [一鍵更新](../docs/UPDATES.md)。
 - `public/assets/app.js`：前端入口，以 `<script type="module">` 載入，在所有模組載入後建立主題並呼叫 `start()`。

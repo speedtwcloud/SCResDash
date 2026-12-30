@@ -465,7 +465,7 @@ const clickActions = [
     syncEggs.disabled = true;
     try {
       const data = await api('/api/admin/settings/pterodactyl/nests/sync', { method: 'POST', body: '{}' });
-      notify(data.provider === 'pelican' ? t('admin.nests.syncedEggs', { eggs: number(data.synced) }) : t('admin.nests.synced', { nests: number(data.nests), eggs: number(data.synced) }));
+      notify(t('admin.nests.synced', { eggs: number(data.synced) }));
       render();
     } catch (error) {
       notify(error.message, 'error');

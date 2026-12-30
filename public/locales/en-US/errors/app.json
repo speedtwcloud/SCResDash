@@ -8,6 +8,8 @@
   "errors.admin.userNotFound": "This user could not be found.",
   "errors.create.nameLength": "Server name must be 3 to 48 characters.",
   "errors.create.noEgg": "Choose a server type first.",
+  "errors.create.nodeFull": "This node does not have enough room right now. Choose another node or lower the resources.",
+  "errors.create.nodeNoPorts": "This node has no free ports. Choose another node or contact an administrator.",
   "errors.create.noNode": "Choose a node first.",
   "errors.create.resourcePositive": "{resource} must be greater than 0.",
   "errors.create.serverLimit": "You have reached your server limit.",

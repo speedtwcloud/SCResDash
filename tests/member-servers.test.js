@@ -67,6 +67,22 @@ async function createRecord(name) {
     cpu: 100, ram: 1024, disk: 1024, databases: 0, backup: 0, additional_port: 0, status: 'running', suspended: 0 });
 }
 
+test('a failed installation is not shown as still installing', async (t) => {
+  const record = await createRecord('broken');
+  await db.replaceServerPanelIdentity(record.id, { ...record, ptero_server_id: 79, status: 'installing' });
+  for (const status of ['install_failed', 'reinstall_failed', 'installing']) {
+    const server = { id: 79, status, suspended: 0, node_id: 1, limits: { cpu: 100, ram: 1024, disk: 1024 }, feature_limits: { databases: 0, backup: 0, allocations: 0 } };
+    t.mock.method(pterodactyl, 'isConfigured', () => true);
+    t.mock.method(pterodactyl, 'getServer', async () => server);
+    t.mock.method(pterodactyl, 'listServers', async () => [server]);
+    const response = await fetch(`${base}/api/servers`, { headers: sessions[ownerId] });
+    const shown = (await response.json()).servers.find((item) => item.id === record.id);
+    assert.equal(JSON.stringify(shown).includes('install_failed'), status !== 'installing', status);
+    t.mock.restoreAll();
+  }
+  await db.updateServerStatus(record.id, 'deleted', 0, '');
+});
+
 test('members cannot lift a suspension set by an administrator', async () => {
   const record = await createRecord('suspended');
   await db.updateServerStatus(record.id, 'suspended', 1, 'Unpaid', '');

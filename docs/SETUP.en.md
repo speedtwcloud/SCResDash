@@ -66,7 +66,7 @@ Every answer is checked before it is saved, and a wrong one is explained and ask
 - **Website.** The public address, starting with `https://`. DNS and the web server can follow later.
 - **Discord sign-in.** The setup shows what to do in the [Discord Developer Portal](https://discord.com/developers/applications) and asks who may sign in. If you let in any Discord account, one person can use several accounts to claim resources again.
 - **Database.** SQLite is right for most sites and needs no preparation. MySQL must be 8.0.19 or newer. **Do not install `mysql-server` on a server that runs MariaDB.** It removes MariaDB, and a Pterodactyl or Pelican panel that uses it stops working. See [MySQL](setup/configuration.md#mysql) for the commands.
-- **Hosting panel.** The address of the panel and an Application API key. The key must read and write users and servers, and read nodes, allocations and Eggs. Pterodactyl also needs to read nests and locations.
+- **Hosting panel.** The address of the panel and an Application API key. The key must read and write users and servers, and read nodes, allocations and Eggs. Pterodactyl also needs to read locations, and version 1.x nests as well.
 
 The setup ends with a check. Continue when it shows no `✗`. The `○` lines are the next steps.
 

@@ -41,8 +41,8 @@ const chinese = {
   'Back up this database, then run npm run db:init and start the setup again.': '請先備份這個資料庫，執行 npm run db:init，再重新開始設定。',
   'This database already holds a Dash site. Its data was kept.': '這個資料庫已有 Dash 的資料，會保留並沿用。',
   'The database was created.': '資料庫已建立。',
-  'Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read nests and locations.':
-    '在 Pterodactyl 或 Pelican 的管理後台建立 Application API Key。需要的權限：讀取節點、Allocation、Egg，以及讀寫使用者與伺服器。Pterodactyl 另需讀取 Nests 與 Locations。',
+  'Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read locations, and version 1.x nests as well.':
+    '在 Pterodactyl 或 Pelican 的管理後台建立 Application API Key。需要的權限：讀取節點、Allocation、Egg，以及讀寫使用者與伺服器。Pterodactyl 另需讀取 Locations，1.x 還需要 Nests。',
   'Connected to {provider}: {url}': '已連接 {provider}：{url}',
   'Your choice': '請選擇',
   'Choose a listed number.': '請輸入清單中的編號。',
@@ -133,6 +133,7 @@ const chinese = {
   'The panel address uses http://, so the API key can be read on the way. Use https:// unless this is a private network.': '面板網址使用 http://，API Key 在傳送途中可能被讀取。除非是私人網路，否則請改用 https://。',
   '{provider} ({url}): {reason}': '{provider}（{url}）：{reason}',
   'The {provider} API key may not read {list}. Create a key with these permissions.': '{provider} 的 API Key 不能讀取 {list}，請建立有這些權限的金鑰。',
+  'The settings say Pelican, but this panel is Pterodactyl. Stop Dash and connect the panel again.': '設定寫的是 Pelican，但這個面板是 Pterodactyl。請停止 Dash，再重新連接面板。',
   '{provider} answers and the API key can read everything Dash needs.': '{provider} 有回應，API Key 能讀取 Dash 需要的資料。',
   '{provider} has no nodes yet. Create one with Wings running and free allocations.': '{provider} 還沒有節點。請建立節點、啟動 Wings，並準備可用的 Allocation。',
   'Saved as {file}. Start Dash with these commands:': '已存成 {file}。執行以下指令啟動 Dash：',

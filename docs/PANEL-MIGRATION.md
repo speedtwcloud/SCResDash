@@ -17,7 +17,7 @@
 ## 準備
 
 - 站點已有 `.env` 與資料庫。
-- 一把 Application API Key，可以讀取 users、servers、Egg 與 Nest，並更新 users。Pterodactyl 另外需要讀取 locations。要讓新會員登入時自動建立面板帳號，還需要建立 users 的權限。
+- 一把 Application API Key，可以讀取 users、servers 與 Egg，並更新 users。Pterodactyl 另外需要讀取 locations，1.x 還要能讀取 Nest。要讓新會員登入時自動建立面板帳號，還需要建立 users 的權限。
 - 一段可以停止 Dash 的時間。面板與資料庫是分開寫入的，套用前要停止所有 Dash 程序。
 
 ## 設定精靈
@@ -61,6 +61,12 @@ npm run environment:panel -- --dry-run
 面板類型或網址改變時，Dash 會清空舊的節點與 Egg 清單、登入狀態，以及尚未確認的初始登入資料，避免相同編號對應到另一個項目。會員需要重新登入。網址只差結尾的斜線不算改變。
 
 Pelican 換到 Pterodactyl 也使用相同步驟。
+
+## Pterodactyl 升級到 2.0
+
+v1.0.0 與更早的 Dash 不支援 Pterodactyl 2.0，請先更新 Dash 再升級面板。網址與金鑰不變時，Dash 的設定不用修改，也不用重新啟動。
+
+v1.0.0 連接 2.0 時會誤存成 Pelican，會員無法建立面板帳號與伺服器。更新 Dash 後停止服務，再執行一次[設定精靈](#設定精靈)就會改正。
 
 ## 無人值守執行
 

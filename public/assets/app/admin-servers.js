@@ -28,6 +28,7 @@ function adminServerFilterForm() {
   const selected = currentFilters().status || '';
   const options = [
     ['', 'admin.servers.filters.allStatus'], ['running', 'status.normal'], ['installing', 'status.installing'],
+    ['install_failed', 'status.installFailed'],
     ['suspended', 'status.suspended'], ['pending_claim', 'status.pendingClaim'], ['panel_missing', 'status.panelMissing'],
   ];
   return `<form id="admin-server-filter-form" class="plugin-toolbar admin-filter-form">
