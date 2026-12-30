@@ -225,12 +225,6 @@ function serializeAdminLog(log) {
   };
 }
 
-function pteroAdminServerUrl(pteroServerId) {
-  if (!env.activePanel.panelUrl || !pteroServerId) return '';
-  if (env.panelProvider === 'pelican') return env.activePanel.panelUrl;
-  return `${env.activePanel.panelUrl.replace(/\/+$/, '')}/admin/servers/view/${encodeURIComponent(pteroServerId)}`;
-}
-
 function pteroClientServerUrl(identifier) {
   if (!env.activePanel.panelUrl || !identifier) return '';
   if (env.panelProvider === 'pelican') return env.activePanel.panelUrl;
@@ -259,6 +253,15 @@ function panelServerState(panelServer, fallback = {}) {
   }
 
   const rawStatus = String(panelServer.status || '').toLowerCase();
+  if (['install_failed', 'reinstall_failed'].includes(rawStatus)) {
+    return {
+      key: 'installFailed',
+      label: '安裝失敗',
+      detail: 'install_failed',
+      suspended: 0,
+      status: 'install_failed',
+    };
+  }
   if (rawStatus.includes('install')) {
     return {
       key: 'installing',
@@ -361,7 +364,7 @@ async function serializeAdminServer(record, panelServer) {
     disk: panelServer?.limits?.disk ?? record.disk,
     status: state,
     suspended: state.suspended ?? record.suspended,
-    admin_url: pteroAdminServerUrl(record.ptero_server_id),
+    admin_url: await pterodactyl.adminPageUrl('server', record.ptero_server_id),
     created_at: record.created_at,
     updated_at: record.updated_at,
   };
@@ -506,7 +509,7 @@ async function serializeOrphanServer(panelServer) {
         }
       : null,
     node_name: panelServer.node_name || await localNodeName(panelServer.node_id) || panelServer.node_id || '-',
-    admin_url: pteroAdminServerUrl(panelServer.id),
+    admin_url: await pterodactyl.adminPageUrl('server', panelServer.id),
   };
 }
 
@@ -704,7 +707,6 @@ function validateServerRequest(body, egg) {
     databases: Math.max(toInt(body.databases), 0),
     backup: Math.max(toInt(body.backup), 0),
     additional_port: Math.max(toInt(body.additional_port), 0),
-    allocation_id: body.allocation_id ? toInt(body.allocation_id) : null,
   };
   return values;
 }
@@ -834,7 +836,7 @@ async function createServer(user, body) {
       identifier: pteroServer?.identifier || uuid.slice(0, 8),
       name: request.name,
       egg_id: egg.egg_id,
-      node_id: node.ptero_node_id,
+      node_id: toInt(pteroServer?.node) || node.ptero_node_id,
       cpu: request.cpu,
       ram: request.ram,
       disk: request.disk,
@@ -1497,13 +1499,17 @@ const adminRoutes = createRouter([
     sendJson(res, 200, { nodes: await db.listAdminNodes() });
   }],
   ['GET', '/api/admin/settings/pterodactyl/nests', async ({ res }) => {
-    sendJson(res, 200, { provider: env.panelProvider, eggs: await db.listAdminEggs() });
+    const eggs = await db.listAdminEggs();
+    sendJson(res, 200, {
+      provider: env.panelProvider,
+      eggs: await Promise.all(eggs.map(async (egg) => ({ ...egg, admin_url: await pterodactyl.adminPageUrl('egg', egg.egg_id) }))),
+    });
   }],
   ['POST', '/api/admin/settings/pterodactyl/nests/sync', async ({ res, user }) => {
-    const result = await pterodactyl.listNestsWithEggs();
-    for (const egg of result.eggs) await db.upsertEggFromPanel(egg);
-    await db.logUserAction(user.discord_id, 'admin_eggs_sync', `從 ${env.panelProvider} 同步 ${result.eggs.length} 個 Egg`);
-    sendJson(res, 200, { provider: env.panelProvider, synced: result.eggs.length, nests: result.nests.length, eggs: await db.listAdminEggs() });
+    const eggs = await pterodactyl.listEggs();
+    for (const egg of eggs) await db.upsertEggFromPanel(egg);
+    await db.logUserAction(user.discord_id, 'admin_eggs_sync', `從 ${env.panelProvider} 同步 ${eggs.length} 個 Egg`);
+    sendJson(res, 200, { provider: env.panelProvider, synced: eggs.length, eggs: await db.listAdminEggs() });
   }],
   ['POST', '/api/admin/settings/pterodactyl/eggs/:id(\\d+)', async ({ req, res, params }) => {
     const body = await readJson(req);

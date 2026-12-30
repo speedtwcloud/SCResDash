@@ -1,0 +1,56 @@
+name: 問題回報或安裝求助 / Problem or setup help
+description: 安裝、更新或使用時遇到錯誤
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issue 是公開的。**請不要貼上 `.env`、Discord Client Secret、Bot Token、面板 API Key、資料庫密碼或會員資料。** 截圖和日誌請先遮住這些內容。
+
+        安全漏洞請改用[私下回報](https://github.com/speedtwcloud/SCResDash/security/advisories/new)。可以用中文或英文填寫。
+  - type: textarea
+    id: problem
+    attributes:
+      label: 發生了什麼事 / What happened
+      description: 你做了什麼、看到什麼結果、原本預期的結果。能重現時請列出步驟。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SCResDash 版本 / Version
+      description: 後台「系統設定 → 系統更新」會顯示，也可以看安裝資料夾的 package.json。不確定時填「不知道」。
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: panel
+    attributes:
+      label: 面板 / Panel
+      options:
+        - Pterodactyl
+        - Pelican
+        - 不確定或與面板無關 / Not sure or not related
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: 資料庫 / Database
+      options:
+        - SQLite
+        - MySQL
+        - 不確定 / Not sure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 作業系統與 Node.js 版本 / OS and Node.js
+      description: Node.js 版本可以用 `node --version` 查看。
+      placeholder: Ubuntu 24.04、Node.js 24.11
+  - type: textarea
+    id: logs
+    attributes:
+      label: 錯誤訊息、日誌或截圖 / Logs or screenshots
+      description: 有安裝外掛或自訂主題時也請寫上名稱。

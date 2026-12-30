@@ -2077,7 +2077,8 @@ body[data-theme="light"] .resource-subtotal {
 .status-badge.expired,
 .status-badge.exhausted,
 .status-badge.panelMissing,
-.status-badge.recreateFailed {
+.status-badge.recreateFailed,
+.status-badge.installFailed {
   color: #ffb36d;
   background: rgba(255, 142, 51, 0.18);
 }
@@ -4005,6 +4006,7 @@ html.dialog-loading * {
 :is(.admin-console, .admin-modal) .admin-data-table tbody tr:last-child > :first-child { border-end-start-radius: calc(var(--admin-radius) - 1px); }
 :is(.admin-console, .admin-modal) .admin-data-table tbody tr:last-child > :last-child { border-end-end-radius: calc(var(--admin-radius) - 1px); }
 :is(.admin-console, .admin-modal) .admin-data-table .admin-table-actions { text-align: end; }
+:is(.admin-console, .admin-modal) .admin-data-table[data-kind="eggs"] thead th:first-child { width: 13rem; }
 :is(.admin-console, .admin-modal) .admin-data-table .table-actions { justify-content: flex-end; flex-wrap: nowrap; gap: 6px; }
 :is(.admin-console, .admin-modal) .admin-data-table .code-rewards { min-width: 0; white-space: normal; }
 :is(.admin-console, .admin-modal) .admin-data-table input { min-inline-size: 72px; padding-inline: 8px; }

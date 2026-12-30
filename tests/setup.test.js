@@ -209,6 +209,11 @@ test('setup:check names what is wrong, where to fix it, and changes nothing', as
   assert.equal(fs.readFileSync(dash.file('.env'), 'utf8'), before);
   for (const secret of ['good-secret', 'good-bot', 'good-key']) assert.equal(output.includes(secret), false);
 
+  // Pterodactyl 2.0 has no Nests. Older Dash versions saved such a panel as Pelican.
+  fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, panelVersion: 2 }));
+  assert.match((await dash.check()).output, /Pterodactyl 有回應/);
+  assert.match((await dash.check({ PANEL_PROVIDER: 'pelican' })).output, /這個面板是 Pterodactyl[^]*npm run environment:panel/);
+
   fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...running, loginPage: true }));
   assert.match((await dash.check()).output, /不像 Pterodactyl 或 Pelican/);
   // A server that does not answer is not a wrong setting, but not a passed check either.
@@ -254,7 +259,8 @@ test('setup:service fills in the folder, account and Node.js of the installation
   assert.throws(() => unit({ ...values, directory: '/var/www/my dash' }), /without spaces/);
 });
 
-test('every guide the check links to exists in both languages', () => {
+// 發布封包不含 docs/，在封包內跳過。
+test('every guide the check links to exists in both languages', { skip: !fs.existsSync(path.join(root, 'docs')) }, () => {
   const source = fs.readFileSync(path.join(root, 'scripts/setup-check.js'), 'utf8');
   const links = [...source.match(/const GUIDES = \{[\s\S]*?\n\};/)[0].matchAll(/'([^']+\.md)(?:#([^']+))?'/g)];
   assert.equal(links.length, 8);

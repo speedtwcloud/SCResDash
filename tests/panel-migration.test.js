@@ -63,11 +63,12 @@ async function fixture(t, provider = 'pelican') {
     if (body) for (const field of ['password', 'root_admin', 'roles']) assert.equal(Object.hasOwn(body, field), false);
     const endpoint = url.pathname.replace('/api/application', '');
     if (endpoint === '/eggs' || endpoint === '/nests') {
-      const exists = endpoint === (state.provider === 'pelican' ? '/eggs' : '/nests');
+      const exists = endpoint === (state.provider === 'pelican' || state.panelVersion === 2 ? '/eggs' : '/nests');
       return exists ? json({ data: [] }) : json({}, 404);
     }
     if (endpoint === '/users') return json({ data: state.users.map((attributes) => ({ attributes })), meta: { pagination: { total_pages: 1 } } });
     if (endpoint === '/servers') return json({ data: state.servers.map((attributes) => ({ attributes })) });
+    if (endpoint === '/locations' && state.provider === 'pelican') return json({}, 404);
     if (endpoint === '/locations') return json({ data: state.locations.map((id) => ({ attributes: { id, short: 'test-location' } })) });
     const user = state.users.find((item) => endpoint === `/users/${item.id}`);
     if (user) {
@@ -274,6 +275,14 @@ test('an account reassigned after preflight is not overwritten', async (t) => {
   await assert.rejects(() => migration.applyMigration(f.databasePath, plan, backupDir(f)), /changed identity after preflight/);
   assert.equal(f.state.requests.some((item) => item.method === 'PATCH'), false);
   assert.equal((await migration.readSnapshot(f.databasePath)).binding[0].provider, 'pterodactyl');
+});
+
+test('Pterodactyl 2.0 has no Nests and is still not taken for Pelican', async (t) => {
+  const f = await fixture(t, 'pterodactyl');
+  f.state.panelVersion = 2;
+  assert.equal((await prepare(f)).config.provider, 'pterodactyl');
+  f.state.provider = 'pelican';
+  assert.equal(await migration.detectPanel(f.config), 'pelican');
 });
 
 test('detection refuses forbidden, HTML and ambiguous responses', async (t) => {
