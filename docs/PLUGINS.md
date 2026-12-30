@@ -14,7 +14,7 @@ SpeedCloud 是隨 Dash 提供的預設主題，也是所有主題共用的基本
 
 ## 管理外掛
 
-外掛頁與其他後台列表使用同一套表格：上方以「全部／功能外掛／佈景主題／語言包」分類，可搜尋名稱、描述、作者、套件 ID 或版本，並依狀態篩選。每列的操作都在列尾的「⋯」選單，項目以圖示加文字列出：最上面是目前狀態的主要操作，例如安裝、啟用、停用、套用主題或更新，其下是詳細資訊、版本切換、解除安裝與移除。
+列表可依分類和狀態篩選，也可搜尋名稱、描述、作者、套件 ID 或版本。每列的操作都在列尾的「⋯」選單。
 
 | 狀態 | 意義 | 可做的事 |
 | --- | --- | --- |
@@ -60,23 +60,27 @@ npm ci
 | [theme-css-palette](../examples/plugins/theme-css-palette/plugin.json) | 主題 | 純 CSS 主題，只換 SpeedCloud 的色彩變數 |
 | [theme-script-starter](../examples/plugins/theme-script-starter/plugin.json) | 主題 | 腳本主題，換掉 SpeedCloud 的標語、吉祥物與主色，其餘畫面不變 |
 
-複製最接近的範例，修改 `id`、`version`、`name` 與內容。
+把最接近的範例複製一份，再修改裡面的 `id`、`version`、`name` 與內容。以腳本主題為例：
+
+```sh
+cp -r examples/plugins/theme-script-starter my-theme
+```
 
 ### 2. 檢查套件
 
 ```sh
-npm run plugin:check -- examples/plugins/theme-script-starter
+npm run plugin:check -- my-theme
 ```
 
-`plugin:check` 使用與 Dash 相同的驗證規則，可檢查套件目錄或 ZIP，並對每個錯誤說明原因與欄位要求。資料夾放在 `packages/<id>/<version>/` 下時，也會比對資料夾名稱。一次可檢查多個路徑；加上 `--json` 會輸出機器可讀的結果，有錯誤時結束代碼為 1，適合放進 CI。上傳時 Dash 另外會確認版本沒有重複。
+`plugin:check` 使用與 Dash 相同的驗證規則，可檢查套件目錄或 ZIP，並對每個錯誤說明原因與欄位要求。資料夾放在 `packages/<id>/<version>/` 下時，也會比對資料夾名稱。一次可檢查多個路徑，有錯誤時結束代碼為 1。CI 需要 JSON 結果時，執行 `npm run -s plugin:check -- my-theme --json`。上傳時 Dash 另外會確認版本沒有重複。
 
 ### 3. 在本機預覽
 
 ```sh
-npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-script-starter
+npm run ui:preview -- --plugin my-theme
 ```
 
-預覽服務使用獨立的暫存資料庫與外掛目錄。`--plugin` 可重複指定：功能外掛與語言包會安裝並啟用，主題會安裝並套用。開啟輸出的登入網址即可操作，結束時暫存資料會清除。要批次截圖時，`npm run ui:audit` 也接受 `--role` 和 `--plugin`，並會自動選擇埠號，例如 `npm run ui:audit -- --route /dashboard --plugin examples/plugins/theme-css-palette`。
+預覽服務使用獨立的暫存資料庫與外掛目錄。`--plugin` 可重複指定：功能外掛與語言包會安裝並啟用，主題會安裝並套用。開啟輸出的登入網址即可操作，按 Ctrl+C 結束，暫存資料會清除。預設以管理員登入，加上 `--role user` 改用一般會員。埠號 3110 被占用時加上 `--port 0`。要批次截圖時執行 `npm run ui:audit -- --route /dashboard --plugin my-theme`。
 
 ### 4. 發布
 
@@ -182,7 +186,7 @@ npm run ui:preview -- --role admin --port 0 --plugin examples/plugins/theme-scri
 | `emptyArt()` | 空白狀態的備用插圖，`feedbackArt('empty')` 沒有回傳內容時使用 |
 | `attachNavigation()`、`syncNavigation()`、`openNavigation()`、`closeNavigation()`、`stepNavigation(direction)`、`cancelNavigation()` | 自訂導覽的建立、同步、開關與鍵盤移動 |
 | `navigateFromMenu(link)`、`onKeydown(event)` | 回傳 `true` 表示主題已處理該事件，Dash 不再處理 |
-| `messages` | 由語言代碼索引的翻譯物件，例如 `{ 'zh-TW': { 'my.key': '…' }, 'en-US': { … } }`。會覆寫同語言的核心與 SpeedCloud 文字。目前語言沒有提供的鍵，先用 Dash 原本的文字，都沒有時才用主題的 en-US |
+| `messages` | 由語言代碼索引的翻譯物件，例如 `{ 'zh-TW': { 'my.key': '…' }, 'en-US': { … } }`。會覆寫同語言的核心與 SpeedCloud 文字。目前語言沒有提供的鍵，先用 Dash 原本的文字，都沒有時才用主題的 en-US。會員使用語言包時，順序是語言包、主題的同語言文字、主題的 en-US、Dash 的 en-US |
 
 ### `ui` 參數提供的工具
 
@@ -226,7 +230,7 @@ Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那
 
 ## 錯誤代碼
 
-後台與 `plugin:check` 使用相同代碼。後台 API 在可定位時另回傳 `field`，指出 `plugin.json` 中的欄位；JSON 本身有誤時附上解析訊息。
+後台與 `plugin:check` 使用相同代碼。後台 API 在可定位時另回傳 `field`，指出 `plugin.json` 中的欄位。JSON 語法有誤時，`plugin:check` 會顯示出錯的位置。
 
 | 代碼 | 原因 | 處理方式 |
 | --- | --- | --- |
@@ -241,7 +245,7 @@ Dash 0.7.0 與更早的版本，外部主題疊在另一套簡易版面上。那
 | `PLUGIN_LANGUAGE_CONFLICT` | 已有其他啟用的語言包提供同一語言 | 先停用另一套語言包 |
 | `PLUGIN_PACKAGE_UNAVAILABLE` | 要安裝或啟用的版本不存在、無法讀取，或需要較新的 Dash | 重新上傳、放回檔案，或升級 Dash |
 | `PLUGIN_ACTION_INVALID` | 目前狀態不允許此操作，或請求格式錯誤 | 重新整理頁面後再試 |
-| `PLUGIN_BUSY` | 另一項套件變更正在進行 | 稍後再試；異常留下的鎖檔 10 分鐘後自動清除 |
+| `PLUGIN_BUSY` | 另一項套件變更正在進行 | 稍後再試。一直出現時，等 10 分鐘後再操作一次，異常留下的鎖檔會自動清除 |
 | `PLUGIN_DEFAULT_FORCED` | 伺服器設定了 `DASH_FORCE_DEFAULT_THEME=1` | 取消該設定並重啟後才能切換主題 |
-| `PLUGIN_STATE_INVALID` | 無法讀取 `state.json` | 從備份還原外掛目錄 |
+| `PLUGIN_STATE_INVALID` | `state.json` 的結構不正確 | 從備份還原外掛目錄 |
 | `PLUGIN_CHECK_FAILED` | `plugin:check` 找不到指定的路徑，或無法讀取檔案 | 確認路徑正確且可以讀取 |
