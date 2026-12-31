@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync, spawnSync } = require('node:child_process');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -50,6 +51,19 @@ function createRepo(t) {
   write(root, 'openwiki/.last-update.json', metadata(base));
   commit(root, 'wiki', '2026-12-01 01:00:00 +0000');
   return { root, base };
+}
+
+// 以 OpenWiki 自己的方式寫入引用，版本對應目前的檔案內容。
+async function cite(root, openwiki, ...claims) {
+  const resolver = new openwiki.RepositoryEvidenceResolver({ rootDir: root });
+  const sidecar = { schemaVersion: 1, pageVersion: `sha256:${createHash('sha256').update('page').digest('hex')}`, claims: [] };
+  for (const [index, resources] of claims.entries()) {
+    const evidence = [];
+    for (const resource of resources) evidence.push((await resolver.resolve(`repo://${resource}`)).evidence);
+    sidecar.claims.push({ id: `claim_${String(index).padStart(32, '0')}`, statement: `claim ${index}`, evidence });
+  }
+  write(root, 'openwiki/.claims/quickstart.json', JSON.stringify(sidecar));
+  commit(root, 'claims');
 }
 
 test('a completed update followed only by its wiki commit is synced', async (t) => {
@@ -170,8 +184,10 @@ test('the pinned OpenWiki package still provides the helpers wiki:status relies 
   const { root } = createRepo(t);
   // 讓暫存儲存庫使用本專案安裝的 OpenWiki，走與實際執行相同的路徑。
   fs.symlinkSync(path.join(REPO, 'node_modules'), path.join(root, 'node_modules'), 'junction');
+  await cite(root, openwiki, ['src/app.js#L1-L1']);
   const synced = await analyze({ root, openwiki });
   assert.equal(synced.state, 'synced');
+  assert.deepEqual(synced.citations, { claims: 1, lineEndings: 0, invalid: [], error: '' });
   assert.deepEqual(strictProblems(synced), []);
   const cli = spawnSync(process.execPath, [SCRIPT, '--strict'], { cwd: root, encoding: 'utf8' });
   assert.equal(cli.status, 0, cli.stderr);
@@ -192,4 +208,84 @@ test('the pinned OpenWiki package still provides the helpers wiki:status relies 
   write(root, 'src/app.js', 'module.exports = 2;\n');
   commit(root, 'feature');
   assert.equal((await analyze({ root, openwiki })).state, 'behind');
+});
+
+test('citations tell line endings apart from changed, moved and missing sources', { skip: !hasOpenWiki && 'node_modules/openwiki is not installed' }, async (t) => {
+  const openwiki = await loadOpenWiki(REPO);
+  const lines = prefix => Array.from({ length: 12 }, (_, index) => `${prefix}${index + 1};`);
+  const text = (rows, ending = '\n') => rows.map(row => `${row}${ending}`).join('');
+  const setup = async () => {
+    const { root } = createRepo(t);
+    write(root, 'src/a.js', text(lines('a')));
+    write(root, 'src/b.js', text(lines('b')));
+    commit(root, 'sources');
+    await cite(root, openwiki, ['src/a.js#L5-L7', 'src/b.js#L5-L8'], ['src/a.js']);
+    return root;
+  };
+  const inspect = async (root) => {
+    const report = await analyze({ root, openwiki });
+    return { ...report.citations, blocked: strictProblems(report).some(problem => problem.includes('引用')), blockers: report.blockers.join() };
+  };
+  const first = 'claim_00000000000000000000000000000000';
+
+  const root = await setup();
+  assert.deepEqual(await inspect(root).then(({ claims, lineEndings, invalid, blocked }) => ({ claims, lineEndings, invalid, blocked })),
+    { claims: 2, lineEndings: 0, invalid: [], blocked: false });
+
+  // 只有換行不同：提醒改用別的 checkout 更新，但不擋發版。
+  write(root, 'src/a.js', text(lines('a'), '\r\n'));
+  let found = await inspect(root);
+  assert.deepEqual([found.lineEndings, found.invalid, found.blocked], [2, [], false]);
+  assert.match(found.blockers, /全新的 worktree/);
+
+  // 引用的段落下移，換行也不同，內容仍然相同。
+  write(root, 'src/a.js', text(['new;', ...lines('a')], '\r\n'));
+  found = await inspect(root);
+  assert.deepEqual(found.invalid.map(item => item.resources), [['src/a.js']]);
+  assert.equal(found.lineEndings, 1);
+
+  // 同一條 Claim 的一筆引用只有換行不同，另一筆真的改變。OpenWiki 的預檢只會列出前者。
+  write(root, 'src/a.js', text(lines('a'), '\r\n'));
+  write(root, 'src/b.js', text(lines('b').with(5, 'changed;')));
+  found = await inspect(root);
+  assert.deepEqual(found.invalid, [{ page: 'quickstart.md', claim: first, resources: ['src/b.js#L5-L8'] }]);
+  assert.equal(found.blocked, true);
+
+  // 其他空白差異與混合換行都不算只有換行不同。
+  for (const source of [text(lines('a')).trimEnd(), `\uFEFF${text(lines('a'))}`, text(lines('a')).replace('a6;\n', 'a6; \n'), text(lines('a')).replace('a6;\n', 'a6;\r')]) {
+    const other = await setup();
+    write(other, 'src/a.js', source);
+    assert.ok((await inspect(other)).invalid.some(item => item.resources.includes('src/a.js')), JSON.stringify(source));
+  }
+  const mixed = await setup();
+  write(mixed, 'src/a.js', text(lines('a')).replace('a6;\n', 'a6;\r\n'));
+  assert.equal((await inspect(mixed)).lineEndings, 2);
+
+  // 段落移動後有多處相同文字，或檔案已移除，都無法確認。
+  const moved = await setup();
+  const block = lines('b').slice(4, 8);
+  write(moved, 'src/b.js', text(['x;', ...block, 'y;', ...block, 'z;'], '\r\n'));
+  assert.deepEqual((await inspect(moved)).invalid.map(item => item.claim), [first]);
+  fs.rmSync(path.join(moved, 'src/b.js'));
+  assert.deepEqual((await inspect(moved)).invalid.map(item => item.resources), [['src/b.js#L5-L8']]);
+});
+
+test('citations that cannot be checked never pass --strict', { skip: !hasOpenWiki && 'node_modules/openwiki is not installed' }, async (t) => {
+  const { ClaimsStore, ...changed } = await loadOpenWiki(REPO);
+  assert.equal(typeof ClaimsStore, 'function', 'OpenWiki 內部 API 已變更，請更新 scripts/wiki-status.js');
+  const { root } = createRepo(t);
+  assert.match(strictProblems(await analyze({ root, openwiki: changed })).join(), /無法檢查引用/);
+  // createRepo 寫入的 Claims 檔不完整，OpenWiki 會拒絕讀取。
+  const openwiki = { ...changed, ClaimsStore };
+  assert.match(strictProblems(await analyze({ root, openwiki })).join(), /無法檢查引用/);
+
+  // 只有一頁少了引用紀錄，或引用紀錄沒有對應的頁面，其他頁面有效也不算通過。
+  await cite(root, openwiki, ['src/app.js']);
+  assert.doesNotMatch(strictProblems(await analyze({ root, openwiki })).join(), /引用/);
+  const sidecar = fs.readFileSync(path.join(root, 'openwiki/.claims/quickstart.json'), 'utf8');
+  write(root, 'openwiki/operations/update.md', '# Update\n');
+  assert.match(strictProblems(await analyze({ root, openwiki })).join(), /對不上：openwiki\/operations\/update\.md/);
+  fs.rmSync(path.join(root, 'openwiki/operations/update.md'));
+  write(root, 'openwiki/.claims/removed.json', sidecar);
+  assert.match(strictProblems(await analyze({ root, openwiki })).join(), /對不上：openwiki\/removed\.md/);
 });

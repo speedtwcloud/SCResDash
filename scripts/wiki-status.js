@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// 回報 OpenWiki 是否涵蓋目前的程式碼。只讀 Git 與 openwiki/ 的紀錄，不呼叫模型，也不寫入檔案。
+// 回報 OpenWiki 是否涵蓋目前的程式碼，以及引用的內容是否仍然相同。不呼叫模型，也不修改儲存庫。
 // 維護規則見 AGENTS.md「OpenWiki 維護」，操作步驟見 contributing/OPENWIKI.md。
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -15,7 +16,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const LABELS = { synced: '已同步', behind: '有累積變更', interrupted: '更新中斷', unknown: '無法判斷' };
 const usage = `用法：npm run wiki:status [-- --strict]
   不加參數只回報狀態，一律以 0 結束。
-  --strict 只有在已同步、工作樹乾淨且已安裝 OpenWiki 套件時才以 0 結束，供發版前檢查。`;
+  --strict 只有在已同步、引用有效、工作樹乾淨且已安裝 OpenWiki 套件時才以 0 結束，供發版前檢查。`;
 
 function git(root, args, input) {
   return execFileSync('git', ['--no-pager', '-c', 'core.quotePath=false', ...args], {
@@ -56,9 +57,24 @@ async function loadOpenWiki(root) {
     const { getUpdateNoopStatus } = utils;
     if (typeof OpenWikiIgnore?.load !== 'function' || typeof getUpdateNoopStatus !== 'function') return null;
     const { version } = JSON.parse(fs.readFileSync(path.join(root, 'node_modules', 'openwiki', 'package.json'), 'utf8'));
-    return { OpenWikiIgnore, getUpdateNoopStatus, version };
+    return { OpenWikiIgnore, getUpdateNoopStatus, version, ...await loadClaims(root) };
   } catch {
     return null;
+  }
+}
+
+// 引用檢查用的內部 API。改變時只有引用無法檢查，--strict 會擋下，其他判斷不受影響。
+async function loadClaims(root) {
+  const dist = path.join(root, 'node_modules', 'openwiki', 'dist', 'claims');
+  try {
+    const [{ ClaimsStore }, { RepositoryEvidenceResolver }] = await Promise.all([
+      import(pathToFileURL(path.join(dist, 'brains', 'code', 'store.js')).href),
+      import(pathToFileURL(path.join(dist, 'evidence', 'repository', 'resolver.js')).href),
+    ]);
+    if (typeof ClaimsStore !== 'function' || typeof RepositoryEvidenceResolver !== 'function') return {};
+    return { ClaimsStore, RepositoryEvidenceResolver };
+  } catch {
+    return {};
   }
 }
 
@@ -197,6 +213,75 @@ function describeClaims(root, files, added) {
   return { affectedPages, newUncited };
 }
 
+const LINE_ENDINGS = {
+  lf: text => text.replaceAll('\r\n', '\n'),
+  crlf: text => text.replaceAll('\r\n', '\n').replaceAll('\n', '\r\n'),
+};
+
+/**
+ * 用 OpenWiki 自己的方式逐筆解析 Claims 的引用。
+ * OpenWiki 以檔案的原始位元組計算雜湊，所以對不上時再以全 LF 與全 CRLF 的副本各試一次，
+ * 能重現原本的雜湊就只是換行不同。一條 Claim 的每筆引用都要檢查：OpenWiki 的預檢遇到
+ * 找不到的引用時，不會列出同一條 Claim 裡其他已改變的引用。
+ */
+async function checkCitations(root, openwiki, matcher) {
+  const result = { claims: 0, lineEndings: 0, invalid: [], error: '' };
+  if (!openwiki.ClaimsStore) return { ...result, error: 'OpenWiki 的內部 API 已改變，請更新 scripts/wiki-status.js' };
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-status-'));
+  try {
+    const store = new openwiki.ClaimsStore(root);
+    const documents = await store.discoverPages();
+    const sidecars = await store.discoverSidecarPages();
+    // loadPages 會略過沒有引用紀錄的頁面，所以先確認兩邊一一對應。
+    const unmatched = [...documents.filter(page => !sidecars.includes(page)), ...sidecars.filter(page => !documents.includes(page))];
+    if (unmatched.length) throw new Error(`頁面和引用紀錄對不上：${unmatched.map(page => page.slice(1)).join('、')}`);
+    const pages = await store.loadPages(documents);
+    const resolver = rootDir => new openwiki.RepositoryEvidenceResolver({ rootDir, openWikiIgnore: matcher });
+    const current = resolver(root);
+    const copies = Object.keys(LINE_ENDINGS).map((name) => {
+      fs.mkdirSync(path.join(temporary, name));
+      return resolver(path.join(temporary, name));
+    });
+    const copied = new Set();
+    const matches = async (from, { resource, version }) => (await from.resolve(resource, version))?.evidence.version === version;
+    const inspect = async (evidence) => {
+      try {
+        if (await matches(current, evidence)) return 'valid';
+        const file = evidence.resource.slice('repo://'.length).split('#')[0];
+        if (!copied.has(file)) {
+          const text = fs.readFileSync(path.join(root, file), 'utf8');
+          for (const [name, convert] of Object.entries(LINE_ENDINGS)) {
+            const target = path.join(temporary, name, file);
+            fs.mkdirSync(path.dirname(target), { recursive: true });
+            fs.writeFileSync(target, convert(text));
+          }
+          copied.add(file);
+        }
+        for (const copy of copies) if (await matches(copy, evidence)) return 'lineEndings';
+      } catch {
+        // 檔案不存在、讀不到或路徑不允許時，都不能當成有效。
+      }
+      return 'invalid';
+    };
+    for (const [page, { claims }] of pages) {
+      for (const claim of claims) {
+        const states = new Map();
+        for (const evidence of claim.evidence) states.set(evidence.resource, await inspect(evidence));
+        const resources = [...states].filter(([, state]) => state === 'invalid').map(([resource]) => resource.slice('repo://'.length));
+        result.claims++;
+        if (resources.length) result.invalid.push({ page: page.replace(/^\/?openwiki\//, ''), claim: claim.id, resources });
+        else if ([...states.values()].includes('lineEndings')) result.lineEndings++;
+      }
+    }
+    if (!result.claims) result.error = '找不到任何引用紀錄';
+  } catch (error) {
+    result.error = error.message;
+  } finally {
+    fs.rmSync(temporary, { recursive: true, force: true });
+  }
+  return result;
+}
+
 /**
  * 比較 OpenWiki 上次完成的基準與目前提交。
  * ref 省略時檢查目前 checkout（含工作樹與 worktree 中的進行中更新）；
@@ -219,6 +304,7 @@ async function analyze({ root, ref = null, now = Date.now(), openwiki = null } =
     runs: [],
     uncommitted: [],
     wikiUncommitted: 0,
+    citations: null,
     blockers: [],
   };
   const unknown = (reason) => {
@@ -259,6 +345,7 @@ async function analyze({ root, ref = null, now = Date.now(), openwiki = null } =
     // 剛完成的更新在提交前會留下 openwiki/ 的變更；它不影響基準，但 OpenWiki 的 noop 預檢會視為未完成。
     report.wikiUncommitted = changed.filter(file => file.startsWith('openwiki/')).length;
     report.runs = activeRuns(root);
+    if (openwiki) report.citations = await checkCitations(root, openwiki, filter.matcher);
     if (report.files.length) {
       const added = filter.relevant(splitNul(git(root, ['diff', '--name-only', '-z', '--diff-filter=A', metadata.gitHead, head])));
       Object.assign(report, describeClaims(root, report.files, added));
@@ -290,6 +377,7 @@ async function analyze({ root, ref = null, now = Date.now(), openwiki = null } =
     if (report.wikiUncommitted) report.blockers.push('openwiki/ 有未提交的變更');
     if (originMain && originMain !== head) report.blockers.push('目前提交不是本機記錄的 origin/main（先 git fetch，再切到最新的 main）');
     for (const run of report.runs.filter(item => !item.current)) report.blockers.push(`另一個 worktree 正在更新：${run.path}`);
+    if (report.citations?.lineEndings) report.blockers.push('有些檔案的換行和引用不同，請改用全新的 worktree');
   }
   return report;
 }
@@ -300,6 +388,8 @@ function strictProblems(report) {
   if (report.uncommitted.length) problems.push('工作樹有未提交的變更');
   if (report.wikiUncommitted) problems.push('openwiki/ 有未提交的變更，先提交再執行');
   if (!report.checker) problems.push('未安裝 OpenWiki 套件，先執行 npm ci');
+  if (report.citations?.error) problems.push(`無法檢查引用：${report.citations.error}`);
+  if (report.citations?.invalid.length) problems.push(`${report.citations.invalid.length} 條引用失效`);
   return problems;
 }
 
@@ -326,6 +416,17 @@ function format(report) {
       const shown = report.newUncited.slice(0, 8);
       lines.push(`尚未被引用的新檔：${shown.join('、')}${report.newUncited.length > shown.length ? ` 等 ${report.newUncited.length} 個` : ''}`);
     }
+  }
+  if (report.citations?.error) {
+    lines.push(`引用：無法檢查（${report.citations.error}）`);
+  } else if (report.citations) {
+    const { claims, lineEndings, invalid } = report.citations;
+    const parts = [`${claims - lineEndings - invalid.length} 條有效`];
+    if (lineEndings) parts.push(`${lineEndings} 條只有換行不同，內容相同`);
+    if (invalid.length) parts.push(`${invalid.length} 條失效，先讀過來源再更正`);
+    lines.push(`引用：${parts.join('；')}`);
+    for (const item of invalid.slice(0, 8)) lines.push(`  openwiki/${item.page}：${item.resources.join('、')}`);
+    if (invalid.length > 8) lines.push(`  另有 ${invalid.length - 8} 條`);
   }
   if (report.oldestPending) {
     const { commit, time, ageDays } = report.oldestPending;

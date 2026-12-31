@@ -87,13 +87,24 @@ The output is written to `dist/openwiki/`, which Git ignores. Static export does
 | 更新中斷 (interrupted) | The last run is marked interrupted, or a worktree of this repository holds `openwiki/.run.json` | fails |
 | 無法判斷 (unknown) | The metadata is missing or invalid, or the baseline commit is not in local history | fails |
 
+The command also resolves every source citation in the Claims with OpenWiki's own check, separately from the Git state. OpenWiki hashes the exact bytes of a file, so the same text with different line endings looks changed to it.
+
+| Citations | Meaning | `--strict` |
+| --- | --- | --- |
+| 有效 | Every citation resolves to the text it was written from | passes |
+| 只有換行不同 | The cited text is the same and only LF or CRLF differs. Do not update the wiki from this checkout, because OpenWiki would treat these Claims as changed | passes |
+| 失效 | The cited text changed or cannot be found | fails |
+| 無法檢查 | The OpenWiki package is missing or its internal API changed | fails |
+
+When a citation is no longer valid, find out why before touching it: read the cited lines and correct the text or the line range. Never widen a citation to a whole file just to make the check pass, because it then stops pointing at the evidence.
+
 Without `--strict` the command always exits 0. With `--strict` it also fails on any uncommitted change, including generated `openwiki/` files that still need their commit, and when the OpenWiki package is not installed. The report ends with whether this checkout can run an update: it must be clean, at the local `origin/main`, and free of runs in other worktrees.
 
 With `npm ci` done, the command uses the pinned OpenWiki package's `.openwikiignore` matcher and cross-checks a synced result against OpenWiki's own no-op preflight. Without it, the command falls back to Git and labels its counts approximate. `tests/wiki-status.test.js` fails if an OpenWiki upgrade removes the helpers it uses; update `scripts/wiki-status.js` together with the upgrade.
 
 ### Run an update
 
-1. Choose a checkout. Use the main folder when it is clean and on the latest `main`. Otherwise create a dedicated worktree, for example `git worktree add --detach tmp/wiki-update origin/main`, then run `npm ci` and `npm run wiki:setup` there. Start Codex or Claude Code in that checkout so its OpenWiki integration loads.
+1. Choose a checkout. Use the main folder only when `npm run wiki:status` says it can run an update; files with other line endings than Git checks out make it say no. Otherwise create a dedicated worktree, for example `git worktree add --detach tmp/wiki-update origin/main`, then run `npm ci` and `npm run wiki:setup` there. Start Codex or Claude Code in that checkout so its OpenWiki integration loads.
 2. Run `git fetch origin` and `npm run wiki:status`. Continue only when it says this checkout can run an update. Only one session updates at a time; the command sees runs in this repository's worktrees on the same computer.
 3. Ask the tool:
 
