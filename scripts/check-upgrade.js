@@ -207,7 +207,7 @@ async function checkDatabase(kind, { archive, version, previous }) {
       fs.rmSync(unitFile, { force: true });
       spawnSync('systemctl', ['daemon-reload'], { stdio: 'ignore' });
       spawnSync('systemctl', ['reset-failed', name], { stdio: 'ignore' });
-      if (property('MainPID') !== '0') throw new Error(`systemd 服務 ${name} 還在執行。`);
+      if (property('MainPID') !== '0' || property('LoadState') !== 'not-found') throw new Error(`systemd 服務 ${name} 還在。`);
     });
     fs.writeFileSync(unitFile, read(path.join(site, 'data/dash.service')).replaceAll(' mysql.service', '').replace('[Service]\n', `[Service]
 Environment=HOME=${path.join(site, 'data')}

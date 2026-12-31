@@ -15,7 +15,8 @@ globalThis.fetch = async (input, options) => {
   const releases = `/repos/${process.env.DASH_CHECK_REPOSITORY}/releases`;
   const files = ['dash.tar.gz', 'dash.tar.gz.sig'].map((name, index) => ({ id: index + 1, name, body: fs.readFileSync(path.join(directory, name)) }));
   const asset = files.find((file) => url.pathname === `${releases}/assets/${file.id}`);
-  if (asset) return new Response(asset.body);
+  // GitHub sends the file only when asked for it this way, and its description otherwise.
+  if (asset && new Headers(options?.headers).get('accept') === 'application/octet-stream') return new Response(asset.body);
   if (![`${releases}/latest`, `${releases}/tags/v${version}`].includes(url.pathname)) return new Response('{}', { status: 404 });
   return Response.json({
     tag_name: `v${version}`, name: `v${version}`, body: '', draft: false, prerelease: false, published_at: new Date().toISOString(),
