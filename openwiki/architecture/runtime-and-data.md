@@ -75,7 +75,7 @@ sources:
     resource: repo://tests/setup.test.js
   - id: openwiki-source-b53f980383a5ac7dffff99f0
     resource: repo://tests/site-defaults.test.js
-generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:27:54.099Z" }
 ---
 
 # 執行架構與資料所有權

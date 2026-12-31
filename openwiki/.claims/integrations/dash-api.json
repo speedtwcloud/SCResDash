@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:25f95a35dcbfd1aa662a049538903df6288c76c81316b7764013a21ae0346de4",
+  "pageVersion": "sha256:b68935902ca7a21fb1b2aa84cef8d59a21460e7dcbc93e1f5f0c58bde833277a",
   "claims": [
     {
       "id": "claim_1c48108963e14644af29600cceeeed13",
       "statement": "/api/v1 在瀏覽器 session 建立前分派，其他版本路徑不會回退至 cookie 授權。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1762-L1773",
+          "resource": "repo://src/api.js#L1770-L1781",
           "version": "repo-lines-v1:sha256:59b31d23d24e43cfcdb8d4bef87e98d3826a51bc95b461a323be3c3333f20dba:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzA0ODY1NjE1ZGU5ZDQ4MGUxY2M1MWZlZWIyMzM0NGFkNjBjZTRjZjVjNzBmMmM1ZDUwYzUxYWExZmRjMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiM2M4ODQzMTIyNjQ5ZDc2NzljOWQ5YzE1YTI2OWY5ODM0Y2IyMTA2MTBmODFkOTg1YmUxMDkyNzBhYWJmNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMTgzYjJiOTkyMTlkNTg1NTZiMTJiMzk0N2Q0ZjU2MTJlMDRjOTY5OTI2OGVjMjhmNDI0YzVkNDZkMDZjNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI4ZDVmOTkxM2IwZmY2MjdhZjhmMmJhMmQ4MTI0M2I4ZGRkMjBhYTkzYTkxMmY1ODliOThiNDdhZmFmNmJlZjcifQ"
         }
       ]
@@ -113,7 +113,7 @@
       "statement": "v1 每把 key 的限流使用資料庫計數並回應 X-RateLimit-* 標頭，瀏覽器 API 則以記憶體規則只限制會員寫入，回應 RATE_LIMITED 與 retry_after。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L658-L675",
+          "resource": "repo://src/api.js#L661-L678",
           "version": "repo-lines-v1:sha256:154a8f3810a145cc2b416a68fa4407fb30ff681c2a32a152b72bd3cb3bb3b57a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliZWQ0ODFkMmQ3YThhNDhiZjc0YWE1OTE1ZjkzNjZmNmRiMjQ3MGVjMzllYzZhNDY5MjBmOWQ1OTQ2NmNlMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxMGVkZjYyOTU5MmM3OGUzNWJkZDMwY2YwYWJhM2IwZGE4ZmU2NDg4Zjk1Nzk3YTcxYTczZTI3MmJlZTYyNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1MzViOGVkZTFmODFmMDU2MzM3M2QyNGI3OGY5NDExYWVmYTAzOGE4YTJlYjgwM2RlZWVmMTNlNzM1NTRhMmMifQ"
         },
         {
@@ -124,15 +124,15 @@
     },
     {
       "id": "claim_92591d0f86814ec5869ae5d45d4acb97",
-      "statement": "v1 錯誤回應以 error 代碼加 request_id 表示，不是大寫代碼的訊息統一為 INVALID_REQUEST，5xx 為 INTERNAL_ERROR 或 API_DISABLED。",
+      "statement": "v1 錯誤回應以 error 代碼加 request_id 表示，不是大寫代碼的訊息統一為 INVALID_REQUEST，413 為 PAYLOAD_TOO_LARGE，503 為 API_DISABLED，其他 5xx 為 INTERNAL_ERROR。",
       "evidence": [
         {
           "resource": "repo://src/externalApi.js#L188-L190",
           "version": "repo-lines-v1:sha256:7fd8508a60a9b7d278639b824374d820513b1b5b8909269cf30cdfc6f64f3cb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzkyODEyYjI5MjhiODhlYjQ1MmUxZjM5ZDllNDA0YWY3YjA5OGYzYmU0YjU5NjE1NmQ1YTEyOWM2NWMzNjI0NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjY5YmY4MGMyZWVkYjczYmRkMGQ0MzA3ODk5MWQ0ZGFiZDQxYWM3YWJjMTU1NjVmOTZhOTI3YWE3ZWZiMWIxNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmJjNzZhYTE2MzU3NmQ4YWNjNjJkNmQ0MjQxODViY2Y1NDEwODlkMzRiNzkyZDNiMGI0MzM3NDk0ZWViNDk1YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODcwMDE2YzI4ZGU4YjgwZGY3ODc3ZjI2ODZiYjQ3ZWNmZjFhYzNiNTU5OGFkZTdhYjdhZmI4NmZkNmU2MzgzNSJ9"
         },
         {
-          "resource": "repo://src/externalApi.js#L253-L264",
-          "version": "repo-lines-v1:sha256:9f90f3c2b5369301962b61c05653ee56531ab528b12b6230409f6cc3753c3d95:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0MDI2YTEyMjY5YmQxYWZhNDNmYjU3NzUxMDdhODViN2RiMTdkMjk5YzliMGZkYjA3NjgwMzkxMWM5MGVjMzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2Yzc0NDY5Zjc2YTBiMTQzY2NlZmM5NzU3YWI1ZTFjYjJiNTg0NThjMTFjMGRiZTgxNjA2MmZmNzVkNWUzMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwZjNiYTM5ZjJmMWJhZWM2Njc0MzJjOWU1YzIwZDFlYTc0NDMwMWFlMWM0NzZlYTkwZWM1ZTZiNTFkMzllOTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMDE0YjM5ZjJlZTg4ODE4ZmJiMDk3YzA2Mjg3ZmUwY2NiNGJlMjRmM2FmMDNiODI0YWFlZWQ5NmZmYzcxZDQifQ"
+          "resource": "repo://src/externalApi.js#L252-L264",
+          "version": "repo-lines-v1:sha256:9fc2d871c3120e5f441ea8b04da2490acee7a4973a0411123bc8c8dba7e4c769:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmZDEyYjBmMDBhMDBiZDVhMjA3MDVkMGYzYmFhNGQwMzM3NTliYjQyZTYxYTBhMTgxMTBhYTg4N2JkYjYzMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA2Yzc0NDY5Zjc2YTBiMTQzY2NlZmM5NzU3YWI1ZTFjYjJiNTg0NThjMTFjMGRiZTgxNjA2MmZmNzVkNWUzMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2OGQzMjJjNTIxZjM5M2Q3NGQ0MjNkMTQ0NTA3NmQ2MjQzODMwYzU3Mjg0NTRlMzYzY2ZiYjRlMjFkOTI2NjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFkMDE0YjM5ZjJlZTg4ODE4ZmJiMDk3YzA2Mjg3ZmUwY2NiNGJlMjRmM2FmMDNiODI0YWFlZWQ5NmZmYzcxZDQifQ"
         }
       ]
     },
@@ -141,7 +141,7 @@
       "statement": "handleApi 在建立瀏覽器 session 前將 /api/v1 交給 handleExternalApi，其他版本化路徑回傳 API_VERSION_NOT_FOUND。",
       "evidence": [
         {
-          "resource": "repo://src/api.js#L1762-L1771",
+          "resource": "repo://src/api.js#L1770-L1779",
           "version": "repo-lines-v1:sha256:68e3936bc78d7df7d5e00734d350cb3b30017229031acf6c6708385cbbde1dbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkYzA0ODY1NjE1ZGU5ZDQ4MGUxY2M1MWZlZWIyMzM0NGFkNjBjZTRjZjVjNzBmMmM1ZDUwYzUxYWExZmRjMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxMTgzYjJiOTkyMTlkNTg1NTZiMTJiMzk0N2Q0ZjU2MTJlMDRjOTY5OTI2OGVjMjhmNDI0YzVkNDZkMDZjNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NmZhMDVhMzRhMzcxY2JhYjljNTRhZWI4Nzk5Mjg2ZDQ0ZDNjMTAyZjQ3YzMyN2M1MTkzZGI5Mzc1MGE2YTYifQ"
         }
       ]
@@ -163,6 +163,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-27T15:52:00.821Z"
+    "at": "2026-12-31T13:27:54.099Z"
   }
 }

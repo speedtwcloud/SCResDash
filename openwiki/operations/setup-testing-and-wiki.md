@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:16:43.114Z
+    at: 2026-12-31T13:27:54.099Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -131,7 +131,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:27:54.099Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -293,7 +293,7 @@ git diff --check
 
 記憶、聊天紀錄或舊版說明裡的路徑可能已過期。找不到檔案時先查搬移對照，再用 `git ls-files "*.md"` 找檔名，不要在舊位置重建檔案。搬動文件時，在同一次變更更新目錄頁、搬移對照與引用，再執行 `npm run check:docs`。
 
-`README.md` 只說明用途、適用條件與開始方式，中文在上、英文在下，細節放在 `docs/`。部署封包含 README，但不含 `docs/` 與 `contributing/`，所以 README 連到它們時使用完整的 GitHub 網址。`main` 的文件比正式版新時，README、`docs/README.md` 與建置文件會附上版本提示，發布下一版時依[發布流程](../../contributing/PUBLISHING.md)移除。
+`README.md` 只說明用途、適用條件與開始方式，中文在上、英文在下，細節放在 `docs/`。部署封包含 README，但不含 `docs/` 與 `contributing/`，所以 README 連到它們時使用完整的 GitHub 網址。
 
 ## AI 開發工作流與視覺驗收
 

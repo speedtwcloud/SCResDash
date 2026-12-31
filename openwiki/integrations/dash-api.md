@@ -5,7 +5,7 @@ description: Dash API v1 的金鑰、scopes、驗證順序、持久化限流、�
 tags: [api, authentication, scopes, idempotency, rate-limiting]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-27T15:52:00.821Z
+    at: 2026-12-31T13:27:54.099Z
 sources:
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
@@ -19,7 +19,7 @@ sources:
     resource: repo://src/services/apiKeys.js
   - id: openwiki-source-106b62dbf8cb52e43bf39181
     resource: repo://src/services/loginSettings.js
-generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:27:54.099Z" }
 ---
 
 # Dash 對外 API 與金鑰授權
@@ -85,7 +85,7 @@ POST 必須有 8–128 字元、符合允許格式的 `Idempotency-Key`，以及
 | 授權 | API key 與 scope；不接受 cookie | Session cookie；寫入需要 CSRF |
 | 限流 | 每把 key 每分鐘的計數存在資料庫，回應帶 `X-RateLimit-*`；另有認證失敗的來源位址桶 | `src/lib/rateLimit.js` 的記憶體規則，只限制會員寫入，管理員路由不受限，回應 `RATE_LIMITED` 與 `retry_after` |
 | 重試 | POST 必須帶 `Idempotency-Key`，重放回傳既有結果 | 沒有冪等機制 |
-| 錯誤格式 | `{ error, request_id }`；不是大寫代碼的訊息統一為 `INVALID_REQUEST`，5xx 為 `INTERNAL_ERROR` | `{ error }` 大寫代碼，可附 `params`、`field`；非預期錯誤為 `INTERNAL_ERROR` 加 `reference` |
+| 錯誤格式 | `{ error, request_id }`；不是大寫代碼的訊息統一為 `INVALID_REQUEST`，413 為 `PAYLOAD_TOO_LARGE`，503 為 `API_DISABLED`，其他 5xx 為 `INTERNAL_ERROR` | `{ error }` 大寫代碼，可附 `params`、`field`；非預期錯誤為 `INTERNAL_ERROR` 加 `reference` |
 
 瀏覽器端的處理順序、速率規則與錯誤代碼見 [HTTP 請求](../architecture/http-requests.md)。
 

@@ -5,7 +5,7 @@ description: 從後台檢查版本、驗證封包、切換與試啟動，到故�
 tags: [operations, update, release, signing]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:16:43.114Z
+    at: 2026-12-31T13:27:54.099Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -37,7 +37,7 @@ sources:
     resource: repo://src/services/update/trust.json
   - id: openwiki-source-cb55ca5cbc7e1b4a02fb495f
     resource: repo://tests/update.test.js
-generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:27:54.099Z" }
 ---
 
 # 一鍵更新與發版簽章

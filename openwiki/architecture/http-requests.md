@@ -5,7 +5,7 @@ description: 瀏覽器 /api 從 session、CSRF 到管理員與會員路由表的
 tags: [architecture, http, routing, rate-limit, errors, static-assets, security]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-28T13:42:38.135Z
+    at: 2026-12-31T13:27:54.099Z
 sources:
   - id: openwiki-source-295bf0caa3ebc85735b0f842
     resource: repo://public/assets/app/messages.js
@@ -13,6 +13,8 @@ sources:
     resource: repo://public/index.html
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
+  - id: openwiki-source-bd45bf780d40f5407cf7e841
+    resource: repo://src/externalApi.js
   - id: openwiki-source-161fed8a20ea72861b968438
     resource: repo://src/lib/assets.js
   - id: openwiki-source-783b24d76244dc2fb177bf2e
@@ -51,7 +53,7 @@ sources:
     resource: repo://tests/site-images.test.js
   - id: openwiki-source-7f14e1ee4e0ca93a8ef9e339
     resource: repo://tests/static-assets.test.js
-generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:27:54.099Z" }
 ---
 
 # HTTP 請求管線、路由表與靜態資產
@@ -122,7 +124,7 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 
 `GET`、`HEAD`、`OPTIONS` 不計次。一個請求同時套用 `write` 與一條專屬規則；只要任一規則已滿，整個請求被拒且不消耗其他規則的額度。被拒時回 429，body 為 `{ "error": "RATE_LIMITED", "retry_after": <秒> }`，並設定相同秒數的 `Retry-After` 標頭；前端把 `retry_after` 轉成「請等多久」的文字。
 
-計數只存在目前程序的記憶體：重啟後歸零，多程序部署時每個程序各算各的，超過 50,000 個主體時先丟掉最舊的紀錄。要依來源 IP 限制或跨程序共享上限，需在反向代理處理。`/api/v1` 的每把 key 限流則存在資料庫，與這裡無關。
+計數只存在目前程序的記憶體：重啟後歸零，多程序部署時每個程序各算各的，每條規則與會員的組合算一筆，達到 50,000 筆時先清掉過期的，仍然太多才丟掉最早建立的紀錄。要依來源 IP 限制或跨程序共享上限，需在反向代理處理。`/api/v1` 的每把 key 限流則存在資料庫，與這裡無關。
 
 ## 錯誤代碼與非預期錯誤
 
@@ -147,7 +149,7 @@ handler 收到 `{ req, res, url, user, params }`。新增 endpoint 時在對應�
 - **檔案回應**：檔案依大小與修改時間快取（單檔 4 MiB 以下、最多 256 個），以內容雜湊產生弱 ETag，`If-None-Match` 相符回 304。1 KiB 以上的 HTML、CSS、JS、JSON、SVG、文字檔依 `Accept-Encoding` 優先回 Brotli，其次 gzip，壓縮結果依編碼快取並帶 `Vary: Accept-Encoding`；圖片與小檔原樣送出。
 - **站點圖片**：`src/lib/siteImages.js` 把 `/images/<檔名>` 對應到 `data/images/`，可含子資料夾。只接受 avif、gif、ico、jpg、jpeg、png、svg、webp，名稱含反斜線、冒號或以點開頭的檔案與資料夾都回 404，所以資料庫等 `data/` 內的其他檔案讀不到。一鍵更新會取代 `public/`、保留 `data/`，站長的圖片因此不放在 `public/`。
 - **路徑安全**：無法解碼的路徑回 400，解析後跑出 `public/` 的路徑回 403；目錄或不存在的檔案交回 SPA fallback。
-- **安全標頭**：所有回應都帶 `nosniff`、`Referrer-Policy`、`Permissions-Policy` 與預設 CSP（只允許同源腳本、`frame-ancestors 'none'`，圖片另允許 Discord CDN）。
+- **安全標頭**：經 `src/lib/http.js` 送出的回應都帶 `nosniff`、`Referrer-Policy`、`Permissions-Policy` 與預設 CSP（只允許同源腳本、`frame-ancestors 'none'`，圖片另允許 Discord CDN）。有兩種回應不經過它：更新維護中的 503 只帶 `nosniff`，維護頁另有自己的 CSP；`/api/v1` 的 CORS 預檢 204 不帶這些標頭。
 
 ## 修改與驗證
 
