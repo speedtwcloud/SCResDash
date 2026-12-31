@@ -34,7 +34,7 @@
    npm run release:verify -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z
    ```
 
-7. 推送標籤，建立同標籤的 GitHub Release 草稿。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256` 三個檔案，不要改名。摘要檔讓新站在解壓前用 `sha256sum -c` 核對下載內容。在草稿的說明寫上資產 ID、SHA-256 和下載方式。
+7. 推送標籤，建立同標籤的 GitHub Release 草稿。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256` 三個檔案，不要改名。摘要檔供需要的人用 `sha256sum -c` 核對下載內容，安裝步驟不使用它。在草稿的說明寫上資產 ID、SHA-256 和下載方式。
 
    儲存庫開啟了不可變版本，發布後不能再更換檔案或標籤。按下發布前，確認三個檔案都已上傳，且標籤是 `vX.Y.Z`。用 API 修改草稿時，每次都要帶上 `tag_name`，否則 GitHub 可能改用自動產生的標籤發布。發布後，不登入、不帶 token 重新下載並驗證 SHA-256。
 8. 在一個測試站從上一版按 **系統設定 → 系統更新** 更新，確認進度跑完、版本號正確，再公告新版本。
