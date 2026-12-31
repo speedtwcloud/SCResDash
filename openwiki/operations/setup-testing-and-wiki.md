@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:47:34.033Z
+    at: 2026-12-31T14:57:07.259Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -59,10 +59,14 @@ sources:
     resource: repo://scripts/check-doc-links.js
   - id: openwiki-source-8abc54b754a64e48c47e4b45
     resource: repo://scripts/check-fresh-install.js
+  - id: openwiki-source-217753b04b2185c69eb7877e
+    resource: repo://scripts/check-upgrade.js
   - id: openwiki-source-722e8927e01bfcd59d531b8a
     resource: repo://scripts/env-settings.js
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
     resource: repo://scripts/init-db.js
+  - id: openwiki-source-b62a51989b020813a2695aad
+    resource: repo://scripts/local-release-source.js
   - id: openwiki-source-7f7b1767e4719cfb32cfe14c
     resource: repo://scripts/login-rules.js
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
@@ -131,7 +135,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-31T13:47:34.033Z" }
+generated: { by: "claude-code", at: "2026-12-31T14:57:07.259Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -265,7 +269,7 @@ git diff --check
 | `db-transaction.test.js` | 交易提交與回復、savepoint、交易輪流執行、`await` 後仍在同一交易、只能經 `transaction()` 開始或結束交易 |
 | `mysql-reconnect.test.js` | MySQL 斷線後哪些指令會重做一次、寫入不重送、交易整筆失敗，以及連線池讓讀取不必等交易 |
 | `html-template.test.js` | 前端 `html` 樣板的跳脫、原樣插入、空值與字串轉換 |
-| `wiki-status.test.js` | 變更基準、忽略規則、跨 worktree 中斷偵測、未提交 Wiki 的提示與發版檢查 |
+| `wiki-status.test.js` | 變更基準、忽略規則、跨 worktree 中斷偵測、未提交 Wiki 的提示、引用檢查與發版檢查 |
 
 相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離 MySQL 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
 
@@ -279,6 +283,17 @@ git diff --check
 4. 重開 MySQL 兩次，確認重開後的第一個寫入與第一個讀取都成功，且原本的 session 仍在。
 
 只支援 Linux，需要 Docker、Git、tar 與 npm。結束、失敗或被中斷時都會刪除容器與暫存目錄，不碰現有的 `.env`、資料庫與服務。
+
+### 發布前升級檢查
+
+`npm run release:check-upgrade -- --archive <dash.tar.gz>` 執行 `scripts/check-upgrade.js`，在發布前確認既有站點能更新到簽好的封包。封包旁要有 `dash.tar.gz.sig`。`--from` 預設下載 GitHub 上最新的正式版，`--database` 預設 SQLite 與 MySQL 都測。
+
+1. 解壓上一版、安裝相依套件、建立資料庫與測試資料，再用 `setup:service` 產生的服務檔由 systemd 啟動。
+2. 用管理員的登入工作階段呼叫後台更新按鈕使用的 API，讓上一版自己下載、驗證、備份、替換並重新啟動。`scripts/local-release-source.js` 以 `--require` 載入，只取代 GitHub 對正確儲存庫、版本標籤與資產的回應，其他位址回 404。
+3. 確認更新狀態、版本、systemd 剛好重啟一次、登入狀態、`.env`、會員與伺服器資料，以及備份的 `.env` 和資料庫內容。
+4. 上一版的更新器負責下載、備份與替換，新版的更新器要到下一次更新才會用到，所以再用測試金鑰簽一個版號更高的相同封包，由新版更新過去。
+
+需要 Linux、systemd、root 權限、tar 與 npm，測 MySQL 時還需要 Docker。正常結束、失敗或被中斷時都會刪除暫時的服務、容器與檔案，沒有清理完成就以失敗結束。它沒有在瀏覽器點按鈕，也沒有涵蓋從 GitHub 實際下載。發布封包不含這支檢查，要在完整的 Git checkout 執行。
 
 ## 文件放在哪裡
 
@@ -299,10 +314,10 @@ git diff --check
 
 先看 [AGENTS.md](../../AGENTS.md#專案共同開發與驗收) 和[工作流程與驗收表](../../contributing/ai/workflow.md)，依影響範圍決定驗證深度。介面任務先確認路由、區域、身分與使用者目標，再對照[分區設計規範](../../DESIGN.md#分區設計規範)及同區頁面。只要求評估時交付發現與取捨，開發任務則實作、重走操作並修正範圍內的阻擋問題。
 
-- **L1、L2** 由主代理處理局部或一般任務。**L3** 遇到實質設計取捨時請 `ui_designer` 分析，複雜介面完成後由 `ui_reviewer` 獨立檢查。**L4** 分階段委派與驗收。跨模組資料或權限異動可請 `code_reviewer` 檢查。主代理負責整合，分工限一層、同時最多兩位協作者。缺少角色工具時依相同標準自審並註明限制。
+- **L1、L2** 由主代理處理局部或一般任務。**L3** 遇到實質設計取捨時請 `ui_designer` 分析，複雜介面完成後由 `ui_reviewer` 獨立檢查。**L4** 分階段委派與驗收。跨模組資料或權限異動可請 `code_reviewer` 檢查。改變發布、CI、安裝、更新或還原的實際行為時，進入 `main` 前先請 `code_reviewer` 審查，站長照著執行的指令也算在內，純文字修正與只換版號除外。主代理負責整合，分工限一層、同時最多兩位協作者。缺少角色工具時依相同標準自審並註明限制。
 - **設計與驗收** 分別使用 `scresdash-design`、`scresdash-visual-review`。前者處理設計取捨與已確認的長期偏好，後者檢查實際渲染、互動和回歸。兩個 Skill 和三個角色隨 Git 提供。設定、用量與排錯見[操作指南](../../contributing/ai/guide.md)。
 - **瀏覽器收尾** 用擁有者的瀏覽器完成工作後，agent 在回報前刪除自己建立的分頁群組，不動擁有者或其他 agent 的分頁。無法刪除或確認時，在回報列出群組名稱，見 [AGENTS.md](../../AGENTS.md#瀏覽器收尾)。
-- **交接檔** 根目錄的 `HANDOFF.md` 是本機交接檔，由 `.gitignore` 與 `.openwikiignore` 排除，不提交也不是 Wiki 來源。依 [AGENTS.md](../../AGENTS.md#交接檔)，agent 在日常任務中忽略它，只在擁有者明確要求交接時讀取或撰寫；內容與 Git、原始碼或當次指示不符時以後者為準。
+- **交接檔** 根目錄的 `HANDOFF.md` 是本機交接檔，由 `.gitignore` 與 `.openwikiignore` 排除，不提交也不是 Wiki 來源。依 [AGENTS.md](../../AGENTS.md#交接檔)，agent 在日常任務中忽略它，只在擁有者明確要求交接時讀取或撰寫，內容分列待辦、已驗證、未驗證，以及流程例外與原因；內容與 Git、原始碼或當次指示不符時以後者為準。
 
 ### 隔離預覽與截圖
 
@@ -333,7 +348,7 @@ npm run ui:audit -- --role admin --route /admin/logs --viewport 1440x900 --viewp
 
 Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每個 Dash 對話。變更完成並驗證後提交及推送。獨立新功能先開分支，驗證後將功能分支推送，再合回並推送 `main`。PR 合併後 GitHub 會刪除遠端分支，確認內容都在 `origin/main` 後，再刪除本機分支與這次任務的 worktree；還有未合併內容或屬於其他工作階段的分支要保留並回報。有適合的發布內容時，先告知建議版號與原因，收到發布指示後從最新的 `main` 開發布分支並送 PR。即使只有版號及版本說明也不可直接推到 `main`。PR 通過並合併後，等 `main` 上合併結果的檢查全部通過，再於該提交建立標籤並依流程發布。
 
-目前版本以 `package.json` 為準，各版的變更寫在 [docs/releases/](../../docs/releases/)。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../contributing/PUBLISHING.md)從標籤打包。部署封包排除開發工具設定、`docs/`、`contributing/` 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)。發布時附上 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
+目前版本以 `package.json` 為準，各版的變更寫在 [docs/releases/](../../docs/releases/)。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../contributing/PUBLISHING.md)從標籤打包。部署封包排除開發工具設定、`docs/`、`contributing/` 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)，簽署後、發布前須通過[發布前升級檢查](#發布前升級檢查)。發布時附上 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
 
 手動更新到加入登入規則的版本時，MySQL 站與 `DATABASE_AUTO_INIT=false` 的 SQLite 站要在啟動新版前執行 `npm run db:init`，否則啟動會因 schema 過舊而停止。一鍵更新會自動執行。還原到不支援後台登入規則的版本時，舊版只讀 `.env`，要先確認其中的登入設定符合需要。
 
@@ -368,7 +383,7 @@ Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki �
 
 `npm run wiki:visualize` 啟動本機互動圖譜和閱讀器；以它輸出的 URL 開啟。`npm run wiki:export` 輸出靜態版本到 Git 忽略的 `dist/openwiki/`，不會自動發布。
 
-每次任務先讀快速導覽和相關頁面，再執行 `npm run wiki:status`。指令只讀本機紀錄，不呼叫模型。依[專案規則](../../AGENTS.md#openwiki-維護)，合併後若舊說明會誤導下一位開發者，當次負責的 agent 應主動更新。小改動會從上一個完成基準累積，最早未涵蓋的提交滿七天才提醒。
+每次任務先讀快速導覽和相關頁面，再執行 `npm run wiki:status`。指令只讀本機紀錄與檔案，不呼叫模型。依[專案規則](../../AGENTS.md#openwiki-維護)，合併後若舊說明會誤導下一位開發者，當次負責的 agent 應主動更新。小改動會從上一個完成基準累積，最早未涵蓋的提交滿七天才提醒。
 
 | 狀態 | 如何處理 |
 | --- | --- |
@@ -377,9 +392,18 @@ Wiki 是參考資料；重要行為仍需核對目前原始碼與測試。Wiki �
 | 更新中斷 | 若有其他工作階段仍在寫入，先等待。停止後回原 worktree 接續，保留已提交給 OpenWiki 的頁面。 |
 | 無法判斷 | 檢查 metadata、Git 歷史及相依套件。 |
 
-一般模式提供資訊，一律以 0 結束。`--strict` 要求已同步、工作樹乾淨且已安裝 OpenWiki，任何未提交的變更都會擋下，包括剛生成、還沒提交的 `openwiki/` 檔案，用於推送 Wiki 前與發版前。剛更新完時，一般模式不會因這些檔案判成無法判斷，而是列出 `openwiki/` 待提交的檔案數，提示先只提交 `openwiki/` 再跑 `--strict`，這時「可在此更新」為否。缺少套件時 Git 只能提供近似統計。
+指令也用 OpenWiki 自己的方式逐筆檢查 Claims 的引用，和上表的狀態分開回報。OpenWiki 依檔案的原始位元組計算雜湊，所以換行不同也會被它當成改變：
 
-開始新一輪前先 `git fetch origin`，在乾淨且與 origin/main 同步的主目錄或專用 worktree 執行。一次只由一個 agent 更新。缺少整合或無法安全執行時，交付時回報「Wiki：待更新」及受影響頁面。更新完成後依序處理：
+| 引用 | 如何處理 |
+| --- | --- |
+| 有效 | 引用的內容和寫入時相同。 |
+| 只有換行不同 | 內容相同，不擋 `--strict`，但不要在這個 checkout 更新 Wiki，改用全新的 worktree。 |
+| 失效 | 內容已改變或找不到。先讀過來源查明原因，再更正文字或行號，不得只為了通過檢查而擴大引用範圍。 |
+| 無法檢查 | 沒有安裝 OpenWiki、內部 API 已改變，或頁面和引用紀錄對不上。 |
+
+一般模式提供資訊，一律以 0 結束。`--strict` 要求已同步、引用沒有失效且能夠檢查、工作樹乾淨且已安裝 OpenWiki，任何未提交的變更都會擋下，包括剛生成、還沒提交的 `openwiki/` 檔案，用於推送 Wiki 前與發版前。剛更新完時，一般模式不會因這些檔案判成無法判斷，而是列出 `openwiki/` 待提交的檔案數，提示先只提交 `openwiki/` 再跑 `--strict`，這時「可在此更新」為否。缺少套件時 Git 只能提供近似統計。
+
+開始新一輪前先 `git fetch origin`，在乾淨且與 origin/main 同步的主目錄或專用 worktree 執行。主目錄要在 `wiki:status` 回報「可在此更新：是」時才能用，有檔案的換行和引用不同時會回報否。一次只由一個 agent 更新。缺少整合或無法安全執行時，交付時回報「Wiki：待更新」及受影響頁面。更新完成後依序處理：
 
 1. 執行 `npm run check:docs` 與 `git diff --check`，確認 Git 差異只在 `openwiki/`。
 2. 只提交 `openwiki/`，訊息註明來源提交，例如 `更新 OpenWiki 知識庫（來源 abc1234）`。

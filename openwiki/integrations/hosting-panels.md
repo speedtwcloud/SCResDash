@@ -51,7 +51,7 @@ sources:
     resource: repo://tests/panel-provider.test.js
   - id: openwiki-source-85fdd0f42f1f83377ba8b957
     resource: repo://tests/setup.test.js
-generated: { by: "claude-code", at: "2026-12-31T13:47:34.033Z" }
+generated: { by: "claude-code", at: "2026-12-31T14:57:07.259Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合

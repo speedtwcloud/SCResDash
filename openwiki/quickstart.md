@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:47:34.033Z
+    at: 2026-12-31T14:57:07.259Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -87,7 +87,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-31T13:47:34.033Z" }
+generated: { by: "claude-code", at: "2026-12-31T14:57:07.259Z" }
 ---
 
 # SCResDash 專案快速導覽
@@ -176,10 +176,10 @@ npm run setup
 
 ## 使用與更新這份 Wiki
 
-專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../contributing/OPENWIKI.md#read-first-in-any-coding-agent)。根目錄的 `HANDOFF.md` 是不提交的本機交接檔，[日常任務忽略](../AGENTS.md#交接檔)，只在擁有者要求交接時讀取或撰寫。未定案的規劃與筆記放在 `notes/`，同樣不提交，只在擁有者電腦的主資料夾。
+專案共用的 [AGENTS.md](../AGENTS.md) 要求所有 coding agent 在任務開始時，先讀本頁，再依上方任務表讀取相關主題。Claude Code、Gemini CLI 與 Copilot 有對應指令入口，其他支援 AGENTS.md 的工具共用同一規則；不限定模型廠商，也不需要 MCP 才能讀 Markdown。是否實際載入與遵循仍由工具和模型決定，詳見 [跨模型讀取設定](../contributing/OPENWIKI.md#read-first-in-any-coding-agent)。根目錄的 `HANDOFF.md` 是不提交的本機交接檔，[日常任務忽略](../AGENTS.md#交接檔)，只在擁有者要求交接時讀取或撰寫，內容分列待辦、已驗證、未驗證與流程例外。未定案的規劃與筆記放在 `notes/`，同樣不提交，只在擁有者電腦的主資料夾。
 
 `npm run wiki:setup` 同時安裝 Codex 與 Claude Code 的專案 Skill／MCP，產生的設定留在本機且被 Git 忽略。可要求 Codex 或 Claude Code 根據目前程式更新 OpenWiki，保持 `zh-TW`；兩者維護同一份頁面與 Claims，可互相接續。檢索特定問題時使用 `openwiki_search` 與 `openwiki_read`，再回到 source 核對重要細節。
 
-開始任務執行 `npm run wiki:status`，查看累積變更、可能受影響的頁面與進行中的更新。功能 PR 維護人工文件。合併後若目前說明會誤導開發，由負責的本機 agent 在乾淨、與 origin/main 同步的 checkout 執行繁體中文增量更新。小改動留到下次一起核對。一次只由一個工作階段寫入，中斷時回原目錄接續。完成後只提交 `openwiki/` 並註明來源提交，對該提交執行 `npm run wiki:status -- --strict`，通過才推送 `main`；不要為了確認 noop 重跑 update。無法執行時回報待更新頁面。
+開始任務執行 `npm run wiki:status`，查看累積變更、可能受影響的頁面、失效的引用與進行中的更新。功能 PR 維護人工文件。合併後若目前說明會誤導開發，由負責的本機 agent 在乾淨、與 origin/main 同步的 checkout 執行繁體中文增量更新。小改動留到下次一起核對。一次只由一個工作階段寫入，中斷時回原目錄接續。完成後只提交 `openwiki/` 並註明來源提交，對該提交執行 `npm run wiki:status -- --strict`，通過才推送 `main`；不要為了確認 noop 重跑 update。無法執行時回報待更新頁面。
 
-發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../contributing/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理，每版都要從最新的 `main` 建立發布分支並開 PR。合併後須等 `main` 上該提交的所有檢查通過，再於該提交建立標籤。發布步驟見[發布流程](../contributing/PUBLISHING.md)。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。
+發布時在調整版號前執行 `npm run wiki:status -- --strict`。查看[操作與維護](operations/setup-testing-and-wiki.md#視覺化與-main-合併後更新)及[更新步驟](../contributing/OPENWIKI.md#keeping-the-wiki-current)了解各狀態與衝突處理，每版都要從最新的 `main` 建立發布分支並開 PR。合併後須等 `main` 上該提交的所有檢查通過，再於該提交建立標籤。簽署後、發布前，要用 `npm run release:check-upgrade` 實測[從上一版更新](operations/setup-testing-and-wiki.md#發布前升級檢查)。發布步驟見[發布流程](../contributing/PUBLISHING.md)。`npm run wiki:visualize` 開啟本機圖譜，`npm run wiki:export` 匯出到 `dist/openwiki/`。
