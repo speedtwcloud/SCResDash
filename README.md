@@ -1,10 +1,10 @@
 # SCResDash
 
-[English](#english) · [全部文件](https://github.com/speedtwcloud/SCResDash/blob/main/docs/README.md) · [各版說明](https://github.com/speedtwcloud/SCResDash/releases) · [參與開發](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md)
+[English](#english) · [全部文件](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/README.md) · [各版說明](https://github.com/speedtwcloud/SCResDash/releases) · [參與開發](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/CONTRIBUTING.md)
 
 SCResDash（SpeedCloud Resource Dashboard）是給免費託管服務使用的資源面板。它接上你現有的 Pterodactyl 或 Pelican，讓會員用 Discord 登入，在自己的資源額度內建立與管理伺服器。
 
-![會員儀表板：伺服器、資源用量與帳號資訊](https://github.com/speedtwcloud/SCResDash/raw/main/docs/images/dashboard.jpg)
+![會員儀表板：伺服器、資源用量與帳號資訊](https://github.com/speedtwcloud/SCResDash/raw/v1.1.1/docs/images/dashboard.jpg)
 
 ## 可以做什麼
 
@@ -22,7 +22,7 @@ SCResDash（SpeedCloud Resource Dashboard）是給免費託管服務使用的資
 - 限制只有 Discord 社群成員，或擁有指定身分組的人才能登入。
 - 更換站名、標誌、背景與主題，並在後台一鍵更新。介面有繁體中文和英文，可以再加裝語言包。
 
-![管理員控制台：用戶與伺服器統計、各項管理入口](https://github.com/speedtwcloud/SCResDash/raw/main/docs/images/admin.jpg)
+![管理員控制台：用戶與伺服器統計、各項管理入口](https://github.com/speedtwcloud/SCResDash/raw/v1.1.1/docs/images/admin.jpg)
 
 圖中為示範資料。
 
@@ -41,7 +41,7 @@ SCResDash（SpeedCloud Resource Dashboard）是給免費託管服務使用的資
 
 ## 開始架站
 
-依 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.md) 安裝。
+依 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/SETUP.md) 安裝。
 
 **主機上有 MariaDB 時，不要安裝 `mysql-server`。** 它會移除 MariaDB，使用 MariaDB 的面板會跟著停擺。這種主機請選 SQLite，或使用其他主機上的 MySQL。
 
@@ -49,18 +49,18 @@ SCResDash（SpeedCloud Resource Dashboard）是給免費託管服務使用的資
 
 | 想做的事 | 文件 |
 | --- | --- |
-| 更新、備份或還原站點 | [一鍵更新](https://github.com/speedtwcloud/SCResDash/blob/main/docs/UPDATES.md) · [手動更新](https://github.com/speedtwcloud/SCResDash/blob/main/docs/RELEASE.md) |
-| 更換面板，或在 Pterodactyl 與 Pelican 之間遷移 | [面板設定與遷移](https://github.com/speedtwcloud/SCResDash/blob/main/docs/PANEL-MIGRATION.md) |
-| 製作公告卡片、主題或語言包 | [外掛與主題](https://github.com/speedtwcloud/SCResDash/blob/main/docs/PLUGINS.md) |
-| 從網站或機器人查詢會員、調整代幣、建立兌換碼 | [Dash API](https://github.com/speedtwcloud/SCResDash/blob/main/docs/api.md) · [OpenAPI 規格](src/openapi.json) |
-| 公開站點前檢查安全設定 | [上線安全檢查](https://github.com/speedtwcloud/SCResDash/blob/main/docs/setup/security.md) |
-| 登入、設定或維運遇到問題 | [全部文件](https://github.com/speedtwcloud/SCResDash/blob/main/docs/README.md) |
+| 更新、備份或還原站點 | [一鍵更新](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/UPDATES.md) · [手動更新](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/RELEASE.md) |
+| 更換面板，或在 Pterodactyl 與 Pelican 之間遷移 | [面板設定與遷移](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/PANEL-MIGRATION.md) |
+| 製作公告卡片、主題或語言包 | [外掛與主題](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/PLUGINS.md) |
+| 從網站或機器人查詢會員、調整代幣、建立兌換碼 | [Dash API](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/api.md) · [OpenAPI 規格](src/openapi.json) |
+| 公開站點前檢查安全設定 | [上線安全檢查](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/setup/security.md) |
+| 登入、設定或維運遇到問題 | [全部文件](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/README.md) |
 
-使用問題和建議請開 [Issue](https://github.com/speedtwcloud/SCResDash/issues)。安全問題請依 [安全政策](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SECURITY.md) 私下回報，不要公開。
+使用問題和建議請開 [Issue](https://github.com/speedtwcloud/SCResDash/issues)。安全問題請依 [安全政策](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/SECURITY.md) 私下回報，不要公開。
 
 ## 參與開發
 
-從 [貢獻指南](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md) 開始。一個指令就能開啟本機預覽，使用測試帳號和暫存資料庫，不需要 Discord 或面板。架構、設計規範與發布流程見 [開發與維護文件](https://github.com/speedtwcloud/SCResDash/blob/main/contributing/README.md)。
+從 [貢獻指南](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/CONTRIBUTING.md) 開始。一個指令就能開啟本機預覽，使用測試帳號和暫存資料庫，不需要 Discord 或面板。架構、設計規範與發布流程見 [開發與維護文件](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/contributing/README.md)。
 
 ## 授權
 
@@ -93,7 +93,7 @@ The built-in SQLite database needs no preparation. MySQL 8.0.19 or newer also wo
 
 ### Set up a site
 
-Follow the [English setup guide](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SETUP.en.md).
+Follow the [English setup guide](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/SETUP.en.md).
 
 **Do not install `mysql-server` on a server that runs MariaDB.** It removes MariaDB, and a panel that uses it stops working. Choose SQLite there, or use MySQL on another server.
 
@@ -101,12 +101,12 @@ Follow the [English setup guide](https://github.com/speedtwcloud/SCResDash/blob/
 
 Most documents are in Traditional Chinese.
 
-- [All documents](https://github.com/speedtwcloud/SCResDash/blob/main/docs/README.md)
-- [Plugins and themes](https://github.com/speedtwcloud/SCResDash/blob/main/docs/PLUGINS.md)
-- [Dash API](https://github.com/speedtwcloud/SCResDash/blob/main/docs/api.md), with an [OpenAPI specification](src/openapi.json) in English
-- [Contributing](https://github.com/speedtwcloud/SCResDash/blob/main/CONTRIBUTING.md)
+- [All documents](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/README.md)
+- [Plugins and themes](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/PLUGINS.md)
+- [Dash API](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/api.md), with an [OpenAPI specification](src/openapi.json) in English
+- [Contributing](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/CONTRIBUTING.md)
 
-Open an [issue](https://github.com/speedtwcloud/SCResDash/issues) in English or Chinese for questions and suggestions. Report security problems [privately](https://github.com/speedtwcloud/SCResDash/blob/main/docs/SECURITY.md#reporting-a-vulnerability).
+Open an [issue](https://github.com/speedtwcloud/SCResDash/issues) in English or Chinese for questions and suggestions. Report security problems [privately](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/SECURITY.md#reporting-a-vulnerability).
 
 ### License
 

@@ -40,7 +40,7 @@ git ls-files "*.md"
 
 - `docs/` 只放站長、套件作者與 API 使用者會用到的內容。這些檔案的網址已隨版本發布出去，不要更名或搬動。
 - [建置指南](../docs/SETUP.md) 與 [英文版](../docs/SETUP.en.md) 的安裝指令要一起更新，`npm run check:docs` 會比對。
-- README 會收進發布封包，但 `docs/` 和 `contributing/` 不會，所以 README 連到它們時使用完整的 GitHub 網址。
+- README 會收進發布封包，但 `docs/` 和 `contributing/` 不會，所以 README 連到它們時使用完整的 GitHub 網址，並指向目前版本的標籤。文件與程式都不連到 `main`，`npm run check:docs` 會檢查。
 - 開發、設計、發布與維護文件放在 `contributing/`。
 - 未定案的規劃、提案與筆記不提交，擁有者的放在本機的 `notes/`。定案後，把結論寫進對應的文件。
 - 一次性的驗收紀錄留在 PR 或交付回報。

@@ -5,7 +5,7 @@
 ## 發布新版本
 
 1. 在最新的 `main` 上執行 `npm run wiki:status -- --strict`。落後、中斷或無法判斷時，先依 [OpenWiki 指南](OPENWIKI.md#keeping-the-wiki-current) 更新並推送 wiki，再重跑到通過。這一步在改版號之前做，版本提交本身不需要寫進 wiki。
-2. 從最新的 `main` 建立發布分支，更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。執行 `npm run check`、`npm test` 和 `git diff --check`。
+2. 從最新的 `main` 建立發布分支，更新 `package.json`、`package-lock.json`，並新增 `docs/releases/vX.Y.Z.md`。各版的變更只寫在這個檔案。保留 `package.json` 的 `scresdash.updateProtocol`，一鍵更新靠它確認新版本支援同一套更新流程。把 README、`public/locales/README.md` 與 `.github/ISSUE_TEMPLATE/config.yml` 裡的文件連結改成新版本的標籤，`npm run check:docs` 會列出漏改的連結。執行 `npm run check`、`npm run check:docs`、`npm test` 和 `git diff --check`。
 3. 推送發布分支，依[貢獻指南](../CONTRIBUTING.md#送出-pull-request)開 PR 至 `main`。即使只改版號和版本說明，也不得直接推送版本提交到 `main`。PR 檢查通過並合併後，確認 `main` 上該次合併結果的提交 SHA，等 GitHub Actions 在該提交的所有檢查通過，再於該提交建立版本標籤，先不要推送標籤。建立 `dist/vX.Y.Z/` 後，從標籤打包：
 
    ```sh
@@ -34,7 +34,7 @@
    npm run release:verify -- dist/vX.Y.Z/dash.tar.gz --version X.Y.Z
    ```
 
-7. 推送標籤，建立同標籤的 GitHub Release 草稿。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256` 三個檔案，不要改名。摘要檔供需要的人用 `sha256sum -c` 核對下載內容，安裝步驟不使用它。在草稿的說明寫上資產 ID、SHA-256 和下載方式。
+7. 推送標籤，建立同標籤的 GitHub Release 草稿。發布標題與 `docs/releases/vX.Y.Z.md` 的大標題都寫 `SCResDash vX.Y.Z`，不加副標題；標籤維持 `vX.Y.Z`。發布說明可用「這版有什麼變化？」一類的標題開頭，依主題整理改動，再列安裝、升級與下載資訊。說明裡的文件連結一律連到這個版本的標籤，不連到 `main`。一鍵更新會在後台顯示這段說明。上傳 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256` 三個檔案，不要改名。摘要檔供需要的人用 `sha256sum -c` 核對下載內容，安裝步驟不使用它。在草稿的說明寫上資產 ID、SHA-256 和下載方式。
 
    儲存庫開啟了不可變版本，發布後不能再更換檔案或標籤。按下發布前，確認三個檔案都已上傳，且標籤是 `vX.Y.Z`。用 API 修改草稿時，每次都要帶上 `tag_name`，否則 GitHub 可能改用自動產生的標籤發布。發布後，不登入、不帶 token 重新下載並驗證 SHA-256。
 8. 在一個測試站從上一版按 **系統設定 → 系統更新** 更新，確認進度跑完、版本號正確，再公告新版本。

@@ -3,7 +3,7 @@
 The built-in interface text lives here, one folder per language. Each folder has a `manifest.json` and several JSON files grouped by area, so pages, dialogs and error messages stay easy to find.
 
 - To change or add text in Dash itself, follow [Adding or Changing Text](#adding-or-changing-text).
-- To add a language to one site, build a language package instead. See [the plugin guide](https://github.com/speedtwcloud/SCResDash/blob/main/docs/PLUGINS.md#語言包) (Traditional Chinese). It can translate only part of the text and does not change these files.
+- To add a language to one site, build a language package instead. See [the plugin guide](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/PLUGINS.md#語言包) (Traditional Chinese). It can translate only part of the text and does not change these files.
 
 ## Folder Layout
 

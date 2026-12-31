@@ -4,8 +4,9 @@ const { dirname, relative, resolve } = require('node:path');
 const { marked } = require('marked');
 
 const root = resolve(__dirname, '..');
-// 部署封包內的 README 以完整網址連回主分支，這些檔案也要存在。
-const REPOSITORY = /^https:\/\/github\.com\/speedtwcloud\/SCResDash\/(?:blob|raw|tree)\/main\//i;
+// 部署封包內的 README 以完整網址連到同一版本的文件，這些檔案也要存在。
+const VERSION = `v${require('../package.json').version}`;
+const REPOSITORY = new RegExp(`^https://github\\.com/speedtwcloud/SCResDash/(?:blob|raw|tree)/${VERSION.replaceAll('.', '\\.')}/`, 'i');
 const list = (...patterns) => execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', ...patterns], {
   cwd: root,
   encoding: 'utf8',
@@ -72,9 +73,18 @@ for (const file of files) {
 // 生成的 wiki、各版說明、測試與第三方檔案不檢查；連結已在上方檢查，版本範本 vX.Y.Z 不是實際檔案。
 const DOCUMENT_PATH = /(?<![\w./(-])(?:docs|contributing|openwiki)\/[\w./-]+\.md\b/g;
 const sources = list('*.md', '*.toml', '*.js', '*.json', '*.yml', '*.yaml', ':!openwiki', ':!docs/releases', ':!tests', ':!public/vendor', ':!package-lock.json');
+// 站長看到的說明要和安裝的版本一致，所以儲存庫的檔案連結只能指向版本標籤，不能指向分支。
+// docs/ 可以引用舊版的文件，其他檔案要跟著目前版本；程式用 ${version} 組成的網址不必改版號。
+const VERSIONED_LINK = /github\.com\/speedtwcloud\/SCResDash\/(?:blob|raw|tree|archive)\/([^/\s)"'`]+)/gi;
 let mentions = 0;
 for (const file of sources) {
-  for (const [path] of readFileSync(resolve(root, file), 'utf8').matchAll(DOCUMENT_PATH)) {
+  const text = readFileSync(resolve(root, file), 'utf8');
+  for (const [link, ref] of text.matchAll(VERSIONED_LINK)) {
+    if (ref === VERSION || ref === 'v${version}' || (file.startsWith('docs/') && /^v\d+\.\d+\.\d+$/.test(ref))) continue;
+    console.error(`${file}: ${link}（要連到 ${VERSION}）`);
+    broken++;
+  }
+  for (const [path] of text.matchAll(DOCUMENT_PATH)) {
     if (path.includes('vX.Y.Z')) continue;
     mentions++;
     if (existsSync(resolve(root, path))) continue;
@@ -102,7 +112,7 @@ for (const line of commands(ENGLISH_GUIDE)) {
 }
 
 if (broken) {
-  console.error(`有 ${broken} 個問題：連結或文件路徑找不到檔案、目錄或標題，或兩種語言的安裝指令不一致。`);
+  console.error(`有 ${broken} 個問題：連結或文件路徑找不到檔案、目錄或標題、連結沒有指向目前版本，或兩種語言的安裝指令不一致。`);
   process.exitCode = 1;
 } else {
   console.log(`已檢查 ${checked} 個 Markdown 連結與 ${mentions} 個文件路徑，檔案與標題均存在。`);

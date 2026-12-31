@@ -10,7 +10,8 @@ import { adminHead, adminStatus, adminBack, adminPanel } from './admin-common.js
 // System update: version check, verification facts, one-click install and live progress.
 export const updateView = { timer: null, logOpen: false, sawRestart: false, offline: false };
 const UPDATE_ACTIVE = ['running', 'restarting'];
-const UPDATE_GUIDE = 'https://github.com/speedtwcloud/SCResDash/blob/main/docs/UPDATES.md';
+// The guide of the installed version, so it matches what this site runs.
+const updateGuide = version => `https://github.com/speedtwcloud/SCResDash/blob/v${version}/docs/UPDATES.md`;
 
 export function adminUpdateNotice(update) {
   if (!update) return '';
@@ -81,7 +82,7 @@ function adminUpdateOverview(data) {
   const reasons = blocked.length ? `<div class="admin-update-blocked" role="note">
     <strong>${icon('lock')}${escapeHtml(t('admin.update.blocked.title'))}</strong>
     <ul>${blocked.map(item => `<li>${escapeHtml(updateErrorText(item))}</li>`).join('')}</ul>
-    <a href="${UPDATE_GUIDE}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('admin.update.blocked.guide'))}${icon('external')}</a>
+    <a href="${escapeHtml(updateGuide(data.current))}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('admin.update.blocked.guide'))}${icon('external')}</a>
   </div>` : '';
   const warnings = data.mode === 'install' && data.available && !blocked.length
     ? data.preflight.warnings.map(item => `<li>${escapeHtml(updateErrorText(item))}</li>`).join('')

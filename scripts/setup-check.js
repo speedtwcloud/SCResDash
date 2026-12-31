@@ -15,8 +15,10 @@ const { panelRequest } = require('../src/services/panelRequest');
 const { openDatabase, tableNames } = require('../src/database');
 const { isLoopbackHost } = require('../src/database/mysqlOptions');
 const { panelProblem, translator } = require('./setup-text');
+const { version } = require('../package.json');
 
-const DOCS = 'https://github.com/speedtwcloud/SCResDash/blob/main/docs';
+// The documents of the installed version, so they match what this site runs.
+const DOCS = `https://github.com/speedtwcloud/SCResDash/blob/v${version}/docs`;
 const GUIDES = {
   service: ['setup/service.md', 'SETUP.en.md#3-start-dash-as-a-service'],
   webserver: ['setup/webserver.md', 'SETUP.en.md#4-set-up-https'],

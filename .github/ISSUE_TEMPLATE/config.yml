@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/speedtwcloud/SCResDash/security/advisories/new
     about: 可能影響站點或使用者安全的問題請私下回報，不要開公開的 Issue。
   - name: 建置、更新與維運文件 / Documentation
-    url: https://github.com/speedtwcloud/SCResDash/blob/main/docs/README.md
+    url: https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/README.md
     about: 安裝、一鍵更新、無法登入與更換面板的處理方式。
