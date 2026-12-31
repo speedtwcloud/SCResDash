@@ -36,8 +36,6 @@ useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 
 Download and extract the latest release, then install its dependencies. If you already have a site, [update it](#updates) instead.
 
-Run each command only after the previous one succeeds.
-
 ```bash
 cd /var/www/scresdash
 curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz
@@ -48,7 +46,9 @@ chown -R dash:dash .
 
 The last line gives the files to the `dash` account. Run every later `npm run` command in this folder. It continues as that account by itself, so Dash never runs as root.
 
-For an optional SHA-256 check before extraction, see the [latest release](https://github.com/speedtwcloud/SCResDash/releases/latest). To verify the signature, place `dash.tar.gz` and its matching `dash.tar.gz.sig` in the root of a trusted SCResDash checkout on your computer and run `npm run release:verify -- dash.tar.gz`.
+If a line shows an error, start again from the `curl` line, even if the lines after it seem to work.
+
+To check that the publisher signed the package, clone the repository on your own computer, download `dash.tar.gz` and `dash.tar.gz.sig` from the [latest release](https://github.com/speedtwcloud/SCResDash/releases/latest) into its folder, and run `npm run release:verify -- dash.tar.gz`.
 
 ## 2. Configure
 

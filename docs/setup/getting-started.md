@@ -46,8 +46,6 @@ useradd -r -m -d /var/www/scresdash/data -s /usr/sbin/nologin dash
 
 下載最新正式版並解壓，再安裝依賴。已經有站點時，請改用 [一鍵更新](../UPDATES.md) 或 [手動更新](../RELEASE.md#後續版本更新)。
 
-每行成功後再執行下一行。
-
 ```bash
 cd /var/www/scresdash
 curl -fLO https://github.com/speedtwcloud/SCResDash/releases/latest/download/dash.tar.gz
@@ -58,6 +56,8 @@ chown -R dash:dash .
 
 最後一行將檔案交給 `dash` 帳號。之後的 `npm run` 指令都在這個資料夾執行，會自動改用這個帳號，不會以 root 執行 Dash。
 
-若要在解壓前核對 SHA-256，請參閱 [GitHub 最新正式版](https://github.com/speedtwcloud/SCResDash/releases/latest) 的下載與驗證說明。驗證簽章時，在自己的電腦將同一版的 `dash.tar.gz` 和 `dash.tar.gz.sig` 放到已信任的 SCResDash 專案根目錄，再執行 `npm run release:verify -- dash.tar.gz`。
+有一行顯示錯誤時，從 `curl` 那一行重做，即使後面幾行看起來成功。
+
+要確認封包由發布者簽署，可在自己的電腦 clone 儲存庫，從 [最新正式版](https://github.com/speedtwcloud/SCResDash/releases/latest) 下載 `dash.tar.gz` 和 `dash.tar.gz.sig` 放進專案資料夾，再執行 `npm run release:verify -- dash.tar.gz`。
 
 繼續 [Dash 設定](configuration.md)。

@@ -14,7 +14,13 @@
 
    在 Windows 上少了 `core.autocrlf=false`，封包內的文字檔會變成 CRLF 換行，和儲存庫的內容不同。Git 會依該標籤的 `.gitattributes` 排除 `docs/`、`contributing/`、維護設定、AI 指令與 OpenWiki。
 4. 檢查封包包含 `.env.example`、執行檔案及附有 GitHub 文件連結的 README，並排除 `.env`、`data/`、資料庫、私密金鑰與開發專用檔案。封包含有 `data/` 時，既有站點的一鍵更新會拒絕安裝。
-5. 在有 Docker 的 Linux 主機，用實際封包執行一次全新安裝檢查。簽署前必須通過。
+5. 確認實際封包通過全新安裝檢查，簽署前必須完成。CI 的「全新 MySQL 8 安裝」會從同一個提交打包、印出 SHA-256，再用那個封包安裝一次。到 `main` 上該提交的執行紀錄找出這個值，和本機封包比對：
+
+   ```sh
+   sha256sum dist/vX.Y.Z/dash.tar.gz
+   ```
+
+   相同時，CI 測過的就是這個封包，不用再測。不同時，在有 Docker 的 Linux 主機對本機封包執行檢查：
 
    ```sh
    npm run release:check-install -- --archive dist/vX.Y.Z/dash.tar.gz
