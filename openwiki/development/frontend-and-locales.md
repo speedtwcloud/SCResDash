@@ -5,7 +5,7 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:16:43.114Z
+    at: 2026-12-31T13:47:34.033Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -103,7 +103,7 @@ sources:
     resource: repo://tests/static-assets.test.js
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "claude-code", at: "2026-12-31T13:27:54.099Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:47:34.033Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -210,7 +210,7 @@ SpeedCloud 在 980px 以下（含 980px）把帳戶入口搬到手機頁首，�
 
 ## 系統更新頁
 
-`/admin/settings/update` 由 `admin-update.js` 繪製。頁面以 `GET /api/admin/update` 取得目前版本、可用版本、驗證資訊與執行狀態。狀態為 `running` 或 `restarting` 時每 1.5 秒輪詢。服務在更新尾聲重啟，期間連線失敗時頁面顯示離線提示並每 2 秒重試，直到服務回應；看過重啟且結果成功時提示新版本。開始更新前會開確認對話框，說明更新的起訖版本與失敗時會退回原版本，確認後才 `POST`。使用 MySQL 的站點另外說明資料庫不會自動還原，要用備份資料夾的 `database.sql` 手動還原；前端由預檢警告 `UPDATE_MYSQL_NO_RESTORE` 決定用哪一段文字。GitHub 的發布說明只當純文字處理，不解析為 HTML。
+`/admin/settings/update` 由 `admin-update.js` 繪製。頁面以 `GET /api/admin/update` 取得目前版本、可用版本、驗證資訊與執行狀態。狀態為 `running` 或 `restarting` 時每 1.5 秒輪詢。服務在更新尾聲重啟，期間連線失敗時頁面顯示離線提示並每 2 秒重試，直到服務回應；看過重啟且結果成功時提示新版本。開始更新前會開確認對話框，說明更新的起訖版本與失敗時會退回原版本，確認後才 `POST`。使用 MySQL 的站點另外說明資料庫不會自動還原，要用備份資料夾的 `database.sql` 手動還原；前端由預檢警告 `UPDATE_MYSQL_NO_RESTORE` 決定用哪一段文字。GitHub 的發布說明只當純文字處理，不解析為 HTML。無法一鍵更新時顯示的「手動更新說明」由 `updateGuide()` 組成網址，連到站點目前版本標籤的 `docs/UPDATES.md`。
 
 有新版本，或上次更新停在 `rollback_failed`、`interrupted` 時，控制台首頁頂端會顯示連到此頁的提示。更新流程、狀態與後端保護見 [一鍵更新](../operations/one-click-update.md)。
 
