@@ -16,6 +16,8 @@
 /docs export-ignore
 /openwiki export-ignore
 /scripts/check-fresh-install.js export-ignore
+/scripts/check-upgrade.js export-ignore
+/scripts/local-release-source.js export-ignore
 /scripts/setup-openwiki.js export-ignore
 /scripts/wiki-status.js export-ignore
 /tests/wiki-status.test.js export-ignore

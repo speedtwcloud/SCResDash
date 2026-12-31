@@ -159,7 +159,11 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`全新 MySQL 8 安裝檢查未通過：${error.message}`);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(`全新 MySQL 8 安裝檢查未通過：${error.message}`);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { IMAGE, documentedSql, freePort, mysqlReady, run };

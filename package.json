@@ -49,7 +49,8 @@
     "release:keygen": "node scripts/release-key.js keygen",
     "release:sign": "node scripts/release-key.js sign",
     "release:verify": "node scripts/release-key.js verify",
-    "release:check-install": "node scripts/check-fresh-install.js"
+    "release:check-install": "node scripts/check-fresh-install.js",
+    "release:check-upgrade": "node --disable-warning=ExperimentalWarning scripts/check-upgrade.js"
   },
   "scresdash": {
     "updateProtocol": 1
