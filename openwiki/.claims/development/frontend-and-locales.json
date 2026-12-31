@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2d6af906680d6e947cf3ab21d49b65553e185d1073d158c82c11096002daf865",
+  "pageVersion": "sha256:3a90969496f663f44d9db85791a79d43f5bf4a5cd3e48c9c7a0ccefd0e282dd9",
   "claims": [
     {
       "id": "claim_ac526db8d0414ee68ffb9fd3fc1b5724",
@@ -353,11 +353,11 @@
       "statement": "系統更新頁在狀態為 running 或 restarting 時每 1.5 秒輪詢，服務重啟造成連線失敗時顯示離線提示並每 2 秒重試；開始更新前需確認對話框，MySQL 站點的對話框說明資料庫不會自動還原。",
       "evidence": [
         {
-          "resource": "repo://public/assets/app/admin-update.js#L147-L176",
+          "resource": "repo://public/assets/app/admin-update.js#L148-L177",
           "version": "repo-lines-v1:sha256:55fb8792752e27d194f5626140b7099c8fb7ec4f89e0c79e68971947c44cf137:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxYzg2YWYwOGQwZTYyMTE4OGRhOGQwMTBmYzZjZjc5YmFlNjIzNTZlZDIzYzBjMzNmYzMzZGIxMzMzODY4ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1YzcyNTNjZmQ4YzlhY2IyNTA4ZjYyN2M2OGNhNTJlOWUwYTg1MTFhOTkxMDUzZjFmMDE5MGU5MzhhZDViZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlMGM2NzRiNzRiNDA5ZDI3MzRlNmI5NjkxNjU2ZTVjYmRkYTgwMmQ2N2M0OTUwOWZjZmM1OGU3Y2YwYzBiN2EifQ"
         },
         {
-          "resource": "repo://public/assets/app/admin-update.js#L202-L222",
+          "resource": "repo://public/assets/app/admin-update.js#L203-L223",
           "version": "repo-lines-v1:sha256:7a28bcc8ddf3184a859c64ef9761b8c424a71f42a799d2e8e2b4c383b8d60800:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkYTUxNDM5Njc3MWM2ZjVkZWYyZWVlODJiZDdmNzRhOGI3ZDljNWZlMzAyODMwZDA4ZjRlZGMzOGMzYTVlMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -371,7 +371,7 @@
           "version": "repo-lines-v1:sha256:10a162bb2bda24c7f41922df5685651321e098ef2ebe7a717450d7fafcb01503:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2ViNzAyNTc1OTNkYTA2ZjY4MmEzZGRkYTU0YTlkMjYwZDRmYzUxNGY2NDUyMzdmNWNhNzRiMDhmOGRhNjFhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzRmZWMxMjQ4NzkwMmY3ODc3MDQ4NGIzMDU4N2JkMGY0ZDA4NDk4YzVhOGRlYTQ1YjU1MmY4Njc3NDUyYmQ2MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjhjZDY0YmRkMmFjMjQ4NTY1ZDc3MjM1ZWY4YjgwODY0NGY1NzE0YzY0ZmRmMzVlNjAyZDk5MmE5NjRhOTNhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2EzYWQ5N2FiM2Y1NjZjYmIzNmQ0OWI3ZjY2ZjJjMWY2YTU1NmRkMDUxNWFjOWQ1M2ExZWI3MWY2NjBiZDUzZiJ9"
         },
         {
-          "resource": "repo://public/assets/app/admin-update.js#L15-L23",
+          "resource": "repo://public/assets/app/admin-update.js#L16-L24",
           "version": "repo-lines-v1:sha256:f86545ffdc6850e80af08a9864a3529791e51e67c334c5fb7d2ff2d0c769e1b9:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGJjOTZjYWNkMTRiZjdjZWFhNDg1ZmQ2ZTAwYWNlNDQyMjBkZTQwNDA2OTE3ZDlhN2ZkYjExOGJiZjdmNmY2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTIyZmFhNTM1YmQyZWEzZDUyZTc0MWVkNDU0NDM1YjdmZTQ5ZTgzNTg2ZTk0M2Q5OGQ4MmJiZmIyNGQxZjVjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGZkZWY1NGEyZDQ4ZTllNmJmMTQ1MTJlMzNiYWY0Yzc2ZDc3ZGFjNmNlYjQwNjY2Nzc3ZjdjNDc0Zjc1M2ZhOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWE4ZDU3NTgzMTIzYjAxN2E0M2QyYzY3MzYxNjQ0NDgwZWE4YjMxMzQ5YWEwMTI5NDc4YzBhMzYzN2RmMWM2NSJ9"
         }
       ]
@@ -807,10 +807,24 @@
           "version": "repo-lines-v1:sha256:b770442f76d839b8007c737817ebd3477beeccb54bd4554b46887c7c2d347a38:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2VlZWY3N2EwYjUzZDI0Y2U3MTgxZDY0ODljODY4MzlhY2NmMTBjODc4MTM3YWNmZDFlZTg3ZDdjMDU3ZDJjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZhNzJhODIwYmE5OGY3NmE2ZTQ1MjI4MDMyNDYwYjc2YTQ4MmMyNDEwYjcxNTVhY2I0MDdkM2ZmNzllZjg5YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGJiYmFiODVhNGNjMjAyMzk4NjM0MWRmMjE3ZDFlMjBlYTMzMzgzNzc1YTVkYjQ1YWQ5N2ZhYjYzMDMwMGE5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDBmNmRkNDQyYzM0NmEwMDNkZjRhYjBjZTE4YzNmNjk5NGQ1ZjUwM2ZkMDAyZGEyNDQ4NTEzM2FiMjJhYzU0MiJ9"
         }
       ]
+    },
+    {
+      "id": "claim_476d9f8417694f5f95dcc3cedc11a89f",
+      "statement": "無法一鍵更新時的「手動更新說明」連結由 updateGuide() 以站點目前版本組成，指向該版本標籤的 docs/UPDATES.md。",
+      "evidence": [
+        {
+          "resource": "repo://public/assets/app/admin-update.js#L13-L14",
+          "version": "repo-lines-v1:sha256:958c7227b7813cfe1ce7291e9e7cb06019cfbec7d0d3563eb7cfe5c6085d7b3f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI1NTk0ZmQxZGFmNmVmMjJkNmIwMzZhNjI4ZTFiOGNmMGVkOTZiNGFlMzRjZWNmYWYxNTlmNTYxNTc3MTEzYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWMzZTdjMzQ5M2EyZGY4ZDA4ZTRkMzVjYTM3YTdiOWQ4NWI5Y2Y0NzczYWExMzQyNTgxYmJjOGI4MTEyNDEwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDczYjUwMzVhYjkzMThjMDJhY2Q4NjBlYmUyOWZmZWYxYmM4N2YxNjE0ZWMzY2M1ZDNiM2IxN2YxNDI4NmFmMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmYzNDlkYjNhMDhmNDNlMGVlYWU5YjcwMTgzZGMwYmVmNzhjMWY5MmE2OTZhZmU4NTk1MjQ1ZDBlZTkxNWY4YyJ9"
+        },
+        {
+          "resource": "repo://public/assets/app/admin-update.js#L82-L86",
+          "version": "repo-lines-v1:sha256:a22a73bce5e61af622d7ba31a346b59ec3bae3d03ea4a3e72869c2c156352315:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjI2NjU0ZWRjNTMzMzE3NmFkYmViMDI0NDE2ZjM5NWE0Mzg0MzQ0OTZiMjZhYjJhZjMxZjNkODFmODFiMGU2NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzkxMDRhNjM0N2ZlYmRlYmQwMDk2MjNjNzNlZDgwODNmNmZmYjg4Nzg5ZDUxYWFmODRmMDZiYjI2MWI2OWZhMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTliZDk3ZTQ2NjZmYmYwNmQ5ZDViMmQyMGNlMjllMGVhZTQ1NzdlYzI5YzFiMTFjMTRiNzAxYjA2MTY1ZmRmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDU2ZGYxYTU5NGI0OTE1NGVjZmY0Y2E2YTc0Y2FmZWE0NzAyYjA0NjlhMWQxYjM2MDEyOTBkOWEwNDM0NTAzYyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-31T13:16:43.114Z"
+    "at": "2026-12-31T13:47:34.033Z"
   }
 }

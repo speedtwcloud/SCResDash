@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:27:54.099Z
+    at: 2026-12-31T13:47:34.033Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -131,7 +131,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-31T13:27:54.099Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:47:34.033Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -167,7 +167,7 @@ v1.0.0 與更早的版本沒有這個切換，仍要加上 `sudo -u dash`。另�
 
 ### 設定檢查與服務檔
 
-`npm run setup:check` 列出四類設定，以及服務、網址、管理員、節點與 Egg 的狀態，未完成的項目附上指令或文件連結。它不修改任何設定，設定有錯時結束代碼是 1，還沒做完的步驟不算錯誤。
+`npm run setup:check` 列出四類設定，以及服務、網址、管理員、節點與 Egg 的狀態，未完成的項目附上指令或文件連結，文件連結開啟站點安裝的版本。它不修改任何設定，設定有錯時結束代碼是 1，還沒做完的步驟不算錯誤。
 
 `npm run setup:service` 依安裝目錄、目錄擁有者與執行中的 Node.js 產生 systemd 服務檔，存成 `data/dash.service`，並顯示內容與啟用指令。執行 Dash 的帳號不能改系統檔案，所以由 root 用 `cp` 複製到 `/etc/systemd/system/` 再啟用。安裝目錄屬於 root 時會拒絕產生，並提示先用 `chown` 交給執行帳號。檢查發現系統裡已有服務檔時，不會建議重新產生。
 
@@ -227,7 +227,7 @@ npm run check:docs
 git diff --check
 ```
 
-`check` 驗證 JS、JSON 與兩個內建語言包的合約。`typecheck` 以 TypeScript 檢查第一行有 `// @ts-check` 的前端模組，不輸出檔案，見[型別檢查](../development/frontend-and-locales.md#型別檢查)。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在，連結帶錨點時也確認目標 Markdown 有該標題。README 等檔案以完整網址連回本儲存庫 `main` 的 `blob`、`raw`、`tree` 連結同樣對照本機檔案。其他外部網址與以 `/` 開頭的路徑不檢查。規則檔、代理設定、程式與設定檔的文字裡寫到的 `docs/`、`contributing/`、`openwiki/` Markdown 路徑也要存在，避免搬動文件後 agent 找不到檔案；生成的 wiki、各版說明、測試與第三方檔案不做這項文字檢查。英文建置指南 `docs/SETUP.en.md` 的每一行指令與設定範例也要出現在中文建置文件，所以修改安裝指令時兩種語言要一起改。有缺失時列出檔案、連結與原因，並以非零結束碼結束。
+`check` 驗證 JS、JSON 與兩個內建語言包的合約。`typecheck` 以 TypeScript 檢查第一行有 `// @ts-check` 的前端模組，不輸出檔案，見[型別檢查](../development/frontend-and-locales.md#型別檢查)。`test` 使用 Node test runner 執行 `tests/*.test.js`。`check:docs` 執行 `scripts/check-doc-links.js`，以 marked 解析 Git 追蹤及未被忽略的 Markdown，確認相對連結與圖片指向的檔案或目錄存在，連結帶錨點時也確認目標 Markdown 有該標題。README 等檔案以完整網址連到目前版本標籤的 `blob`、`raw`、`tree` 連結同樣對照本機檔案。文件、程式與設定檔裡連到本儲存庫檔案的網址只能指向目前版本的標籤，連到 `main` 或版號沒跟上都會失敗；`docs/` 可以引用舊版標籤，程式用 `v${version}` 組成的網址也可以。其他外部網址與以 `/` 開頭的路徑不檢查。規則檔、代理設定、程式與設定檔的文字裡寫到的 `docs/`、`contributing/`、`openwiki/` Markdown 路徑也要存在，避免搬動文件後 agent 找不到檔案；生成的 wiki、各版說明、測試與第三方檔案不做這項文字檢查。英文建置指南 `docs/SETUP.en.md` 的每一行指令與設定範例也要出現在中文建置文件，所以修改安裝指令時兩種語言要一起改。有缺失時列出檔案、連結與原因，並以非零結束碼結束。
 
 ### 貢獻流程與 CI
 
@@ -293,7 +293,7 @@ git diff --check
 
 記憶、聊天紀錄或舊版說明裡的路徑可能已過期。找不到檔案時先查搬移對照，再用 `git ls-files "*.md"` 找檔名，不要在舊位置重建檔案。搬動文件時，在同一次變更更新目錄頁、搬移對照與引用，再執行 `npm run check:docs`。
 
-`README.md` 只說明用途、適用條件與開始方式，中文在上、英文在下，細節放在 `docs/`。部署封包含 README，但不含 `docs/` 與 `contributing/`，所以 README 連到它們時使用完整的 GitHub 網址。
+`README.md` 只說明用途、適用條件與開始方式，中文在上、英文在下，細節放在 `docs/`。部署封包含 README，但不含 `docs/` 與 `contributing/`，所以 README 連到它們時使用完整的 GitHub 網址，並指向目前版本的標籤。
 
 ## AI 開發工作流與視覺驗收
 
