@@ -5,7 +5,7 @@ description: 說明 public/assets/app/ 原生 ES 模組的路由表、事件動�
 tags: [frontend, design, admin, themes, localization]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T14:16:35.043Z
+    at: 2026-12-31T13:16:43.114Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -103,7 +103,7 @@ sources:
     resource: repo://tests/static-assets.test.js
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "codex", at: "2026-12-30T14:16:35.043Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
 ---
 
 # 前端、分區設計與多語言開發
@@ -145,7 +145,7 @@ Dash 直接提供靜態 SPA，沒有前端編譯步驟；`npm run typecheck` 只
 
 ## 型別檢查
 
-`npm run typecheck` 以 TypeScript（devDependency）依根目錄的 `tsconfig.json` 檢查 `public/assets/app/`，不輸出檔案。`checkJs` 關閉，只有第一行寫 `// @ts-check` 的模組會被檢查，型別以 JSDoc 描述；未標註的參數維持 `any`。目前加入的是 `html.js`、`core.js`、`format.js`、`messages.js`、`admin-common.js`、`admin-codes.js`、`admin-catalog.js` 與 `admin-servers.js`。CI 在 `npm run check` 之後執行這一步。改寫一個模組時可順便加上 `// @ts-check` 並補 JSDoc。
+`npm run typecheck` 以 TypeScript（devDependency）依根目錄的 `tsconfig.json` 檢查 `public/assets/app/`，不輸出檔案。`checkJs` 關閉，只有第一行寫 `// @ts-check` 的模組會被檢查，型別以 JSDoc 描述；未標註的參數維持 `any`。目前加入的是 `html.js`、`core.js`、`format.js`、`messages.js`、`admin-common.js`、`admin-codes.js`、`admin-catalog.js`、`admin-servers.js` 與 `extend-theme.js`。CI 在 `npm run check` 之後執行這一步。改寫一個模組時可順便加上 `// @ts-check` 並補 JSDoc。
 
 ## 路由與渲染
 

@@ -45,7 +45,7 @@ sources:
     resource: repo://tests/site-brand.test.js
   - id: openwiki-source-74c902271a3b75a6965b803c
     resource: repo://tests/theme-recovery.test.js
-generated: { by: "codex", at: "2026-12-30T14:16:35.043Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
 ---
 
 # 外掛套件、主題與救援

@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T14:43:15.129Z
+    at: 2026-12-31T13:16:43.114Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -131,7 +131,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "codex", at: "2026-12-30T14:43:15.129Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -140,7 +140,7 @@ Dash 的執行入口是 `npm start`，需求為 Node.js 24 以上。應用直接
 
 ## 安裝與環境設定
 
-新站先建立 `dash` 帳號與 `/var/www/scresdash`，家目錄 `data/` 只有這個帳號能讀取，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)下載並解壓。五行指令依序進入站點目錄、從 `releases/latest/download/dash.tar.gz` 下載正式版、直接解壓、執行 `npm ci --omit=dev`、以 `chown -R dash:dash .` 交給執行帳號。逐行確認成功後再繼續，SHA-256 與簽章驗證另列為選用步驟。指令不需要 GitHub token，因此只在儲存庫公開時能下載。既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
+新站先建立 `dash` 帳號與 `/var/www/scresdash`，家目錄 `data/` 只有這個帳號能讀取，再依[安裝步驟](../../docs/setup/getting-started.md#取得-dash-並安裝依賴)下載並解壓。五行指令依序進入站點目錄、從 `releases/latest/download/dash.tar.gz` 下載正式版、直接解壓、執行 `npm ci --omit=dev`、以 `chown -R dash:dash .` 交給執行帳號。有一行出錯時要從 `curl` 重做：下載不完整時 `tar` 會報錯，但後面的 `npm ci` 仍可能成功。發布者簽章另列為選用步驟，在自己的電腦 clone 儲存庫後以 `release:verify` 驗證。指令不需要 GitHub token，因此只在儲存庫公開時能下載。既有站點走更新流程，也可保留 `/var/www/dash`。站長自己的圖片放在 `data/images/`，見[設定指南](../../docs/setup/configuration.md#使用自己的圖片)。
 
 安裝相依後，在專案根目錄執行新站設定，再檢查結果。
 

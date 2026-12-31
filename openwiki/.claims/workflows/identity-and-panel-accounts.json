@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fc52b1b17759371151cabd89e54f91431a7d345278e670487de402e2ba8938b2",
+  "pageVersion": "sha256:959e1cbcaf5f2415d0342849c210661940304953b69364ae1fd4a67d498ab7d7",
   "claims": [
     {
       "id": "claim_038c535338454c2e8b7ab25b1ab161a7",
@@ -149,12 +149,12 @@
       "statement": "帳號遷移入口是 environment:panel 互動精靈；隱藏金鑰輸入與 provider 所需選項通過檢查後，最後確認才更新共用環境設定並移除舊前綴，dry-run 保持只讀。",
       "evidence": [
         {
-          "resource": "repo://scripts/migrate-panel.js",
-          "version": "repo-file-v1:sha256:c79c70ab896a8a5705abf9daf129e149f319404da158408dbc9150297f42a69a"
+          "resource": "repo://scripts/migrate-panel.js#L82-L199",
+          "version": "repo-lines-v1:sha256:c38a598720e28d137415947e2f3c9ef26eb49f19cee03243e1ec64d777c0675e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMDI2MjBlNTdlM2ZlMzliZDRiNzU5NWMzNjliYjQ4ZmFlNDk4ZDI3NjlhODdlMzU0OTdhNTI1ZTY5NWNlNDZjIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4OTYwYmVjMTIxMTU2ZDU2OTZjYzczMWEyYTQxMjdhNGFlYzFhZjkzZTRmN2RlMmVhMjRiYmRhZDYxNjc3ZGVjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIwNzgwZWNlYzQ5OTg2YTI5ODc5MDEyZGM0OTIxNTliMWVlNTBjMzA4ZWRiYmRkMzAyOWRiZDI5YjAwNWZlMTc3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI5YjBkNmQwNmViMGEzNjRlODgzZmRkYWMyNDFkMjIyMTc3ZjVlZDFiNTE0MzFhNDdlZDMzNGIzYWUwNTY5MTQ4In0"
         },
         {
-          "resource": "repo://scripts/panel-prompts.js",
-          "version": "repo-file-v1:sha256:ac401565f7fea111c50125e6183286a33abc3779f9c688f95b372f8e657564bc"
+          "resource": "repo://scripts/panel-prompts.js#L1-L37",
+          "version": "repo-lines-v1:sha256:65c2be6dc91cf667690d44950652c4eef5e7c14e10c2cd82e81474b7f8243fe8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNzAzYzM4ODUzZTlkNmNiOGIzOWU0YmE1Y2RjNGNlNjZjMGNhNjEyZTJiNWJmOTRiN2I0NjdhMzYwMmY3YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMTE0OThiNTg0YzcwYWM3ZDBlM2VlNmIzYWJlZTJjYTZkOTc3OGJmY2M4YmIzZTU5MjFlMTk3OWU1NWM0MjMifQ"
         }
       ]
     },
@@ -453,6 +453,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T14:16:35.043Z"
+    "at": "2026-12-31T13:16:43.114Z"
   }
 }

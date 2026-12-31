@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1e97e4d20ea6301c4331aee61baf8abad4be6e7d299cd7fbea875af2818b5067",
+  "pageVersion": "sha256:8571b5587a6772cd1d6dca08540c83ddc260edd91512fa389324f48a7ea806cc",
   "claims": [
     {
       "id": "claim_e9a8f1861fe64fdab0337d12d6f52418",
       "statement": "PANEL_PROVIDER 決定請求格式與帳號欄位。共用 Application API key 欄位存在時整組採用新設定，否則相容舊前綴。只有 Pterodactyl 設定 Location。",
       "evidence": [
         {
-          "resource": "repo://src/env.js",
-          "version": "repo-file-v1:sha256:95ace0cca3ed1b6d81e58b7851420eaf5f1d0c9fa4e28484f4323d72307eb4ef"
+          "resource": "repo://src/env.js#L43-L75",
+          "version": "repo-lines-v1:sha256:ccbf35c83c911394eb27535b3833603dab0e4393c5157e695b43207ba8f3ee79:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyZTRlZjExNTU5Y2IwMDU5YTY3OTdhYjkwN2U4ZTYyYTg0YjZiZTFkNjdhN2U5YWQxYTc0MmJkMTI0OTZmYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlYjcwMjU3NTkzZGEwNmY2ODJhM2RkZGE1NGE5ZDI2MGQ0ZmM1MTRmNjQ1MjM3ZjVjYTc0YjA4ZjhkYTYxYTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMWUzODdlNWY1MTM0NjBmYmRkMzNiZDNmYzVlMGJlNTA3YTY3MzQzMzhhNjU3YmRlY2I2NTBhNmY3ZTk3OWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkMjUyZWI3ZmY2MWY2NGI3ZDZiM2EzNThhOTc1YjgxMzdmY2NiZmY2MjBiZDNjODE5ODY3OTA1YjE4ZWE5YWYifQ"
         },
         {
-          "resource": "repo://src/services/panelIdentity.js",
-          "version": "repo-file-v1:sha256:12c8004cad2e056a819c7b1fbd0404dcb5fd919fe1a1907ee73285b572190756"
+          "resource": "repo://src/services/panelIdentity.js#L47-L59",
+          "version": "repo-lines-v1:sha256:f00da2f3a39f1159ad898118f772b2c3719421ae9f394686934d42aac2619a29:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZjk4MDEyYzljNTI0ZTYyNzQyNzViNThiYmY0MzhiMzMyNDJkMjc1YTNjYTU5MTkxNjc2M2Y1YmZiNzM5ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4NzhhYTExY2YwMzkyMTFlY2M0OGQxZTZjNDY5MjhmZjAwMjQ4ZGQzNjMxNTY5YTBhMTA2OWE4NTA1MzNkZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliMWE5NjU1ZTdhYTIzNDRjZjUyNjFiMjY2YjUwNzhhNDc0NWFhZTY2N2JmYTQwZjZlNWU1NTc4YTVmZDU2NDkifQ"
         },
         {
-          "resource": "repo://src/services/panelRequest.js",
-          "version": "repo-file-v1:sha256:17676c4ddf0271dc5d1446c3ac98d7d3ad7efcaace5289c83482fde9530524a9"
+          "resource": "repo://src/services/panelRequest.js#L10-L27",
+          "version": "repo-lines-v1:sha256:4ac36a80d565f7eff053172169ef2aab96af8bab10d49b4f6bdf871a73309aaf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTQzOWRkOTVlODNhMjI2ZGYzYjgxNTAzZWJhNmRlYjU1YWNlNzM1NzZkZjljODk1ZDNkNjAxOWM4YWNhYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwOGI2OWIxMjMxZTc1MDMzNWQ5ZGQxZjc5ZDc4NmVjOGQzMjEzZTQ2MDRmMzRhMGExMmRjZTRjMDM0ZTBlYTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjMmIxMDc5ZWFiOGNlMTRmZjdmMDU2NTk3MDRlY2IzYmNjOGE0ZWE0N2Q2NGQ4ODcwMjk3YTc5ZGU1NjA1MzkifQ"
         }
       ]
     },
@@ -117,8 +117,8 @@
       "statement": "共用面板 HTTP helper 使用 15 秒 timeout、Bearer 與 JSON headers，拒絕 redirect 並遮蔽錯誤中的提交密碼。",
       "evidence": [
         {
-          "resource": "repo://src/services/panelRequest.js",
-          "version": "repo-file-v1:sha256:17676c4ddf0271dc5d1446c3ac98d7d3ad7efcaace5289c83482fde9530524a9"
+          "resource": "repo://src/services/panelRequest.js#L10-L43",
+          "version": "repo-lines-v1:sha256:be85e2a9b2875d8af95da1ab8f9c36cc01e8d6fc7a21dea0421a0b782152685e:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1MTQzOWRkOTVlODNhMjI2ZGYzYjgxNTAzZWJhNmRlYjU1YWNlNzM1NzZkZjljODk1ZDNkNjAxOWM4YWNhYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0N2YyMjAzZGUzYWNhNjVhNjVhNjFmYjU3MmVmOTRkMTA5YzQ3OWZiNDQzMjZkMThhZWEzNGU2YjhiNTM5YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAzM2Y4ZTRjNzIyOGUxMjMxNThjZDBiNzZhYjZlYjYzZDJmZGRiMjFlYTBiYTYxMDU0YTJmZmRkM2M2MDFhNjkifQ"
         }
       ]
     },
@@ -145,12 +145,20 @@
       "statement": "隱藏金鑰輸入與 Ctrl+C 由 panel-prompts 處理，取消或檢查失敗不提前套用；dry-run 保持唯讀，非互動需 non-interactive 與 apply 才寫入。",
       "evidence": [
         {
-          "resource": "repo://scripts/migrate-panel.js",
-          "version": "repo-file-v1:sha256:c79c70ab896a8a5705abf9daf129e149f319404da158408dbc9150297f42a69a"
+          "resource": "repo://scripts/migrate-panel.js#L156-L168",
+          "version": "repo-lines-v1:sha256:2c533ec554946fc523027bc023fb526e0c561e51e4cd8e9671a08b80060059b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRiMzg1ZjFiNTdjMTZmYTM1MTc4ZTM4MWE0ZDE5MTFjYTgwY2IzMDk0YzBmMThjMDEwNDVmNTI0YTA1Y2VmY2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiZTY2N2IwNDBiODEyMzhmYjgyMDQyODk4ZGI3NzY2NDBmMWI0YzMzYzlmZjVkYzU4NTVhNTk4ODQ4NjVkZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYWVlODgyNzg5YjQyMjM2YWRiODAyYWQxNGNlZTQ5NTcyODY2OTYwYjJkZWYyZTE0MjM5NGI0ZjNjNzM1ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhNTA0MmExN2M4MmUwMzU5MDFhZWU1ZGM4MjYyMzZhNTE4NTA4Yjc1MDgwNjZlZmMxMjM3ZjE4YjIyZmNhOTAifQ"
         },
         {
-          "resource": "repo://scripts/panel-prompts.js",
-          "version": "repo-file-v1:sha256:ac401565f7fea111c50125e6183286a33abc3779f9c688f95b372f8e657564bc"
+          "resource": "repo://scripts/migrate-panel.js#L51-L69",
+          "version": "repo-lines-v1:sha256:1ada39bfb19d08fff147a3e0f0fcd562e48665cd2eef18443f31a263cf648f0a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MDQyNGJmZTllOGRmMDU4YjExZDA0OTk0MDU5OGQzNTQxMDU3YTBlMTlkMTVmNmY5OTQyNmUyNGZlODI2NTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwODNiYmJjMWEwZmI5ZjhmY2YzZTczMWY5NjQ3NWZkM2FkOWZiM2JiMzU1ODA1N2FiMWFkNzMyODZhNDE1MGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0Y2FjYTBmYTc1MTk5YjRhZGM1MjIyNjk4MDVjYTRhYjQ5YTdkNmE3ZTY2NzliNzgxNjMwZjFkMTM2ZTg2MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNiNmFlNDQ1MjViNmYxMjQ1NTAzM2ZiNTkyNGNlM2FkMmZmMGQ0Y2M1NGI0NDYxZmJmZjI0Y2JlY2ZmMzJmM2EifQ"
+        },
+        {
+          "resource": "repo://scripts/migrate-panel.js#L98-L117",
+          "version": "repo-lines-v1:sha256:200c95742e8eda9708079f03482662e1a06159be4df684c9ccfb58270a1aeeb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YmM5NzgxZTMxODc5ZTc3N2E2ZDAzNjU4YWFkNzQ0YjFiMDc2YmQwNDYwZjgzN2RjMzdhZWE4MmYwNGNjZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0MTlhNmRjYzA0ZTIxM2EzYzdhNzdhNDU2YjAxZTc2ZDFlZjc4Y2QwMGJiZWMxZDhmODE0NThmZTkzZWRjNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkYzIwZDExODk4NmEzNTM2NTJkY2JjY2Q5YzcwNjY2ZDQ1MWRjMThlNjg1Yzg0OGIxYmVjOTU4NTM4OWVkZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3ZjZjYTE3YTRjZmY0OGQzNDYwMGI5ZGViNDc4YTBkYmYwYTA4YzQ4ZTQ1YTA0YTI3ZWEyMmY0M2ZlM2M3ZGQifQ"
+        },
+        {
+          "resource": "repo://scripts/panel-prompts.js#L1-L37",
+          "version": "repo-lines-v1:sha256:65c2be6dc91cf667690d44950652c4eef5e7c14e10c2cd82e81474b7f8243fe8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmNzAzYzM4ODUzZTlkNmNiOGIzOWU0YmE1Y2RjNGNlNjZjMGNhNjEyZTJiNWJmOTRiN2I0NjdhMzYwMmY3YzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyMmZhYTUzNWJkMmVhM2Q1MmU3NDFlZDQ1NDQzNWI3ZmU0OWU4MzU4NmU5NDNkOThkODJiYmZiMjRkMWY1YzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMTE0OThiNTg0YzcwYWM3ZDBlM2VlNmIzYWJlZTJjYTZkOTc3OGJmY2M4YmIzZTU5MjFlMTk3OWU1NWM0MjMifQ"
         }
       ]
     },
@@ -359,6 +367,6 @@
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-30T14:16:35.043Z"
+    "at": "2026-12-31T13:16:43.114Z"
   }
 }

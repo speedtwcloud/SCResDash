@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-30T14:43:15.129Z
+    at: 2026-12-31T13:16:43.114Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -29,12 +29,12 @@ sources:
     resource: repo://DESIGN.md
   - id: openwiki-source-196170e31ff8ec60a116165b
     resource: repo://docs/README.md
-  - id: openwiki-source-774b24653dd5fb423bd74c02
-    resource: repo://docs/RELEASE.md
   - id: openwiki-source-a21b90d8fc0e9200252d6f59
     resource: repo://docs/SETUP.en.md
   - id: openwiki-source-98baf90b4b6794643a116fb2
     resource: repo://docs/setup/getting-started.md
+  - id: openwiki-source-11a39bc1cdf560b87538312c
+    resource: repo://docs/UPDATES.md
   - id: openwiki-source-7146a5a95db2ece257e3623c
     resource: repo://GEMINI.md
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -87,7 +87,7 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "codex", at: "2026-12-30T14:43:15.129Z" }
+generated: { by: "claude-code", at: "2026-12-31T13:16:43.114Z" }
 ---
 
 # SCResDash 專案快速導覽
