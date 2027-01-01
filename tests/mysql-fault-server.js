@@ -7,6 +7,7 @@ const { parentPort } = require('node:worker_threads');
 const CAPABILITIES = 0x1 | 0x8 | 0x200 | 0x2000 | 0x8000 | 0x80000; // Protocol 4.1 with plugin authentication, no TLS.
 const [QUIT, QUERY, PREPARE, EXECUTE] = [0x01, 0x03, 0x16, 0x17];
 const LONGLONG = 8;
+const VAR_STRING = 253;
 
 const u8 = (value) => Buffer.from([value]);
 const u16 = (value) => Buffer.from([value & 0xff, value >> 8]);
@@ -14,12 +15,13 @@ const u32 = (value) => { const bytes = Buffer.alloc(4); bytes.writeUInt32LE(valu
 const text = (value) => Buffer.concat([u8(value.length), Buffer.from(value)]);
 const ok = Buffer.from([0, 1, 1, 2, 0, 0, 0]); // One changed row, insert id 1.
 const eof = Buffer.from([0xfe, 0, 0, 2, 0]);
-const column = (name) => Buffer.concat([...['def', '', '', '', name, name].map(text), u8(12), u16(63), u32(20), u8(LONGLONG), u16(0), u8(0), u16(0)]);
+const column = (name, type = LONGLONG) => Buffer.concat([...['def', '', '', '', name, name].map(text), u8(12), u16(type === LONGLONG ? 63 : 45), u32(20), u8(type), u16(0), u8(0), u16(0)]);
 const one = { binary: Buffer.from([0, 0, 1, 0, 0, 0, 0, 0, 0, 0]), text: text('1') };
 
 const sockets = new Set();
 const received = [];
 let hangUpOn = null;
+let mariadb = null; // The version to report. This MariaDB is too old to know innodb_snapshot_isolation.
 let connections = 0;
 
 function send(socket, sequence, ...payloads) {
@@ -45,6 +47,10 @@ const server = net.createServer((socket) => {
     if (hangUpOn && sql.includes(hangUpOn)) {
       hangUpOn = null;
       socket.destroy();
+    } else if (mariadb && sql.includes('VERSION()')) {
+      send(socket, 1, u8(1), column('version', VAR_STRING), eof, text(mariadb), eof);
+    } else if (mariadb && sql.includes('innodb_snapshot_isolation')) {
+      send(socket, 1, Buffer.concat([u8(0xff), u16(1193), Buffer.from("#HY000Unknown system variable 'innodb_snapshot_isolation'")]));
     } else if (sql.startsWith('SELECT')) {
       send(socket, 1, u8(1), column(sql.includes('GET_LOCK') ? 'acquired' : 'value'), eof, one[format], eof);
     } else send(socket, 1, ok);
@@ -86,6 +92,7 @@ const actions = {
     for (const socket of sockets) { send(socket, 0, farewell); socket.end(); }
   },
   hangUpOn: (value) => { hangUpOn = value; },
+  mariadb: (value) => { mariadb = value; },
   received: () => received.splice(0),
   stop: () => { for (const socket of sockets) socket.destroy(); server.close(); },
 };

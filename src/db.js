@@ -1078,14 +1078,15 @@ async function upsertNodeFromPanel(node) {
     max_ram: toInt(node.max_ram ?? node.memory),
     max_disk: toInt(node.max_disk ?? node.disk),
   };
+  // MySQL assigns from left to right, so display_name is compared before name changes.
   await db()
     .prepare(
       `INSERT INTO nodes (
         ptero_node_id, name, display_name, description, location, fqdn, scheme, max_ram, max_disk, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(ptero_node_id) DO UPDATE SET
-        name = excluded.name,
         display_name = CASE WHEN nodes.display_name = '' OR nodes.display_name = nodes.name THEN excluded.display_name ELSE nodes.display_name END,
+        name = excluded.name,
         description = excluded.description,
         location = excluded.location,
         fqdn = excluded.fqdn,

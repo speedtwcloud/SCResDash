@@ -29,7 +29,17 @@ function reported(error, operation, lost) {
   return result;
 }
 
-// One MySQL connection.
+// Since 11.6.2 MariaDB refuses to write a row that changed after the transaction first read
+// (ER_CHECKREAD). MySQL writes the newest row, which is what Dash's transactions are built for.
+async function matchMysqlIsolation(connection) {
+  try {
+    await connection.query('SET SESSION innodb_snapshot_isolation = OFF');
+  } catch (error) {
+    if (error.code !== 'ER_UNKNOWN_SYSTEM_VARIABLE') throw error; // Older versions always work like MySQL.
+  }
+}
+
+// One MySQL or MariaDB connection.
 //
 // MySQL drops the connection when it restarts or after wait_timeout. The next statement
 // then moves to a new connection, but only when that cannot write twice: it was never
@@ -71,6 +81,11 @@ class MysqlSession {
       connection.on('end', lost);
       await connection.query('SET SESSION innodb_lock_wait_timeout = 5');
       await connection.query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+      if (this.driver.mariadb === undefined) {
+        const [[{ version }]] = await connection.query('SELECT VERSION() AS version');
+        this.driver.mariadb = /mariadb/i.test(version);
+      }
+      if (this.driver.mariadb) await matchMysqlIsolation(connection);
       if (readOnly) await connection.query('SET SESSION TRANSACTION READ ONLY');
     } catch (error) {
       connection?.destroy();
@@ -121,11 +136,11 @@ class MysqlSession {
     if (this.transactionLost) throw connectionLost();
     if (kind === 'exec') {
       for (const statement of sql.split(';').map((item) => item.trim()).filter(Boolean)) {
-        await this.request('query', mysqlQuery(statement));
+        await this.request('query', mysqlQuery(statement, this.driver.mariadb));
       }
       return undefined;
     }
-    const rows = await this.request('execute', mysqlQuery(sql), params);
+    const rows = await this.request('execute', mysqlQuery(sql, this.driver.mariadb), params);
     if (kind === 'get') return rows[0];
     if (kind === 'all') return rows;
     return { changes: rows.affectedRows, lastInsertRowid: rows.insertId };

@@ -120,10 +120,10 @@ async function readDatabase(config) {
   } finally { await connection.close(); }
 }
 
-// MariaDB, which Pterodactyl and Pelican usually run on, answers like MySQL but refuses Dash's SQL.
+// Some MariaDB servers put 5.5.5- in front of their version for old clients.
 function unsupportedVersion(version) {
-  const [major, minor, patch] = version.split('.').map((part) => Number.parseInt(part, 10));
-  return Boolean(version) && (/mariadb/i.test(version) || major * 1e6 + minor * 1e3 + patch < 8000019);
+  const [major, minor, patch] = version.replace(/^5\.5\.5-/, '').split('.').map((part) => Number.parseInt(part, 10));
+  return Boolean(version) && major * 1e6 + minor * 1e3 + patch < (/mariadb/i.test(version) ? 10006000 : 8000019);
 }
 
 const MYSQL_REASONS = {
@@ -172,7 +172,7 @@ function checkDatabase({ state, reason }) {
     outdated: ['fail', '{name} cannot be used by this version: {reason}', guide('release')],
     unbound: ['fail', '{name} belongs to another panel than the one in .env: {reason}', settings('panel')],
     foreign: ['fail', '{name} holds the tables of another program. Give Dash its own database.', settings('database')],
-    unsupported: ['fail', '{name} runs {reason}. Dash needs MySQL 8.0.19 or newer, or SQLite.', settings('database')],
+    unsupported: ['fail', '{name} runs {reason}. Dash needs MySQL 8.0.19, MariaDB 10.6 or newer, or SQLite.', settings('database')],
     unreachable: ['fail', '{name} cannot be opened: {reason}', settings('database')],
   }[state];
   return [{ ...item(result[0], result[1], { name, reason: t(reason || '') }, result[2]), state }];

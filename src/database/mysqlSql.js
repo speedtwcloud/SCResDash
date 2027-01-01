@@ -46,12 +46,13 @@ function mysqlSchema(sql) {
   });
 }
 
-function mysqlQuery(sql) {
+// MySQL 8.0.19 names the new row and deprecates VALUES(). MariaDB only has VALUES().
+function mysqlQuery(sql, mariadb = false) {
   return quoteIdentifiers(sql
     .replace(/INSERT OR IGNORE INTO/g, 'INSERT IGNORE INTO')
     .replace(/INSERT OR REPLACE INTO/g, 'REPLACE INTO')
-    .replace(/\s+ON CONFLICT\(\w+\) DO UPDATE SET/g, ' AS incoming ON DUPLICATE KEY UPDATE')
-    .replace(/\bexcluded\./g, 'incoming.')
+    .replace(/\s+ON CONFLICT\(\w+\) DO UPDATE SET/g, `${mariadb ? '' : ' AS incoming'} ON DUPLICATE KEY UPDATE`)
+    .replace(/\bexcluded\.(\w+)/g, mariadb ? 'VALUES($1)' : 'incoming.$1')
     .replace('discord_name = ? COLLATE NOCASE', 'LOWER(discord_name) = LOWER(?)'));
 }
 
