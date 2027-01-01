@@ -137,7 +137,7 @@ const chinese = {
   '{name} is empty.': '{name} 是空的。',
   '{name} cannot be used by this version: {reason}': '這個版本不能直接使用 {name}：{reason}',
   '{name} belongs to another panel than the one in .env: {reason}': '{name} 綁定的面板與 .env 不同：{reason}',
-  '{name} holds the tables of another program. Give Dash its own database.': '{name} 裡有其他程式的資料表，請為 Dash 準備專用的資料庫。',
+  '{name} holds tables, but is not a complete Dash database. Give Dash a database of its own. If this was your site, restore its backup.': '{name} 裡已有資料表，但不是完整的 Dash 資料庫。請為 Dash 準備專用的資料庫；如果這是你原本的網站，請先還原備份。',
   '{name} runs {reason}. Dash needs MySQL 8.0.19, MariaDB 10.6 or newer, or SQLite.': '{name} 的版本是 {reason}。Dash 需要 MySQL 8.0.19 以上或 MariaDB 10.6 以上，也可以使用 SQLite。',
   '{name} cannot be opened: {reason}': '無法開啟 {name}：{reason}',
   'MySQL does not accept this user and password': 'MySQL 不接受這組帳號密碼',

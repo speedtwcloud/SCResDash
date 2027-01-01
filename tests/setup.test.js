@@ -220,7 +220,7 @@ test('a database that is already there is kept, and one of another program is re
   const saved = fs.readFileSync(dash.file('.env'), 'utf8');
   fs.writeFileSync(dash.file('.env'), saved.replace(/^DATABASE_PATH=.*$/m, 'DATABASE_PATH=data/other.sqlite'));
   const refused = await dash.setup([['請選擇 (1)', ''], ['請選擇 (1)', null]]);
-  assert.match(refused.output, /有其他程式的資料表/);
+  assert.match(refused.output, /不是完整的 Dash 資料庫/);
   fs.writeFileSync(dash.file('.env'), saved);
   const kept = await dash.setup([]);
   assert.equal(kept.code, 0, kept.output);
@@ -316,14 +316,14 @@ test('a database whose creation was interrupted is completed, not taken for anot
   database.close();
   const { code, output } = await dash.setup(everything);
   assert.equal(code, 0, output);
-  assert.doesNotMatch(output, /其他程式/);
+  assert.doesNotMatch(output, /不是完整的/);
 
   // With a single row somewhere it may be a damaged site, whose settings must not be made anew.
   const damaged = new DatabaseSync(dash.file('data/dash.sqlite'));
   damaged.exec("INSERT INTO users (discord_id, discord_name, email) VALUES ('1', 'Member', ''); DROP TABLE config;");
   const tables = () => damaged.prepare("SELECT count(*) AS count FROM sqlite_master WHERE name = 'config'").get().count;
   const again = await dash.setup([...storage, ['請選擇 (1)', null]]);
-  assert.match(again.output, /✗ .*其他程式的資料表/);
+  assert.match(again.output, /✗ .*不是完整的 Dash 資料庫/);
   assert.equal(tables(), 0);
   damaged.close();
 });

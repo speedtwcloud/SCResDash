@@ -129,7 +129,7 @@ function locked(action) {
       const { setTimeout: sleep } = require('node:timers/promises');
       const { withEnvLock } = require(${JSON.stringify(path.join(__dirname, '../scripts/env-file'))});
       withEnvLock('.env', ${action}).then(() => sleep(500)).then(() => console.log('went on'), (error) => {
-        console.error(error.code + ' ' + error.message);
+        console.error(error.stopped + ' ' + error.message);
         process.exitCode = 1;
       });`;
     const { status, stdout, stderr } = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8' });
@@ -142,12 +142,12 @@ test('stopping while .env is being saved counts once it is saved and unlocked', 
     const result = await locked(`async () => { process.emit('${signal}', '${signal}'); await sleep(20); fs.writeFileSync('.env', 'A=2\\n'); }`);
     assert.deepEqual(result, { status: code, stdout: signal === 'SIGHUP' ? '' : '\n正在儲存，完成後就會停止。/ Saving first, then stopping.\n', stderr: '', env: 'A=2\n', files: ['.env'] }, signal);
   }
-  // A failure is still explained, and its code says that nobody may be asked again.
-  const failed = await locked(`async () => { process.emit('SIGINT', 'SIGINT'); await sleep(20); throw Object.assign(new Error('Restore the backup.'), { code: 'DATABASE_NOT_CREATED' }); }`);
-  assert.deepEqual([failed.status, failed.stderr, failed.files], [1, 'STOPPED Restore the backup.\n', ['.env']]);
+  // A failure is still explained, and says that nobody may be asked again. The code of a timeout cannot be set.
+  const failed = await locked(`async () => { process.emit('SIGINT', 'SIGINT'); await sleep(20); throw new DOMException('No answer in time.', 'TimeoutError'); }`);
+  assert.deepEqual([failed.status, failed.stderr, failed.files], [1, 'SIGINT No answer in time.\n', ['.env']]);
   // The terminal can be gone before the signal comes.
-  const gone = await locked(`async () => { process.stdout.destroy(Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })); process.emit('SIGTERM', 'SIGTERM'); await sleep(20); fs.writeFileSync('.env', 'A=2\\n'); }`);
-  assert.deepEqual([gone.env, gone.files], ['A=2\n', ['.env']]);
+  const gone = await locked(`async () => { process.stdout.destroy(Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })); await sleep(20); process.emit('SIGHUP', 'SIGHUP'); await sleep(20); fs.writeFileSync('.env', 'A=2\\n'); }`);
+  assert.deepEqual([gone.status, gone.env, gone.files], [129, 'A=2\n', ['.env']]);
 });
 
 test('a real signal during synchronous work is not lost', { skip: process.platform === 'win32' && 'Windows has no signals.' }, async () => {

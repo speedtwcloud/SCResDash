@@ -44,13 +44,15 @@ async function withEnvLock(file, action) {
   // So Ctrl+C or a closed terminal counts once the action is over.
   let stopped;
   const hold = (signal) => {
-    // The terminal may be gone, and writing to it must not end this process either.
-    if (!stopped) for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {});
     stopped = signal;
     if (signal !== 'SIGHUP') console.log('\n正在儲存，完成後就會停止。/ Saving first, then stopping.');
   };
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   for (const signal of signals) process.on(signal, hold);
+  // The terminal can be gone before the signal comes, and writing to it must not end this process either.
+  const unwritten = () => {};
+  const streams = [process.stdout, process.stderr];
+  for (const stream of streams) stream.on('error', unwritten);
   let failure;
   let result;
   try { result = await action(); } catch (error) { failure = error; }
@@ -59,9 +61,10 @@ async function withEnvLock(file, action) {
   for (const signal of signals) process.off(signal, hold);
   fs.closeSync(fd);
   fs.unlinkSync(lock);
-  // A failure ends the program as well, after its reason is shown. The code keeps callers from asking again.
-  if (failure) throw stopped ? Object.assign(failure, { code: 'STOPPED' }) : failure;
-  if (stopped) process.exit(128 + os.constants.signals[stopped]);
+  if (stopped && !failure) process.exit(128 + os.constants.signals[stopped]);
+  for (const stream of streams) stream.off('error', unwritten);
+  // A failure ends the program as well, after its reason is shown. `stopped` keeps callers from asking again.
+  if (failure) throw stopped ? Object.assign(failure, { stopped }) : failure;
   return result;
 }
 

@@ -299,7 +299,7 @@ class Setup {
       try {
         await this.save(changes, exists ? undefined : () => initializeDatabase({ ...changes, DASH_DEFAULT_LANGUAGE: this.language }, 'ignore'));
       } catch (error) {
-        if (error.code !== 'DATABASE_NOT_CREATED') throw error;
+        if (error.code !== 'DATABASE_NOT_CREATED' || error.stopped) throw error;
         console.log(`✗ ${this.t('The database could not be created. Fix the reason above, then choose again.')}`);
         continue;
       }

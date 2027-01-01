@@ -134,7 +134,7 @@ async function readDatabase(config) {
   const connection = await openDatabase(config, { readOnly: true });
   try {
     const version = config.driver === 'mysql' ? (await connection.prepare('SELECT VERSION() AS version').get()).version : '';
-    const tables = [...await tableNames(connection)].filter((name) => !name.startsWith('sqlite_'));
+    const tables = [...await tableNames(connection)].filter((name) => config.driver === 'mysql' || !name.startsWith('sqlite_'));
     // Dash creates all tables, panel_binding first, before it writes a row. So only a creation that was
     // interrupted leaves this table and no row at all. Anything else may be a site with data.
     let interrupted = tables.includes('panel_binding');
@@ -159,7 +159,7 @@ const MYSQL_REASONS = {
 
 // missing or empty: may be initialized. ready: a Dash database this version can use. outdated: a
 // Dash database that needs db:init. unbound: its accounts belong to another panel than the one in
-// .env. partial: Dash started to create it and was interrupted. foreign: someone else's tables.
+// .env. partial: Dash started to create it and was interrupted. foreign: someone else's tables, or a damaged site.
 // unsupported: a server Dash cannot use. unreachable: no answer.
 async function databaseState() {
   const { database: config } = env;
@@ -201,7 +201,7 @@ function checkDatabase({ state, reason }) {
     partial: ['fail', '{name} was not created completely.', 'npm run setup'],
     outdated: ['fail', '{name} cannot be used by this version: {reason}', guide('release')],
     unbound: ['fail', '{name} belongs to another panel than the one in .env: {reason}', settings('panel')],
-    foreign: ['fail', '{name} holds the tables of another program. Give Dash its own database.', settings('database')],
+    foreign: ['fail', '{name} holds tables, but is not a complete Dash database. Give Dash a database of its own. If this was your site, restore its backup.', settings('database')],
     unsupported: ['fail', '{name} runs {reason}. Dash needs MySQL 8.0.19, MariaDB 10.6 or newer, or SQLite.', settings('database')],
     unreachable: ['fail', '{name} cannot be opened: {reason}', settings('database')],
   }[state];
