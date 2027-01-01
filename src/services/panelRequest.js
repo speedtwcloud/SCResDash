@@ -10,6 +10,8 @@ class PterodactylError extends Error {
 async function panelRequest(config, method, path, body, query = {}) {
   const { panelUrl, apiKey, provider } = config;
   if (!panelUrl || !apiKey) throw new PterodactylError(`${provider} API is not configured.`, 500);
+  // fetch refuses such a header before anything is sent.
+  if (/[^\x20-\x7e]/.test(apiKey)) throw new PterodactylError('The panel API key contains characters that no key has.', 401);
   const url = new URL(`/api/application${path}`, panelUrl);
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, value);
@@ -34,10 +36,12 @@ async function panelRequest(config, method, path, body, query = {}) {
     if (body?.password && payload) {
       payload = JSON.parse(JSON.stringify(payload).replaceAll(body.password, '[redacted]'));
     }
-    throw new PterodactylError(
+    const error = new PterodactylError(
       payload?.errors?.[0]?.detail || payload?.errors?.[0]?.title || payload?.message || `${provider} API returned ${response.status}.`,
       response.status, payload
     );
+    if (response.status === 429) error.retryAfter = Math.ceil(Number(response.headers.get('retry-after'))) || 0;
+    throw error;
   }
   return payload;
 }

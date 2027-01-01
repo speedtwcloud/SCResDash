@@ -11,8 +11,9 @@ const discordId = '123456789012345678';
 const member = (discordUsername, extra = {}) => ({ discord_id: discordId, discord_name: 'Display Name', discord_username: discordUsername, email: 'member@example.test', ...extra });
 
 test('Discord profiles keep the display name and store the lowercase unique username separately', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (input) => {
+  t.mock.method(globalThis, 'fetch', async (input, options) => {
     assert.equal(new URL(input).pathname, '/api/v10/users/@me');
+    assert.equal(options.redirect, 'error'); // The token of the member must not go anywhere else.
     return new Response(JSON.stringify({ id: discordId, username: ' Member.Name ', global_name: 'Shown Name', email: 'member@example.test' }));
   });
   const profile = await discord.fetchCurrentUser('test-token');

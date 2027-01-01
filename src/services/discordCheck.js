@@ -26,6 +26,10 @@ function failure(error, refused = {}) {
   return { status: 'unknown', reason, ...(error.retryAfter ? { retryAfter: error.retryAfter } : {}) };
 }
 
+// Nobody else can have the role of a bot, and Discord leaves @everyone, whose ID is that of the
+// server, out of a member's roles. Requiring either of them would refuse everyone.
+const canBeRequired = (role, guildId) => role.id !== guildId && !role.tags?.bot_id;
+
 function permissionBits(value) {
   try { return BigInt(value ?? 0); } catch { return 0n; }
 }
@@ -62,7 +66,8 @@ async function inspect(rules) {
       : failure(guild.error, { not_found: 'bot_not_in_guild', forbidden: 'bot_not_in_guild', rejected: 'guild_id_invalid' }));
   if (rules.requireRole) {
     const role = guild.value?.roles?.find((item) => item.id === rules.roleId);
-    add('role', guild.error ? after(server) : role ? { status: 'ok', name: String(role.name || '') } : { status: 'fail', reason: 'role_missing' });
+    add('role', guild.error ? after(server) : !role ? { status: 'fail', reason: 'role_missing' }
+      : canBeRequired(role, rules.guildId) ? { status: 'ok', name: String(role.name || '') } : { status: 'fail', reason: 'role_unusable' });
   }
   if (rules.autoJoin) {
     add('invite', guild.error ? after(server) : application.error ? after(token) : await invitePermission(application, guild));
@@ -92,9 +97,12 @@ function check(rules, { fresh = false, now = Date.now() } = {}) {
     return Promise.resolve(wait > 0 ? { ...result, retryAfter: wait } : result);
   }
   if (pending.has(key)) return pending.get(key);
+  const started = Date.now();
   const running = run(rules).then((result) => {
-    const waitUntil = now + (result.retryAfter || 0) * 1000;
-    cached = { key, result, waitUntil, expires: Math.max(waitUntil, now + (result.state === 'unavailable' ? RETRY_MS : CACHE_MS)) };
+    // Discord counts from its answer, which can take a few seconds.
+    const answered = now + Date.now() - started;
+    const waitUntil = answered + (result.retryAfter || 0) * 1000;
+    cached = { key, result, waitUntil, expires: Math.max(waitUntil, answered + (result.state === 'unavailable' ? RETRY_MS : CACHE_MS)) };
     return result;
   }).finally(() => pending.delete(key));
   pending.set(key, running);
@@ -107,6 +115,7 @@ const LOG_REASONS = {
   bot_not_in_guild: 'the bot is not in the configured server',
   guild_id_invalid: 'DISCORD_GUILD_ID is not a valid server ID',
   role_missing: 'the role in DISCORD_TERMS_ROLE_ID does not exist in the server',
+  role_unusable: 'the role in DISCORD_TERMS_ROLE_ID belongs to a bot or is @everyone, so nobody would pass the check',
   invite_permission_missing: 'the bot lacks the Create Invite permission needed to add users',
   timeout: 'Discord did not answer in time',
   network: 'Discord could not be reached',
@@ -126,4 +135,4 @@ function reset() {
   pending.clear();
 }
 
-module.exports = { LOG_REASONS, check, logResult, reset };
+module.exports = { LOG_REASONS, canBeRequired, check, failure, logResult, reset };

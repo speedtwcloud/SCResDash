@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { setTimeout: sleep } = require('node:timers/promises');
 const { openDatabase, tableNames, columnNames, ensureColumns } = require('../database');
 const { writeMysqlBackup } = require('../database/mysqlBackup');
 const { panelRequest } = require('./panelRequest');
@@ -8,12 +9,28 @@ const { canonical, samePanelIdentity, isRootAdmin, usernameOptions, userPayload,
 
 const attrs = (item) => item?.attributes || item;
 
+// A panel counts requests per minute, and a large site needs more of them than one minute allows. What
+// is over the limit was refused before it did anything, so every request may be repeated.
+// `config.wait` lets the caller say that it waits, and `config.assertActive` stop between two requests.
+async function request(config, ...call) {
+  for (let attempt = 1; ; attempt += 1) {
+    config.assertActive?.();
+    try {
+      return await panelRequest(config, ...call);
+    } catch (error) {
+      const seconds = error.retryAfter || 30;
+      if (error.statusCode !== 429 || seconds > 120 || attempt === 3) throw error;
+      await (config.wait ? config.wait(seconds) : sleep(seconds * 1000));
+    }
+  }
+}
+
 async function listAll(config, endpoint) {
   const result = [];
   let page = 1;
   let pages;
   do {
-    const payload = await panelRequest(config, 'GET', endpoint, null, { per_page: 100, page });
+    const payload = await request(config, 'GET', endpoint, null, { per_page: 100, page });
     if (!Array.isArray(payload?.data)) throw new Error(`Invalid panel list response: ${endpoint}`);
     result.push(...payload.data.map(attrs));
     pages = Number(payload.meta?.pagination?.total_pages || payload.meta?.last_page || 1);
@@ -26,15 +43,16 @@ async function listAll(config, endpoint) {
 async function detectPanel(config) {
   // Use API capabilities and user schema, never a login page title or the configured provider.
   const probeConfig = { ...config, provider: 'pelican' };
-  const users = await panelRequest(probeConfig, 'GET', '/users', null, { per_page: 1 });
+  const users = await request(probeConfig, 'GET', '/users', null, { per_page: 1 });
   if (!Array.isArray(users?.data)) throw new Error('Panel did not return an Application API user list.');
   const probe = async (endpoint) => {
     try {
-      const response = await panelRequest(probeConfig, 'GET', endpoint, null, { per_page: 1 });
+      const response = await request(probeConfig, 'GET', endpoint, null, { per_page: 1 });
       if (!Array.isArray(response?.data)) throw new Error(`Invalid panel list response: ${endpoint}`);
       return true;
     } catch (error) {
-      if (error.statusCode === 404) return false;
+      // Only a 404 of the panel itself says that it does not have this part of the API.
+      if (error.statusCode === 404 && !error.details?.raw) return false;
       throw error; // Permission and network failures are not evidence of another provider.
     }
   };
@@ -178,7 +196,7 @@ async function applyMigration(sourceDatabase, plan, backupDirectory) {
       const usersByDiscord = new Map(source.users.map((user) => [user.discord_id, user]));
       for (const mapping of plan.users) {
         const endpoint = `/users/${mapping.panelId}`;
-        let actual = attrs(await panelRequest(plan.config, 'GET', endpoint));
+        let actual = attrs(await request(plan.config, 'GET', endpoint));
         if (!samePanelIdentity(actual, usersByDiscord.get(mapping.discordId))) {
           throw new Error(`Panel account ${mapping.panelId} changed identity after preflight.`);
         }
@@ -186,8 +204,8 @@ async function applyMigration(sourceDatabase, plan, backupDirectory) {
           throw new Error(`Panel account ${mapping.panelId} changed root admin status after preflight. Run migration again.`);
         }
         if (mapping.update) {
-          await panelRequest(plan.config, 'PATCH', endpoint, mapping.desired);
-          actual = attrs(await panelRequest(plan.config, 'GET', endpoint));
+          await request(plan.config, 'PATCH', endpoint, mapping.desired);
+          actual = attrs(await request(plan.config, 'GET', endpoint));
         }
         if (mapping.desired && (String(actual?.external_id) !== mapping.discordId || canonical(actual?.username) !== canonical(mapping.desired.username) ||
             canonical(actual?.email) !== canonical(mapping.desired.email) ||
@@ -199,7 +217,7 @@ async function applyMigration(sourceDatabase, plan, backupDirectory) {
       }
       // Verify ownership and UUID again before committing IDs from the read-only preflight.
       for (const mapping of plan.servers) {
-        const actual = attrs(await panelRequest(plan.config, 'GET', `/servers/${mapping.panelId}`));
+        const actual = attrs(await request(plan.config, 'GET', `/servers/${mapping.panelId}`));
         const local = source.servers.find((server) => server.id === mapping.id);
         const owner = plan.users.find((user) => user.discordId === local.discord_id);
         if (canonical(actual?.uuid) !== canonical(mapping.uuid) || Number(actual?.owner_id || actual?.user) !== owner?.panelId ||

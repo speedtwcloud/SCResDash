@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { main } = require('../scripts/setup-env');
 const { categories, databaseDriver, databaseFields } = require('../scripts/env-settings');
 const { parseEnv } = require('../src/envFile');
@@ -12,7 +13,7 @@ async function inTemporaryDirectory(run) {
   const previous = process.cwd();
   try {
     process.chdir(directory);
-    await run();
+    return await run();
   } finally {
     process.chdir(previous);
     assert.equal(path.dirname(path.resolve(directory)), path.resolve(os.tmpdir()));
@@ -117,6 +118,41 @@ test('skipping MySQL initialization saves the connection with a hidden, exact pa
     assert.equal(prompts.questions.find(({ secret }) => secret).label, 'Database password (hidden): ');
     assert.deepEqual(fs.readdirSync('.'), ['.env']);
   });
+});
+
+// Runs an action under the lock in its own process and returns how that ended.
+function locked(action) {
+  return inTemporaryDirectory(async () => {
+    fs.writeFileSync('.env', 'A=1\n');
+    const script = `
+      const fs = require('node:fs');
+      const { setTimeout: sleep } = require('node:timers/promises');
+      const { withEnvLock } = require(${JSON.stringify(path.join(__dirname, '../scripts/env-file'))});
+      withEnvLock('.env', ${action}).then(() => sleep(500)).then(() => console.log('went on'), (error) => {
+        console.error(error.stopped + ' ' + error.message);
+        process.exitCode = 1;
+      });`;
+    const { status, stdout, stderr } = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8' });
+    return { status, stdout, stderr, env: fs.readFileSync('.env', 'utf8'), files: fs.readdirSync('.') };
+  });
+}
+
+test('stopping while .env is being saved counts once it is saved and unlocked', async () => {
+  for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
+    const result = await locked(`async () => { process.emit('${signal}', '${signal}'); await sleep(20); fs.writeFileSync('.env', 'A=2\\n'); }`);
+    assert.deepEqual(result, { status: code, stdout: signal === 'SIGHUP' ? '' : '\n正在儲存，完成後就會停止。/ Saving first, then stopping.\n', stderr: '', env: 'A=2\n', files: ['.env'] }, signal);
+  }
+  // A failure is still explained, and says that nobody may be asked again. The code of a timeout cannot be set.
+  const failed = await locked(`async () => { process.emit('SIGINT', 'SIGINT'); await sleep(20); throw new DOMException('No answer in time.', 'TimeoutError'); }`);
+  assert.deepEqual([failed.status, failed.stderr, failed.files], [1, 'SIGINT No answer in time.\n', ['.env']]);
+  // The terminal can be gone before the signal comes.
+  const gone = await locked(`async () => { process.stdout.destroy(Object.assign(new Error('write EPIPE'), { code: 'EPIPE' })); await sleep(20); process.emit('SIGHUP', 'SIGHUP'); await sleep(20); fs.writeFileSync('.env', 'A=2\\n'); }`);
+  assert.deepEqual([gone.status, gone.env, gone.files], [129, 'A=2\n', ['.env']]);
+});
+
+test('a real signal during synchronous work is not lost', { skip: process.platform === 'win32' && 'Windows has no signals.' }, async () => {
+  const result = await locked(`() => { process.kill(process.pid, 'SIGINT'); const end = Date.now() + 50; while (Date.now() < end); fs.writeFileSync('.env', 'A=2\\n'); }`);
+  assert.deepEqual([result.status, result.env, result.files], [130, 'A=2\n', ['.env']]);
 });
 
 test('the wizard categories cover every current runtime setting outside the panel wizard', () => {

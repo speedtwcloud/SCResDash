@@ -3,9 +3,10 @@ if (require.main === module) require('./service-account')();
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { setTimeout: sleep } = require('node:timers/promises');
 const { createPrompts } = require('./panel-prompts');
 const { updateEnv, withEnvLock } = require('./env-file');
-const { panelProblem, translator } = require('./setup-text');
+const { panelAway, panelProblem, translator } = require('./setup-text');
 
 const legacyKeys = [
   'PTERODACTYL_PANEL_URL', 'PTERODACTYL_APPLICATION_API_KEY',
@@ -79,6 +80,12 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
   const report = (text) => { if (!quiet) console.log(`[environment:panel] ${text}`); };
   let apiKey = '';
   let applying = false;
+  const wait = async (seconds) => {
+    console.log(t('The panel is limiting requests. Continuing in {seconds} seconds.', { seconds }));
+    // The prompts are closed while the settings are applied, which ends their signal as well.
+    await sleep(seconds * 1000, undefined, { signal: applying ? undefined : prompts?.signal }).catch(() => {});
+  };
+  const assertActive = () => { if (!applying) prompts?.assertActive?.(); };
   try {
     let savedUrl = '';
     try { savedUrl = normalizeUrl(env.activePanel.panelUrl); } catch { /* No usable default. */ }
@@ -106,7 +113,7 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
       }
       if (!apiKey || /[\r\n]/.test(apiKey)) throw new Error('Provide a single-line Application API key.');
       report('Checking the Application API...');
-      try { detected = await migration.inspectPanelSetup({ panelUrl, apiKey }); } catch (error) {
+      try { detected = await migration.inspectPanelSetup({ panelUrl, apiKey, wait, assertActive }); } catch (error) {
         if (!interactive || keyEnv) throw error;
         prompts.assertActive?.();
         console.log(panelProblem(error, t).replaceAll(apiKey, '[redacted]'));
@@ -115,7 +122,7 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
         savedKey = [401, 403].includes(error.statusCode) ? '' : apiKey;
       }
     }
-    const config = { panelUrl, apiKey };
+    const config = { panelUrl, apiKey, wait, assertActive };
     report(`Detected: ${detected.provider} (${panelUrl})`);
     if (detected.provider === 'pterodactyl') {
       const ids = detected.locations.map((item) => Number(item.id));
@@ -199,7 +206,7 @@ Migrate the hosting panel itself first. This tool does not move hosted servers.`
     report('Update any service/Docker environment overrides to match the common PANEL_* settings too.');
     return { provider: detected.provider, panelUrl };
   } catch (error) {
-    const message = String(error.message);
+    const message = panelAway(error) ? panelProblem(error, t) : String(error.message);
     const safeMessage = apiKey ? message.replaceAll(apiKey, '[redacted]') : message;
     const recovery = applying ? '\n[environment:panel] Keep Dash stopped. Some panel updates may have been applied. Resolve the error and rerun.' : '';
     throw new Error(safeMessage + recovery);

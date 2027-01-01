@@ -1,5 +1,7 @@
 const fs = require('node:fs');
+const os = require('node:os');
 const { randomUUID } = require('node:crypto');
+const { setImmediate } = require('node:timers/promises');
 
 function readOptionalEnvFile(file) {
   try { return fs.readFileSync(file, 'utf8'); } catch (error) {
@@ -38,12 +40,32 @@ async function withEnvLock(file, action) {
     if (error.code !== 'EEXIST') throw error;
     throw new Error('.env is locked. Close other setup scripts before retrying. If one stopped unexpectedly, remove the stale .env.lock.');
   }
-  try {
-    return await action();
-  } finally {
-    fs.closeSync(fd);
-    fs.unlinkSync(lock);
-  }
+  // Stopping halfway would leave the lock behind, and maybe a database that no longer matches .env.
+  // So Ctrl+C or a closed terminal counts once the action is over.
+  let stopped;
+  const hold = (signal) => {
+    stopped = signal;
+    if (signal !== 'SIGHUP') console.log('\n正在儲存，完成後就會停止。/ Saving first, then stopping.');
+  };
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  for (const signal of signals) process.on(signal, hold);
+  // The terminal can be gone before the signal comes, and writing to it must not end this process either.
+  const unwritten = () => {};
+  const streams = [process.stdout, process.stderr];
+  for (const stream of streams) stream.on('error', unwritten);
+  let failure;
+  let result;
+  try { result = await action(); } catch (error) { failure = error; }
+  // A signal that came during synchronous work is delivered when the event loop has gone around.
+  for (let turn = 0; turn < 2; turn += 1) await setImmediate();
+  for (const signal of signals) process.off(signal, hold);
+  fs.closeSync(fd);
+  fs.unlinkSync(lock);
+  if (stopped && !failure) process.exit(128 + os.constants.signals[stopped]);
+  for (const stream of streams) stream.off('error', unwritten);
+  // A failure ends the program as well, after its reason is shown. `stopped` keeps callers from asking again.
+  if (failure) throw stopped ? Object.assign(failure, { stopped }) : failure;
+  return result;
 }
 
 function replaceEnvFile(file, original, updated) {

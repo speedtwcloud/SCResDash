@@ -108,6 +108,52 @@ test('wrong answers are explained and asked again, and only working ones are sav
   assert.equal(saved.PANEL_APPLICATION_API_KEY, 'good-key');
 });
 
+test('a required role is found right after the servers of the bot were listed', async (t) => {
+  for (const role of ['同意條款', ids.role]) {
+    const dash = site(t);
+    const { code, output } = await dash.setup([...website, ...signIn.slice(0, -1), ['身分組', role], ...storage, ...hosting]);
+    assert.equal(code, 0, output);
+    assert.match(output, /使用 Discord 社群「測試社群 600000000000000006」[^]*\? 必須擁有的身分組/, 'the server is named before its role is asked for');
+    assert.deepEqual([dash.env().DISCORD_TERMS_ROLE_ID, dash.env().DISCORD_REQUIRE_ROLE], [ids.role, 'true']);
+  }
+});
+
+test('every role answer is looked up again, and the reason it does not work is named', async (t) => {
+  const roles = [
+    { id: '700000000000000011', name: 'Server Booster', managed: true, tags: { premium_subscriber: null } },
+    { id: '700000000000000012', name: 'Dash', managed: true, tags: { bot_id: '900000000000000009' } },
+    { id: '700000000000000013', name: '@Café'.normalize('NFD') },
+    { id: '700000000000000014', name: 'VIP' }, { id: '700000000000000015', name: 'vip' },
+  ];
+  const choose = async (...answers) => {
+    const dash = site(t);
+    const { output } = await dash.setup([...website, ...signIn.slice(0, -1), ...answers, ['請選擇 (1)', null]]);
+    return { role: dash.env().DISCORD_TERMS_ROLE_ID, output };
+  };
+  const created = await choose(['身分組', 'Server Booster'], ['身分組', 'Server Booster', { roles }]);
+  assert.match(created.output, /社群「測試社群 600000000000000006」裡沒有這個身分組/);
+  assert.equal(created.role, roles[0].id, 'a role members get from an integration can be required');
+
+  const named = await choose(['身分組', 'Dash', { roles }], ['身分組', '@everyone'], ['身分組', 'VIP'], ['身分組', 'café'.normalize('NFC')]);
+  assert.equal(named.output.match(/屬於 Bot 或社群的所有人/g).length, 2);
+  assert.match(named.output, /有多個同名的身分組/);
+  assert.equal(named.role, roles[2].id);
+
+  const limited = await choose(['身分組', '同意條款', { discordWait: 60 }], ['身分組', '同意條款', { discordWait: 0 }]);
+  assert.match(limited.output, /讀不到社群的身分組：Discord 暫時限制了請求次數。請再輸入一次。/);
+  assert.doesNotMatch(limited.output, /沒有這個身分組/);
+  assert.equal(limited.role, ids.role);
+
+  const page = await choose(['身分組', '同意條款', { discordPage: true }], ['身分組', '同意條款', { discordPage: false }]);
+  assert.match(page.output, /讀不到社群的身分組：Discord 的回應無法辨識/);
+  assert.doesNotMatch(page.output, /Bot 不在這個社群/);
+  assert.equal(page.role, ids.role);
+
+  const reset = await choose(['身分組', '同意條款', { botToken: 'new-bot' }], ['身分組', ''], ['請選擇 (1)', ''], ['Bot Token (已儲存)', 'new-bot'], ['身分組', '同意條款']);
+  assert.match(reset.output, /Bot Token 已經失效。這一題請直接按 Enter/);
+  assert.equal(reset.role, ids.role);
+});
+
 test('stopping keeps the finished parts and the next run continues with the open one', async (t) => {
   const dash = site(t);
   const first = await dash.setup([...website, ['Client ID', ids.client], ['Client Secret', 'good-secret'], ['請選擇 (1)', null]]);
@@ -174,7 +220,7 @@ test('a database that is already there is kept, and one of another program is re
   const saved = fs.readFileSync(dash.file('.env'), 'utf8');
   fs.writeFileSync(dash.file('.env'), saved.replace(/^DATABASE_PATH=.*$/m, 'DATABASE_PATH=data/other.sqlite'));
   const refused = await dash.setup([['請選擇 (1)', ''], ['請選擇 (1)', null]]);
-  assert.match(refused.output, /有其他程式的資料表/);
+  assert.match(refused.output, /不是完整的 Dash 資料庫/);
   fs.writeFileSync(dash.file('.env'), saved);
   const kept = await dash.setup([]);
   assert.equal(kept.code, 0, kept.output);
@@ -221,6 +267,90 @@ test('setup:check names what is wrong, where to fix it, and changes nothing', as
   const away = await dash.check();
   assert.equal(away.code, 0, away.output);
   assert.match(away.output, /\? Pterodactyl[^\n]*ECONNREFUSED/);
+});
+
+test('a service that limits requests or is down is not taken for a wrong setting', async (t) => {
+  const dash = site(t);
+  assert.equal((await dash.setup(everything)).code, 0);
+  const working = JSON.parse(fs.readFileSync(dash.file('state.json'), 'utf8'));
+  const checkWith = async (change) => {
+    fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...working, ...change }));
+    return dash.check();
+  };
+  const limited = await checkWith({ panelStatus: 429 });
+  assert.match(limited.output, /\? Pterodactyl[^\n]*面板暫時限制了請求次數/);
+  assert.equal(limited.code, 0, limited.output);
+  assert.match(limited.output, /有 1 項暫時無法檢查/);
+  assert.match((await checkWith({ panelPage: true })).output, /✗ Pterodactyl[^\n]*Cloudflare/);
+  const { PORT } = dash.env();
+  assert.match((await checkWith({ otherProgram: true })).output, new RegExp(`✗ 連接埠 ${PORT} 有其他程式在回應（HTTP 200）`));
+  assert.match((await checkWith({ panelStatus: 502 })).output, /\? Pterodactyl[^\n]*HTTP 502/);
+  assert.match((await checkWith({ applicationDown: true, redirects: [] })).output, /\? 還沒檢查 Redirects：Discord 的回應無法辨識/);
+});
+
+test('a panel that stops answering during the setup is named, and the next run continues', async (t) => {
+  for (const [panelStatus, panelAnswers, reason] of [[429, 5, /面板暫時限制了請求次數，請等 300 秒/], [502, 0, /HTTP 502/]]) {
+    const dash = site(t, { panelStatus, panelAnswers, panelWait: 300 });
+    const stopped = await dash.setup([...website, ...signIn, ...storage, ...hosting, ['面板網址', null]]);
+    assert.equal(stopped.code, 1);
+    assert.match(stopped.output, reason);
+    assert.doesNotMatch(stopped.output, /pelican API|Too Many Attempts/);
+    fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(dash.file('state.json'), 'utf8')), panelStatus: 0 }));
+    const second = await dash.setup(hosting);
+    assert.equal(second.code, 0, second.output);
+  }
+});
+
+test('a short limit of the panel is waited out', async (t) => {
+  const dash = site(t, { panelLimit: 2 });
+  const { code, output } = await dash.setup(everything);
+  assert.equal(code, 0, output);
+  assert.match(output, /面板暫時限制了請求次數，1 秒後繼續/);
+});
+
+test('a database whose creation was interrupted is completed, not taken for another program', async (t) => {
+  const dash = site(t);
+  fs.mkdirSync(dash.file('data'));
+  const database = new DatabaseSync(dash.file('data/dash.sqlite'));
+  database.exec("CREATE TABLE panel_binding (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL, panel_url TEXT NOT NULL); CREATE TABLE app_migration (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL);");
+  database.close();
+  const { code, output } = await dash.setup(everything);
+  assert.equal(code, 0, output);
+  assert.doesNotMatch(output, /不是完整的/);
+
+  // With a single row somewhere it may be a damaged site, whose settings must not be made anew.
+  const damaged = new DatabaseSync(dash.file('data/dash.sqlite'));
+  damaged.exec("INSERT INTO users (discord_id, discord_name, email) VALUES ('1', 'Member', ''); DROP TABLE config;");
+  const tables = () => damaged.prepare("SELECT count(*) AS count FROM sqlite_master WHERE name = 'config'").get().count;
+  const again = await dash.setup([...storage, ['請選擇 (1)', null]]);
+  assert.match(again.output, /✗ .*不是完整的 Dash 資料庫/);
+  assert.equal(tables(), 0);
+  damaged.close();
+});
+
+test('the keys of the other panel in an old .env do not count as connected', async (t) => {
+  const dash = site(t, { provider: 'pelican' });
+  assert.equal((await dash.setup(everything)).code, 0);
+  const saved = fs.readFileSync(dash.file('.env'), 'utf8').replace(/^PANEL_(?!PROVIDER).*\r?\n/gm, '');
+  fs.writeFileSync(dash.file('.env'), `${saved}PTERODACTYL_PANEL_URL=https://old.example.test\nPTERODACTYL_APPLICATION_API_KEY=old-key\n`);
+  const moved = await dash.setup(hosting);
+  assert.equal(moved.code, 0, moved.output);
+  assert.equal(dash.env().PANEL_APPLICATION_API_KEY, 'good-key');
+
+  const state = JSON.parse(fs.readFileSync(dash.file('state.json'), 'utf8'));
+  fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...state, locationsLimited: true }));
+  const unsure = await dash.check();
+  assert.match(unsure.output, /\? Pelican[^\n]*請等 300 秒再試/);
+  assert.equal(unsure.code, 0, unsure.output);
+});
+
+test('a database that cannot be created is explained and asked for again', async (t) => {
+  const dash = site(t);
+  fs.writeFileSync(dash.file('data'), 'in the way');
+  const { output } = await dash.setup([...website, ...signIn, ...storage, ['請選擇 (1)', null]]);
+  assert.match(output, /✗ 無法建立資料庫/);
+  assert.match(output, /Setup stopped\./);
+  assert.equal(fs.existsSync(dash.file('.env.lock')), false);
 });
 
 test('an address missing in the Redirects is named during the setup and at its end', async (t) => {

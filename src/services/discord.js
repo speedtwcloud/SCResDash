@@ -32,6 +32,7 @@ async function exchangeCode(code) {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: params,
+    redirect: 'error', // The secret must not follow a redirect to another address.
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) {
@@ -51,10 +52,12 @@ async function checkClient() {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'identify' }),
+      redirect: 'error',
       signal: AbortSignal.timeout(5000),
     });
-    if (response.ok) return 'ok';
-    return (await response.json().catch(() => null))?.error === 'invalid_client' ? 'rejected' : 'unknown';
+    const answer = await response.json().catch(() => null);
+    if (response.ok && answer?.access_token) return 'ok';
+    return answer?.error === 'invalid_client' ? 'rejected' : 'unknown';
   } catch {
     return 'unknown';
   }
@@ -63,6 +66,7 @@ async function checkClient() {
 async function fetchCurrentUser(accessToken) {
   const response = await fetch(`${DISCORD_API}/users/@me`, {
     headers: { Authorization: `Bearer ${accessToken}` },
+    redirect: 'error',
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) {
@@ -95,11 +99,14 @@ const KIND_BY_STATUS = { 401: 'unauthorized', 403: 'forbidden', 404: 'not_found'
 async function botRequest(endpoint, { method = 'GET', body, timeoutMs = 12000 } = {}) {
   let response;
   let payload = null;
+  // fetch refuses such a header before anything is sent, which would look like a network problem.
+  if (/[^\x20-\x7e]/.test(env.discord.botToken)) throw discordError('unauthorized', 'The bot token contains characters that no token has.');
   try {
     response = await fetch(`${DISCORD_API}${endpoint}`, {
       method,
       headers: { Authorization: `Bot ${env.discord.botToken}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
+      redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (response.ok && method !== 'GET') return null;
@@ -115,9 +122,19 @@ async function botRequest(endpoint, { method = 'GET', body, timeoutMs = 12000 } 
   if (response.ok) return payload;
   const { status } = response;
   const retryAfter = Math.ceil(Number(payload?.retry_after ?? response.headers.get('retry-after')));
-  throw discordError(KIND_BY_STATUS[status] || (status >= 500 ? 'unavailable' : 'rejected'),
+  // Discord explains every refusal in JSON. Anything else came from something in between, such as
+  // Cloudflare, and says nothing about the token, the server or the member.
+  const own = status === 429 || (payload && typeof payload === 'object');
+  throw discordError(!own || status >= 500 ? 'unavailable' : KIND_BY_STATUS[status] || 'rejected',
     `Discord answered HTTP ${status}${payload?.message ? `: ${payload.message}` : ''}`,
     { status, code: payload?.code, ...(status === 429 ? { retryAfter: retryAfter > 0 ? retryAfter : 1 } : {}) });
+}
+
+// Asks for something and makes sure that the answer has the parts that are read from it.
+async function ask(endpoint, options, complete) {
+  const answer = await botRequest(endpoint, options);
+  if (!complete(answer)) throw discordError('unavailable', 'Discord returned an unexpected answer.');
+  return answer;
 }
 
 const guildPath = () => `/guilds/${encodeURIComponent(env.discord.guildId)}`;
@@ -125,8 +142,8 @@ const guildPath = () => `/guilds/${encodeURIComponent(env.discord.guildId)}`;
 // The member's roles, or null for someone outside the server.
 async function fetchGuildMember(discordId, options) {
   try {
-    const member = await botRequest(`${guildPath()}/members/${discordId}`, options);
-    return { roles: Array.isArray(member?.roles) ? member.roles : [] };
+    const { roles } = await ask(`${guildPath()}/members/${discordId}`, options, (member) => Array.isArray(member?.roles));
+    return { roles };
   } catch (error) {
     if (error.kind === 'not_found' && error.code !== UNKNOWN_GUILD) return null;
     // 404 Unknown Guild means the bot is not in the configured server: a setup problem, not a missing member.
@@ -146,10 +163,10 @@ async function addGuildMember(discordId, accessToken) {
   }
 }
 
-const fetchApplication = (options) => botRequest('/applications/@me', options);
-const fetchBotUser = (options) => botRequest('/users/@me', options);
-const fetchGuild = (options) => botRequest(guildPath(), options);
-const fetchBotGuilds = (options) => botRequest('/users/@me/guilds', options);
+const fetchApplication = (options) => ask('/applications/@me', options, (application) => application?.id);
+const fetchBotUser = (options) => ask('/users/@me', options, (user) => user?.id);
+const fetchGuild = (options) => ask(guildPath(), options, (guild) => guild?.id && Array.isArray(guild.roles) && guild.roles.every((role) => role?.id));
+const fetchBotGuilds = (options) => ask('/users/@me/guilds', options, (guilds) => Array.isArray(guilds) && guilds.every((guild) => guild?.id));
 
 module.exports = {
   addGuildMember,

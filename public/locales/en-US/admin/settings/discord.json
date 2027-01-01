@@ -58,6 +58,7 @@
   "admin.discord.check.reason.bot_not_in_guild": "The bot is not in this server. Invite it and check DISCORD_GUILD_ID.",
   "admin.discord.check.reason.guild_id_invalid": "DISCORD_GUILD_ID is not a valid server ID.",
   "admin.discord.check.reason.role_missing": "The server has no such role. Check DISCORD_TERMS_ROLE_ID.",
+  "admin.discord.check.reason.role_unusable": "This role belongs to a bot or is @everyone, so nobody would pass the check. Change DISCORD_TERMS_ROLE_ID.",
   "admin.discord.check.reason.invite_permission_missing": "The bot lacks the Create Invite permission, so it cannot add people to the server.",
   "admin.discord.check.reason.timeout": "Discord did not answer in time.",
   "admin.discord.check.reason.network": "Discord could not be reached.",

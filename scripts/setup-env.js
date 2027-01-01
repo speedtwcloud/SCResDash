@@ -3,7 +3,8 @@ if (require.main === module) require('./service-account')();
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
-const { spawnSync } = require('node:child_process');
+const { once } = require('node:events');
+const { spawn } = require('node:child_process');
 const { parseEnv } = require('../src/envFile');
 const { databaseConfig } = require('../src/database/config');
 const { readOptionalEnvFile, replaceEnvFile, updateEnv, withEnvLock } = require('./env-file');
@@ -57,8 +58,9 @@ async function askSetting(prompts, field, values, defaults, t = (text) => text) 
     if (answer === '-' && clear) return '';
     try {
       if (/[\r\n\0]/.test(answer)) throw new Error('Enter a single-line value.');
-      return validate ? validate(answer) : answer;
+      return validate ? await validate(answer) : answer;
     } catch (error) {
+      prompts.assertActive?.();
       console.log(t(error.message));
     }
   }
@@ -78,12 +80,12 @@ async function databaseSettings(prompts, values, defaults) {
   return settings;
 }
 
-function initializeDatabase(settings, output = 'inherit') {
-  const result = spawnSync(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'init-db.js')], {
-    env: { ...process.env, ...settings }, stdio: ['inherit', output, 'inherit'], windowsHide: true,
+async function initializeDatabase(settings, output = 'inherit') {
+  const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'init-db.js')], {
+    env: { ...process.env, ...settings }, stdio: ['ignore', output, 'inherit'], windowsHide: true,
   });
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error('Initialization failed. Check the database and retry. Settings were not saved.');
+  const [status] = await once(child, 'close');
+  if (status !== 0) throw Object.assign(new Error('Initialization failed. Check the database and retry. Settings were not saved.'), { code: 'DATABASE_NOT_CREATED' });
 }
 
 async function main(args = process.argv.slice(2), options = {}) {
@@ -147,9 +149,9 @@ async function main(args = process.argv.slice(2), options = {}) {
     prompts.assertActive?.();
     prompts.close();
     const updated = updateEnv(base, changes);
-    await withEnvLock(envFile, () => {
+    await withEnvLock(envFile, async () => {
       if (readOptionalEnvFile(envFile) !== original) throw new Error('.env changed during setup. Run the wizard again.');
-      if (init) initializeDatabase(changes);
+      if (init) await initializeDatabase(changes);
       replaceEnvFile(envFile, original, updated);
     });
     if (isDatabase && !init) console.log('[environment] Database initialization skipped.');
