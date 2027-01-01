@@ -134,21 +134,21 @@ Bot 失效等情況讓所有人都無法登入時，用 root 在安裝目錄執�
 
 ### MySQL
 
-Dash 可以使用 MySQL 8.0.19 以上，或 MariaDB 10.6 以上。使用 MariaDB 需要 Dash v1.2.0 以上。以下指令要在新站設定的資料庫段落之前完成。
+Dash 可以使用 MySQL 8.0.19 以上，或 MariaDB 10.6 以上。使用 MariaDB 需要 Dash v1.2.0 以上，較舊的版本請選 SQLite。以下指令要在新站設定的資料庫段落之前完成。
 
-**主機上已經有 MySQL 或 MariaDB 時直接沿用，不要再安裝另一種。** 面板主機通常已有 MariaDB，Dash 在裡面使用自己的資料庫，不會動到面板的資料。兩種都沒有時才安裝：
+**主機上已經有 MySQL 或 MariaDB 時直接沿用，不要再安裝另一種。** 面板主機通常已有 MariaDB，安裝 `mysql-server` 會移除它，面板會跟著停擺。Dash 在原有的資料庫服務裡使用自己的資料庫，不會動到面板的資料。兩種都沒有時才安裝：
 
 ```bash
 apt install -y --no-remove mariadb-server
 ```
 
-開啟資料庫主控台。使用 MySQL 時，指令是 `mysql`。
+開啟資料庫主控台。使用 MySQL 時，指令是 `mysql`。出現 `Access denied` 時，在指令後面加上 `-u root -p`，再輸入資料庫的 root 密碼。
 
 ```bash
 mariadb
 ```
 
-建立 Dash 專用的帳號，把 `換成你的密碼` 改成自己的密碼，稍後會用到。
+建立 Dash 專用的帳號，把 `換成你的密碼` 改成自己的密碼，使用英文字母和數字，稍後會用到。
 
 ```sql
 CREATE USER 'dash'@'127.0.0.1' IDENTIFIED BY '換成你的密碼';

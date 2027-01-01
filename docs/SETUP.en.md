@@ -63,7 +63,7 @@ Every answer is checked before it is saved, and a wrong one is explained and ask
 
 - **Website.** The public address, starting with `https://`. DNS and the web server can follow later.
 - **Discord sign-in.** The setup shows what to do in the [Discord Developer Portal](https://discord.com/developers/applications) and asks who may sign in. If you let in any Discord account, one person can use several accounts to claim resources again.
-- **Database.** SQLite is right for most sites and needs no preparation. MySQL 8.0.19 or newer and MariaDB 10.6 or newer also work. MariaDB needs Dash v1.2.0 or newer. If the server already runs one of them, which is usual on a panel server, use it and do not install the other. See [MySQL or MariaDB](setup/configuration.md#mysql) for the commands.
+- **Database.** SQLite is right for most sites and needs no preparation. MySQL 8.0.19 or newer and MariaDB 10.6 or newer also work. MariaDB needs Dash v1.2.0 or newer; choose SQLite with an older version. If the server already runs one of them, use it and do not install the other. Panel servers usually run MariaDB, and installing `mysql-server` removes it and stops the panel. See [MySQL or MariaDB](setup/configuration.md#mysql) for the commands. In the `CREATE USER` line, replace `換成你的密碼` with a password of your own, made of letters and digits.
 - **Hosting panel.** The address of the panel and an Application API key. The key must read and write users and servers, and read nodes, allocations and Eggs. Pterodactyl also needs to read locations, and version 1.x nests as well.
 
 The setup ends with a check. Continue when it shows no `✗`. The `○` lines are the next steps.
