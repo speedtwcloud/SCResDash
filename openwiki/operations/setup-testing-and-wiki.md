@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-01T16:00:56.117Z
+    at: 2027-01-01T16:20:46.269Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -61,6 +61,8 @@ sources:
     resource: repo://scripts/check-fresh-install.js
   - id: openwiki-source-217753b04b2185c69eb7877e
     resource: repo://scripts/check-upgrade.js
+  - id: openwiki-source-2feb538ae98643b8319b980c
+    resource: repo://scripts/env-file.js
   - id: openwiki-source-722e8927e01bfcd59d531b8a
     resource: repo://scripts/env-settings.js
   - id: openwiki-source-dffb0bc964b6b2b795d89bd2
@@ -135,7 +137,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:20:46.269Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -166,13 +168,16 @@ v1.0.0 與更早的版本沒有這個切換，仍要加上 `sudo -u dash`。另�
 
 - 每完成一部分就儲存 `.env`。中途按 Ctrl+C 後重跑同一個指令，會略過已完成的部分。
 - Discord 與資料庫的答案先由另一個程序執行 `scripts/setup-check.js --json`，以 Dash 實際使用的程式檢查；面板則使用[面板精靈](#面板帳號與資料遷移)的偵測。不正確時說明原因並重新詢問，通過才儲存。
+- 外部服務的異常與設定錯誤分開處理。Discord 限流在 5 秒內會等待後重試，其他暫時失敗會說明讀不到的原因並重新詢問，不當成「沒有這個社群或身分組」。必要身分組每次回答都重新讀取清單，可輸入名稱或 ID；Bot 專用身分組與 `@everyone` 不會出現在成員身上，所以不能選。
 - 新站設為正式模式並產生固定的 Session 金鑰，`LISTEN_HOST` 沿用 `.env.example` 的 `127.0.0.1`。已有的 `.env` 保留其他設定。
-- 資料庫不存在或是空的就初始化，已有 Dash 資料時保留沿用。MySQL 裡還沒有該資料庫時，檢查會改連 `information_schema` 確認伺服器與帳號可用，再由設定建立資料庫，因此站長只需先建立帳號。8.0.19 之前的 MySQL、10.6 之前的 MariaDB，以及放著其他程式資料表的資料庫會被拒絕。
+- 資料庫不存在或是空的就初始化，已有 Dash 資料時保留沿用。MySQL 裡還沒有該資料庫時，檢查會改連 `information_schema` 確認伺服器與帳號可用，再由設定建立資料庫，因此站長只需先建立帳號。有 `panel_binding` 而所有資料表都沒有任何一列時，視為上次建立到一半，會接著完成；只要有一列資料就不會初始化。8.0.19 之前的 MySQL、10.6 之前的 MariaDB，以及有資料表但不是完整 Dash 資料庫的資料庫會被拒絕。建立失敗時說明後可重新選擇。
 - v1.1.1 與更早的版本拒絕所有 MariaDB，所以站長文件註明 MariaDB 要從 v1.2.0 開始使用。下一版改用其他版號時，要一起修改 README、`docs/SETUP.en.md` 與 `docs/setup/configuration.md`。
+
+儲存期間持有 `.env.lock`，由 `scripts/env-file.js` 的 `withEnvLock()` 管理。這時收到 Ctrl+C、SIGTERM 或終端機關閉，會先完成動作並移除鎖定才結束；動作失敗時照常顯示原因，錯誤帶有 `stopped`，呼叫端不能再次詢問。需要在鎖定內執行其他程式時用非同步的 `spawn`，`spawnSync` 會讓訊號無法送達。
 
 ### 設定檢查與服務檔
 
-`npm run setup:check` 列出四類設定，以及服務、網址、管理員、節點與 Egg 的狀態，未完成的項目附上指令或文件連結，文件連結開啟站點安裝的版本。它不修改任何設定，設定有錯時結束代碼是 1，還沒做完的步驟不算錯誤。
+`npm run setup:check` 列出四類設定，以及服務、網址、管理員、節點與 Egg 的狀態，未完成的項目附上指令或文件連結，文件連結開啟站點安裝的版本。它不修改任何設定，設定有錯時結束代碼是 1，還沒做完的步驟不算錯誤。Discord 或面板限流、逾時、5xx 時標示為暫時無法檢查（`?`），結束代碼仍是 0，結尾會提示稍後再檢查一次。連接埠上有其他程式回應時算錯誤。
 
 `npm run setup:service` 依安裝目錄、目錄擁有者與執行中的 Node.js 產生 systemd 服務檔，存成 `data/dash.service`，並顯示內容與啟用指令。執行 Dash 的帳號不能改系統檔案，所以由 root 用 `cp` 複製到 `/etc/systemd/system/` 再啟用。安裝目錄屬於 root 時會拒絕產生，並提示先用 `chown` 交給執行帳號。檢查發現系統裡已有服務檔時，不會建議重新產生。
 
@@ -250,16 +255,16 @@ git diff --check
 | `login-rules.test.js` | 登入規則的純判斷：自動推算、明確開關、後台儲存值優先、無法執行的組合、拒絕原因與儲存的旗標 |
 | `discord-login.test.js` | 以模擬的 Discord 走完登入：三個開關、要求的 scope、自動加入、規則無法執行、Discord 檢查與快取、後台儲存的權限與確認、主機指令 |
 | `login-rules-upgrade.test.js` | 舊資料庫缺少規則欄位時拒絕啟動，`db:init` 補上空欄位並保留設定 |
-| `discord.test.js` | Bot API 的成員查詢、錯誤分類、錯誤訊息不含 token、OAuth scope |
+| `discord.test.js` | Bot API 的成員查詢、錯誤分類、防護頁與不完整的回應不算答案、錯誤訊息不含 token、OAuth scope |
 | `panel-login.test.js` | 首次與回訪登入、憑證交付與重設、root 管理員的唯讀綁定和帳號提醒、兩種面板的 Discord 使用者名稱與撞名後綴、孤立伺服器擁有者比對 |
 | `panel-identity.test.js` | 面板 username 候選與備用名稱、保留既有名稱、更新判斷、root 管理員建議、Discord 使用者名稱正規化 |
 | `panel-provider.test.js` | Pelican 帳號與撞名備用名稱、Pterodactyl 1.x 與 2.0 的 Egg 清單與後台網址、在選定節點挑 allocation、節點已滿或沒有 allocation 的拒絕、build payload |
 | `panel-binding.test.js` | 已綁定 Pterodactyl ID 不可靜默切成 Pelican |
-| `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema 與 `db:init` 補欄位、UUID／owner、撞名備用名稱與拒絕、root 管理員唯讀重綁、備份與重試 |
+| `panel-migration.test.js` | 面板偵測、互動確認、唯讀預檢、舊 schema 與 `db:init` 補欄位、UUID／owner、撞名備用名稱與拒絕、root 管理員唯讀重綁、備份與重試、限流時等待 |
 | `panel-env.test.js`、`panel-prompts.test.js` | 共用設定重啟載入、舊設定相容、金鑰不回顯及取消 |
-| `setup.test.js` | 新站設定從頭走完、中斷後接續、錯誤答案重新詢問、沿用既有資料庫、`setup:check` 的結果與文件連結、服務檔內容、訊息都有中文翻譯 |
+| `setup.test.js` | 新站設定從頭走完、中斷後接續、錯誤答案重新詢問、Discord 與面板限流或中斷、沿用或接續資料庫、`setup:check` 的結果與文件連結、服務檔內容、訊息都有中文翻譯 |
 | `site-defaults.test.js` | 舊設定檔留下的範例連結、沒有設定時的監聽位址與示範登入、示範內容只建立一次、`APP_URL` 與連接埠錯誤的說明 |
-| `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理 |
+| `setup-env.test.js` | 分類欄位覆蓋、固定 Session 金鑰、保留其他欄位及取消／衝突處理、儲存途中的停止訊號 |
 | `branding-settings.test.js` | 品牌路徑與不再隨附的圖片只遷移一次、自訂路徑保留、隨附圖片清單，以及何時顯示站名或圖片標誌 |
 | `site-images.test.js` | `/images/` 只提供 `data/images/` 的圖片，讀不到 `data/` 的其他檔案 |
 | `site-brand.test.js` | 首頁標題、圖示與載入畫面依站點設定、主題檔案的內容雜湊與載入順序 |

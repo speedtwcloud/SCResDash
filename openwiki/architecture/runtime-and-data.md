@@ -5,7 +5,7 @@ description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來�
 tags: [architecture, runtime, sqlite, mysql, mariadb, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2027-01-01T16:00:56.117Z
+    at: 2027-01-01T16:20:46.269Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -79,7 +79,7 @@ sources:
     resource: repo://tests/setup.test.js
   - id: openwiki-source-b53f980383a5ac7dffff99f0
     resource: repo://tests/site-defaults.test.js
-generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:20:46.269Z" }
 ---
 
 # 執行架構與資料所有權
@@ -168,7 +168,7 @@ MySQL 重開或閒置逾時（`wait_timeout`）會切斷連線。連線池裡每
 需要交易的寫入經過 `src/database/transaction.js` 的 `transaction(connection, action)`，或 `db.js` 匯出的 `db.atomic(action)`；`db.js` 與 `apiStore.js` 共用同一份實作：
 
 - **最外層**先在程序內排隊取得寫入順序（先到先做），再借一條連線並取得資料庫的寫入鎖，然後才執行 action：SQLite 送出 `BEGIN IMMEDIATE`；MySQL 以資料庫名稱雜湊命名的 `GET_LOCK`（最多等 5 秒，拿不到就報忙碌）加 `START TRANSACTION`，提交或回復後釋放鎖，讓多個 Dash 程序的讀取、修改、寫入不會交錯。
-- **action 可以是 async 函式**。交易透過 `AsyncLocalStorage` 追蹤，action 裡呼叫的指令就算在 `await` 之後，也會送到同一條連線、留在同一筆交易。交易持有寫入鎖直到結束，所以不要在交易內等待面板或其他網路請求。
+- **action 可以是 async 函式**。交易透過 `AsyncLocalStorage` 追蹤，action 裡呼叫的指令就算在 `await` 之後，也會送到同一條連線、留在同一筆交易。交易持有寫入鎖直到結束，所以不要在交易內等待面板或其他網路請求。面板遷移是例外：它要求先停止 Dash，並刻意在整段期間持有鎖，避免預檢後又有本機寫入。
 - **巢狀呼叫**改用 `SAVEPOINT`，失敗時只回到該 savepoint 再往外拋。因此兌換碼、配額、代幣等資料函式可以直接在 Dash API 的交易內呼叫，外層失敗時一起回復。
 - **先讀後寫的資料函式**（例如儲存站點設定與價格、Discord 登入更新使用者、調整配額、停權、刪除帳號、修改節點與 Egg）自己包在交易裡，讀到的值在寫入前不會被別人改掉。API 需要把幾個資料函式與日誌合成一步時用 `db.atomic`，例如儲存儀表板設定與調整使用者資源。
 - 回復本身失敗時，回報的仍是讓交易停止的原始錯誤；MySQL 連線中斷後不再送出 savepoint 回復。

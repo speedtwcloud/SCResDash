@@ -19,7 +19,7 @@ sources:
     resource: repo://src/services/apiKeys.js
   - id: openwiki-source-106b62dbf8cb52e43bf39181
     resource: repo://src/services/loginSettings.js
-generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:20:46.269Z" }
 ---
 
 # Dash 對外 API 與金鑰授權

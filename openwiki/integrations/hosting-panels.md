@@ -5,7 +5,7 @@ description: Dash 如何依 provider 呼叫託管面板 Application API、同步
 tags: [pterodactyl, pelican, integration, provisioning, migration]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:16:43.114Z
+    at: 2027-01-01T16:20:46.269Z
 sources:
   - id: openwiki-source-096c357c5305b4e2a802a00b
     resource: repo://docs/PANEL-MIGRATION.md
@@ -51,7 +51,7 @@ sources:
     resource: repo://tests/panel-provider.test.js
   - id: openwiki-source-85fdd0f42f1f83377ba8b957
     resource: repo://tests/setup.test.js
-generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:20:46.269Z" }
 ---
 
 # Pterodactyl 與 Pelican 整合
@@ -75,7 +75,7 @@ generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
 | 選擇節點的方式 | 先以 `/nodes/deployable` 確認選定節點有空間，再挑它的空閒 allocation | 挑選定節點的空閒 allocation |
 | build 更新的資源限制 | 展開 limits 欄位 | 包在巢狀 `limits` object |
 
-面板類型由 `detectPanel()` 判斷。使用者資料有 `is_managed_externally` 時是 Pelican，有 `/nests` 而沒有 `/eggs` 時是 Pterodactyl 1.x。只有 `/eggs` 時再看 `/locations`：Pterodactyl 2.0 有，Pelican 沒有。權限或網路錯誤不當成判斷依據，會直接停止。
+面板類型由 `detectPanel()` 判斷。使用者資料有 `is_managed_externally` 時是 Pelican，有 `/nests` 而沒有 `/eggs` 時是 Pterodactyl 1.x。只有 `/eggs` 時再看 `/locations`：Pterodactyl 2.0 有，Pelican 沒有。只有面板自己以 JSON 回的 404 才算「沒有這個端點」，權限錯誤、網路錯誤或其他程式的 HTML 頁面都不當成判斷依據，會直接停止。
 
 ### Pterodactyl 1.x 與 2.0
 
@@ -96,9 +96,11 @@ v1.0.0 與更早的 Dash 不支援 2.0，連接時會存成 Pelican，會員無�
 
 ## 請求、分頁與資料正規化
 
-共用 request helper 為請求加入 Bearer key、JSON headers 與 15 秒 timeout，並拒絕 HTTP redirect，讀取 JSON 或保留非 JSON 錯誤內容。失敗轉成 `PterodactylError`；有提交 password 時，先遮蔽可能被上游回顯的密碼。`listAll()` 依 pagination 逐頁讀取每頁最多 100 筆。
+共用 request helper 為請求加入 Bearer key、JSON headers 與 15 秒 timeout，並拒絕 HTTP redirect，讀取 JSON 或保留非 JSON 錯誤內容。失敗轉成 `PterodactylError`；有提交 password 時，先遮蔽可能被上游回顯的密碼。key 含有一般 key 不會有的字元時，不送出請求就回 401。被限流（429）時，錯誤附上面板要求等待的秒數 `retryAfter`。`listAll()` 依 pagination 逐頁讀取每頁最多 100 筆。
 
 `attrs()` 處理上游 attributes／relationships 包裝，伺服器正規化將 provider 各種 owner、node、allocation、limits 與狀態欄位轉成 Dash 可用的結構；清單還可能補查 owner。修改上游欄位時需一起檢查正規化與使用它的管理員序列化，不能只改 POST payload。
+
+`panelMigration.js` 的偵測、預檢與套用遇到 429 會依 `retryAfter` 等待後重送，沒有這個標頭時等 30 秒。同一個請求最多試 3 次，要等超過 120 秒就直接停止。被限流的請求在面板端沒有執行，所以寫入也能重送。其他呼叫端不會自動等待。
 
 ## 連線測試、節點與 Egg 同步
 

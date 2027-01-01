@@ -5,7 +5,7 @@ description: 從登入規則的三個開關、Discord OAuth 與社群條款檢�
 tags: [authentication, discord, login-rules, sessions, credentials, panel-accounts]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:16:43.114Z
+    at: 2027-01-01T16:20:46.269Z
 sources:
   - id: openwiki-source-e0cec3155ac0a46ebdfcd3ae
     resource: repo://scripts/migrate-panel.js
@@ -61,7 +61,7 @@ sources:
     resource: repo://tests/session.test.js
   - id: openwiki-source-b53f980383a5ac7dffff99f0
     resource: repo://tests/site-defaults.test.js
-generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:20:46.269Z" }
 ---
 
 # Discord 登入與面板帳號生命週期
@@ -78,7 +78,7 @@ Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。
 
 拒絕原因放在登入頁網址的 `auth_error`，由前端顯示對應說明。OAuth 交換、使用者讀取與面板同步失敗也有各自的錯誤碼。任何拒絕都會清除 session 的使用者綁定，不會假裝完成登入。
 
-`fetchGuildMember()` 在使用者是成員時回傳 `{ roles }`，不在社群時回傳 `null`，是否符合規則由 `decide()` 判斷。Discord 的成員查詢回 404 時依錯誤碼區分兩種情況：Unknown Member（或沒有錯誤碼）代表使用者不在社群；Unknown Guild（10004）代表 Bot 不在設定的社群，屬於站點設定錯誤，丟出錯誤而導向 `discord_check_failed`，不會再嘗試自動加入。其他失敗同樣丟出錯誤。所有 Bot 請求都經過 `botRequest()`，錯誤帶有 `kind`（例如 `unauthorized`、`rate_limited`、`timeout`），訊息不含 token。
+`fetchGuildMember()` 在使用者是成員時回傳 `{ roles }`，不在社群時回傳 `null`，是否符合規則由 `decide()` 判斷。Discord 的成員查詢回 404 時依錯誤碼區分兩種情況：Unknown Member（或沒有錯誤碼）代表使用者不在社群；Unknown Guild（10004）代表 Bot 不在設定的社群，屬於站點設定錯誤，丟出錯誤而導向 `discord_check_failed`，不會再嘗試自動加入。其他失敗同樣丟出錯誤，包含 404 不是 Discord 的 JSON，或成員資料沒有 `roles` 清單。所有 Bot 請求都經過 `botRequest()`，錯誤帶有 `kind`（例如 `unauthorized`、`rate_limited`、`timeout`），訊息不含 token。Discord 的拒絕一定是 JSON，其他內容來自中間的防護或代理，一律歸為 `unavailable`，不能用來判斷 token、社群或成員。帶有密鑰或 token 的 Discord 請求都設定 `redirect: 'error'`，不跟隨轉址。
 
 沒有 OAuth 設定時，僅在非 production、`ALLOW_DEV_LOGIN=true`，而且 `APP_URL` 是本機位址時，才使用固定 Demo profile。`ALLOW_DEV_LOGIN` 沒有設定時是關閉。這條路徑不詢問 Discord 也略過面板同步，但規則無法執行時同樣會被擋下。正式服務應關閉開發登入並設定真正 OAuth。
 
@@ -102,7 +102,7 @@ Dash 的 Discord 身分、本地 session 與面板帳號是三種不同狀態。
 
 ### Discord 設定檢查
 
-`src/services/discordCheck.js` 確認目前規則在 Discord 端能否運作，只檢查規則需要的項目：Bot Token 是否有效、Bot 是否在社群、身分組是否存在；自動加入開啟時另查 Bot 與 OAuth 是否為同一個 Application，以及 Bot 是否有建立邀請權限。結果區分設定錯誤（`problem`）與暫時無法確認（`unavailable`），不含任何密鑰。
+`src/services/discordCheck.js` 確認目前規則在 Discord 端能否運作，只檢查規則需要的項目：Bot Token 是否有效、Bot 是否在社群、身分組是否存在；自動加入開啟時另查 Bot 與 OAuth 是否為同一個 Application，以及 Bot 是否有建立邀請權限。身分組是 Bot 專用或 `@everyone` 時回報 `role_unusable`，因為成員不會擁有它，要求它會擋住所有人。結果區分設定錯誤（`problem`）與暫時無法確認（`unavailable`），不含任何密鑰。
 
 啟動時在背景執行一次並寫入日誌，後台的 Discord 設定頁也會顯示。單次請求逾時 5 秒，結果保留 60 秒，暫時失敗保留 15 秒，相同規則的同時請求共用一次檢查。被 Discord 限流時，等期限過後才會再送出，手動重新檢查也一樣。檢查結果不影響登入本身，登入時仍即時查詢 Discord。
 
