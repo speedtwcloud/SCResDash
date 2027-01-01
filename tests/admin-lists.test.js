@@ -103,3 +103,13 @@ test('admin redeem codes are searched, filtered and paged in SQL', async () => {
   assert.equal((await status('good')).length, 13);
   assert.deepEqual((await db.listAdminRedeemCodePage({ type: 'single', size: 100 })).items.map((code) => code.code), ['FULL']);
 });
+
+test('a node renamed on the panel keeps only a display name that an administrator chose', async () => {
+  const node = { id: 41, name: 'node-a', fqdn: 'a.example.test', memory: 1024, disk: 1024 };
+  await db.upsertNodeFromPanel(node);
+  assert.equal((await db.upsertNodeFromPanel({ ...node, name: 'node-b' })).display_name, 'node-b');
+  await db.updateAdminNode(41, { display_name: 'Taipei' });
+  const renamed = await db.upsertNodeFromPanel({ ...node, name: 'node-c' });
+  assert.equal(renamed.name, 'node-c');
+  assert.equal(renamed.display_name, 'Taipei');
+});
