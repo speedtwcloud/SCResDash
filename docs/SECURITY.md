@@ -6,7 +6,7 @@
 
 回報時請寫明：
 
-- 使用的版本、資料庫（SQLite 或 MySQL）與面板（Pterodactyl 或 Pelican）
+- 使用的版本、資料庫（SQLite、MySQL 或 MariaDB）與面板（Pterodactyl 或 Pelican）
 - 重現步驟，以及攻擊者需要具備的條件
 - 可能造成的影響
 

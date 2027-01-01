@@ -374,9 +374,9 @@ test('connecting a panel asks before it clears nodes and Eggs that were set up',
   assert.equal((await dash.setup([...hosting, ['儲存面板設定', 'y']])).code, 0);
 });
 
-test('MariaDB and old MySQL versions are refused before anything is written', () => {
-  for (const version of ['11.8.10-MariaDB-ubu2404', '5.5.5-10.11.6-MariaDB', '8.0.18', '5.7.44-log']) assert.equal(unsupportedVersion(version), true, version);
-  for (const version of ['8.0.19', '8.0.44-0ubuntu0.24.04.1', '8.4.7', '9.5.0', '']) assert.equal(unsupportedVersion(version), false, version);
+test('old MySQL and MariaDB versions are refused before anything is written', () => {
+  for (const version of ['8.0.18', '5.7.44-log', '10.5.29-MariaDB', '5.5.5-10.3.39-MariaDB']) assert.equal(unsupportedVersion(version), true, version);
+  for (const version of ['8.0.19', '8.0.44-0ubuntu0.24.04.1', '8.4.7', '9.5.0', '10.6.0-MariaDB', '5.5.5-10.11.6-MariaDB', '11.8.10-MariaDB-ubu2404', '']) assert.equal(unsupportedVersion(version), false, version);
 });
 
 test('setup:service fills in the folder, account and Node.js of the installation', () => {

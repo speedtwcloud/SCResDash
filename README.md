@@ -35,7 +35,7 @@ SCResDash（SpeedCloud Resource Dashboard）是給免費託管服務使用的資
 - 一個 Dash 專用的網域，並提供 HTTPS。
 - 一個 Discord 帳號，用來建立登入用的 Application。
 
-資料庫可以直接用內建的 SQLite，也可以用 MySQL 8.0.19 以上。
+資料庫可以直接用內建的 SQLite，也可以用 MySQL 8.0.19 以上，或 MariaDB 10.6 以上（需要 Dash v1.2.0 以上）。
 
 每套 Dash 連接一套面板。代幣來自預設值、兌換碼、管理員調整或 Dash API，沒有付款功能。
 
@@ -43,7 +43,7 @@ SCResDash（SpeedCloud Resource Dashboard）是給免費託管服務使用的資
 
 依 [建置指南](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/SETUP.md) 安裝。
 
-**主機上有 MariaDB 時，不要安裝 `mysql-server`。** 它會移除 MariaDB，使用 MariaDB 的面板會跟著停擺。這種主機請選 SQLite，或使用其他主機上的 MySQL。
+**主機上有 MariaDB 時，不要安裝 `mysql-server`。** 它會移除 MariaDB，使用 MariaDB 的面板會跟著停擺。這種主機請選 SQLite，或從 v1.2.0 起直接使用原有的 MariaDB。
 
 ## 文件
 
@@ -89,13 +89,13 @@ You need:
 - A domain for Dash, served over HTTPS.
 - A Discord account to create the application for signing in.
 
-The built-in SQLite database needs no preparation. MySQL 8.0.19 or newer also works. Each Dash connects to one panel. Coins come from the default amount, codes, administrators or the Dash API. There is no payment feature.
+The built-in SQLite database needs no preparation. MySQL 8.0.19 or newer also works, and so does MariaDB 10.6 or newer from Dash v1.2.0 on. Each Dash connects to one panel. Coins come from the default amount, codes, administrators or the Dash API. There is no payment feature.
 
 ### Set up a site
 
 Follow the [English setup guide](https://github.com/speedtwcloud/SCResDash/blob/v1.1.1/docs/SETUP.en.md).
 
-**Do not install `mysql-server` on a server that runs MariaDB.** It removes MariaDB, and a panel that uses it stops working. Choose SQLite there, or use MySQL on another server.
+**Do not install `mysql-server` on a server that runs MariaDB.** It removes MariaDB, and a panel that uses it stops working. Choose SQLite there or, from v1.2.0 on, use the MariaDB that is already installed.
 
 ### Documentation
 

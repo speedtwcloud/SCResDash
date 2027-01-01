@@ -87,9 +87,9 @@ async function revokeKey(id) {
 async function incrementRateLimit(id, start) {
   if (database.dialect === 'mysql') {
     return await transaction(async () => {
-      await database.prepare(`INSERT INTO api_rate_limits (key_id, window_start, requests) VALUES (?, ?, 1) AS incoming
-        ON DUPLICATE KEY UPDATE requests = IF(api_rate_limits.window_start = incoming.window_start, LEAST(api_rate_limits.requests + 1, 6001), 1),
-        window_start = incoming.window_start`).run(id, start);
+      await database.prepare(`INSERT INTO api_rate_limits (key_id, window_start, requests) VALUES (?, ?, 1)
+        ON CONFLICT(key_id) DO UPDATE SET requests = IF(api_rate_limits.window_start = excluded.window_start, LEAST(api_rate_limits.requests + 1, 6001), 1),
+        window_start = excluded.window_start`).run(id, start);
       return (await database.prepare('SELECT requests FROM api_rate_limits WHERE key_id = ?').get(id)).requests;
     });
   }

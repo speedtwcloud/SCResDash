@@ -155,3 +155,32 @@ test('a read waits for an open transaction on one connection, and goes ahead wit
     }
   }
 });
+
+test('every MariaDB connection works like MySQL, also on versions without the isolation setting', async () => {
+  await tell('mariadb', '10.6.12-MariaDB');
+  const pooled = await openDatabase(config(2));
+  // Each new connection asks once, before its first statement from Dash.
+  const asked = async () => {
+    const entries = (await tell('received')).filter(({ sql }) => sql.includes('innodb_snapshot_isolation') || !sql.startsWith('SET SESSION'));
+    for (const id of new Set(entries.map((entry) => entry.connection))) {
+      const own = entries.filter((entry) => entry.connection === id).map((entry) => entry.sql).filter((sql) => !sql.includes('VERSION()'));
+      assert.equal(own[0], 'SET SESSION innodb_snapshot_isolation = OFF');
+      assert.equal(own.filter((sql) => sql === own[0]).length, 1);
+    }
+    return new Set(entries.map((entry) => entry.connection)).size;
+  };
+  const readTwice = () => Promise.all([pooled.prepare(SELECT).get(1), pooled.prepare(SELECT).get(1)]);
+  try {
+    await readTwice();
+    assert.equal(await asked(), 2);
+    await tell('restart');
+    await readTwice();
+    assert.equal(await asked(), 2);
+
+    await pooled.prepare('INSERT INTO nodes (id, name) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name').run(1, 'a');
+    assert.deepEqual(await received(), ['INSERT INTO nodes (id, name) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)']);
+  } finally {
+    await pooled.close();
+    await tell('mariadb', null);
+  }
+});

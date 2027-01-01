@@ -7,6 +7,7 @@ const { databaseFixture } = require('./database-fixture');
 const { databaseConfig } = require('../src/database/config');
 const { isLoopbackHost, mysqlConnectionOptions } = require('../src/database/mysqlOptions');
 const { openDatabase } = require('../src/database');
+const { mysqlQuery } = require('../src/database/mysqlSql');
 
 test('MySQL fetches the server key only on plain loopback connections', () => {
   for (const host of ['127.0.0.1', '127.1.2.3', 'localhost', 'LOCALHOST', ' localhost ', '::1', '[::1]', '0:0:0:0:0:0:0:1', '::0001']) {
@@ -48,6 +49,33 @@ test('MySQL fetches the server key only on plain loopback connections', () => {
     .map((file) => file.split(path.sep).join('/'));
   assert.deepEqual(importers, ['src/database/mysql.js']);
   assert.match(fs.readFileSync(path.join(root, 'src/database/mysql.js'), 'utf8'), /mysqlConnectionOptions\(config\)/);
+});
+
+test('an upsert is written the way MySQL and MariaDB each understand', () => {
+  const upsert = 'INSERT INTO nodes (id, name) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name';
+  assert.equal(mysqlQuery(upsert), 'INSERT INTO nodes (id, name) VALUES (?, ?) AS incoming ON DUPLICATE KEY UPDATE name = incoming.name');
+  assert.equal(mysqlQuery(upsert, true), 'INSERT INTO nodes (id, name) VALUES (?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name)');
+});
+
+// MariaDB 11.6.2 and newer refuse this unless Dash asks for the MySQL behavior.
+test('a transaction can write a row that changed after it first read', { skip: process.env.DASH_TEST_MYSQL !== '1' }, async () => {
+  const fixture = databaseFixture('unused.sqlite');
+  await fixture.setup();
+  const config = databaseConfig(process.env);
+  const [connection, other] = [await openDatabase(config), await openDatabase(config)];
+  try {
+    await connection.exec('CREATE TABLE balance (id INT PRIMARY KEY, coin BIGINT) ENGINE=InnoDB; INSERT INTO balance VALUES (1, 10)');
+    await connection.transaction(async () => {
+      assert.equal((await connection.prepare('SELECT coin FROM balance WHERE id = 1').get()).coin, 10);
+      await other.prepare('UPDATE balance SET coin = coin + 5 WHERE id = 1').run();
+      await connection.prepare('UPDATE balance SET coin = coin + 1 WHERE id = 1').run();
+    });
+    assert.equal((await other.prepare('SELECT coin FROM balance WHERE id = 1').get()).coin, 16);
+  } finally {
+    await connection.close();
+    await other.close();
+    await fixture.cleanup();
+  }
 });
 
 test('MySQL connects without initialization and restores the pre-migration backup', { skip: process.env.DASH_TEST_MYSQL !== '1' }, async (t) => {

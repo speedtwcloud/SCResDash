@@ -114,8 +114,8 @@ async function mysqlDatabase() {
   run('docker', ['run', '--detach', '--name', container, '--network', 'host', '--env', 'MYSQL_ROOT_PASSWORD', IMAGE,
     `--port=${port}`, '--bind-address=127.0.0.1', '--mysqlx=OFF'], { env: { ...process.env, MYSQL_ROOT_PASSWORD: MYSQL_PWD } });
   await mysqlReady(port, container);
-  const password = client(documentedSql()).split('\n').find((line) => line.startsWith('dash\t'))?.split('\t')[2];
-  if (!password) throw new Error('MySQL 沒有回傳 dash 帳號的密碼。');
+  const password = randomBytes(24).toString('hex');
+  client(documentedSql(password));
   return {
     settings: {
       DATABASE_DRIVER: 'mysql', MYSQL_HOST: '127.0.0.1', MYSQL_PORT: port, MYSQL_DATABASE: 'dash', MYSQL_USER: 'dash', MYSQL_PASSWORD: password, MYSQL_TLS: 'false',

@@ -54,10 +54,54 @@ jobs:
           npm ci --omit=dev
           npm test
 
-  fresh-install:
-    name: 全新 MySQL 8 安裝
+  database-tests:
+    name: 自動測試（${{ matrix.image }}）
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['mysql:8.4', 'mariadb:10.6', 'mariadb:11.8']
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: dash-test
+        ports: ['3306:3306']
+    steps:
+      - name: 取得原始碼
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 設定 Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: 安裝相依套件
+        run: npm ci
+
+      - name: 等待資料庫就緒
+        run: timeout 120 sh -c 'until mysqladmin ping --host=127.0.0.1 --user=root --password=dash-test; do sleep 2; done'
+
+      - name: 執行自動測試
+        env:
+          DASH_TEST_MYSQL: '1'
+          DASH_TEST_MYSQL_PASSWORD: dash-test
+        run: npm test
+
+  fresh-install:
+    name: 全新 ${{ matrix.name }} 安裝
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: MySQL 8, image: 'mysql:8.4' }
+          - { name: MariaDB, image: 'mariadb:11.8' }
     steps:
       - name: 取得原始碼
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,8 +113,8 @@ jobs:
         with:
           node-version: '24'
 
-      - name: 照文件安裝並重開 MySQL
+      - name: 照文件安裝並重開資料庫
         run: |
           git archive --format=tar.gz -o "$RUNNER_TEMP/dash.tar.gz" HEAD
           sha256sum "$RUNNER_TEMP/dash.tar.gz"
-          npm run release:check-install -- --archive "$RUNNER_TEMP/dash.tar.gz"
+          npm run release:check-install -- --archive "$RUNNER_TEMP/dash.tar.gz" --image ${{ matrix.image }}

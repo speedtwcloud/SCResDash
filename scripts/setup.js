@@ -272,7 +272,7 @@ class Setup {
     if (saved.state === 'outdated') throw new Error(`${saved.text}\n${this.t('Back up this database, then run npm run db:init and start the setup again.')}`);
     const values = { ...this.values };
     for (;;) {
-      const driver = await this.choose('Which database?', ['SQLite, a file on this computer. Right for most sites', 'MySQL 8.0.19 or newer. MariaDB does not work'], values.DATABASE_DRIVER === 'mysql' ? 1 : 0) ? 'mysql' : 'sqlite';
+      const driver = await this.choose('Which database?', ['SQLite, a file on this computer. Right for most sites', 'MySQL 8.0.19 or MariaDB 10.6, or newer'], values.DATABASE_DRIVER === 'mysql' ? 1 : 0) ? 'mysql' : 'sqlite';
       const changes = { DATABASE_DRIVER: driver, DATABASE_AUTO_INIT: 'false' };
       if (driver === 'sqlite') changes.DATABASE_PATH = values.DATABASE_PATH || this.defaults.DATABASE_PATH;
       else {

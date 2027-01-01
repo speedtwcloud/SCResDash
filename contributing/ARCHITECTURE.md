@@ -4,7 +4,7 @@
 
 - `src/server.js`：HTTP 入口、路由分派、靜態檔案與 SPA fallback。
 - `src/lib/http.js`、`src/lib/assets.js`：靜態檔依 `Accept-Encoding` 回傳 Brotli 或 gzip，附 ETag 並支援 304。首頁輸出時把 `/assets/`、`/vendor/` 網址的 `?v=` 換成內容雜湊，版本相符的網址快取一年；`app/i18n.js` 的版本同時涵蓋 `public/locales/`。首頁另寫入 import map 與 `modulepreload`，把 `public/assets/app/` 每個模組對應到附雜湊的網址，模組之間照常用相對路徑匯入；這段內嵌的 import map 由當次回應的 CSP 以 SHA-256 雜湊放行。`index.html` 與 `src/server.js` 插入的網址不寫 `?v=`，由伺服器補上；只有前端自行建立的網址（例如品牌圖片）沒有雜湊，會在一小時內重新驗證。SweetAlert2 的 JS 與 CSS 寫在 `index.html` 的 `<template id="dash-dialog-assets">`，網址同樣由伺服器補上版本，不會擋住第一次繪製；`app/dialogs.js` 在頁面畫好後，於瀏覽器閒置或第一次按鍵、點擊時載入它們。對話框若更早開啟就等載入完成，提示訊息最多等 1.5 秒；載入失敗時改用瀏覽器內建對話框與簡易提示，下次開啟再重試。
-- `src/db.js`：共用 schema、migration、初始資料與資料存取函式。`src/database/` 提供 SQLite 與 MySQL 連線及 SQL 差異處理。
+- `src/db.js`：共用 schema、migration、初始資料與資料存取函式。`src/database/` 提供 SQLite 與 MySQL 連線及 SQL 差異處理。MariaDB 使用同一個 `mysql` 驅動，連線時依版本辨識。
 - `src/services/auth.js`：Session、CSRF、登入狀態。
 - `src/services/discord.js`：Discord OAuth2 與 Bot API 請求。Bot 請求失敗時丟出帶有 `kind` 的錯誤，訊息不含 token。
 - `src/services/loginRules.js`：登入規則的判斷，不讀環境變數、資料庫或網路。`resolveRules` 由設定推算規則、來源、錯誤與警告，`decide` 依規則和 Discord 查詢結果決定放行或拒絕，`accountState` 是帳號狀態的共用定義。
@@ -48,6 +48,8 @@
 ## 資料層
 
 資料層的函式都回傳 Promise，呼叫時要 `await`。SQLite 使用 `node:sqlite`，一次執行一個查詢或一筆交易；MySQL 由 mysql2 在主執行緒非同步執行，等待資料庫時仍可處理其他請求；連線池最多 `MYSQL_POOL_SIZE` 條（預設 10），交易以外的查詢取用任一條空閒連線，不必等交易結束。寫入交易統一使用 `src/database/transaction.js`，在 `src/db.js` 之外組合多個資料函式時用 `db.atomic()`：最外層在讀取前先取得寫入鎖（SQLite 的 `BEGIN IMMEDIATE`、MySQL 的 Dash advisory lock），同一程序的交易依序執行。交易以 AsyncLocalStorage 追蹤，動作中 `await` 之後的查詢仍在同一筆交易內；內層呼叫改用 savepoint，所以需要交易的資料函式可以在 API 交易中呼叫，失敗時一起回復。先讀取再依結果寫回的步驟必須放在交易內，否則兩個請求可能在 `await` 之間交錯而互相覆蓋。交易內不要呼叫外部服務，交易結束前其他寫入都要等待。
+
+MariaDB 和 MySQL 有兩處不同，都由 `src/database/` 處理。新增或更新同一列的語法，MySQL 用 `AS incoming`，MariaDB 用 `VALUES()`；SQL 一律寫成 SQLite 的 `ON CONFLICT … excluded.`，由 `mysqlQuery()` 轉換。MariaDB 11.6.2 起預設拒絕寫入交易開始後被別人改過的列，Dash 在每條連線關閉 `innodb_snapshot_isolation`，讓行為和 MySQL 相同。
 
 刪除伺服器時移除本機的 `server_records` 紀錄。`user_log` 依 `log_retention_days` 清理，預設保留 90 天。`redeem_log` 用來防止同一帳號重複兌換，不受保留天數影響，只在代碼本身被刪除時一起移除。
 

@@ -5,7 +5,7 @@ description: 按任務查找開發入口、會員與管理員分區設計、AI �
 tags: [overview, quickstart, architecture, navigation, design, workflow]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T14:57:07.259Z
+    at: 2027-01-01T16:00:56.117Z
 sources:
   - id: openwiki-source-5f54d12d1c36eab1c81a9b6d
     resource: repo://.github/copilot-instructions.md
@@ -87,12 +87,12 @@ sources:
     resource: repo://tests/preview.js
   - id: openwiki-source-afb971ab49966d14a27bb568
     resource: repo://tests/visual-review.js
-generated: { by: "claude-code", at: "2026-12-31T14:57:07.259Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
 ---
 
 # SCResDash 專案快速導覽
 
-SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板。使用者透過 Discord 登入，查看配額、以代幣擴充資源、兌換代碼並建立／管理伺服器；管理員維護站點設定、使用者、目錄、價格、代碼、日誌與伺服器。Pterodactyl 或 Pelican 面板管理託管資源，SCResDash 的狀態保存在 SQLite 或 MySQL。
+SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板。使用者透過 Discord 登入，查看配額、以代幣擴充資源、兌換代碼並建立／管理伺服器；管理員維護站點設定、使用者、目錄、價格、代碼、日誌與伺服器。Pterodactyl 或 Pelican 面板管理託管資源，SCResDash 的狀態保存在 SQLite、MySQL 或 MariaDB。
 
 此 Wiki 是從目前儲存庫原始碼與測試建立的繁體中文導覽。程式與測試仍是實際行為依據；文件不代表已驗證真實 Discord、面板連線或正式站點。
 
@@ -130,7 +130,7 @@ SpeedCloud Resource Dashboard（SCResDash）是免費託管服務的資源面板
 
 正式版的部署封包 `dash.tar.gz` 直接展開程式檔案。建置指南從 GitHub Releases 下載最新正式版，直接解壓至 `/var/www/scresdash`，詳見[安裝步驟](../docs/setup/getting-started.md)。v0.7.0 及更早版本須先[手動更新](../docs/RELEASE.md#後續版本更新)至支援新格式的版本。
 
-SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite 或 MySQL，`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki、Playwright Core 和 TypeScript 分別用於 Markdown 連結檢查、文件維護、瀏覽器驗收與前端型別檢查，均為開發相依套件。
+SCResDash 的 npm 套件名稱是 `scresdash`，要求 Node.js 24 以上。`package.json` 使用 CommonJS，`npm start` 執行 `src/server.js`。後端使用內建 HTTP，資料層可選 SQLite、MySQL 8.0.19 以上或 MariaDB 10.6 以上（v1.2.0 起），`public/` 是直接提供的靜態 SPA，沒有前端 build 階段。marked、OpenWiki、Playwright Core 和 TypeScript 分別用於 Markdown 連結檢查、文件維護、瀏覽器驗收與前端型別檢查，均為開發相依套件。
 
 架設站點時，在專案根目錄安裝相依並執行新站設定：
 
@@ -143,7 +143,7 @@ npm run setup
 
 只看介面或改前端時，不需要設定站點，`npm run ui:preview` 會以隔離資料啟動預覽。站長文件從[建置指南](../docs/SETUP.md)開始，另有單頁的[英文版](../docs/SETUP.en.md)，兩者的指令要一致。手動更新、備份與換回舊版見 [RELEASE](../docs/RELEASE.md)。
 
-常用驗證是 `npm run check`、`npm run typecheck`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前四項，再以發布封包的內容測一次，並用全新的 MySQL 8 [照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。`check:docs` 也檢查規則檔、代理設定與程式裡寫到的文件路徑。測試涵蓋 API、帳號、兩種面板的 payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
+常用驗證是 `npm run check`、`npm run typecheck`、`npm test`、`npm run check:docs`、`git diff --check`，開往 `main` 的 PR 與 `main` 推送也會由 CI 執行前四項，再以發布封包的內容測一次，在 MySQL 與 MariaDB 各跑一次完整測試，並用全新的 MySQL 8 與 MariaDB 各[照文件安裝一次](operations/setup-testing-and-wiki.md#全新-mysql-8-安裝檢查)。`check:docs` 也檢查規則檔、代理設定與程式裡寫到的文件路徑。測試涵蓋 API、帳號、兩種面板的 payload、面板綁定與品牌設定；不等同正式環境或所有 UI 流程完整驗收。分支、預覽、驗證與 PR 的步驟見[貢獻指南](../CONTRIBUTING.md)。
 
 ## 理解系統的三個邊界
 
@@ -160,7 +160,7 @@ npm run setup
 | `src/server.js`、`src/env.js` | 啟動、認證路由、HTTP 分派、目前工作目錄與執行設定 |
 | `src/api.js`、`src/lib/router.js`、`src/lib/rateLimit.js` | 瀏覽器 API 的路由表、會員與管理員權限、限流與穩定錯誤代碼；`inMemberQueue()` 讓同一會員的伺服器請求依序處理，`assertShownPrice()` 在扣款前核對畫面金額 |
 | `src/db.js`、`src/database/transaction.js` | 配額、兌換碼、後台清單的伺服器端分頁與巢狀交易；資料層 API 全部回傳 Promise，先讀後寫的函式包在交易裡 |
-| `src/database/connection.js`、`sqlite.js`、`mysql.js` | 兩種資料庫共用的非同步介面與交易排隊、SQLite 單一連線、MySQL 連線池（`MYSQL_POOL_SIZE`）、斷線後的重連規則，以及交易中斷線的處理 |
+| `src/database/connection.js`、`sqlite.js`、`mysql.js` | 各資料庫共用的非同步介面與交易排隊、SQLite 單一連線、MySQL 與 MariaDB 連線池（`MYSQL_POOL_SIZE`）、斷線後的重連規則，以及交易中斷線的處理。新增或更新用 SQLite 語法撰寫，見[MySQL 與 MariaDB 的差異](architecture/runtime-and-data.md#mysql-與-mariadb-的差異) |
 | `src/services/update/`、`scripts/release-key.js` | `dash.tar.gz` 來源與驗證、信任公鑰、備份、切換、試啟動與重啟 |
 | `src/services/auth.js`、`discord.js`、`panelAccounts.js` | session、OAuth、社群與初始憑證交付 |
 | `src/services/loginRules.js`、`loginSettings.js`、`discordCheck.js`、`scripts/login-rules.js` | 登入規則的判斷、後台儲存、Discord 設定檢查與主機救援；帳號狀態的定義也在 `loginRules.js`，`db.listAdminUserPage()` 以 SQL 重複同一條件 |

@@ -5,7 +5,7 @@ description: 環境設定、貢獻與 PR 驗證、CI、AI 開發工作流、隔�
 tags: [operations, setup, testing, visual-review, release, openwiki]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T14:57:07.259Z
+    at: 2027-01-01T16:00:56.117Z
 sources:
   - id: openwiki-source-3c099d9af7cba6b30d6eaf07
     resource: repo://.gitattributes
@@ -135,7 +135,7 @@ sources:
     resource: repo://tests/visual-review.js
   - id: openwiki-source-3d3d5808278d87491f210c1a
     resource: repo://tests/wiki-status.test.js
-generated: { by: "claude-code", at: "2026-12-31T14:57:07.259Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
 ---
 
 # 安裝、開發驗收與 Wiki 維護
@@ -167,7 +167,8 @@ v1.0.0 與更早的版本沒有這個切換，仍要加上 `sudo -u dash`。另�
 - 每完成一部分就儲存 `.env`。中途按 Ctrl+C 後重跑同一個指令，會略過已完成的部分。
 - Discord 與資料庫的答案先由另一個程序執行 `scripts/setup-check.js --json`，以 Dash 實際使用的程式檢查；面板則使用[面板精靈](#面板帳號與資料遷移)的偵測。不正確時說明原因並重新詢問，通過才儲存。
 - 新站設為正式模式並產生固定的 Session 金鑰，`LISTEN_HOST` 沿用 `.env.example` 的 `127.0.0.1`。已有的 `.env` 保留其他設定。
-- 資料庫不存在或是空的就初始化，已有 Dash 資料時保留沿用。MySQL 裡還沒有該資料庫時，檢查會改連 `information_schema` 確認伺服器與帳號可用，再由設定建立資料庫，因此站長只需先建立帳號。MariaDB、8.0.19 之前的 MySQL，以及放著其他程式資料表的資料庫會被拒絕。
+- 資料庫不存在或是空的就初始化，已有 Dash 資料時保留沿用。MySQL 裡還沒有該資料庫時，檢查會改連 `information_schema` 確認伺服器與帳號可用，再由設定建立資料庫，因此站長只需先建立帳號。8.0.19 之前的 MySQL、10.6 之前的 MariaDB，以及放著其他程式資料表的資料庫會被拒絕。
+- v1.1.1 與更早的版本拒絕所有 MariaDB，所以站長文件註明 MariaDB 要從 v1.2.0 開始使用。下一版改用其他版號時，要一起修改 README、`docs/SETUP.en.md` 與 `docs/setup/configuration.md`。
 
 ### 設定檢查與服務檔
 
@@ -189,13 +190,15 @@ v1.0.0 與更早的版本沒有這個切換，仍要加上 `sudo -u dash`。另�
 
 `SESSION_SECRET` 缺省時每次啟動會隨機生成，影響 session 驗證與待確認面板憑證解密。面板 URL 或 key 不完整時，非正式環境使用 mock mode，正式環境拒絕建立伺服器；「HTTP 能啟動」不是正式面板可用的證明。
 
-`npm run environment:database` 可選 SQLite 或 MySQL。前者詢問檔案路徑，後者詢問主機、埠、資料庫、使用者、隱藏的密碼、TLS 與連線數（`MYSQL_POOL_SIZE`，預設 10，範圍 1–100）。最後預設略過初始化，只儲存 `.env`。搬遷或匯入好了就選否，Dash 下次啟動會檢查既有 schema 與面板綁定。明確選是會執行 `db:init`，亦可日後獨立執行。
+`npm run environment:database` 可選 SQLite 或 MySQL，MariaDB 也選 MySQL，設定同樣是 `DATABASE_DRIVER=mysql` 與 `MYSQL_*`。前者詢問檔案路徑，後者詢問主機、埠、資料庫、使用者、隱藏的密碼、TLS 與連線數（`MYSQL_POOL_SIZE`，預設 10，範圍 1–100）。最後預設略過初始化，只儲存 `.env`。搬遷或匯入好了就選否，Dash 下次啟動會檢查既有 schema 與面板綁定。明確選是會執行 `db:init`，亦可日後獨立執行。
+
+站長在設定前先用 root 執行 `mysql` 開啟主控台，再建立 `dash` 帳號，兩種資料庫的指令相同。[資料庫步驟](../../docs/setup/configuration.md#mysql)依畫面結果說明：已有資料庫就沿用；找不到指令時，面板用 Docker 架設的主機改選 SQLite，其他主機以 `apt install -y --no-remove mariadb-server` 安裝。不要改成安裝 `mysql-server`，它會移除主機上的 MariaDB，讓面板停擺。程式內部的差異見[MySQL 與 MariaDB 的差異](../architecture/runtime-and-data.md#mysql-與-mariadb-的差異)。
 
 MySQL 主機是 `localhost`、`127.0.0.0/8` 或 `::1` 且未開 TLS 時，Dash 會允許向 MySQL 取得驗證公鑰，因此本機 MySQL 8 在首次登入與 MySQL 重啟後都能連線，不必自備憑證。遠端連線必須使用 TLS；遠端未開 TLS 時出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，請依 [MySQL 設定](../../docs/setup/configuration.md#mysql) 啟用 TLS 並核對主機名稱與憑證。所有 MySQL 連線選項都由 `src/database/mysqlOptions.js` 產生，Dash 程序內由 `src/database/mysql.js` 以 mysql2 的 Promise API 連線，測試 fixture 也使用同一組選項。
 
 Dash 最多同時開 `MYSQL_POOL_SIZE` 條 MySQL 連線，讀取可以同時進行，寫入交易仍依序執行。MySQL 的 `max_connections` 較小或多個服務共用同一台 MySQL 時，可調低這個值，見[資料層 API 與交易](../architecture/runtime-and-data.md#資料層-api-與交易)。
 
-MySQL 和 Dash 在同一台主機時，`setup:service` 產生的服務檔會在 `Wants=` 與 `After=` 加上 `mysql.service`。不要用 `Requires=`，否則 MySQL 套件更新時會連 Dash 一起停止，而且不會自動恢復。MySQL 重開後，Dash 在下一個請求[自動重連](../architecture/runtime-and-data.md#mysql-斷線後的重連)。設定見[系統服務](../../docs/setup/service.md)。
+MySQL 或 MariaDB 和 Dash 在同一台主機時，`setup:service` 產生的服務檔會在 `Wants=` 與 `After=` 加上 `mysql.service`，兩種資料庫都用這個名稱。不要用 `Requires=`，否則 MySQL 套件更新時會連 Dash 一起停止，而且不會自動恢復。MySQL 重開後，Dash 在下一個請求[自動重連](../architecture/runtime-and-data.md#mysql-斷線後的重連)。設定見[系統服務](../../docs/setup/service.md)。
 
 預設 SQLite 路徑是 `data/dash.sqlite`。舊有 SQLite 設定缺少 `DATABASE_AUTO_INIT` 時沿用自動初始化。完整步驟見 [建置指南](../../docs/SETUP.md)。
 
@@ -211,7 +214,7 @@ MySQL 和 Dash 在同一台主機時，`setup:service` 產生的服務檔會在 
 
 ## 無法登入時的主機指令
 
-登入規則對管理員同樣有效。Bot 失效等情況讓所有人都無法登入時，在 Dash 目錄以執行服務的帳號使用以下指令，SQLite 與 MySQL 都適用。
+登入規則對管理員同樣有效。Bot 失效等情況讓所有人都無法登入時，在 Dash 目錄以執行服務的帳號使用以下指令，三種資料庫都適用。
 
 | 指令 | 作用 |
 | --- | --- |
@@ -237,7 +240,7 @@ git diff --check
 
 [貢獻指南](../../CONTRIBUTING.md)以外部貢獻者為主：先 fork 並 clone 自己的 fork，有寫入權限的人可以直接 clone 原始儲存庫，再開分支、以 `npm run ui:preview` 在隔離資料上預覽（埠號 3110 被占用時加上 `--port 0`），送出前執行上面五項檢查；受本機環境限制時需記錄實際跑過的項目與原因。修改設定、操作或 API 契約時同步更新人工文件，OpenWiki 生成頁與 Claims 則在合併到 `main` 後由負責的本機 agent 依影響更新。PR 依 [PR 範本](../../.github/pull_request_template.md)說明變更目的與範圍、驗證結果及審查重點，UI 變更另附路由、角色、尺寸與畫面。問題回報與功能建議使用 `.github/ISSUE_TEMPLATE/` 的表單，安全漏洞改走私下回報。
 
-`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 依序執行 `npm ci`、`npm run check`、`npm run typecheck`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。最後再用 `git archive` 取出發布封包的內容，執行 `npm ci --omit=dev` 與 `npm test`。封包沒有 `docs/`、`contributing/`、開發用腳本與開發相依，所以讀取這些檔案的測試要在檔案不存在時略過，否則這一步會失敗。同一個 PR 有新提交時取消舊的執行，`main` 的每個提交都會跑完。這些測試使用內建的隔離 SQLite。另一個工作「全新 MySQL 8 安裝」執行下述的安裝檢查。完整的 MySQL 測試、真實 Discord／託管面板與視覺驗收不在 CI 中，需依影響另行記錄。
+`.github/workflows/ci.yml` 在開往 `main` 的 PR 與 `main` 推送時，以 Node.js 24 依序執行 `npm ci`、`npm run check`、`npm run typecheck`、`npm test` 與 `npm run check:docs`，工作流權限只有 `contents: read`。最後再用 `git archive` 取出發布封包的內容，執行 `npm ci --omit=dev` 與 `npm test`。封包沒有 `docs/`、`contributing/`、開發用腳本與開發相依，所以讀取這些檔案的測試要在檔案不存在時略過，否則這一步會失敗。同一個 PR 有新提交時取消舊的執行，`main` 的每個提交都會跑完。這些測試使用內建的隔離 SQLite。另外兩組工作在真實的資料庫上執行：「自動測試」以 `DASH_TEST_MYSQL=1` 在 `mysql:8.4`、`mariadb:10.6` 與 `mariadb:11.8` 各跑一次 `npm test`，「全新 MySQL 8 安裝」與「全新 MariaDB 安裝」執行下述的安裝檢查。真實 Discord／託管面板與視覺驗收不在 CI 中，需依影響另行記錄。
 
 `.github/dependabot.yml` 每月檢查 npm 與 GitHub Actions 的更新，只開合併成組的 PR。`openwiki` 不在自動更新內，因為 wiki 由同一版產生與檢查，升級時要一起重跑。
 
@@ -267,26 +270,26 @@ git diff --check
 | `redeem.test.js` | 兌換後入帳、日誌與回應的數量一致，日誌說明能解析回獲得內容，舊紀錄不猜測數量 |
 | `logout.test.js` | 登出需要 POST 與 CSRF token、GET 不登出、跨站 POST 不清除 cookie |
 | `db-transaction.test.js` | 交易提交與回復、savepoint、交易輪流執行、`await` 後仍在同一交易、只能經 `transaction()` 開始或結束交易 |
-| `mysql-reconnect.test.js` | MySQL 斷線後哪些指令會重做一次、寫入不重送、交易整筆失敗，以及連線池讓讀取不必等交易 |
+| `mysql-reconnect.test.js` | MySQL 斷線後哪些指令會重做一次、寫入不重送、交易整筆失敗、連線池讓讀取不必等交易，以及每條 MariaDB 連線都調整成和 MySQL 相同的行為 |
 | `html-template.test.js` | 前端 `html` 樣板的跳脫、原樣插入、空值與字串轉換 |
 | `wiki-status.test.js` | 變更基準、忽略規則、跨 worktree 中斷偵測、未提交 Wiki 的提示、引用檢查與發版檢查 |
 
-相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離 MySQL 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
+相關測試使用臨時 SQLite、環境覆寫與模擬上游。API、面板登入、MySQL 初始化及備份還原可用 `DASH_TEST_MYSQL=1` 對隔離的 MySQL 或 MariaDB 驗證；HTTP 測試會建立 localhost listener。若執行環境封鎖本機連線而出現 `connect EACCES 127.0.0.1`，應先處理執行權限，再判讀為產品失敗。這些測試不會驗證 live Discord、live hosting panel、公開網路或完整瀏覽器排版。
 
 ### 全新 MySQL 8 安裝檢查
 
-`npm run release:check-install` 執行 `scripts/check-fresh-install.js`，確認新站照文件裝得起來。MySQL 8 會記住登入過的帳號並略過部分驗證，沿用舊帳號測不出第一次連線的問題，所以每次都用全新的 `mysql:8.4` 容器與帳號。
+`npm run release:check-install` 執行 `scripts/check-fresh-install.js`，確認新站照文件裝得起來。MySQL 8 會記住登入過的帳號並略過部分驗證，沿用舊帳號測不出第一次連線的問題，所以每次都用全新的容器與帳號，預設是 `mysql:8.4`，加上 `--image mariadb:11.8` 可改測 MariaDB。
 
 1. CI 會從 `HEAD` 打包、列印 SHA-256，再以 `--archive` 指定該封包，供發布者比對。手動執行時預設從目前的 `HEAD` 打包，也可用 `--ref <標籤或提交>` 或 `--archive <dash.tar.gz>` 指定，再執行 `npm ci --omit=dev`。
-2. 執行 `docs/setup/configuration.md` 裡的 MySQL 建立指令。文件的指令改變時檢查會失敗，提醒同步調整腳本。
+2. 執行 `docs/setup/configuration.md` 裡「MySQL」標題下第一段 SQL 的帳號建立指令。標題或指令改變時檢查會失敗，提醒同步調整腳本。
 3. 寫入站點自己的 `.env`、執行 `db:init` 並啟動 Dash。
-4. 重開 MySQL 兩次，確認重開後的第一個寫入與第一個讀取都成功，且原本的 session 仍在。
+4. 重開資料庫兩次，確認重開後的第一個寫入與第一個讀取都成功，且原本的 session 仍在。
 
 只支援 Linux，需要 Docker、Git、tar 與 npm。結束、失敗或被中斷時都會刪除容器與暫存目錄，不碰現有的 `.env`、資料庫與服務。
 
 ### 發布前升級檢查
 
-`npm run release:check-upgrade -- --archive <dash.tar.gz>` 執行 `scripts/check-upgrade.js`，在發布前確認既有站點能更新到簽好的封包。封包旁要有 `dash.tar.gz.sig`。`--from` 預設下載 GitHub 上最新的正式版，`--database` 預設 SQLite 與 MySQL 都測。
+`npm run release:check-upgrade -- --archive <dash.tar.gz>` 執行 `scripts/check-upgrade.js`，在發布前確認既有站點能更新到簽好的封包。封包旁要有 `dash.tar.gz.sig`。`--from` 預設下載 GitHub 上最新的正式版，`--database` 預設 SQLite 與 MySQL 都測，還不含 MariaDB，因為 v1.1.1 以前的版本不支援，無法當作更新的起點。
 
 1. 解壓上一版、安裝相依套件、建立資料庫與測試資料，再用 `setup:service` 產生的服務檔由 systemd 啟動。
 2. 用管理員的登入工作階段呼叫後台更新按鈕使用的 API，讓上一版自己下載、驗證、備份、替換並重新啟動。`scripts/local-release-source.js` 以 `--require` 載入，只取代 GitHub 對正確儲存庫、版本標籤與資產的回應，其他位址回 404。
@@ -350,9 +353,9 @@ Dash 的 [Git 工作約定](../../AGENTS.md#git-workflow-for-dash) 適用於每�
 
 目前版本以 `package.json` 為準，各版的變更寫在 [docs/releases/](../../docs/releases/)。發布者在調整版號前執行 `npm run wiki:status -- --strict`，補齊後再依[發布流程](../../contributing/PUBLISHING.md)從標籤打包。部署封包排除開發工具設定、`docs/`、`contributing/` 與 Wiki。簽署前封包須通過[全新安裝檢查](#全新-mysql-8-安裝檢查)，簽署後、發布前須通過[發布前升級檢查](#發布前升級檢查)。發布時附上 `dash.tar.gz`、`dash.tar.gz.sig` 與 `dash.tar.gz.sha256`。v0.7.0 及更早版本須手動更新到支援新格式的版本一次。簽署時的 Wiki 提醒不會阻止簽署。詳見[一鍵更新與發版簽章](one-click-update.md)。
 
-手動更新到加入登入規則的版本時，MySQL 站與 `DATABASE_AUTO_INIT=false` 的 SQLite 站要在啟動新版前執行 `npm run db:init`，否則啟動會因 schema 過舊而停止。一鍵更新會自動執行。還原到不支援後台登入規則的版本時，舊版只讀 `.env`，要先確認其中的登入設定符合需要。
+手動更新到加入登入規則的版本時，MySQL、MariaDB 站與 `DATABASE_AUTO_INIT=false` 的 SQLite 站要在啟動新版前執行 `npm run db:init`，否則啟動會因 schema 過舊而停止。一鍵更新會自動執行。還原到不支援後台登入規則的版本時，舊版只讀 `.env`，要先確認其中的登入設定符合需要。
 
-手動更新的指令在[版本安裝與更新](../../docs/RELEASE.md#後續版本更新)，所有站點都用 `curl` 下載封包，早期用 `git clone` 安裝的站點步驟相同。停站後複製整個安裝目錄作為備份，再原地解壓新版，`.env` 與 `data/` 會保留，步驟見[一鍵更新與發版簽章](one-click-update.md#失敗時如何處理)。MySQL 與放在安裝目錄以外的 SQLite 要另外備份，SQLite 連同當時存在的 WAL／SHM 檔。`db:init` 除了補欄位，也會清理過期日誌、已刪除伺服器的紀錄與孤立的兌換紀錄。換回備份的資料夾只會還原放在裡面的 SQLite，MySQL 與外置 SQLite 要用備份還原。不要只改 provider／URL 當作面板遷移。
+手動更新的指令在[版本安裝與更新](../../docs/RELEASE.md#後續版本更新)，所有站點都用 `curl` 下載封包，早期用 `git clone` 安裝的站點步驟相同。停站後複製整個安裝目錄作為備份，再原地解壓新版，`.env` 與 `data/` 會保留，步驟見[一鍵更新與發版簽章](one-click-update.md#失敗時如何處理)。MySQL、MariaDB 與放在安裝目錄以外的 SQLite 要另外備份，SQLite 連同當時存在的 WAL／SHM 檔。`db:init` 除了補欄位，也會清理過期日誌、已刪除伺服器的紀錄與孤立的兌換紀錄。換回備份的資料夾只會還原放在裡面的 SQLite，其他資料庫與外置 SQLite 要用備份還原。不要只改 provider／URL 當作面板遷移。
 
 ## 安裝與使用 OpenWiki
 

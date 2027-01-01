@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: 執行架構與資料所有權
-description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來源、SQLite 或 MySQL 共用連線、共用交易 helper，以及本地交易和遠端面板操作的邊界。
-tags: [architecture, runtime, sqlite, mysql, configuration, persistence, transactions]
+description: Dash 的啟動順序、一鍵更新的試啟動模式、設定來源、SQLite、MySQL 或 MariaDB 的共用連線、共用交易 helper，以及本地交易和遠端面板操作的邊界。
+tags: [architecture, runtime, sqlite, mysql, mariadb, configuration, persistence, transactions]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:16:43.114Z
+    at: 2027-01-01T16:00:56.117Z
 sources:
   - id: openwiki-source-cc5abd187cb86d9bc064190b
     resource: repo://docs/PLUGINS.md
@@ -57,6 +57,8 @@ sources:
     resource: repo://src/services/plugins.js
   - id: openwiki-source-80dd8555eb88c281b08eb728
     resource: repo://src/services/update/index.js
+  - id: openwiki-source-03646104c7b44c70f17e5417
+    resource: repo://tests/admin-lists.test.js
   - id: openwiki-source-1e230fa0c6b868fa6e3db5f8
     resource: repo://tests/branding-settings.test.js
   - id: openwiki-source-d9fd709f84f72c0ebc81d5c0
@@ -67,6 +69,8 @@ sources:
     resource: repo://tests/mysql-fault-server.js
   - id: openwiki-source-74bf1786e945a3ac230b5eda
     resource: repo://tests/mysql-reconnect.test.js
+  - id: openwiki-source-2ef2e325f77fe92fae6c9de4
+    resource: repo://tests/mysql.test.js
   - id: openwiki-source-7329c62c037f90f714e8cba5
     resource: repo://tests/panel-env.test.js
   - id: openwiki-source-aab2ac119f73d1a651428f79
@@ -75,7 +79,7 @@ sources:
     resource: repo://tests/setup.test.js
   - id: openwiki-source-b53f980383a5ac7dffff99f0
     resource: repo://tests/site-defaults.test.js
-generated: { by: "claude-code", at: "2026-12-31T14:57:07.259Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
 ---
 
 # 執行架構與資料所有權
@@ -131,6 +135,15 @@ HTTP 開始監聽後，服務先建立放站點圖片的 `data/images/`（建立
 SQLite 開啟 foreign keys 與 busy timeout，初始化時啟用 WAL。MySQL 在同一個程序裡用 mysql2 的 Promise API 連線，並以共用 schema 建立 InnoDB 資料表；第一條連線在啟動時建立，位址或密碼錯誤會在啟動時就回報。連線選項統一由 `src/database/mysqlOptions.js` 產生：未開 TLS 時，只有 `localhost`、`127.0.0.0/8` 或 `::1` 會允許向 MySQL 取得驗證公鑰，讓 MySQL 8 的 `caching_sha2_password` 在首次登入與 MySQL 重啟後仍能連線；遠端主機須使用 TLS。資料層的 API 全部回傳 Promise，等待 MySQL 回應時不會擋住同一程序的其他請求，見[資料層 API 與交易](#資料層-api-與交易)。
 
 `DATABASE_AUTO_INIT` 未設定時，SQLite 預設初始化、MySQL 預設只檢查。初始化會建立資料表、套用 migrations、寫入缺少的預設資料，並清理已刪除的伺服器紀錄、孤立兌換紀錄、過期日誌、過期的待確認憑證與過期 sessions。示範 Egg 與節點只在非正式環境的資料庫第一次建立時寫入，刪除後不會因重新啟動或更新再出現，程式也不內建兌換碼。停用時只確認資料表、登入需要的欄位（`users.discord_username` 與 `config` 的三個登入規則欄位）、站點設定與面板綁定存在，不建立、不寫入預設值也不清理。缺少這些欄位時啟動就失敗並提示執行 `npm run db:init`，不會等到登入才出錯；MySQL 站與停用自動初始化的 SQLite 站手動升級時要自行執行，一鍵更新會自動執行。新增的登入規則欄位是空的，升級後規則不變。初始化也會執行一次 `removed-bundled-images` 遷移：站點設定的圖示、標誌、側邊欄標誌或背景若仍指向已不隨附的內建圖片，圖示改為預設雲朵，標誌改為空字串，由前端顯示網站圖示與站名。不要把初始化當成唯讀檢查，它會遷移與清理指定的資料庫。
+
+### MySQL 與 MariaDB 的差異
+
+`DATABASE_DRIVER=mysql` 可以連到 MySQL 或 MariaDB，兩者共用同一個驅動、設定與 schema，本頁寫 MySQL 的地方也適用於 MariaDB。[安裝檢查](../operations/setup-testing-and-wiki.md)接受 MySQL 8.0.19 以上與 MariaDB 10.6 以上。Dash 在第一條連線用 `SELECT VERSION()` 辨識伺服器，之後的連線沿用結果，只有以下幾點不同：
+
+- **新增或更新：** 程式一律寫 SQLite 的 `ON CONFLICT(欄位) DO UPDATE SET` 與 `excluded.欄位`，由 `src/database/mysqlSql.js` 的 `mysqlQuery()` 轉換。MySQL 用 `AS incoming` 別名，MariaDB 不接受這個寫法，改用 `VALUES(欄位)`。不要直接寫 `AS incoming` 或 `ON DUPLICATE KEY UPDATE`。
+- **交易隔離：** MariaDB 11.6.2 起預設開啟 `innodb_snapshot_isolation`，交易要寫入的列若在第一次讀取後被別人改過，會以 `ER_CHECKREAD` 失敗，MySQL 則會寫入最新的列。Dash 在每條 MariaDB 連線關閉它，沒有這個變數的舊版本略過。
+
+兩者執行 `ON DUPLICATE KEY UPDATE` 時都由左到右賦值，後面的運算式會讀到已更新的欄位，SQLite 則一律讀到舊值。需要比較舊值的欄位要排在前面，例如 `upsertNodeFromPanel()` 先決定 `display_name`，再更新 `name`。
 
 ### MySQL 斷線後的重連
 
