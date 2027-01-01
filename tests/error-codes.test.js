@@ -54,7 +54,7 @@ test('every sign-in rule problem, check result and refusal is explained in each 
     ...['guild_required', ...refusals].map(reason => `login.error.${reason}.title`),
     ...codes('src/services/loginSettings.js', /'(open|self_[a-z]+)'/g).map(item => `admin.discord.rules.confirm.${item}`),
   ];
-  assert.ok(pushed('errors').length === 5 && pushed('warnings').length === 2 && reasons.length === 10 && refusals.includes('login_rules_invalid'));
+  assert.ok(pushed('errors').length === 5 && pushed('warnings').length === 2 && reasons.length === 11 && refusals.includes('login_rules_invalid'));
   for (const lang of ['zh-TW', 'en-US']) {
     const bundle = messages(lang);
     assert.deepEqual(keys.filter(key => !bundle[key]), [], lang);

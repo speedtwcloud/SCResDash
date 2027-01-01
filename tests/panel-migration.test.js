@@ -62,6 +62,8 @@ async function fixture(t, provider = 'pelican') {
     state.requests.push({ path: url.pathname, method, body });
     if (body) for (const field of ['password', 'root_admin', 'roles']) assert.equal(Object.hasOwn(body, field), false);
     const endpoint = url.pathname.replace('/api/application', '');
+    // Every second request comes too soon and succeeds when it is repeated.
+    if (state.limited && state.requests.length % 2) return new Response('{"message":"Too Many Attempts."}', { status: 429, headers: { 'Retry-After': '7' } });
     if (endpoint === '/eggs' || endpoint === '/nests') {
       const exists = endpoint === (state.provider === 'pelican' || state.panelVersion === 2 ? '/eggs' : '/nests');
       return exists ? json({ data: [] }) : json({}, 404);
@@ -124,6 +126,37 @@ test('Pelican preflight is read-only and apply remaps verified IDs, preserves re
   await db.close();
   // A repeated run does not rewrite already correct accounts.
   assert.equal((await prepare(f)).users.some((item) => item.update), false);
+});
+
+test('a migration waits when the panel limits requests, and gives up when it never stops', async (t) => {
+  const f = await fixture(t);
+  const waits = [];
+  f.config.wait = async (seconds) => { waits.push(seconds); };
+  f.state.limited = true;
+  await migration.applyMigration(f.databasePath, await prepare(f), backupDir(f));
+  assert.ok(waits.length > 5 && waits.every((seconds) => seconds === 7), String(waits));
+  const actual = await migration.readSnapshot(f.databasePath);
+  assert.deepEqual(actual.users.map((item) => item.panel_id), [11, 12]);
+
+  // Ctrl+C counts before the next request, not after the last one.
+  const sent = f.state.requests.length;
+  let asked = 0;
+  await assert.rejects(migration.detectPanel({ ...f.config, assertActive: () => { if (asked++) throw new Error('stopped'); } }), /^Error: stopped$/);
+  assert.equal(f.state.requests.length, sent + 1);
+
+  waits.length = 0;
+  globalThis.fetch.mock.mockImplementation(async () => new Response('', { status: 429 }));
+  await assert.rejects(prepare(f), { statusCode: 429 });
+  assert.deepEqual(waits, [30, 30]);
+});
+
+test('a page in front of the panel does not decide which panel it is', async (t) => {
+  const f = await fixture(t, 'pterodactyl');
+  f.state.panelVersion = 2;
+  assert.equal(await migration.detectPanel(f.config), 'pterodactyl');
+  const panel = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (input, options) => (new URL(input).pathname.endsWith('/locations') ? new Response('<html>Not found</html>', { status: 404 }) : panel(input, options)));
+  await assert.rejects(migration.detectPanel(f.config), { statusCode: 404 });
 });
 
 test('Pterodactyl detection renames to Discord usernames and stores the Discord ID in last_name', async (t) => {

@@ -27,15 +27,40 @@ test('guild member lookup returns the roles the bot API reports', async () => {
   assert.deepEqual(await discord.fetchGuildMember('333'), { roles: ['222', '999'] });
   assert.equal(requests[0].url, 'https://discord.com/api/v10/guilds/111/members/333');
   assert.equal(requests[0].authorization, 'Bot bot-token');
-  discordAnswers(200, {});
-  assert.deepEqual(await discord.fetchGuildMember('333'), { roles: [] });
+  // Something that is not a member must not count as one.
+  for (const body of [{}, null, [], { roles: null }]) {
+    discordAnswers(200, body);
+    await assert.rejects(discord.fetchGuildMember('333'), { kind: 'unavailable' });
+  }
 });
 
 test('guild member lookup treats Unknown Member as someone outside the guild', async () => {
   discordAnswers(404, { message: 'Unknown Member', code: 10007 });
   assert.equal(await discord.fetchGuildMember('333'), null);
-  discordAnswers(404);
-  assert.equal(await discord.fetchGuildMember('333'), null);
+});
+
+test('a page of something in front of Discord says nothing about the token, the server or the member', async () => {
+  for (const status of [400, 401, 403, 404, 502]) {
+    for (const body of ['', '<html>Attention Required! | Cloudflare</html>']) {
+      globalThis.fetch = async () => new Response(body, { status });
+      await assert.rejects(discord.fetchGuildMember('333'), { kind: 'unavailable' }, `${status} ${body}`);
+      await assert.rejects(discord.fetchGuild(), { kind: 'unavailable' }, `${status} ${body}`);
+    }
+  }
+  for (const [lookup, body] of [['fetchGuild', { id: '111' }], ['fetchGuild', { id: '111', roles: [{ name: 'VIP' }] }], ['fetchBotGuilds', {}], ['fetchApplication', {}]]) {
+    discordAnswers(200, body);
+    await assert.rejects(discord[lookup](), { kind: 'unavailable' }, lookup);
+  }
+});
+
+test('the client ID and secret only count as accepted when Discord issues a token', async () => {
+  for (const [response, expected] of [
+    [() => new Response(JSON.stringify({ access_token: 'unused' })), 'ok'], [() => new Response('<html>Hello</html>'), 'unknown'], [() => new Response('{}'), 'unknown'],
+    [() => new Response(JSON.stringify({ error: 'invalid_client' }), { status: 401 }), 'rejected'], [() => new Response('', { status: 429 }), 'unknown'],
+  ]) {
+    globalThis.fetch = async (_url, options) => { assert.equal(options.redirect, 'error'); return response(); };
+    assert.equal(await discord.checkClient(), expected);
+  }
 });
 
 test('guild member lookup fails when the bot cannot see the guild or its token is rejected', async () => {

@@ -58,6 +58,7 @@
   "admin.discord.check.reason.bot_not_in_guild": "Bot 不在這個社群。請邀請 Bot 加入，並確認 DISCORD_GUILD_ID。",
   "admin.discord.check.reason.guild_id_invalid": "DISCORD_GUILD_ID 不是有效的社群 ID。",
   "admin.discord.check.reason.role_missing": "社群沒有這個身分組。請確認 DISCORD_TERMS_ROLE_ID。",
+  "admin.discord.check.reason.role_unusable": "這個身分組屬於 Bot 或 @everyone，沒有人能通過檢查。請更換 DISCORD_TERMS_ROLE_ID。",
   "admin.discord.check.reason.invite_permission_missing": "Bot 沒有「建立邀請」權限，無法自動加入社群。",
   "admin.discord.check.reason.timeout": "Discord 沒有在時限內回應。",
   "admin.discord.check.reason.network": "無法連線到 Discord。",

@@ -29,6 +29,7 @@ function createPrompts(input = process.stdin, output = process.stdout, cancelled
     }
   };
   return {
+    signal: abort.signal,
     ask: (label) => question(label),
     secret: (label) => question(label, true),
     assertActive: () => { if (abort.signal.aborted) throw new Error(cancelled); },

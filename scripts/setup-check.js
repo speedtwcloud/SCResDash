@@ -15,7 +15,7 @@ const loginSettings = require('../src/services/loginSettings');
 const { panelRequest } = require('../src/services/panelRequest');
 const { openDatabase, tableNames } = require('../src/database');
 const { isLoopbackHost } = require('../src/database/mysqlOptions');
-const { panelProblem, translator } = require('./setup-text');
+const { panelAway, panelProblem, translator } = require('./setup-text');
 const { version } = require('../package.json');
 
 // The documents of the installed version, so they match what this site runs.
@@ -77,14 +77,12 @@ async function discordServers() {
   return { servers: value.map(({ id, name }) => ({ id, name })) };
 }
 
-// For the setup: the roles of the server in DISCORD_GUILD_ID. Members can have the roles of other
-// integrations, such as Server Booster, but not the one of a bot. Discord never lists @everyone,
-// whose ID is that of the server, among the roles of a member.
+// For the setup: the roles of the server in DISCORD_GUILD_ID.
 async function discordRoles() {
   const { value, reason } = await askDiscord(discord.fetchGuild, { not_found: 'bot_not_in_guild', forbidden: 'bot_not_in_guild' });
   if (reason === 'token_invalid') return { problem: t('The bot token no longer works. Press Enter to leave this empty, then enter the new token.') };
   if (reason) return { problem: t('The server’s roles could not be read: {reason}. Enter the role again.', { reason: t(discordCheck.LOG_REASONS[reason]) }) };
-  return { roles: value.roles.map(({ id, name, tags }) => ({ id, name, usable: id !== env.discord.guildId && !tags?.bot_id })) };
+  return { roles: value.roles.map((role) => ({ id: role.id, name: role.name, usable: discordCheck.canBeRequired(role, env.discord.guildId) })) };
 }
 
 const DISCORD_ITEMS = {
@@ -98,7 +96,9 @@ const DISCORD_ITEMS = {
 // Discord lists the registered addresses with the application, but only to its own bot.
 async function redirectItems() {
   if (!env.discord.botToken) return [];
-  const application = await discord.fetchApplication({ timeoutMs: 5000 }).catch(() => null);
+  const { value: application, reason } = await askDiscord(discord.fetchApplication);
+  // A token Discord does not accept is a problem of its own, and only where the rules need the bot.
+  if (reason && reason !== 'token_invalid') return [{ part: 'redirect', ...item('unknown', 'The Redirects were not checked: {reason}.', { reason: t(discordCheck.LOG_REASONS[reason]) }) }];
   if (application?.id !== env.discord.clientId || !Array.isArray(application.redirect_uris) || application.redirect_uris.includes(env.discord.redirectUri)) return [];
   return [{ part: 'redirect', ...item('fail', 'This address is not among the application’s Redirects, so Discord will refuse to sign anyone in. Add it in the Developer Portal under OAuth2: {url}',
     { url: env.discord.redirectUri }, 'https://discord.com/developers/applications') }];
@@ -112,7 +112,7 @@ async function checkDiscord({ ready }) {
   items.push({ part: 'client', ...{
     ok: item('ok', 'Discord accepts the client ID and secret.'),
     rejected: item('fail', 'Discord does not accept the client ID and secret. Copy both again from OAuth2 in the Developer Portal.', {}, fix),
-    unknown: item('unknown', 'Discord could not be reached, so the client ID and secret were not checked.'),
+    unknown: item('unknown', 'Discord gave no usable answer, so the client ID and secret were not checked.'),
   }[client] });
 
   // Rules saved in the admin console win over .env, as they do for a real sign-in.
@@ -134,7 +134,14 @@ async function readDatabase(config) {
   const connection = await openDatabase(config, { readOnly: true });
   try {
     const version = config.driver === 'mysql' ? (await connection.prepare('SELECT VERSION() AS version').get()).version : '';
-    return { version, tables: [...await tableNames(connection)].filter((name) => !name.startsWith('sqlite_')) };
+    const tables = [...await tableNames(connection)].filter((name) => !name.startsWith('sqlite_'));
+    // Dash creates all tables, panel_binding first, before it writes a row. So only a creation that was
+    // interrupted leaves this table and no row at all. Anything else may be a site with data.
+    let interrupted = tables.includes('panel_binding');
+    for (const name of interrupted ? tables : []) {
+      if (await connection.prepare(`SELECT 1 AS found FROM \`${name}\` LIMIT 1`).get()) { interrupted = false; break; }
+    }
+    return { version, tables, interrupted };
   } finally { await connection.close(); }
 }
 
@@ -152,7 +159,8 @@ const MYSQL_REASONS = {
 
 // missing or empty: may be initialized. ready: a Dash database this version can use. outdated: a
 // Dash database that needs db:init. unbound: its accounts belong to another panel than the one in
-// .env. foreign: someone else's tables. unsupported: a server Dash cannot use. unreachable: no answer.
+// .env. partial: Dash started to create it and was interrupted. foreign: someone else's tables.
+// unsupported: a server Dash cannot use. unreachable: no answer.
 async function databaseState() {
   const { database: config } = env;
   if (config.driver === 'sqlite' && !fs.existsSync(config.path)) return { state: 'missing' };
@@ -167,14 +175,17 @@ async function databaseState() {
   } catch (error) {
     return { state: 'unreachable', reason: MYSQL_REASONS[error.code] || error.message };
   }
-  const { tables, version } = found;
+  const { tables, version, interrupted } = found;
   if (unsupportedVersion(version)) return { state: 'unsupported', reason: version };
   if (missing || !tables.length) return { state: missing ? 'missing' : 'empty' };
+  if (interrupted) return { state: 'partial' };
   if (!['config', 'users', 'server_records'].every((name) => tables.includes(name))) return { state: 'foreign' };
   try {
     await db.init({ initialize: false });
     return { state: 'ready' };
   } catch (error) {
+    // A connection that broke off says nothing about the tables.
+    if (/^(?:E[A-Z]+|PROTOCOL_\w+|ER_CON_COUNT_ERROR|ER_TOO_MANY_USER_CONNECTIONS)$/.test(error.code)) return { state: 'unreachable', reason: MYSQL_REASONS[error.code] || error.message };
     const unbound = /^(?:Existing panel IDs|Initialize the Dash panel binding|Panel provider or URL)/.test(error.message);
     return { state: unbound ? 'unbound' : 'outdated', reason: error.message };
   }
@@ -187,6 +198,7 @@ function checkDatabase({ state, reason }) {
     ready: ['ok', '{name} is ready.'],
     missing: ['fail', '{name} does not exist yet.', 'npm run setup'],
     empty: ['fail', '{name} is empty.', 'npm run setup'],
+    partial: ['fail', '{name} was not created completely.', 'npm run setup'],
     outdated: ['fail', '{name} cannot be used by this version: {reason}', guide('release')],
     unbound: ['fail', '{name} belongs to another panel than the one in .env: {reason}', settings('panel')],
     foreign: ['fail', '{name} holds the tables of another program. Give Dash its own database.', settings('database')],
@@ -215,18 +227,21 @@ async function checkPanel() {
   const nodeId = (node?.attributes || node)?.id;
   if (nodeId) answers.push(await first(`/nodes/${nodeId}/allocations`).then((data) => ({ data }), (error) => ({ endpoint: '/allocations', error })));
 
-  const denied = answers.filter(({ error }) => error?.statusCode === 403);
-  const broken = answers.find(({ error }) => error && error.statusCode !== 403);
+  // The panel refuses in JSON. A page comes from something in front of it, such as Cloudflare.
+  const refused = (error) => error?.statusCode === 403 && !error.details?.raw;
+  const denied = answers.filter(({ error }) => refused(error));
+  const broken = answers.find(({ error }) => error && !refused(error));
   if (denied.length === endpoints.length || broken) {
     const { error } = broken || denied[0];
-    const away = error.statusCode >= 500 || error.name === 'TimeoutError' || error.cause;
     // A panel or the proxy in front of it may repeat the request in its answer.
     const reason = panelProblem(error, t).replaceAll(config.apiKey, '[redacted]');
-    return [item(away ? 'unknown' : 'fail', '{provider} ({url}): {reason}', { provider, url: config.panelUrl, reason }, fix)];
+    return [item(panelAway(error) ? 'unknown' : 'fail', '{provider} ({url}): {reason}', { provider, url: config.panelUrl, reason }, fix)];
   }
   if (denied.length) return [item('fail', 'The {provider} API key may not read {list}. Create a key with these permissions.', { provider, list: denied.map(({ endpoint }) => endpoint.slice(1)).join(', ') }, fix)];
   // Dash v1.0.0 and older took Pterodactyl 2.0 for Pelican. Only Pterodactyl has Locations.
-  if (provider === 'Pelican' && await first('/locations').then(() => true, (error) => error.statusCode === 403)) {
+  const locations = provider === 'Pelican' ? await first('/locations').then(() => ({}), (error) => ({ error })) : {};
+  if (locations.error && panelAway(locations.error)) return [item('unknown', '{provider} ({url}): {reason}', { provider, url: config.panelUrl, reason: panelProblem(locations.error, t).replaceAll(config.apiKey, '[redacted]') }, fix)];
+  if (provider === 'Pelican' && (!locations.error || refused(locations.error))) {
     return [item('fail', 'The settings say Pelican, but this panel is Pterodactyl. Stop Dash and connect the panel again.', {}, 'npm run environment:panel')];
   }
   return [
@@ -260,7 +275,9 @@ async function checkLaunch({ ready }) {
   const items = [];
   const own = !env.listenHost || ['0.0.0.0', '::'].includes(env.listenHost) ? '127.0.0.1' : env.listenHost;
   const local = await answersAsDash(`http://${own.includes(':') ? `[${own}]` : own}:${env.port}`);
-  items.push(local ? item('todo', 'Dash is not running on port {port} yet ({reason}). Set up its service.', { port: env.port, reason: local }, serviceCommands())
+  // Dash itself answers with 503 during an update.
+  items.push(/^HTTP (?!5)/.test(local) ? item('fail', 'Another program answers on port {port} ({reason}), so Dash cannot start. Stop that program or choose another port.', { port: env.port, reason: local }, settings('app'))
+    : local ? item('todo', 'Dash is not running on port {port} yet ({reason}). Set up its service.', { port: env.port, reason: local }, serviceCommands())
     : item('ok', 'Dash is running on port {port}.', { port: env.port }));
   if (env.appUrl.startsWith('https://')) {
     const remote = await answersAsDash(env.appUrl);
@@ -315,7 +332,7 @@ the site can open. Nothing is changed. Ends with code 1 when something is set up
       for (const { status, text, fix } of items) console.log(`  ${MARKS[status]} ${text}${fix ? `\n${fix.split('\n').map((line) => `      → ${line}`).join('\n')}` : ''}`);
     }
     const count = (status) => results.flatMap(({ items }) => items).filter((entry) => entry.status === status).length;
-    const result = ['fail', 'todo', 'unknown', 'ok'].find(count);
+    const result = ['fail', 'unknown', 'todo', 'ok'].find(count);
     console.log(`\n${t({
       fail: 'To fix: {count}', todo: 'The settings are complete. Still to do: {count}', unknown: 'Not everything could be checked ({count}). Run this again later.', ok: 'Everything is ready.',
     }[result], { count: count(result) })}`);

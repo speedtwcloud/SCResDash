@@ -23,16 +23,18 @@ const envFile = path.resolve('.env');
 const isOn = (value) => /^(1|true|yes|on)$/i.test(value ?? '');
 const field = (category, key, changes) => ({ ...(databaseFields[category] || categories[category].fields).find((item) => item.key === key), ...changes });
 
-// Windows lets a program take 127.0.0.1 while another one listens on every address, so both are tried.
-async function portIsFree(port) {
+// Why Dash cannot listen on this port, or nothing when it can. Windows lets a program take 127.0.0.1
+// while another one listens on every address, so both are tried.
+async function portProblem(port) {
   for (const host of ['127.0.0.1', undefined]) {
-    const free = await new Promise((resolve) => {
-      const server = net.createServer().once('error', () => resolve(false));
-      server.listen(port, host, () => server.close(() => resolve(true)));
+    const code = await new Promise((resolve) => {
+      const server = net.createServer().once('error', (error) => resolve(error.code));
+      server.listen(port, host, () => server.close(() => resolve('')));
     });
-    if (!free) return false;
+    // Linux keeps the ports below 1024 for root, and Dash runs under its own account.
+    if (code) return code === 'EACCES' ? 'The system does not let Dash use port {port}. Choose one from 1024 to 65535.' : 'Port {port} is already in use. If that is Dash itself, stop it first. Otherwise choose another port.';
   }
-  return true;
+  return '';
 }
 
 // The three ways to sign in, in the order they are offered.
@@ -69,7 +71,7 @@ class Setup {
     this.prompts.assertActive?.();
     await withEnvLock(envFile, async () => {
       if (readOptionalEnvFile(envFile) !== this.original) throw new Error(this.t('.env changed during setup. Run the wizard again.'));
-      before?.();
+      await before?.();
       const base = this.original ?? fs.readFileSync(exampleFile, 'utf8');
       const secret = this.values.SESSION_SECRET ? {} : { SESSION_SECRET: newSecret() };
       replaceEnvFile(envFile, this.original, updateEnv(base, { ...secret, ...changes }));
@@ -107,12 +109,20 @@ class Setup {
       const child = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, 'setup-check.js'), '--json', section], {
         env: { ...this.environment, ...changes, DASH_DEFAULT_LANGUAGE: this.language }, stdio: ['ignore', 'pipe', 'inherit'], windowsHide: true,
       });
+      const { signal } = this.prompts;
+      const stop = () => child.kill();
+      signal?.addEventListener('abort', stop, { once: true });
       let output = '';
       child.stdout.on('data', (data) => { output += data; });
       child.once('error', reject);
       child.once('close', (code) => {
-        if (code) reject(new Error('The settings could not be checked.'));
-        else resolve(JSON.parse(output)[section]);
+        signal?.removeEventListener('abort', stop);
+        try {
+          this.prompts.assertActive?.();
+          // The code is null when the system ended the process, for example without free memory.
+          if (code !== 0) throw new Error('The settings could not be checked.');
+          resolve(JSON.parse(output)[section]);
+        } catch (error) { reject(error); }
       });
     });
   }
@@ -150,8 +160,8 @@ class Setup {
       ...(values.DASH_DEFAULT_LANGUAGE ? {} : { DASH_DEFAULT_LANGUAGE: this.language }),
     };
     let port = values.PORT || this.defaults.PORT;
-    while (!await portIsFree(Number(port))) {
-      console.log(this.t('Port {port} is already in use. If that is Dash itself, stop it first. Otherwise choose another port.', { port }));
+    for (let problem; (problem = await portProblem(Number(port)));) {
+      console.log(this.t(problem, { port }));
       port = await this.ask(field('app', 'PORT', { label: 'Port for Dash' }), { PORT: port }) ?? port;
     }
     if (port !== values.PORT) changes.PORT = port;
@@ -286,7 +296,13 @@ class Setup {
       }
       if (['foreign', 'unsupported', 'unreachable'].includes(state)) { console.log(`✗ ${text}`); continue; }
       const exists = ['ready', 'unbound'].includes(state);
-      await this.save(changes, exists ? undefined : () => initializeDatabase({ ...changes, DASH_DEFAULT_LANGUAGE: this.language }, 'ignore'));
+      try {
+        await this.save(changes, exists ? undefined : () => initializeDatabase({ ...changes, DASH_DEFAULT_LANGUAGE: this.language }, 'ignore'));
+      } catch (error) {
+        if (error.code !== 'DATABASE_NOT_CREATED') throw error;
+        console.log(`✗ ${this.t('The database could not be created. Fix the reason above, then choose again.')}`);
+        continue;
+      }
       return this.done(exists ? 'This database already holds a Dash site. Its data was kept.' : 'The database was created.');
     }
   }
@@ -294,8 +310,13 @@ class Setup {
   async panel() {
     this.heading(4, 'Hosting panel');
     const { values } = this;
-    const url = values.PANEL_URL || values.PTERODACTYL_PANEL_URL || values.PELICAN_PANEL_URL;
-    if (url && (values.PANEL_APPLICATION_API_KEY || values.PTERODACTYL_APPLICATION_API_KEY || values.PELICAN_APPLICATION_API_KEY)) {
+    // Like src/env.js: once the common key is there, even empty, the older names no longer count, and
+    // those of the other panel never do.
+    const older = String(values.PANEL_PROVIDER || '').trim().toLowerCase() === 'pelican' ? 'PELICAN' : 'PTERODACTYL';
+    const common = Object.hasOwn(values, 'PANEL_APPLICATION_API_KEY');
+    const url = common ? values.PANEL_URL : values[`${older}_PANEL_URL`] || (older === 'PTERODACTYL' && values.PANEL_URL);
+    const key = common ? values.PANEL_APPLICATION_API_KEY : values[`${older}_APPLICATION_API_KEY`];
+    if (url && key) {
       return this.done('Already set: {value}', { value: url });
     }
     console.log(this.t('Create an Application API key in the admin area of Pterodactyl or Pelican. It must read nodes, allocations and Eggs, and read and write users and servers. Pterodactyl also needs to read locations, and version 1.x nests as well.'));
@@ -337,7 +358,8 @@ use npm run environment:setup.`);
   // not hide what is saved there, neither here nor in the processes started from here.
   for (const key of Object.keys(parseEnv(fs.readFileSync(exampleFile, 'utf8')))) delete process.env[key];
   const prompts = options.prompts || createPrompts(process.stdin, process.stdout, '已停止，執行同一個指令會接著做。/ Setup stopped. Run the same command to continue.');
-  try { await new Setup(prompts).run(); } finally { prompts.close(); }
+  const setup = new Setup(prompts);
+  try { await setup.run(); } catch (error) { throw new Error(setup.t(error.message)); } finally { prompts.close(); }
 }
 
 if (require.main === module) main().catch((error) => {
