@@ -53,7 +53,7 @@ git diff --check
 | `npm test` | 自動化測試，使用獨立的暫存 SQLite 與本機 HTTP 伺服器 |
 | `npm run check:docs` | 文件的連結、標題與路徑，以及英文建置指南的指令是否都和中文版相同 |
 
-PR 會由 GitHub Actions 再執行一次前四項，並在全新的 MySQL 8 上照文件安裝一次。完整的 MySQL 測試、真實的 Discord 與面板連線不在自動檢查內，改到這些部分時請在 PR 說明你怎麼確認。
+PR 會由 GitHub Actions 再執行一次前四項，在 MySQL 與 MariaDB 上各跑一次完整測試，並用全新的 MySQL 8 和 MariaDB 各照文件安裝一次。真實的 Discord 與面板連線不在自動檢查內，改到這些部分時請在 PR 說明你怎麼確認。
 
 ## 送出 Pull Request
 

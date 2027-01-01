@@ -26,7 +26,7 @@
    npm run release:check-install -- --archive dist/vX.Y.Z/dash.tar.gz
    ```
 
-   檢查會啟動全新的 `mysql:8.4` 容器，照[安裝文件](../docs/setup/configuration.md#mysql)建立帳號、初始化並啟動 Dash，再重開 MySQL 確認自動恢復，結束後刪除容器與暫存檔。MySQL 會記住登入過的帳號，沿用舊帳號測不出第一次連線的問題，v0.7.0 就是這樣漏掉的，所以不能用現有的測試站代替。
+   檢查會啟動全新的 `mysql:8.4` 容器（加上 `--image mariadb:11.8` 可改測 MariaDB），照[安裝文件](../docs/setup/configuration.md#mysql)建立帳號、初始化並啟動 Dash，再重開 MySQL 確認自動恢復，結束後刪除容器與暫存檔。MySQL 會記住登入過的帳號，沿用舊帳號測不出第一次連線的問題，v0.7.0 就是這樣漏掉的，所以不能用現有的測試站代替。
 6. 在自己的電腦用發布金鑰簽署封包，再用目前 checkout 信任的公鑰檢查簽章。版本取自封包根目錄的 `package.json`，須與 `--version` 一致。指令會在封包旁產生簽章 `dash.tar.gz.sig` 與摘要檔 `dash.tar.gz.sha256`，檢查簽章時也會核對摘要檔。若標籤的前一個提交還有沒寫進 wiki 的變更，簽署時會顯示警告但不阻擋，因為這時標籤可能已經建立，而封包本來就不含 wiki；依第 1 步補上 wiki 即可，不必重做版本。
 
    ```sh

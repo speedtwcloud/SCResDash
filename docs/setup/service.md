@@ -19,7 +19,7 @@ systemctl enable --now dash
 
 `Restart=on-failure` 也讓後台的 [一鍵更新](../UPDATES.md) 能在更新完成後重新啟動 Dash，請保留這一行。`ExecStart` 使用和 `npm start` 相同的程式入口。`WorkingDirectory` 必須指向安裝目錄，以便 Dash 讀取 `.env`、`public/` 及相對資料庫路徑。`.env` 由 Dash 自己讀取，金鑰保存在該檔案。
 
-使用同一台主機上的 MySQL 時，`Wants=` 和 `After=` 會多一個 `mysql.service`。改用 MySQL 後，請重新產生並複製服務設定，執行 `systemctl daemon-reload` 後再重新啟動 Dash。不要用 `Requires=`，MySQL 套件更新時會先停止再啟動，`Requires=` 會讓 Dash 跟著停止且不會自動恢復。MySQL 重開後，Dash 會在下一個請求自動重新連線。遠端 MySQL 需要先能從 Dash 主機連線。 [systemd.service 文件](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
+使用同一台主機上的 MySQL 或 MariaDB 時，`Wants=` 和 `After=` 會多一個 `mysql.service`，兩種資料庫都用這個名稱。改用 MySQL 後，請重新產生並複製服務設定，執行 `systemctl daemon-reload` 後再重新啟動 Dash。不要用 `Requires=`，MySQL 套件更新時會先停止再啟動，`Requires=` 會讓 Dash 跟著停止且不會自動恢復。MySQL 重開後，Dash 會在下一個請求自動重新連線。遠端 MySQL 需要先能從 Dash 主機連線。 [systemd.service 文件](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
 
 ## 日常操作
 

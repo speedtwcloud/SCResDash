@@ -40,7 +40,7 @@ Dash 沒有編譯步驟，Release 的 `dash.tar.gz` 解壓後就是可執行的�
 
    資料庫不在這個資料夾裡時要另外備份：
 
-   - **MySQL：** 執行 `mysqldump --single-transaction dash > ~/dash.sql` 和 `chmod 600 ~/dash.sql`，將 `mysqldump` 後面的 `dash` 改成 `.env` 裡的 `MYSQL_DATABASE`。資料庫在其他主機時，加上 `-h <主機> -u <帳號> -p --no-tablespaces`，或使用供應商的備份功能。
+   - **MySQL 或 MariaDB：** 執行 `mysqldump --single-transaction dash > ~/dash.sql` 和 `chmod 600 ~/dash.sql`，將 `mysqldump` 後面的 `dash` 改成 `.env` 裡的 `MYSQL_DATABASE`。找不到 `mysqldump` 時改用 `mariadb-dump`。資料庫在其他主機時，加上 `-h <主機> -u <帳號> -p --no-tablespaces`，或使用供應商的備份功能。
    - **`DATABASE_PATH` 指向其他位置的 SQLite：** 複製該檔案，以及當時存在的 `-wal`、`-shm` 檔。
 
 3. 解壓新版、安裝依賴並更新資料庫。`.env` 和 `data/` 會保留。

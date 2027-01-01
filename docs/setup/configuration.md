@@ -15,7 +15,7 @@ npm run setup
 | --- | --- | --- |
 | 1. 網站 | 公開網址 | `https://` 開頭的網域。DNS 和網頁伺服器可以之後再設定 |
 | 2. Discord 登入 | Client ID、Client Secret、誰可以登入。要檢查社群時再詢問 Bot Token 和身分組 | 畫面會列出要在 Discord 做的事，以及要貼上的網址 |
-| 3. 資料庫 | SQLite 或 MySQL | 選 SQLite 不用準備。選 MySQL 時先 [安裝並建立帳號](#mysql) |
+| 3. 資料庫 | SQLite，或 MySQL／MariaDB | 選 SQLite 不用準備。選 MySQL／MariaDB 時先 [建立帳號](#mysql) |
 | 4. 託管面板 | 面板網址、Application API Key | 在面板的管理後台 [建立金鑰](#連接-pterodactyl-或-pelican) |
 
 - 機密輸入時不會顯示在畫面上。
@@ -134,30 +134,37 @@ Bot 失效等情況讓所有人都無法登入時，用 root 在安裝目錄執�
 
 ### MySQL
 
-Dash 需要 MySQL 8.0.19 以上，不能使用 MariaDB。可以使用既有的 MySQL，或在同一台 Ubuntu 主機安裝。以下指令要在新站設定的資料庫段落之前完成。
+Dash 可以使用 MySQL 8.0.19 以上，或 MariaDB 10.6 以上。使用 MariaDB 需要 Dash v1.2.0 以上。以下指令要在新站設定的資料庫段落之前完成。
 
-> **和面板同一台主機時請先確認。** Pterodactyl 和 Pelican 常用 MariaDB。在這種主機安裝 `mysql-server` 會移除 MariaDB，面板會跟著停擺。請改用 SQLite，或使用其他主機上的 MySQL。下方指令的 `--no-remove` 會在需要移除 MariaDB 時停止安裝，請不要拿掉。
+**主機上已經有 MySQL 或 MariaDB 時直接沿用，不要再安裝另一種。** 面板主機通常已有 MariaDB，Dash 在裡面使用自己的資料庫，不會動到面板的資料。兩種都沒有時才安裝：
 
 ```bash
-apt install -y --no-remove mysql-server
-mysql
+apt install -y --no-remove mariadb-server
 ```
 
-在 MySQL 主控台建立 Dash 專用的帳號。畫面會顯示產生的密碼，請存到安全的地方，稍後會用到。
+開啟資料庫主控台。使用 MySQL 時，指令是 `mysql`。
+
+```bash
+mariadb
+```
+
+建立 Dash 專用的帳號，把 `換成你的密碼` 改成自己的密碼，稍後會用到。
 
 ```sql
-CREATE USER 'dash'@'127.0.0.1' IDENTIFIED BY RANDOM PASSWORD;
+CREATE USER 'dash'@'127.0.0.1' IDENTIFIED BY '換成你的密碼';
 GRANT ALL PRIVILEGES ON dash.* TO 'dash'@'127.0.0.1';
-EXIT;
+exit
 ```
 
-這組權限只套用到名為 `dash` 的資料庫，包含建立資料庫與後續 schema 更新所需權限。遠端 MySQL 請由資料庫管理員建立資料庫，並將帳號來源限制為 Dash 主機。 [MySQL CREATE USER 文件](https://dev.mysql.com/doc/refman/8.0/en/create-user.html)
+這組權限只套用到名為 `dash` 的資料庫，包含建立資料庫與後續 schema 更新所需權限。資料庫在其他主機時，請由資料庫管理員建立資料庫，並將帳號來源限制為 Dash 主機。
 
-回到新站設定，在資料庫段落選 MySQL。照上方步驟建立時，前四題都按 Enter 使用預設值，再貼上產生的密碼。連線成功後會自動建立資料庫和資料表。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，不必另外準備憑證。
+回到新站設定，在資料庫段落選第二項。照上方步驟建立時，前四題都按 Enter 使用預設值，再輸入剛才的密碼。連線成功後會自動建立資料庫和資料表。主機是 `127.0.0.1`、`::1` 或 `localhost` 時，連線不離開這台主機，不必另外準備憑證。
 
 跨主機連線必須使用 TLS，輸入與伺服器憑證相符的主機名稱。使用私有 CA 時，填入服務帳號可讀取的 CA 憑證 PEM 檔路徑。連遠端 MySQL 時若出現 `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED`，表示連線沒有使用 TLS，請執行 `npm run environment:database` 啟用 TLS 後重試。
 
-Dash 最多同時開 10 條 MySQL 連線，讀取可以同時進行，寫入交易仍然依序執行。MySQL 的 `max_connections` 較小，或多個服務共用同一台 MySQL 時，可用 `npm run environment:database` 調低連線數，也就是 `.env` 的 `MYSQL_POOL_SIZE`（1 到 100）。
+Dash 最多同時開 10 條連線，讀取可以同時進行，寫入交易仍然依序執行。資料庫的 `max_connections` 較小，或和其他服務共用時，可用 `npm run environment:database` 調低連線數，也就是 `.env` 的 `MYSQL_POOL_SIZE`（1 到 100）。
+
+`.env` 的 `DATABASE_DRIVER=mysql` 和 `MYSQL_` 開頭的設定，以及其他文件裡 MySQL 的說明，都適用於 MariaDB。
 
 ### 沿用既有資料庫
 
