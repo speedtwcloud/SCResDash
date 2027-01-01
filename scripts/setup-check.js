@@ -6,6 +6,7 @@
 if (require.main === module) require('./service-account')();
 const fs = require('node:fs');
 const path = require('node:path');
+const { setTimeout: sleep } = require('node:timers/promises');
 const env = require('../src/env');
 const db = require('../src/db');
 const discord = require('../src/services/discord');
@@ -56,17 +57,34 @@ function checkWebsite() {
   return items;
 }
 
-// For the setup: the servers the bot is in, and the roles of the one in DISCORD_GUILD_ID.
-async function discordChoices() {
-  const options = { timeoutMs: 5000 };
-  try {
-    const servers = (await discord.fetchBotGuilds(options)).map(({ id, name }) => ({ id, name }));
-    const { guildId } = env.discord;
-    const roles = servers.some(({ id }) => id === guildId) ? (await discord.fetchGuild(options)).roles.filter(({ id, managed }) => id !== guildId && !managed).map(({ id, name }) => ({ id, name })) : [];
-    return { servers, roles };
-  } catch (error) {
-    return { problem: error.kind === 'unauthorized' ? t('Discord does not accept this bot token. Reset it on the Bot page and copy the new one.') : t('Discord could not be reached. Press Enter to try again.') };
+// Somebody is waiting for the answer, so a short rate limit is waited out instead of reported.
+async function askDiscord(request, refused) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return { value: await request({ timeoutMs: 5000 }) };
+    } catch (error) {
+      if (error.kind !== 'rate_limited' || error.retryAfter > 5 || attempt === 3) return discordCheck.failure(error, refused);
+      await sleep(error.retryAfter * 1000);
+    }
   }
+}
+
+// For the setup: the servers the bot is in.
+async function discordServers() {
+  const { value, reason } = await askDiscord(discord.fetchBotGuilds);
+  if (reason === 'token_invalid') return { problem: t('Discord does not accept this bot token. Reset it on the Bot page and copy the new one.') };
+  if (reason) return { problem: t('The bot’s servers could not be read: {reason}. Press Enter to try again.', { reason: t(discordCheck.LOG_REASONS[reason]) }) };
+  return { servers: value.map(({ id, name }) => ({ id, name })) };
+}
+
+// For the setup: the roles of the server in DISCORD_GUILD_ID. Members can have the roles of other
+// integrations, such as Server Booster, but not the one of a bot. Discord never lists @everyone,
+// whose ID is that of the server, among the roles of a member.
+async function discordRoles() {
+  const { value, reason } = await askDiscord(discord.fetchGuild, { not_found: 'bot_not_in_guild', forbidden: 'bot_not_in_guild' });
+  if (reason === 'token_invalid') return { problem: t('The bot token no longer works. Press Enter to leave this empty, then enter the new token.') };
+  if (reason) return { problem: t('The server’s roles could not be read: {reason}. Enter the role again.', { reason: t(discordCheck.LOG_REASONS[reason]) }) };
+  return { roles: value.roles.map(({ id, name, tags }) => ({ id, name, usable: id !== env.discord.guildId && !tags?.bot_id })) };
 }
 
 const DISCORD_ITEMS = {
@@ -265,7 +283,7 @@ const sections = {
   panel: ['Hosting panel', checkPanel],
   launch: ['Going live', checkLaunch],
 };
-const lookups = { 'discord-choices': discordChoices };
+const lookups = { 'discord-servers': discordServers, 'discord-roles': discordRoles };
 
 async function main(args = process.argv.slice(2)) {
   if (args.includes('--help') || args.includes('-h')) {

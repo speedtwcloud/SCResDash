@@ -46,6 +46,8 @@ const signInRules = (rule, { DISCORD_TERMS_ROLE_ID: role } = {}) => ({
 });
 // Names come from Discord and are printed in a terminal.
 const plain = (name) => String(name).replace(/[\x00-\x1f\x7f-\x9f]/g, ' ').trim();
+// The same letter can be stored in two ways, and a role may be entered with or without its @.
+const roleName = (name) => plain(name).normalize('NFC').replace(/^@/, '').toLowerCase();
 
 class Setup {
   constructor(prompts) {
@@ -217,23 +219,31 @@ class Setup {
     let found;
     for (;;) {
       await this.askRequired('discord', 'DISCORD_BOT_TOKEN', answers);
-      found = await this.check('discord-choices', answers);
+      found = await this.check('discord-servers', answers);
       if (found.servers?.length) break;
       console.log(`✗ ${found.problem || this.t('The bot is not in any Discord server yet. Invite it with the address above and press Enter.')}`);
     }
     const { servers } = found;
     const saved = Math.max(0, servers.findIndex(({ id }) => id === answers.DISCORD_GUILD_ID));
-    answers.DISCORD_GUILD_ID = servers[servers.length > 1 ? await this.choose('Which Discord server?', servers.map(({ name }) => plain(name)), saved) : 0].id;
-    const { roles = [] } = await this.check('discord-choices', answers);
+    const server = servers[servers.length > 1 ? await this.choose('Which Discord server?', servers.map(({ name }) => plain(name)), saved) : 0];
+    if (servers.length === 1) this.done('Using the Discord server “{name}”, the only one the bot is in.', { name: plain(server.name) });
+    answers.DISCORD_GUILD_ID = server.id;
     answers.DISCORD_TERMS_ROLE_ID = await this.ask({
       ...field('discord', 'DISCORD_TERMS_ROLE_ID'), label: 'Name or ID of a role people must have, for example for accepting your terms (optional)',
-      validate: (value) => {
-        const matches = roles.filter(({ id, name }) => [id, plain(name).toLowerCase()].includes(value.replace(/^@/, '').toLowerCase()));
-        if (!matches.length) throw new Error('The server has no such role.');
-        if (matches.length > 1) throw new Error('Several roles have this name. Enter the ID of the role instead.');
-        return matches[0].id;
-      },
+      validate: (value) => this.findRole(value, answers, plain(server.name)),
     }, answers) ?? answers.DISCORD_TERMS_ROLE_ID ?? '';
+  }
+
+  // The roles are read for every answer, because a missing one may have been created in the meantime.
+  async findRole(value, answers, server) {
+    const { roles, problem } = await this.check('discord-roles', answers);
+    if (problem) throw new Error(problem);
+    const matches = roles.filter(({ id, name }) => [id, roleName(name)].includes(roleName(value)));
+    if (!matches.length) throw new Error(this.t('The server “{name}” has no such role. To use another server, invite the bot there, press Ctrl+C and run the setup again.', { name: server }));
+    const usable = matches.filter((role) => role.usable);
+    if (!usable.length) throw new Error('This role belongs to a bot or to everyone in the server, so it cannot be required.');
+    if (usable.length > 1) throw new Error('Several roles have this name. Enter the ID of the role instead.');
+    return usable[0].id;
   }
 
   async askRequired(category, key, answers) {

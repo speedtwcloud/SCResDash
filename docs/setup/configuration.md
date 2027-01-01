@@ -73,7 +73,7 @@ npm run environment:discord
 
 Bot 必須屬於同一個 Application。畫面會產生邀請網址，用它把 Bot 加進社群，再到 **Bot** 頁按 **Reset Token** 取得 Token。Dash 會用 Bot 找出社群，不必自己複製社群 ID。
 
-需要條款身分組時，輸入身分組名稱即可。身分組由社群端的流程授予，Dash 只檢查成員有沒有。 [Discord 加入伺服器成員 API](https://docs.discord.com/developers/resources/guild#add-guild-member)
+需要條款身分組時，輸入身分組名稱即可。Server Booster 這類由整合發放的身分組也可以用，Bot 自己的身分組和 @everyone 不行。身分組由社群端的流程授予，Dash 只檢查成員有沒有。 [Discord 加入伺服器成員 API](https://docs.discord.com/developers/resources/guild#add-guild-member)
 
 ### 登入規則
 

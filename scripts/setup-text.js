@@ -26,11 +26,16 @@ const chinese = {
   '1. Open this address and invite the bot to your server:\n   {url}\n2. On the Bot page of the same application, choose Reset Token and copy the token.':
     '1. 開啟這個網址，把 Bot 邀請到你的社群：\n   {url}\n2. 到同一個 Application 的 Bot 頁，按 Reset Token 並複製 Token',
   'Discord does not accept this bot token. Reset it on the Bot page and copy the new one.': 'Discord 不接受這個 Bot Token。請到 Bot 頁重設並複製新的 Token。',
-  'Discord could not be reached. Press Enter to try again.': '連不上 Discord，按 Enter 再試一次。',
+  'The bot’s servers could not be read: {reason}. Press Enter to try again.': '讀不到 Bot 加入的社群：{reason}。請按 Enter 再試一次。',
   'The bot is not in any Discord server yet. Invite it with the address above and press Enter.': 'Bot 還沒加入任何 Discord 社群。請用上面的網址邀請它，再按 Enter。',
   'Which Discord server?': '使用哪一個 Discord 社群？',
+  'Using the Discord server “{name}”, the only one the bot is in.': '使用 Discord 社群「{name}」，Bot 只加入了這一個。',
   'Name or ID of a role people must have, for example for accepting your terms (optional)': '必須擁有的身分組名稱或 ID，例如同意條款的身分組（可留空）',
-  'The server has no such role.': '社群裡沒有這個身分組。',
+  'The server’s roles could not be read: {reason}. Enter the role again.': '讀不到社群的身分組：{reason}。請再輸入一次。',
+  'The bot token no longer works. Press Enter to leave this empty, then enter the new token.': 'Bot Token 已經失效。這一題請直接按 Enter，之後再輸入新的 Token。',
+  'The server “{name}” has no such role. To use another server, invite the bot there, press Ctrl+C and run the setup again.':
+    '社群「{name}」裡沒有這個身分組。要改用別的社群時，請先邀請 Bot 加入，再按 Ctrl+C 並重新執行 npm run setup。',
+  'This role belongs to a bot or to everyone in the server, so it cannot be required.': '這個身分組屬於 Bot 或社群的所有人，不能設為必要身分組。',
   'Several roles have this name. Enter the ID of the role instead.': '有多個同名的身分組，請改輸入身分組 ID。',
   'Fix this in Discord and press Enter to keep an answer, or enter it again.': '請到 Discord 修正後按 Enter 沿用原本的答案，或重新輸入。',
   'Which database?': '使用哪一種資料庫？',

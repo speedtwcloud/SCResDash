@@ -57,7 +57,7 @@ async function askSetting(prompts, field, values, defaults, t = (text) => text) 
     if (answer === '-' && clear) return '';
     try {
       if (/[\r\n\0]/.test(answer)) throw new Error('Enter a single-line value.');
-      return validate ? validate(answer) : answer;
+      return validate ? await validate(answer) : answer;
     } catch (error) {
       console.log(t(error.message));
     }

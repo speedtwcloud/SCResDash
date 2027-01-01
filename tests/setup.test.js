@@ -108,6 +108,47 @@ test('wrong answers are explained and asked again, and only working ones are sav
   assert.equal(saved.PANEL_APPLICATION_API_KEY, 'good-key');
 });
 
+test('a required role is found right after the servers of the bot were listed', async (t) => {
+  for (const role of ['同意條款', ids.role]) {
+    const dash = site(t);
+    const { code, output } = await dash.setup([...website, ...signIn.slice(0, -1), ['身分組', role], ...storage, ...hosting]);
+    assert.equal(code, 0, output);
+    assert.match(output, /使用 Discord 社群「測試社群 600000000000000006」[^]*\? 必須擁有的身分組/, 'the server is named before its role is asked for');
+    assert.deepEqual([dash.env().DISCORD_TERMS_ROLE_ID, dash.env().DISCORD_REQUIRE_ROLE], [ids.role, 'true']);
+  }
+});
+
+test('every role answer is looked up again, and the reason it does not work is named', async (t) => {
+  const roles = [
+    { id: '700000000000000011', name: 'Server Booster', managed: true, tags: { premium_subscriber: null } },
+    { id: '700000000000000012', name: 'Dash', managed: true, tags: { bot_id: '900000000000000009' } },
+    { id: '700000000000000013', name: '@Café'.normalize('NFD') },
+    { id: '700000000000000014', name: 'VIP' }, { id: '700000000000000015', name: 'vip' },
+  ];
+  const choose = async (...answers) => {
+    const dash = site(t);
+    const { output } = await dash.setup([...website, ...signIn.slice(0, -1), ...answers, ['請選擇 (1)', null]]);
+    return { role: dash.env().DISCORD_TERMS_ROLE_ID, output };
+  };
+  const created = await choose(['身分組', 'Server Booster'], ['身分組', 'Server Booster', { roles }]);
+  assert.match(created.output, /社群「測試社群 600000000000000006」裡沒有這個身分組/);
+  assert.equal(created.role, roles[0].id, 'a role members get from an integration can be required');
+
+  const named = await choose(['身分組', 'Dash', { roles }], ['身分組', '@everyone'], ['身分組', 'VIP'], ['身分組', 'café'.normalize('NFC')]);
+  assert.equal(named.output.match(/屬於 Bot 或社群的所有人/g).length, 2);
+  assert.match(named.output, /有多個同名的身分組/);
+  assert.equal(named.role, roles[2].id);
+
+  const limited = await choose(['身分組', '同意條款', { discordWait: 60 }], ['身分組', '同意條款', { discordWait: 0 }]);
+  assert.match(limited.output, /讀不到社群的身分組：Discord 暫時限制了請求次數。請再輸入一次。/);
+  assert.doesNotMatch(limited.output, /沒有這個身分組/);
+  assert.equal(limited.role, ids.role);
+
+  const reset = await choose(['身分組', '同意條款', { botToken: 'new-bot' }], ['身分組', ''], ['請選擇 (1)', ''], ['Bot Token (已儲存)', 'new-bot'], ['身分組', '同意條款']);
+  assert.match(reset.output, /Bot Token 已經失效。這一題請直接按 Enter/);
+  assert.equal(reset.role, ids.role);
+});
+
 test('stopping keeps the finished parts and the next run continues with the open one', async (t) => {
   const dash = site(t);
   const first = await dash.setup([...website, ['Client ID', ids.client], ['Client Secret', 'good-secret'], ['請選擇 (1)', null]]);
