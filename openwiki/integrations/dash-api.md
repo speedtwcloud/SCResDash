@@ -5,7 +5,7 @@ description: Dash API v1 的金鑰、scopes、驗證順序、持久化限流、�
 tags: [api, authentication, scopes, idempotency, rate-limiting]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-31T13:27:54.099Z
+    at: 2027-01-01T16:00:56.117Z
 sources:
   - id: openwiki-source-cd3e45085ed62ffbd4f86662
     resource: repo://src/api.js
@@ -19,7 +19,7 @@ sources:
     resource: repo://src/services/apiKeys.js
   - id: openwiki-source-106b62dbf8cb52e43bf39181
     resource: repo://src/services/loginSettings.js
-generated: { by: "claude-code", at: "2026-12-31T14:57:07.259Z" }
+generated: { by: "claude-code", at: "2027-01-01T16:00:56.117Z" }
 ---
 
 # Dash 對外 API 與金鑰授權
@@ -95,6 +95,6 @@ POST 必須有 8–128 字元、符合允許格式的 `Idempotency-Key`，以及
 
 認證後的稽核保存 key ID、method、endpoint template、狀態與來源中繼資料；不保存未認證流量的任意 URL／密鑰。API audit 保留 90 天，receipt 保留 24 小時。新增 endpoint 時要一起調整 routes、scope 白名單、嚴格欄位驗證、OpenAPI、語言錯誤與 `tests/api.test.js`。
 
-測試涵蓋權限邊界、token 不外洩、撤銷與輪替、限流、並行重試、rollback、JSON/CORS、持久化與 OpenAPI 一致性。測試使用本機 HTTP 與隔離 SQLite，也可指定測試用 MySQL，不代表正式環境的反向代理已配置正確。
+測試涵蓋權限邊界、token 不外洩、撤銷與輪替、限流、並行重試、rollback、JSON/CORS、持久化與 OpenAPI 一致性。測試使用本機 HTTP 與隔離 SQLite，也可指定測試用 MySQL 或 MariaDB，不代表正式環境的反向代理已配置正確。
 
 相關主題：[資料與交易](../architecture/runtime-and-data.md)、[HTTP 請求](../architecture/http-requests.md)、[瀏覽器登入](../workflows/identity-and-panel-accounts.md)、[資源與代幣](../workflows/servers-and-resources.md)。
