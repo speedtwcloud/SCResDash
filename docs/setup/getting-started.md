@@ -58,8 +58,6 @@ chown -R dash:dash .
 
 有一行顯示錯誤時，從 `curl` 那一行重做，即使後面幾行看起來成功。
 
-出現 `npm notice` 開頭的 npm 新版提醒是正常的，不影響安裝，可以略過。Node.js 附帶的 npm 就夠用，不需要另外更新。
-
 要確認封包由發布者簽署，可在自己的電腦 clone 儲存庫，從 [最新正式版](https://github.com/speedtwcloud/SCResDash/releases/latest) 下載 `dash.tar.gz` 和 `dash.tar.gz.sig` 放進專案資料夾，再執行 `npm run release:verify -- dash.tar.gz`。
 
 繼續 [Dash 設定](configuration.md)。
