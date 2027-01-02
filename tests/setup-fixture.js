@@ -1,6 +1,19 @@
 // Preloaded into the setup commands by setup.test.js: made-up Discord and panel servers, and no
 // other network. What they answer is read from a file, so a test can change it between questions.
+const childProcess = require('node:child_process');
 const fs = require('node:fs');
+const readState = () => JSON.parse(fs.readFileSync(process.env.SETUP_TEST_STATE, 'utf8'));
+
+// Docker and the firewall of the computer running the tests must not decide what the check says.
+const { execFileSync } = childProcess;
+childProcess.execFileSync = (file, ...rest) => {
+  if (file !== 'ip') return execFileSync(file, ...rest);
+  const { docker } = readState();
+  if (!docker) throw new Error('Device "docker0" does not exist.');
+  return `3: docker0    inet ${docker}/16 brd 172.17.255.255 scope global docker0\\       valid_lft forever preferred_lft forever\n`;
+};
+const { readFileSync } = fs;
+fs.readFileSync = (file, ...rest) => (file === '/etc/ufw/ufw.conf' ? `# comment\nENABLED=${readState().firewall ? 'yes' : 'no'}\n` : readFileSync(file, ...rest));
 
 // Discord refuses to list the servers of a bot twice within about a second. The commands ask from separate
 // processes, so the time of the last list is kept in a file.
@@ -71,10 +84,13 @@ function panel(state, url, options) {
 
 globalThis.fetch = async (input, options = {}) => {
   const url = new URL(input);
-  const state = JSON.parse(fs.readFileSync(process.env.SETUP_TEST_STATE, 'utf8'));
+  const state = readState();
   if (url.hostname === 'discord.com') return discord(state, url, options);
   if (url.origin === state.panelUrl) return panel(state, url, options);
-  if (state.running && ['127.0.0.1', 'dash.example.test'].includes(url.hostname)) return new Response(null, { status: 302, headers: { Location: '/dashboard' } });
+  // What Nginx Proxy Manager 2.17.1 answers on its own port 3000.
+  if (state.proxyManager?.includes(url.hostname)) return json({ status: 'OK', setup: true, version: { major: 2, minor: 17, revision: 1 } });
+  if (state.publicStatus && url.hostname === 'dash.example.test') return new Response('<html>openresty</html>', { status: state.publicStatus });
+  if (state.running && ['127.0.0.1', '[::1]', '172.17.0.1', '10.0.0.5', 'dash.example.test'].includes(url.hostname)) return new Response(null, { status: 302, headers: { Location: '/dashboard' } });
   if (state.otherProgram && url.hostname === '127.0.0.1') return new Response('Grafana');
   throw Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('unreachable'), { code: 'ECONNREFUSED' }) });
 };

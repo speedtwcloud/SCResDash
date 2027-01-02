@@ -4,6 +4,7 @@
 // The first-time setup runs single parts of it in a separate process (--json), so every answer is
 // checked with the settings and code Dash itself would use, before it is saved.
 if (require.main === module) require('./service-account')();
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
@@ -27,10 +28,20 @@ const GUIDES = {
   release: ['RELEASE.md', 'SETUP.en.md#updates'],
 };
 const guide = (name) => `${DOCS}/${GUIDES[name][env.branding.defaultLanguage === 'en-US' ? 1 : 0]}`;
+const EVERY_INTERFACE = ['', '0.0.0.0', '::'];
 const MARKS = { ok: '✓', warn: '!', fail: '✗', unknown: '?', todo: '○' };
 const t = translator(env.branding.defaultLanguage);
 const item = (status, text, values, fix) => ({ status, text: t(text, values), ...(fix ? { fix } : {}) });
 const settings = (category) => `npm run environment:${category}`;
+
+// The address at which containers reach this computer and other computers normally do not. Asked with ip,
+// because Node.js leaves out docker0 while no container uses that network.
+function dockerAddress() {
+  try {
+    const found = execFileSync('ip', ['-4', '-o', 'addr', 'show', 'docker0'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 });
+    return found.match(/ inet ([\d.]+)\//)?.[1] || '';
+  } catch { return ''; }
+}
 
 function checkWebsite() {
   const items = [];
@@ -48,7 +59,8 @@ function checkWebsite() {
   if (secret.length < 32 || secret.startsWith('change-me')) items.push(item('fail', 'SESSION_SECRET is missing or too short, so a restart signs everyone out.', {}, settings('app')));
 
   if (isLoopbackHost(env.listenHost)) items.push(item('ok', 'Port {port} only accepts connections from this computer.', { port: env.port }));
-  else items.push(item('warn', 'Port {port} accepts connections from other computers. Block it in the firewall, or set LISTEN_HOST to 127.0.0.1 when the web server runs here.', { port: env.port }, settings('app')));
+  else if (env.listenHost && env.listenHost === dockerAddress()) items.push(item('ok', 'Port {port} only accepts connections from this computer and its containers.', { port: env.port }));
+  else items.push(item('warn', 'Port {port} accepts connections from other computers. Block it in the firewall, or set LISTEN_HOST to 127.0.0.1 when the web server runs here and not in a container.', { port: env.port }, settings('app')));
 
   if (process.platform !== 'win32') {
     const file = path.resolve('.env');
@@ -252,15 +264,63 @@ async function checkPanel() {
   ];
 }
 
-// Dash answers "/" with a redirect to its dashboard, without creating a session.
-async function answersAsDash(address) {
+// The API of Nginx Proxy Manager uses port 3000 like Dash and answers "/" with its version.
+async function isProxyManager(response) {
+  if (!response.headers.get('content-type')?.includes('json')) return false;
+  const answer = await response.json().catch(() => null);
+  return answer?.status === 'OK' && ['major', 'minor', 'revision'].every((part) => Number.isInteger(answer.version?.[part]));
+}
+
+// Dash answers "/" with a redirect to its dashboard, without creating a session. The reason is empty for Dash.
+async function answerAt(address) {
   try {
     const response = await fetch(new URL('/', address), { redirect: 'manual', signal: AbortSignal.timeout(5000) });
-    if (response.status === 302 && response.headers.get('location') === '/dashboard') return '';
-    return `HTTP ${response.status}`;
+    if (response.status === 302 && response.headers.get('location') === '/dashboard') return { reason: '' };
+    return { reason: `HTTP ${response.status}`, status: response.status, proxyManager: await isProxyManager(response) };
   } catch (error) {
-    return error?.name === 'TimeoutError' ? 'timeout' : error?.cause?.code || 'no answer';
+    return { reason: error?.name === 'TimeoutError' ? 'timeout' : error?.cause?.code || 'no answer' };
   }
+}
+
+// UFW drops what containers send to this computer, unless a rule allows it.
+function firewallRule(docker) {
+  try {
+    return docker && /^ENABLED=yes/m.test(fs.readFileSync('/etc/ufw/ufw.conf', 'utf8')) ? [`ufw allow from 172.16.0.0/12 to ${docker} port ${env.port} proto tcp`] : [];
+  } catch { return []; }
+}
+
+// Nginx Proxy Manager forwards to 127.0.0.1, which is its own container. The steps stand here in full,
+// because the documents do not cover this program.
+function proxyManagerItem() {
+  const { listenHost, port } = env;
+  const closed = isLoopbackHost(listenHost);
+  const docker = dockerAddress();
+  const known = !closed && !EVERY_INTERFACE.includes(listenHost);
+  const address = known ? listenHost : docker || t('the internal address of this computer');
+  const steps = [
+    ...(closed ? [settings('app'), `  ${t('For Listen address, enter {address}. Press Enter at the other questions and answer y to save.', { address })}`, 'systemctl restart dash'] : []),
+    ...(address === docker ? firewallRule(docker) : []),
+    t('Nginx Proxy Manager: set Forward Hostname / IP to {address} and Forward Port to {port}.', { address, port }),
+    ...(known ? [] : docker ? [t('If Nginx Proxy Manager is on another computer, use the internal address of this computer instead:'), `  ${guide('webserver')}`] : [guide('webserver')]),
+  ];
+  return item('todo', closed ? '{url} leads to Nginx Proxy Manager itself, not to Dash. It usually runs in a container, where 127.0.0.1 is the container and not this computer. Change Dash and Nginx Proxy Manager:'
+    : '{url} leads to Nginx Proxy Manager itself, not to Dash. Change where it forwards to:', { url: env.appUrl }, steps.join('\n'));
+}
+
+// address is where Dash was looked for on this computer, taken says that another program answered there.
+function publicAddressItem(remote, { address, running, taken }) {
+  const values = { url: env.appUrl, address, reason: remote.reason };
+  if (!remote.reason) return item('ok', '{url} leads to Dash.', values);
+  // Dash needs another port first, so the steps would name the wrong one.
+  if (remote.proxyManager) return taken ? item('todo', '{url} leads to Nginx Proxy Manager itself, not to Dash.', values) : proxyManagerItem();
+  if (running && remote.status === 502 && isLoopbackHost(env.listenHost)) {
+    const docker = dockerAddress();
+    return item('todo', 'The web server of {url} answers, but does not reach Dash (HTTP 502). If it runs directly on this computer, it has to forward to {address}. From a container or another computer that address does not work, so change the listen address of Dash first.', values, [
+      ...(docker ? [t('For a container on this computer, use {address} as the listen address and as the address to forward to.', { address: docker })] : []),
+      ...firewallRule(docker), guide('webserver'),
+    ].join('\n'));
+  }
+  return item('todo', '{url} does not lead to Dash yet, as seen from this computer ({reason}). Set up DNS, HTTPS and the web server.', values, guide('webserver'));
 }
 
 function serviceCommands() {
@@ -273,17 +333,16 @@ function serviceCommands() {
 
 async function checkLaunch({ ready }) {
   const items = [];
-  const own = !env.listenHost || ['0.0.0.0', '::'].includes(env.listenHost) ? '127.0.0.1' : env.listenHost;
-  const local = await answersAsDash(`http://${own.includes(':') ? `[${own}]` : own}:${env.port}`);
+  const own = EVERY_INTERFACE.includes(env.listenHost) ? '127.0.0.1' : env.listenHost;
+  const address = `http://${own.includes(':') ? `[${own}]` : own}:${env.port}`;
+  const local = await answerAt(address);
   // Dash itself answers with 503 during an update.
-  items.push(/^HTTP (?!5)/.test(local) ? item('fail', 'Another program answers on port {port} ({reason}), so Dash cannot start. Stop that program or choose another port.', { port: env.port, reason: local }, settings('app'))
-    : local ? item('todo', 'Dash is not running on port {port} yet ({reason}). Set up its service.', { port: env.port, reason: local }, serviceCommands())
+  const taken = /^HTTP (?!5)/.test(local.reason);
+  items.push(local.proxyManager ? item('fail', 'Nginx Proxy Manager uses port {port} on this computer, so Dash cannot start. Choose another port for Dash and enter it in Nginx Proxy Manager as the Forward Port.', { port: env.port }, settings('app'))
+    : taken ? item('fail', 'Another program answers on port {port} ({reason}), so Dash cannot start. Stop that program or choose another port.', { port: env.port, reason: local.reason }, settings('app'))
+    : local.reason ? item('todo', 'Dash is not running on port {port} yet ({reason}). Set up its service.', { port: env.port, reason: local.reason }, serviceCommands())
     : item('ok', 'Dash is running on port {port}.', { port: env.port }));
-  if (env.appUrl.startsWith('https://')) {
-    const remote = await answersAsDash(env.appUrl);
-    items.push(remote ? item('todo', '{url} does not lead to Dash yet, as seen from this computer ({reason}). Set up DNS, HTTPS and the web server.', { url: env.appUrl, reason: remote }, guide('webserver'))
-      : item('ok', '{url} leads to Dash.', { url: env.appUrl }));
-  }
+  if (env.appUrl.startsWith('https://')) items.push(publicAddressItem(await answerAt(env.appUrl), { address, running: !local.reason, taken }));
   if (!ready) return items;
   const [administrators, nodes, eggs] = [await db.listAdministrators(), await db.listNodes(), await db.listEggs()];
   items.push(administrators.length ? item('ok', 'Administrators: {count}', { count: administrators.length })
@@ -329,7 +388,7 @@ the site can open. Nothing is changed. Ends with code 1 when something is set up
     if (json) return process.stdout.write(JSON.stringify(Object.fromEntries(results.map(({ name, items }) => [name, items]))));
     for (const { name, items } of results) {
       console.log(`\n${t(sections[name][0])}`);
-      for (const { status, text, fix } of items) console.log(`  ${MARKS[status]} ${text}${fix ? `\n${fix.split('\n').map((line) => `      → ${line}`).join('\n')}` : ''}`);
+      for (const { status, text, fix } of items) console.log(`  ${MARKS[status]} ${text}${fix ? `\n${fix.split('\n').map((line) => `      ${line.startsWith(' ') ? '' : '→ '}${line}`).join('\n')}` : ''}`);
     }
     const count = (status) => results.flatMap(({ items }) => items).filter((entry) => entry.status === status).length;
     const result = ['fail', 'unknown', 'todo', 'ok'].find(count);

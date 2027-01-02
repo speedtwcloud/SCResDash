@@ -81,7 +81,7 @@ const categories = {
     fields: [
       field('NODE_ENV', 'Runtime mode (development/production)', { validate: choice('development', 'production') }),
       field('PORT', 'HTTP port', { validate: integer(1, 65535) }),
-      field('LISTEN_HOST', 'Listen address (127.0.0.1 for a web server on this computer)', {
+      field('LISTEN_HOST', 'Listen address (127.0.0.1 unless the web server is in a container or on another computer)', {
         validate: listenHost, clear: true, fallback: () => 'every interface',
       }),
       field('APP_URL', 'Public Dash URL', { validate: origin, clear: true, fallback: appUrl }),

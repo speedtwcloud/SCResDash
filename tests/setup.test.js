@@ -229,6 +229,64 @@ test('a database that is already there is kept, and one of another program is re
   after.close();
 });
 
+test('setup:check explains a public address that Nginx Proxy Manager forwards to itself', async (t) => {
+  const dash = site(t);
+  assert.equal((await dash.setup(everything)).code, 0);
+  const saved = JSON.parse(fs.readFileSync(dash.file('state.json'), 'utf8'));
+  // The lines about the public address, which come between the running service and the administrators.
+  const launch = async (state, settings) => {
+    fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...saved, running: true, ...state }));
+    const { output } = await dash.check(settings);
+    return output.match(/上線\n([^]*?)\n {2}○ 還沒有管理員/)[1].split('\n').slice(1).map((line) => line.trim());
+  };
+  const own = { proxyManager: ['dash.example.test'] };
+  const docker = '172.17.0.1';
+  const guide = /^(?:→ )?https:\/\/.*\/v[\d.]+\/docs\/setup\/webserver\.md$/;
+
+  // Dash and the proxy both have to change, with the address to enter.
+  const both = await launch({ ...own, docker, firewall: true });
+  assert.match(both[0], /^○ https:\/\/dash\.example\.test 連到的是 Nginx Proxy Manager 自己，不是 Dash。.*兩邊都要改：$/);
+  assert.deepEqual(both.slice(1, -1), [
+    '→ npm run environment:app', 'Listen address 填 172.17.0.1，其他題直接按 Enter，最後輸入 y 儲存。', '→ systemctl restart dash',
+    '→ ufw allow from 172.16.0.0/12 to 172.17.0.1 port 3000 proto tcp',
+    '→ Nginx Proxy Manager 的 Forward Hostname / IP 填 172.17.0.1，Forward Port 填 3000。',
+    '→ Nginx Proxy Manager 在其他主機時，改填這台主機的內部網路位址：',
+  ]);
+  assert.match(both.at(-1), guide);
+  assert.doesNotMatch((await launch({ ...own, docker })).join('\n'), /ufw/);
+  // Without Docker here the proxy is somewhere else, and only the guide can say how to protect the port.
+  const elsewhere = await launch(own);
+  assert.match(elsewhere.join('\n'), /Listen address 填 這台主機的內部網路位址/);
+  assert.match(elsewhere.at(-1), guide);
+  // Dash already listens where the proxy reaches it.
+  const rule = '→ ufw allow from 172.16.0.0/12 to 172.17.0.1 port 3000 proto tcp';
+  for (const [LISTEN_HOST, address, before, after] of [['10.0.0.5', '10.0.0.5', [], 0], [docker, docker, [rule], 0], ['0.0.0.0', docker, [rule], 2]]) {
+    const proxy = await launch({ ...own, docker, firewall: true }, { LISTEN_HOST });
+    assert.match(proxy[0], /請修改它的轉送位址/);
+    assert.deepEqual(proxy.slice(1, proxy.length - after), [...before, `→ Nginx Proxy Manager 的 Forward Hostname / IP 填 ${address}，Forward Port 填 3000。`]);
+  }
+  // A proxy without a network of its own holds the port that Dash wants.
+  const taken = { ...own, proxyManager: ['127.0.0.1', 'dash.example.test'], docker };
+  assert.deepEqual(await launch(taken), ['→ npm run environment:app', '○ https://dash.example.test 連到的是 Nginx Proxy Manager 自己，不是 Dash。']);
+  assert.match((await dash.check()).output, /✗ 這台主機的連接埠 3000 由 Nginx Proxy Manager 使用/);
+  assert.equal((await launch({ ...own, running: false, otherProgram: true, docker })).at(-1), '○ https://dash.example.test 連到的是 Nginx Proxy Manager 自己，不是 Dash。');
+
+  // A bad gateway has several causes, so the address is only named for a container.
+  const gateway = await launch({ publicStatus: 502, docker });
+  assert.match(gateway[0], /連不到 Dash（HTTP 502）.*要轉送到 http:\/\/127\.0\.0\.1:3000。.*請先修改 Dash 的 Listen address/);
+  assert.match(gateway[1], /^→ 網頁伺服器在這台主機的容器裡時，Listen address 和轉送位址都填 172\.17\.0\.1。$/);
+  assert.equal((await launch({ publicStatus: 502 })).length, 2);
+  assert.equal((await launch({ publicStatus: 502, docker, firewall: true }))[2], rule);
+  assert.match((await launch({ publicStatus: 502 }, { LISTEN_HOST: '::1' }))[0], /要轉送到 http:\/\/\[::1\]:3000。/);
+  for (const other of [await launch({ publicStatus: 502, docker }, { LISTEN_HOST: '10.0.0.5' }), await launch({ publicStatus: 404, docker })]) assert.match(other[0], /還到不了 Dash（HTTP (?:502|404)）/);
+
+  // Following the steps ends the warning about the port as well.
+  fs.writeFileSync(dash.file('state.json'), JSON.stringify({ ...saved, running: true, docker }));
+  const { output } = await dash.check({ LISTEN_HOST: docker });
+  assert.match(output, /✓ 連接埠 3000 只接受這台主機和它的容器連線/);
+  assert.match(output, /✓ https:\/\/dash\.example\.test 可以連到 Dash/);
+});
+
 test('setup:check names what is wrong, where to fix it, and changes nothing', async (t) => {
   const dash = site(t);
   const empty = await dash.check();
