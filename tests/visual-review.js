@@ -77,6 +77,9 @@ async function capture(page, origin, route, viewport, stem, directory) {
       return animation.playState === 'running' && timing?.endTime <= 3000;
     });
     await Promise.allSettled(transitions.map(animation => animation.finished));
+    // GSAP 的動畫不在 getAnimations() 裡，播完後會自行離開時間軸。
+    const start = performance.now();
+    while (window.gsap?.globalTimeline.getChildren().length && performance.now() - start < 4000) await new Promise(requestAnimationFrame);
   });
   await page.screenshot({ path: path.join(directory, stem + '.png'), fullPage: values['full-page'] });
   await fs.writeFile(path.join(directory, stem + '.aria.txt'), await page.locator('body').ariaSnapshot());

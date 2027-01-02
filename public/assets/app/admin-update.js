@@ -6,6 +6,7 @@ import { dialog, notify } from './dialogs.js';
 import { api } from './api.js';
 import { formatDate } from './format.js';
 import { adminHead, adminStatus, adminBack, adminPanel } from './admin-common.js';
+import { redraw } from './motion.js';
 
 // System update: version check, verification facts, one-click install and live progress.
 export const updateView = { timer: null, logOpen: false, sawRestart: false, offline: false };
@@ -171,7 +172,7 @@ async function pollUpdate() {
     return;
   }
   if (data.status?.state === 'restarting') updateView.sawRestart = true;
-  live.innerHTML = adminUpdateBody(data);
+  redraw(live, () => { live.innerHTML = adminUpdateBody(data); });
   if (data.status?.state === 'succeeded' && updateView.sawRestart) notify(t('admin.update.done', { version: data.current }));
   scheduleUpdatePoll(data);
 }
@@ -190,7 +191,7 @@ export async function refreshUpdatePage(request, button) {
   try {
     const data = await request();
     const live = root.querySelector('#admin-update-live');
-    if (live) live.innerHTML = adminUpdateBody(data);
+    if (live) redraw(live, () => { live.innerHTML = adminUpdateBody(data); });
     scheduleUpdatePoll(data);
     return data;
   } catch (error) {

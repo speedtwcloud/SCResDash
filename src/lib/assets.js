@@ -11,11 +11,24 @@ const REVALIDATE = 'public, max-age=3600';
 // app/i18n.js builds locale URLs from its own ?v=, so its version also covers the locale files.
 const COVERS = { '/assets/app/i18n.js': ['locales'] };
 const MODULE_DIRECTORY = path.join(PUBLIC_ROOT, 'assets', 'app');
+// GSAP's licence allows its use on a site but says nothing about passing it on, so Dash does not ship it.
+// npm installs it beside Dash, and the page gets only these files, in the order they load.
+const MOTION_URL = '/vendor/gsap/';
+const MOTION_DIRECTORY = path.resolve(__dirname, '..', '..', 'node_modules', 'gsap', 'dist');
+const MOTION_FILES = ['gsap', 'CustomEase', 'CustomWiggle', 'DrawSVGPlugin', 'MorphSVGPlugin', 'MotionPathPlugin',
+  'Physics2DPlugin', 'ScrambleTextPlugin', 'SplitText'].map((name) => `${name}.min.js`);
 const VERSIONED_URL = /((?:href|src)=")(\/(?:assets|vendor)\/[^"?#]+)(?:\?v=[^"#]*)?(")/g;
 
 let template = { key: '', html: '' };
 
+// The file behind a GSAP address, or '' for any other address.
+function motionFile(urlPath) {
+  const name = urlPath.startsWith(MOTION_URL) ? urlPath.slice(MOTION_URL.length) : '';
+  return MOTION_FILES.includes(name) ? path.join(MOTION_DIRECTORY, name) : '';
+}
+
 function publicFile(urlPath) {
+  if (urlPath.startsWith(MOTION_URL)) return motionFile(urlPath);
   const filePath = path.resolve(PUBLIC_ROOT, urlPath.replace(/^\/+/, ''));
   return filePath.startsWith(PUBLIC_ROOT + path.sep) ? filePath : '';
 }
@@ -63,6 +76,15 @@ async function withAssetVersions(html) {
   });
 }
 
+// GSAP waits in an inert <template>, like SweetAlert2, and app/motion.js loads it. Without every file the page
+// gets no template and keeps its CSS animations.
+async function motionAssets() {
+  const urls = MOTION_FILES.map((name) => MOTION_URL + name);
+  const versions = await Promise.all(urls.map(assetVersion));
+  if (versions.includes('')) return '';
+  return `<template id="dash-motion-assets">${urls.map((url) => `<script src="${url}"></script>`).join('')}</template>`;
+}
+
 // The Content-Security-Policy source that allows one inline script.
 const scriptHash = (code) => `sha256-${crypto.createHash('sha256').update(code).digest('base64')}`;
 
@@ -104,4 +126,4 @@ async function indexTemplate(filePath = path.join(PUBLIC_ROOT, 'index.html')) {
   return template.html;
 }
 
-module.exports = { appModules, assetVersion, cacheControl, colorMode, indexTemplate, withAssetVersions };
+module.exports = { appModules, assetVersion, cacheControl, colorMode, indexTemplate, motionAssets, motionFile, withAssetVersions };

@@ -13,7 +13,7 @@ const { rootAdminProfileSuggestions } = require('./services/panelIdentity');
 const { handleApi } = require('./api');
 const plugins = require('./services/plugins');
 const { updater, TRIAL_ENV } = require('./services/update');
-const { redirect, send, sendJson, serveStatic } = require('./lib/http');
+const { redirect, send, sendFile, sendJson, serveStatic } = require('./lib/http');
 const { version: DASH_VERSION } = require('../package.json');
 
 // Set only when an update starts this release once on a loopback port to check it boots.
@@ -55,7 +55,9 @@ async function sendIndex(res, useDefaultTheme) {
   const brand = `<title>${name}</title>\n    <link rel="icon" href="${escapeHtml(site.ico || '/assets/brand/speedcloud-avatar.svg')}" />`;
   const loading = `<img class="boot-mark" src="${escapeHtml(customIcon ? site.ico : '/assets/brand/speedcloud-mark.svg')}" alt="" /><strong class="boot-name">${name}</strong>`;
   const modules = await assets.appModules();
+  const motion = await assets.motionAssets();
   const html = (await assets.indexTemplate(INDEX_HTML))
+    .replace('<!-- dash-motion-assets -->', motion)
     .replace('<!-- dash-app-modules -->', modules.html)
     .replace('<!-- dash-color-mode -->', assets.colorMode.html)
     .replace('<!-- dash-theme-brand -->', () => brand)
@@ -275,6 +277,12 @@ async function router(req, res) {
     if (url.pathname.startsWith('/_dash-language/')) return plugins.serveLanguage(res, url.pathname);
     if (await serveSiteImage(req, res, url.pathname)) return;
     if (url.pathname === '/index.html') return await sendIndex(res, url.searchParams.get('theme') === 'default');
+
+    const motionFile = assets.motionFile(url.pathname);
+    if (motionFile && await assets.assetVersion(url.pathname)) {
+      await sendFile(req, res, motionFile, { cacheControl: await assets.cacheControl(url.pathname, url.searchParams.get('v')) });
+      return;
+    }
 
     const servedStatic = await serveStatic(req, res, PUBLIC_ROOT, url.pathname, {
       cacheControl: (urlPath) => assets.cacheControl(urlPath, url.searchParams.get('v')),

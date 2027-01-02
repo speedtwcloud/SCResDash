@@ -16,11 +16,15 @@ import { render } from './router.js';
 import { handleClick, handleSubmit, handleChange, handleInput, handleScroll } from './events.js';
 import { theme, attachNavigation, unmountTheme } from './theme.js';
 import { resetLoginRulesForm } from './admin-login-rules.js';
+import { loadMotion } from './motion.js';
 
 export async function start() {
   document.body.classList.toggle('motion-paused', document.hidden);
   applyTheme();
+  const motion = loadMotion();
   await refreshBootstrap();
+  // GSAP usually arrives with the data. A slow connection shows the page first, with its CSS animations.
+  await Promise.race([motion, new Promise((resolve) => { setTimeout(resolve, 250); })]);
   await render();
   preloadSwal();
   document.addEventListener('click', handleClick);

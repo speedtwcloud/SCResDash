@@ -233,7 +233,7 @@
       cancelAnimationFrame(flight.ropeFrame);
       flight.animations.forEach(animation => animation.cancel());
       flight.layer.remove();
-      document.body.classList.remove('cloud-route-moving');
+      document.body.classList.remove('cloud-route-moving', 'cloud-route-revealing');
       root.querySelector('.main')?.removeAttribute('aria-busy');
     }
 
@@ -374,6 +374,8 @@
         if (!destination || location.pathname !== path) return;
         destination.setAttribute('aria-busy', 'true');
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        // The new page shows from here on, so its own entrance may start.
+        document.body.classList.add('cloud-route-revealing');
         const duration = width < 700 ? 600 : 750;
         const timing = { duration, easing: waitedForPage ? 'cubic-bezier(.45,0,.55,1)' : 'cubic-bezier(.2,.1,.5,1)', fill: 'both' };
         flight.animations.push(

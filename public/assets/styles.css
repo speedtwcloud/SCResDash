@@ -4583,14 +4583,14 @@ body:has(.main.admin-console)::after {
   content: '';
   position: absolute;
   inset-block-start: 3px;
-  inset-inline-start: 3px;
-  width: 16px;
+  inset-inline-start: var(--knob, 3px);
+  width: var(--knob-width, 16px);
   height: 16px;
   border-radius: 50%;
   background: var(--admin-muted);
 }
 .admin-console .admin-switch input[role="switch"]:checked { border-color: var(--admin-primary); background: var(--admin-primary); }
-.admin-console .admin-switch input[role="switch"]:checked::before { inset-inline-start: 19px; background: #fff; }
+.admin-console .admin-switch input[role="switch"]:checked::before { inset-inline-start: var(--knob, 19px); background: #fff; }
 .admin-console .admin-switch input[role="switch"]:focus-visible { outline: 2px solid var(--admin-focus); outline-offset: 2px; }
 .admin-console .admin-switch input[role="switch"]:disabled { opacity: .5; }
 .admin-modal .admin-dialog-list { margin: 8px 0 0; padding-inline-start: 1.2rem; font-size: .875rem; line-height: 1.7; text-align: start; }
@@ -4657,3 +4657,27 @@ body:has(.main.admin-console)::after {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* GSAP motion. app/motion.js puts .motion-on on <html> once GSAP has loaded; until then the CSS entrances above play.
+   Each selector keeps the weight of the rule it switches off, so a site theme's own animation still wins. */
+:where(.motion-on) :is(.login-card, .nav-button, .metric-card, .dashboard-panel, .admin-section, .redeem-receipt, .create-picker-menu, .friendly-empty, .feedback-badge, .admin-feedback, .admin-feedback-icon),
+:where(.motion-on) .admin-feedback-error .admin-feedback-icon,
+:where(.motion-on) .sidebar-brand img,
+:where(.motion-on) .nav-button.active .icon,
+:where(.motion-on) .meter span { animation: none; }
+.motion-on .reveal-in { animation: none; }
+
+/* Rings, coins and paper fly above everything and never take a click. */
+.motion-layer { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: none; contain: strict; }
+.motion-layer > * { position: absolute; will-change: transform, opacity; }
+.motion-ring { border: 2px solid currentColor; }
+.motion-line { background: var(--admin-primary, var(--primary)); transform-origin: left center; }
+.motion-confetti { width: 8px; height: 12px; margin: -6px 0 0 -4px; border-radius: 2px; background: currentColor; }
+.motion-star { margin: -10px 0 0 -8px; font-size: 18px; line-height: 1; }
+.motion-coin { display: grid; width: 26px; height: 26px; margin: -13px 0 0 -13px; place-items: center; border-radius: 50%; color: var(--amber); background: color-mix(in srgb, var(--amber) 22%, var(--surface-solid)); }
+.motion-coin svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* SweetAlert2 removes a dialog or toast when this ends. */
+.swal2-popup.motion-leave { animation: motionLeave 240ms ease-in both; }
+.swal2-popup.motion-leave.quick { animation-duration: 160ms; }
+@keyframes motionLeave { to { opacity: 0; } }

@@ -12,6 +12,7 @@ import { syncAdminResourceForm, currentAdminEditForm, adminFormEdits, syncAdminD
 import { syncLoginRulesForm } from './admin-login-rules.js';
 import { syncColorInput } from './events.js';
 import { theme, renderThemeView, mountTheme, unmountTheme } from './theme.js';
+import { drawPage } from './motion.js';
 
 async function showAuthDialogIfNeeded() {
   const params = new URLSearchParams(location.search);
@@ -126,9 +127,11 @@ export function renderLogin() {
   sidebarReturnFocus = null;
   document.body.classList.remove('menu-open');
   delete root.dataset.shellKey;
-  root.innerHTML = renderThemeView("renderLogin");
-  placeProjectCredit();
-  mountTheme();
+  drawPage(() => {
+    root.innerHTML = renderThemeView("renderLogin");
+    placeProjectCredit();
+    mountTheme();
+  }, () => root);
   showAuthDialogIfNeeded();
 }
 
@@ -315,6 +318,10 @@ export function handleKeydown(event) {
 }
 
 export function setShellContent(content, showResources) {
+  drawPage(() => replaceShellContent(content, showResources), () => root.querySelector('.main'));
+}
+
+function replaceShellContent(content, showResources) {
   if (theme.renderPage) content = renderThemeView('renderPage', location.pathname, content);
   const key = shellKey();
   const main = root.querySelector('.app-shell .main');
@@ -433,9 +440,10 @@ export function loadingState(zone = 'member', { title = t('common.loading'), hin
 }
 
 // Fade freshly loaded admin content in where the loader stood; member pages already rise in with their own panels.
+// With GSAP every part comes in by itself.
 export function revealLoadedContent() {
   const page = root.querySelector('.main');
-  if (!page) return;
+  if (!page || document.documentElement.classList.contains('motion-on')) return;
   page.classList.remove('content-arrive');
   void page.offsetWidth;
   page.classList.add('content-arrive');

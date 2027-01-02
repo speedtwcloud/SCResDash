@@ -15,6 +15,7 @@ import { pageHead, adminFeedback } from './shell.js';
 import { adminUpdateNotice } from './admin-update.js';
 import { pluginText } from './admin-plugins.js';
 import { findPageRoute } from './router.js';
+import { redraw, turnTab } from './motion.js';
 
 /** @typedef {import('./html.js').Markup} Markup */
 
@@ -315,7 +316,9 @@ export function updateAdminCollection(control, update, focus = '') {
 
 function renderAdminCollection(container, config, focus) {
   const results = container.querySelector('[data-admin-results]');
-  results.innerHTML = adminCollectionResults(config);
+  const shown = config.shown ?? 1;
+  redraw(results, () => { results.innerHTML = adminCollectionResults(config); }, Math.sign(config.view.page - shown));
+  config.shown = config.view.page;
   const extraCount = container.querySelector('[data-admin-extra-count]');
   if (extraCount) extraCount.textContent = adminExtraFilterCount(config);
   if (focus) (results.querySelector(focus + ':not(:disabled)') || results.querySelector('[data-admin-range]'))?.focus({ preventScroll: true });
@@ -361,11 +364,13 @@ export function selectAdminTab(button, focus = false) {
   const tabs = button.closest('[data-admin-tabs]');
   const key = button.dataset.adminTab;
   adminTabPreferences.set(tabs.dataset.adminTabs, key);
-  tabs.querySelectorAll('[data-admin-tab]').forEach(tab => {
-    tab.setAttribute('aria-selected', String(tab === button));
-    tab.tabIndex = tab === button ? 0 : -1;
+  turnTab(tabs, button, () => {
+    tabs.querySelectorAll('[data-admin-tab]').forEach(tab => {
+      tab.setAttribute('aria-selected', String(tab === button));
+      tab.tabIndex = tab === button ? 0 : -1;
+    });
+    tabs.querySelectorAll('[data-admin-tab-panel]').forEach(panel => { panel.hidden = panel.dataset.adminTabPanel !== key; });
   });
-  tabs.querySelectorAll('[data-admin-tab-panel]').forEach(panel => { panel.hidden = panel.dataset.adminTabPanel !== key; });
   if (focus) button.focus();
 }
 

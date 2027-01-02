@@ -10,6 +10,7 @@ import { pageHead, feedbackKind, friendlyEmpty, loadingState } from './shell.js'
 import { dashboardPluginCards } from './admin-plugins.js';
 import { render } from './router.js';
 import { renderThemeView, mountTheme, unmountTheme } from './theme.js';
+import { redraw } from './motion.js';
 
 function serverStatusBlock(server) {
   const status = localizedStatusInfo(server.status_info || {}, server.status || 'normal');
@@ -145,19 +146,19 @@ export async function hydrateDashboardServers(renderId) {
     const serverData = await api('/api/servers');
     if (renderId !== state.renderId || location.pathname !== '/dashboard') return;
     const nextHost = root.querySelector('[data-dashboard-servers]');
-    if (nextHost) {
+    if (nextHost) redraw(nextHost, () => {
       unmountTheme(nextHost);
       nextHost.innerHTML = dashboardServerTable(serverData.servers || []);
       mountTheme(nextHost);
-    }
+    });
   } catch (error) {
     if (renderId !== state.renderId || location.pathname !== '/dashboard') return;
     const nextHost = root.querySelector('[data-dashboard-servers]');
-    if (nextHost) {
+    if (nextHost) redraw(nextHost, () => {
       unmountTheme(nextHost);
       nextHost.innerHTML = dashboardServerLoadError(error.message || t('dashboard.loadErrorHint'), feedbackKind(error));
       mountTheme(nextHost);
-    }
+    });
   }
 }
 
@@ -452,11 +453,18 @@ function resourceChangeCostHtml(quote) {
     `<button type="button" class="primary" data-server-detail-save="resources" data-shown-cost="${quote.total_price}">${icon('refresh')} ${t('manage.changeResources')}</button>`);
 }
 
-// Avoid replacing a focused action on blur when the input event already rendered the same quote.
+// Avoid replacing a focused action on blur when the input event already rendered the same quote: a button that is replaced
+// while it is pressed never gets its click. An animation may be changing the markup on the page, so the quote is compared
+// with what was last written.
+const writtenSummaries = new WeakMap();
+
 function updateSummaryMarkup(host, html) {
   const template = document.createElement('template');
   template.innerHTML = html;
-  if (host.innerHTML !== template.innerHTML) host.replaceChildren(template.content);
+  const markup = template.innerHTML;
+  if ((writtenSummaries.get(host) ?? host.innerHTML) === markup) return;
+  writtenSummaries.set(host, markup);
+  redraw(host, () => host.replaceChildren(template.content));
 }
 
 export function updateCreateServerCost() {

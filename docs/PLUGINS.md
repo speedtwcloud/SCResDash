@@ -216,6 +216,15 @@ npm run ui:preview -- --plugin my-theme
 
 切換明暗時，Dash 會讓新配色從按下的 `data-theme-toggle` 按鈕暈開到整個畫面，每套主題都適用，主題不必另做動畫。`brandAsset` 依 `ui.state.theme` 回傳不同圖片時，Dash 會先等圖片載入（最多 0.3 秒）再開始，讓標誌與畫面一起變化。
 
+### 動畫
+
+Dash 用 GSAP 播放組件的進場、按壓、展開與數字變化。它依 Dash 的共用 class 找到組件，所以主題沿用這些 class 就會有動畫，不必另外處理。動畫會以主題最後的樣子為終點，結束後還原行內樣式，不會改變主題的版面與顏色。
+
+- 主題為某個組件寫了自己的 CSS `animation` 時，該組件的進場由主題的動畫負責，GSAP 不會介入。
+- 主題腳本的工廠回傳 `motion: false`，就會在使用該主題時停用全部 GSAP 動畫。
+- `<html>` 有 `motion-on` 這個 class 時，代表 GSAP 正在負責動畫。只想在沒有 GSAP 時播放的 CSS 動畫，可以用 `html:not(.motion-on)` 限定。
+- 不要依賴 `window.gsap`。訪客要求減少動態或檔案沒有載入時，它不存在。
+
 頁尾的署名由 Dash 寫入，每套主題都會顯示，主題不必自己加。預設接在 `.main` 之後，登入頁則放在最後；要換位置時，在標記中放一個 `<footer data-project-credit></footer>`，樣式用 `.project-credit` 覆寫。
 
 ### 從舊版主題升級

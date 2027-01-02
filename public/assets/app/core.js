@@ -86,5 +86,5 @@ export const navItems = [
 
 /** @param {string} name @returns {import('./html.js').SafeHtml} */
 export function icon(name) {
-  return raw(`<span class="icon" aria-hidden="true">${icons[name] || ''}</span>`);
+  return raw(`<span class="icon" data-icon="${icons[name] ? name : ''}" aria-hidden="true">${icons[name] || ''}</span>`);
 }

@@ -127,6 +127,31 @@ test('the page gets content-hash asset versions and only matching versions are i
   assert.equal(await assets.assetVersion('/../package.json'), '');
 });
 
+test('GSAP comes from its npm package, and only the files the page uses are public', async (t) => {
+  const html = await assets.withAssetVersions(await assets.motionAssets());
+  const urls = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]);
+  assert.match(html, /^<template id="dash-motion-assets">/);
+  assert.match(urls[0], /^\/vendor\/gsap\/gsap\.min\.js\?/, 'the core loads before its plugins');
+  for (const url of urls) {
+    const [urlPath, version] = url.split('?v=');
+    assert.ok(fs.existsSync(assets.motionFile(urlPath)), urlPath);
+    assert.equal(await assets.cacheControl(urlPath, version), 'public, max-age=31536000, immutable');
+  }
+  // app/motion.js registers every plugin by name, so both lists have to agree.
+  const plugins = fs.readFileSync(path.resolve('public/assets/app/motion.js'), 'utf8').match(/const PLUGINS = \[([^\]]+)\]/)[1];
+  assert.deepEqual(urls.slice(1).map((url) => path.basename(url.split('?')[0], '.min.js')), plugins.match(/\w+/g));
+
+  for (const urlPath of ['/vendor/gsap/', '/vendor/gsap/all.js', '/vendor/gsap/../package.json', '/vendor/gsap/gsap.js', '/vendor/sweetalert2/sweetalert2.min.js']) {
+    assert.equal(assets.motionFile(urlPath), '', urlPath);
+  }
+  assert.equal(fs.existsSync(path.resolve('public/vendor/gsap')), false, 'its licence does not cover passing it on');
+
+  // One missing file is enough to leave the page with its CSS animations.
+  const { stat } = fs.promises;
+  t.mock.method(fs.promises, 'stat', (file, ...rest) => (String(file).endsWith('SplitText.min.js') ? Promise.reject(new Error('ENOENT')) : stat(file, ...rest)));
+  assert.equal(await assets.motionAssets(), '');
+});
+
 test('the import map gives every app module a content-hash URL that the page preloads and the CSP allows', async () => {
   const { html, scriptHash } = await assets.appModules();
   const map = html.match(/<script type="importmap">(.*?)<\/script>/)?.[1];

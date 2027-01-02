@@ -46,6 +46,19 @@ after(async () => {
 
 const page = async () => (await fetch(`${base}/auth/login`)).text();
 
+test('the page names the GSAP files of the installed package and the server sends them', async () => {
+  const urls = [...(await page()).matchAll(/src="(\/vendor\/gsap\/[^"]+)"/g)].map((match) => match[1]);
+  assert.ok(urls.length > 1);
+  const response = await fetch(base + urls[0]);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+  assert.match(response.headers.get('content-type'), /^application\/javascript/);
+  assert.match(await response.text(), /GSAP/);
+  for (const hidden of ['/vendor/gsap/gsap.js', '/vendor/gsap/all.js', '/vendor/gsap/%2e%2e%2fpackage.json']) {
+    assert.doesNotMatch((await fetch(base + hidden)).headers.get('content-type'), /javascript/, hidden);
+  }
+});
+
 test('the page title, icon and loading screen follow the site settings', async () => {
   const initial = await page();
   assert.match(initial, /<title>SCResDash<\/title>/);

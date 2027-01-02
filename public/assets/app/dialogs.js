@@ -5,6 +5,7 @@
 import { state, icon, escapeHtml } from './core.js';
 import { t } from './i18n.js';
 import { api } from './api.js';
+import { animateDialog, animateToast } from './motion-dialogs.js';
 
 export function getSwal() {
   if (window.Swal && typeof window.Swal.fire === 'function') return window.Swal;
@@ -119,7 +120,7 @@ export async function dialog(options) {
       config.showCloseButton ??= true;
       config.closeButtonAriaLabel = t('admin.ui.close');
     }
-    return swal.fire(config);
+    return swal.fire(animateDialog(config));
   }
   const text = options.text || String(options.html || '').replace(/<[^>]*>/g, ' ');
   const title = options.titleText || options.title || '';
@@ -302,7 +303,7 @@ function fallbackToast(message, type = 'success') {
 }
 
 function swalToast(swal, message, type) {
-  swal.fire(
+  swal.fire(animateToast(
     swalOptions({
       toast: true,
       position: 'top-end',
@@ -312,7 +313,7 @@ function swalToast(swal, message, type) {
       timer: 2600,
       timerProgressBar: true,
     })
-  );
+  ));
 }
 
 export function notify(message, type = 'success') {

@@ -3,7 +3,7 @@
   "name": "SpeedCloud",
   "category": "theme",
   "apiVersion": 1,
-  "version": "1.0.4",
+  "version": "1.0.5",
   "minDashVersion": "0.4.5",
   "description": "Original SpeedCloud community interface, cloud navigation and animations.",
   "styles": [

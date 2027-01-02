@@ -70,6 +70,8 @@ SpeedCloud 名稱與標誌不在 MIT 授權範圍內。你可以照原樣使用�
 
 內附的 SweetAlert2 依 [它自己的 MIT 授權](public/vendor/sweetalert2/LICENSE.txt) 提供。
 
+介面動畫使用 [GSAP](https://gsap.com)，依 [它自己的免費授權](https://gsap.com/standard-license) 提供，不屬於 MIT 授權。Dash 沒有內附 GSAP，安裝依賴時由 npm 下載。
+
 ---
 
 ## English
@@ -110,4 +112,4 @@ Open an [issue](https://github.com/speedtwcloud/SCResDash/issues) in English or 
 
 ### License
 
-The code is available under the [MIT License](LICENSE). The SpeedCloud name and logos are not covered by it. You may run a site with the built-in logo as it is, and a theme built on SpeedCloud may keep the cloud illustrations, but do not use the name or logos as your own brand or suggest that SpeedCloud operates your service. The bundled SweetAlert2 comes under [its own MIT License](public/vendor/sweetalert2/LICENSE.txt).
+The code is available under the [MIT License](LICENSE). The SpeedCloud name and logos are not covered by it. You may run a site with the built-in logo as it is, and a theme built on SpeedCloud may keep the cloud illustrations, but do not use the name or logos as your own brand or suggest that SpeedCloud operates your service. The bundled SweetAlert2 comes under [its own MIT License](public/vendor/sweetalert2/LICENSE.txt). Interface animations use [GSAP](https://gsap.com), which is free under [its own license](https://gsap.com/standard-license) and not covered by the MIT License. Dash does not bundle it; npm downloads it with the other dependencies.

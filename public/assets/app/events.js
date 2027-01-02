@@ -30,6 +30,7 @@ import {
 } from './admin-dialogs.js';
 import { theme } from './theme.js';
 import { saveLoginRules, syncLoginRulesForm } from './admin-login-rules.js';
+import { showCopied, showRolled, turnIcon } from './motion-controls.js';
 
 export let dashboardSettingsSaving = false;
 
@@ -63,6 +64,7 @@ const clickActions = [
   ['[data-admin-copy]', async (copy) => {
     try {
       await navigator.clipboard.writeText(copy.dataset.adminCopy);
+      showCopied(copy);
       notify(t('admin.api.copied'));
     } catch {
       await dialog({ titleText: t('admin.ui.copy'), html: `<textarea class="admin-copy-field" aria-label="${escapeHtml(t('admin.ui.copy'))}" readonly>${escapeHtml(copy.dataset.adminCopy)}</textarea>`, confirmButtonText: t('common.done') });
@@ -218,7 +220,9 @@ const clickActions = [
   ['[data-random-code]', (_, event) => {
     event.preventDefault();
     const input = document.querySelector('#admin-code-form input[name="code"]');
-    if (input) input.value = clientRandomCode();
+    if (!input) return;
+    input.value = clientRandomCode();
+    showRolled(input);
   }],
   ['[data-nav]', async (nav, event) => {
     if (nav.matches('a[href]') && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
@@ -315,6 +319,7 @@ const clickActions = [
         button.innerHTML = button.closest('.sidebar-user-area')
           ? `${themeIcon}<span>${state.theme === 'dark' ? t('shell.lightTheme') : t('shell.darkTheme')}</span>`
           : themeIcon;
+        turnIcon(button, state.theme === 'dark' ? 'moon' : 'sun');
       });
     });
   }],
