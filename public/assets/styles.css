@@ -3625,12 +3625,9 @@ html.dialog-loading * {
 }
 
 /* Switching between light and dark: the new mode grows from the pressed button as a circle with a soft edge.
-   branding.js sets the class, the centre and the radius. */
-@property --theme-reveal-size {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
+   branding.js sets the class, the centre and the radius.
+   The size and position of the mask are animated, not a custom property: Firefox changes a custom property on
+   these pictures in one step half way, so the page would jump to the new mode. */
 
 /* Buttons and rows fade their own colours on hover; here they have to change with everything else. */
 .theme-reveal,
@@ -3647,18 +3644,23 @@ html.dialog-loading * {
 
 .theme-reveal::view-transition-new(root) {
   --theme-reveal-edge: 240px;
+  --theme-reveal-end: calc(var(--theme-reveal-radius) + var(--theme-reveal-edge));
   mix-blend-mode: normal;
-  mask-image: radial-gradient(
-    circle at var(--theme-reveal-x) var(--theme-reveal-y),
-    #000 calc(var(--theme-reveal-size) - var(--theme-reveal-edge)),
-    transparent var(--theme-reveal-size)
-  );
+  mask-image: radial-gradient(circle closest-side, #000 calc(100% - var(--theme-reveal-edge)), transparent);
+  mask-repeat: no-repeat;
   animation: themeReveal 650ms cubic-bezier(0.35, 0.1, 0.3, 1) both;
 }
 
 @keyframes themeReveal {
+  from {
+    mask-position: calc(var(--theme-reveal-x) - 1px) calc(var(--theme-reveal-y) - 1px);
+    mask-size: 2px 2px;
+  }
+
   to {
-    --theme-reveal-size: calc(var(--theme-reveal-radius) + var(--theme-reveal-edge));
+    mask-position: calc(var(--theme-reveal-x) - var(--theme-reveal-end))
+      calc(var(--theme-reveal-y) - var(--theme-reveal-end));
+    mask-size: calc(2 * var(--theme-reveal-end)) calc(2 * var(--theme-reveal-end));
   }
 }
 
