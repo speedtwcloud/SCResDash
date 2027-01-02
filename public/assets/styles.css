@@ -3626,8 +3626,8 @@ html.dialog-loading * {
 
 /* Switching between light and dark: the new mode grows from the pressed button as a circle with a soft edge.
    branding.js sets the class, the centre and the radius.
-   The size and position of the mask are animated, not a custom property: Firefox changes a custom property on
-   these pictures in one step half way, so the page would jump to the new mode. */
+   The size and position of the mask are animated, not a custom property: when a keyframe sets one with var(),
+   Firefox changes it in one step half way (bugzilla.mozilla.org bug 1899531) and the page jumps to the new mode. */
 
 /* Buttons and rows fade their own colours on hover; here they have to change with everything else. */
 .theme-reveal,
