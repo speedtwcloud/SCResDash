@@ -4674,8 +4674,8 @@ body:has(.main.admin-console)::after {
 .motion-line { background: var(--admin-primary, var(--primary)); transform-origin: left center; }
 .motion-confetti { width: 8px; height: 12px; margin: -6px 0 0 -4px; border-radius: 2px; background: currentColor; }
 .motion-star { margin: -10px 0 0 -8px; font-size: 18px; line-height: 1; }
-.motion-coin { display: grid; width: 26px; height: 26px; margin: -13px 0 0 -13px; place-items: center; border-radius: 50%; color: var(--amber); background: color-mix(in srgb, var(--amber) 22%, var(--surface-solid)); }
-.motion-coin svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.motion-coin { display: grid; width: 34px; height: 34px; margin: -17px 0 0 -17px; place-items: center; border-radius: 50%; color: var(--amber); background: color-mix(in srgb, var(--amber) 22%, var(--surface-solid)); }
+.motion-coin svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* SweetAlert2 removes a dialog or toast when this ends. */
 .swal2-popup.motion-leave { animation: motionLeave 240ms ease-in both; }

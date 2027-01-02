@@ -13,8 +13,9 @@ const ROWS = 24;
 export function tableRows(table, at = 0, x = 0) {
   const rows = all(table, 'tbody > tr').slice(0, ROWS);
   // Turning a page keeps the rows readable from the first frame; only the direction shows.
-  const stagger = { amount: Math.min(x ? .12 : .24, rows.length * .022) };
-  from(rows, { ...(x ? { x, opacity: .25 } : { y: 9, opacity: 0 }), duration: .28, stagger, ease: QUICK }, at);
+  if (x) { from(rows, { x, opacity: .4, duration: .18, stagger: { amount: Math.min(.05, rows.length * .005) }, ease: QUICK }, at); return; }
+  const stagger = { amount: Math.min(.16, rows.length * .016) };
+  from(rows, { y: 9, opacity: 0, duration: .24, stagger, ease: QUICK }, at);
   from(all(table, 'tbody .admin-status').slice(0, ROWS), { scale: .6, duration: .32, stagger, ease: 'back.out(2.2)' }, at + .1);
   from(all(table, 'tbody .table-server-icon, tbody .plugin-package-icon').slice(0, ROWS), { scale: .4, duration: .32, stagger, ease: 'back.out(2)' }, at + .06);
 }
@@ -33,15 +34,15 @@ export const adminEntrances = [
   ['.page-head', (head, at) => {
     from(all(head, '.admin-breadcrumb > *'), { x: -8, opacity: 0, duration: .24, stagger: .04, ease: QUICK }, at);
     // The title is uncovered from its first letter on.
-    fromTo(head.querySelector('.page-title'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .42, ease: 'power3.inOut' }, at);
+    fromTo(head.querySelector('.page-title'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .28, ease: 'power2.out' }, at);
     from(head.querySelector('.page-subtitle'), { x: -10, opacity: 0, duration: .3, ease: QUICK }, at + .12);
     from(all(head, '.admin-actions > *, :scope > .button').slice(0, 4), { x: 12, opacity: 0, duration: .28, stagger: .05, ease: QUICK }, at + .1);
   }],
   // Figures count up to today's value.
   ['.admin-metric', (metric, at) => {
     from(metric.children, { y: 10, opacity: 0, duration: .3, stagger: .05, ease: QUICK }, at);
-    roll(metric.querySelector('strong'), 0, at, .7);
-    roll(metric.querySelector('small'), 0, at + .1, .6);
+    roll(metric.querySelector('strong'), 0, at, .36);
+    roll(metric.querySelector('small'), 0, at, .36);
   }],
   // A directory: icons click into place, then the arrows point the way.
   ['.admin-route-group', (group, at) => {

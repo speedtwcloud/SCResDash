@@ -2,7 +2,7 @@
 //
 // Every entry is [selector, play]: `play(element, at)` builds the part's own entrance, `at` seconds into the page's.
 
-import { all, confetti, draw, from, fromTo, letters, roll } from './motion-kit.js';
+import { all, confetti, draw, from, fromTo, landing, letters, roll } from './motion-kit.js';
 import { gesture } from './motion-icons.js';
 
 const SOFT = 'dash-soft';
@@ -99,7 +99,8 @@ export const memberEntrances = [
     from(welcome.querySelector('p'), { y: 12, opacity: 0, duration: .45, ease: SOFT }, at + .28);
     from(welcome.querySelectorAll('.welcome-actions > *'), { y: 16, scale: .9, opacity: 0, duration: .5, stagger: .08, ease: 'back.out(1.8)' }, at + .36);
     // The cloud drifts in on a curve and its greeting is stuck on afterwards.
-    from(welcome.querySelector('.welcome-cloud'), { motionPath: { path: [{ x: 130, y: -50 }, { x: 46, y: 22 }, { x: 0, y: 0 }], curviness: 1.4 }, rotation: 16, opacity: 0, duration: 1, ease: 'power2.out' }, at + .1, { loops: true });
+    const cloud = welcome.querySelector('.welcome-cloud');
+    if (!landing.has(cloud)) from(cloud, { motionPath: { path: [{ x: 130, y: -50 }, { x: 46, y: 22 }, { x: 0, y: 0 }], curviness: 1.4 }, rotation: 16, opacity: 0, duration: 1, ease: 'power2.out' }, at + .1, { loops: true });
     from(welcome.querySelector('.club-welcome-sticker'), { scale: 2.1, rotation: 26, opacity: 0, duration: .32, ease: 'power3.in' }, at + .85);
   }],
   // A note pinned to the board keeps swinging for a moment.
@@ -145,7 +146,8 @@ export const memberEntrances = [
 
   // Redeem ----------------------------------------------------------------------------------------------------------
   ['.redeem-illustration', (art, at) => {
-    from(art.querySelector('.redeem-cloud'), { motionPath: { path: [{ x: -110, y: -60 }, { x: -30, y: 18 }, { x: 0, y: 0 }], curviness: 1.4 }, rotation: -14, opacity: 0, duration: .95, ease: 'power2.out' }, at, { loops: true });
+    const cloud = art.querySelector('.redeem-cloud');
+    if (!landing.has(cloud)) from(cloud, { motionPath: { path: [{ x: -110, y: -60 }, { x: -30, y: 18 }, { x: 0, y: 0 }], curviness: 1.4 }, rotation: -14, opacity: 0, duration: .95, ease: 'power2.out' }, at, { loops: true });
     // The gift is let go above the cloud.
     from(art.querySelector(':scope > span'), { y: -70, opacity: 0, duration: .7, ease: 'bounce.out' }, at + .4);
     gesture(art.querySelector(':scope > span .icon'), at + 1.1);

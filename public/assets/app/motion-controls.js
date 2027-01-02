@@ -15,6 +15,8 @@ const usable = (el) => el && !el.matches(':disabled, [aria-disabled="true"]') &&
 
 /** @type {HTMLElement | null} */
 let held = null;
+/** Where the held control was before it was squeezed. @type {DOMRect | null} */
+let heldBox = null;
 /** The control used last and when, so a dialog can grow out of it. */
 export const lastUsed = { el: /** @type {Element | null} */ (null), at: 0 };
 
@@ -30,6 +32,24 @@ function letGo() {
   if (kit.gsap && control.isConnected) press(control, 1);
 }
 
+// A squeezed control is smaller than it was. A mouse let go on the edge it just gave up still meant the control, so the
+// click that the browser sends to what is behind it goes to the control instead.
+function onPointerUp(event) {
+  const control = held;
+  const box = heldBox;
+  letGo();
+  if (!control?.isConnected || event.pointerType !== 'mouse' || control.contains(event.target)) return;
+  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+  const redirect = (click) => {
+    if (control.contains(click.target)) return;
+    click.preventDefault();
+    click.stopImmediatePropagation();
+    control.click();
+  };
+  window.addEventListener('click', redirect, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', redirect, true));
+}
+
 function onPointerDown(event) {
   letGo();
   const control = event.target.closest?.(CONTROLS);
@@ -37,6 +57,7 @@ function onPointerDown(event) {
   remember(control);
   if (!playing() || event.button) return;
   held = control;
+  heldBox = control.getBoundingClientRect();
   press(control, control.offsetWidth > 320 ? .985 : isAdmin() ? .96 : .93);
   if (event.pointerType !== 'mouse') gestures(control);
 }
@@ -269,7 +290,9 @@ export function showRolled(input) {
 export function installControls() {
   const capture = { capture: true, passive: true };
   document.addEventListener('pointerdown', onPointerDown, capture);
-  for (const name of ['pointerup', 'pointercancel', 'dragstart']) document.addEventListener(name, letGo, capture);
+  document.addEventListener('pointerup', onPointerUp, capture);
+  for (const name of ['pointercancel', 'dragstart']) document.addEventListener(name, letGo, capture);
+  window.addEventListener('blur', letGo);
   document.addEventListener('pointerover', onPointerOver, capture);
   document.addEventListener('click', onClick, true);
   document.addEventListener('click', onFold);

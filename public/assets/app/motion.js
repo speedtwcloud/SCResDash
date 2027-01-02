@@ -9,7 +9,7 @@ import { root, state } from './core.js';
 import { theme } from './theme.js';
 import {
   kit, playing, lessMotion, isAdmin, settle, onStage, whenSeen, forgetWaiting, all, borrow, track, from, fromTo, roll,
-  readNumber, sprite, fly, coins,
+  readNumber, sprite, fly, coins, COIN_LANDS, landing, progressOf,
 } from './motion-kit.js';
 import { memberEntrances } from './motion-member.js';
 import { adminEntrances, tableRows } from './motion-admin.js';
@@ -92,7 +92,7 @@ function remember(scope) {
   return {
     figures,
     items: new Map(items(scope).map(({ key, top, status }) => [key, { top, status }])),
-    meters: [...scope.querySelectorAll('.metric-card')].map(meterWidth),
+    cards: [...scope.querySelectorAll('.metric-card')].map((card) => ({ text: card.textContent, meter: meterWidth(card) })),
     parts: new Set(entrances().map(([selector]) => selector).filter((selector) => all(scope, selector).length)),
     tab: scope.querySelector('.plugin-categories a[aria-current="page"]')?.getBoundingClientRect(),
     loader: rememberLoader(scope),
@@ -101,27 +101,26 @@ function remember(scope) {
 
 // The same page drawn again: nothing enters twice. Figures count from the old value, rows slide to their new place.
 function compare(scope, before) {
-  const grown = [];
-  let coin = null;
+  const grown = [...scope.querySelectorAll('.metric-card')].filter((card, index) => before.cards[index] && before.cards[index].text !== card.textContent);
+  const coin = scope.querySelector('.page-head .tag');
+  const paid = grown.length > 0 && coin && figure(coin) < before.figures.get('.page-head .tag0');
+  // Coins that were just spent fly to what they bought, and its figures change as they land.
+  const lands = (el) => (paid ? COIN_LANDS[grown.findIndex((card) => card.contains(el))] || 0 : 0);
   for (const selector of FIGURES) {
     scope.querySelectorAll(selector).forEach((el, index) => {
       const old = before.figures.get(selector + index);
       const now = figure(el);
       if (old === undefined || now === undefined || old === now) return;
-      roll(el, old, 0, .7) || from(el, { y: now > old ? 10 : -10, opacity: 0, duration: .3, ease: 'power3.out' });
-      if (selector === '.page-head .tag' && now < old) coin = el;
+      roll(el, old, lands(el), .6) || from(el, { y: now > old ? 10 : -10, opacity: 0, duration: .3, ease: 'power3.out' }, lands(el));
     });
   }
   scope.querySelectorAll('.metric-card').forEach((card, index) => {
-    const [old, now] = [before.meters[index], meterWidth(card)];
-    if (old === undefined || old === now) return;
-    grown.push(card);
-    if (now) from(card.querySelector('.meter span'), { scaleX: old / now, transformOrigin: 'left center', duration: .9, ease: 'power3.out' });
+    const [old, now] = [before.cards[index]?.meter, meterWidth(card)];
+    if (old && now && old !== now) from(card.querySelector('.meter span'), { scaleX: old / now, transformOrigin: 'left center', duration: .8, ease: 'power3.out' }, lands(card));
   });
-  // Coins that were just spent fly to what they bought.
-  if (coin && grown.length) {
+  if (paid) {
     const box = coin.getBoundingClientRect();
-    coins({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, grown[0], () => grown.forEach(pulse));
+    coins({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, grown, pulse);
   } else grown.forEach(pulse);
 
   if (before.items.size) {
@@ -146,7 +145,8 @@ function pulse(card) {
 }
 
 // The loader leaves ------------------------------------------------------------------------------------------------
-// The cloud that flew in place while the page loaded flies off. The admin progress line runs to its end.
+// The cloud that flew in place while the page loaded flies to where it lives on the page, or off when the page has no
+// place for it. The admin progress line runs to its end.
 
 const onPage = (loader) => !loader.closest('[data-dashboard-servers]');
 
@@ -158,7 +158,47 @@ function rememberLoader(scope) {
   return box.width ? { box, html: art.outerHTML, line: art.matches('.loading-progress') } : null;
 }
 
-function sendOff({ box, html, line }) {
+// Where the picture itself is drawn: a brand picture is fitted into its box.
+function drawnSize(img, box) {
+  const fit = Math.min(box.width / (img.naturalWidth || box.width), box.height / (img.naturalHeight || box.height));
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2, fit };
+}
+
+/** Flies the loader's cloud onto the same picture of the page. Returns false when there is none in sight. */
+function land(cloud, page) {
+  const own = cloud.querySelector('img');
+  const home = root.querySelector('.welcome-cloud, .redeem-cloud');
+  const box = home?.getBoundingClientRect();
+  if (!own || !box?.width || box.top < 0 || box.bottom > innerHeight || own.getAttribute('src') !== home.getAttribute('src')) return false;
+  const progress = page.contains(home) ? 0 : progressOf(home);
+  if (progress < .12) {
+    // Nobody has seen the page's cloud yet, so the loader's cloud becomes it.
+    if (!from(home, { opacity: 0, duration: .1, ease: 'none' }, .56, { loops: true })) return false;
+    landing.add(home);
+  } else if (progress < 1) {
+    // The page's cloud is on its way in. A second flight would compete with it.
+    fly(cloud, kit.gsap.timeline().to(cloud, { y: -14, scale: .5, opacity: 0, duration: .24, ease: 'power2.in' }));
+    return true;
+  } else from(root.querySelector('.club-welcome-sticker'), { scale: 1.35, duration: .5, ease: 'back.out(2.4)' }, .56);
+  const [start, end] = [drawnSize(own, own.getBoundingClientRect()), drawnSize(home, home.getBoundingClientRect())];
+  const origin = cloud.getBoundingClientRect();
+  // The panel around it may still be rising.
+  const [x, y] = [end.x - start.x, end.y - start.y - new DOMMatrix(getComputedStyle(home.parentElement).transform).m42];
+  const rest = [...cloud.querySelectorAll('.cloud-loader > :not(img)')];
+  // Its own floating would carry it past the spot.
+  for (const part of [own, ...rest]) part.style.animation = 'none';
+  cloud.style.transformOrigin = `${start.x - origin.left}px ${start.y - origin.top}px`;
+  const timeline = kit.gsap.timeline()
+    .to(cloud, { x: -12, rotation: -6, duration: .1, ease: 'power2.out' })
+    .to(cloud, { motionPath: { path: [{ x: -12, y: 0 }, { x: x * .5, y: Math.min(0, y) - 46 }, { x, y }], curviness: 1.2 }, duration: .46, ease: 'power2.inOut' })
+    .to(cloud, { scale: end.fit / start.fit, rotation: 0, duration: .46, ease: 'power2.inOut' }, .1)
+    .to(cloud, { opacity: 0, duration: .1 }, .6);
+  if (rest.length) timeline.to(rest, { opacity: 0, duration: .2 }, .3);
+  fly(cloud, timeline);
+  return true;
+}
+
+function sendOff({ box, html, line }, page) {
   if (line) {
     const bar = sprite('motion-line', { left: box.left, top: box.top, width: box.width, height: 2 });
     fly(bar, kit.gsap.timeline()
@@ -169,6 +209,7 @@ function sendOff({ box, html, line }) {
   // A page and the list inside it may finish loading together. One cloud is enough.
   if (document.querySelector('.motion-layer > .motion-cloud')) return;
   const cloud = sprite('motion-cloud', box, html);
+  if (land(cloud, page)) return;
   fly(cloud, kit.gsap.timeline()
     .to(cloud, { x: -16, rotation: -5, duration: .14, ease: 'power2.out' })
     .to(cloud, { motionPath: { path: [{ x: -16, y: 0 }, { x: box.width, y: -30 }, { x: box.width * 2.6, y: -170 }], curviness: 1.2 }, rotation: 12, scale: .7, duration: .55, ease: 'power2.in' })
@@ -241,7 +282,7 @@ export function drawPage(draw, find) {
   const page = find();
   if (!page || !playing()) return;
   const loader = page.querySelector('.loading-state');
-  if (before?.loader && !(loader && onPage(loader))) sendOff(before.loader);
+  if (before?.loader && !(loader && onPage(loader))) sendOff(before.loader, page);
   if (!hadShell && root.querySelector('.app-shell')) enter(root, SHELL);
   if (again && before) compare(page, before);
   enter(page, entrances(), again ? before?.parts : undefined);
@@ -254,10 +295,11 @@ export function drawPage(draw, find) {
 export function redraw(scope, draw, direction = 0) {
   if (!playing()) { draw(); return; }
   settle(scope);
+  forgetWaiting(scope);
   const before = remember(scope);
   draw();
-  if (before.loader && !scope.querySelector('.loading-state')) sendOff(before.loader);
-  if (direction) scope.querySelectorAll('.admin-data-table').forEach((table) => tableRows(table, 0, direction * 26));
+  if (before.loader && !scope.querySelector('.loading-state')) sendOff(before.loader, scope);
+  if (direction) scope.querySelectorAll('.admin-data-table').forEach((table) => tableRows(table, 0, direction * 16));
   else compare(scope, before);
   enter(scope, entrances(), before.parts);
 }

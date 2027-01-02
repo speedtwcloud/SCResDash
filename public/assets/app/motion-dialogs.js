@@ -48,15 +48,15 @@ function openDialog(popup) {
   const reach = quick ? .18 : .55;
   fromTo(popup,
     { x: (start?.x || 0) * reach, y: start ? start.y * reach : 36, scale: quick ? .9 : .5, rotation: quick || !start ? 0 : Math.sign(start.x || 1) * 3, opacity: 0 },
-    { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, duration: quick ? .26 : .5, ease: quick ? 'power3.out' : 'back.out(1.25)' });
-  const at = quick ? .08 : .18;
+    { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, duration: quick ? .22 : .5, ease: quick ? 'power3.out' : 'back.out(1.25)' });
+  const at = quick ? .03 : .18;
   showIcon(popup.querySelector('.swal2-icon'), at);
-  const step = quick ? { y: 8, duration: .24, stagger: .025, ease: 'power3.out' } : { y: 16, duration: .42, stagger: .05, ease: 'dash-soft' };
+  const step = quick ? { y: 8, duration: .2, stagger: .012, ease: 'power3.out' } : { y: 16, duration: .42, stagger: .05, ease: 'dash-soft' };
   from(popup.querySelector('.swal2-title'), { ...step, opacity: 0 }, at);
   const content = popup.querySelector('.swal2-html-container');
   const grid = content?.querySelector('.swal-form-grid, .panel-review-steps, .admin-dialog-form');
-  from(grid ? [...content.children].filter((el) => !el.contains(grid)).concat([...grid.children]).slice(0, 14) : content, { ...step, opacity: 0 }, at + .05);
-  from(popup.querySelectorAll('.swal2-actions button'), { ...step, scale: .85, opacity: 0 }, at + .12);
+  from(grid ? [...content.children].filter((el) => !el.contains(grid)).concat([...grid.children]).slice(0, 14) : content, { ...step, opacity: 0 }, at + (quick ? .02 : .05));
+  from(popup.querySelectorAll('.swal2-actions button'), { ...step, scale: .85, opacity: 0 }, at + (quick ? .04 : .12));
   // A new key or password shows itself from the first character on.
   fromTo(popup.querySelector('#created-api-key, #initial-panel-password'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .7, ease: 'power2.inOut' }, at + .2);
 

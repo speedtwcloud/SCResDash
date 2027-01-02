@@ -1,7 +1,7 @@
 // What each icon does when its button, link or card is pointed at, pressed or opened. Every icon moves the way the
 // thing it shows would: the gift rattles, the coin flips, the bin tips, the arrow leaves and comes back.
 
-import { kit, borrow, track, draw } from './motion-kit.js';
+import { kit, borrow, track, draw, settle } from './motion-kit.js';
 
 const spin = (degrees, duration = .6, ease = 'back.out(1.6)') => (tl, svg) => tl.to(svg, { rotation: degrees, duration, ease });
 const rattle = (degrees = 16, duration = .55) => (tl, svg) => tl.to(svg, { rotation: degrees, duration, ease: 'dash-shake' });
@@ -70,15 +70,18 @@ export function gesture(icon, at = 0) {
   const parts = [svg, ...svg.querySelectorAll('*')];
   if (kit.gsap.isTweening(parts)) return;
   const restore = borrow([svg], ['transform', 'translate', 'rotate', 'scale', 'opacity', 'transform-origin']);
+  const own = parts.slice(1).map((part) => ['style', 'transform', 'data-svg-origin'].map((attribute) => part.getAttribute(attribute)));
   const tl = kit.gsap.timeline({ delay: at });
   move(tl, svg);
   track(svg, tl, () => {
     restore();
-    for (const part of parts.slice(1)) {
-      part.removeAttribute('style');
-      part.removeAttribute('transform');
+    parts.slice(1).forEach((part, index) => {
+      ['style', 'transform', 'data-svg-origin'].forEach((attribute, which) => {
+        const value = own[index][which];
+        if (value === null) part.removeAttribute(attribute); else part.setAttribute(attribute, value);
+      });
       kit.gsap.core.getCache(part).uncache = 1;
-    }
+    });
   });
 }
 
@@ -99,6 +102,7 @@ export function morphFrom(icon, previous) {
   const svg = icon?.querySelector(':scope > svg');
   const name = icon?.dataset.icon;
   if (!svg || !OUTLINES[previous] || !OUTLINES[name] || previous === name || !svg.getClientRects().length) return;
+  settle(svg);
   // The sun is a circle with rays, so its disc is drawn as a path for the length of the change.
   const markup = svg.innerHTML;
   if (name === 'sun') svg.innerHTML = `<path d="${OUTLINES.sun}"/>${svg.querySelector('path').outerHTML}`;
@@ -114,6 +118,7 @@ export function morphFrom(icon, previous) {
 /** The copy icon answers a copy with a check mark, then goes back. */
 export function confirmCopy(icon) {
   const svg = icon?.querySelector(':scope > svg');
+  if (svg) settle(svg);
   const sheet = svg?.querySelector('path');
   const rect = svg?.querySelector('rect');
   if (!sheet || !rect) return;

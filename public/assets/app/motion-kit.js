@@ -20,12 +20,12 @@ export function playing() {
 
 export const isAdmin = () => /^\/admin(?:\/|$)/.test(location.pathname);
 
-/** @type {Set<{ elements: Element[], finish: () => void }>} */
+/** @type {Set<{ elements: Element[], tween: any, finish: () => void }>} */
 const running = new Set();
 
 /** Records a tween so it can be ended early. `tidy` runs once, when the tween ends or is stopped. */
 export function track(targets, tween, tidy) {
-  const entry = { elements: listOf(targets), finish: () => { if (running.delete(entry)) { tween.kill(); tidy?.(); } } };
+  const entry = { elements: listOf(targets), tween, finish: () => { if (running.delete(entry)) { tween.kill(); tidy?.(); } } };
   running.add(entry);
   tween.eventCallback('onComplete', entry.finish);
   return tween;
@@ -58,7 +58,15 @@ export function settle(scope) {
 }
 
 /** For a page that is hidden or printed: everything is where it belongs, now. */
-export const settleAll = () => settle();
+export function settleAll() {
+  settle();
+  for (const el of [...presses.keys()]) release(el);
+}
+
+/** How far the element's own animation has come, from 0 to 1. An element at rest is at 1. */
+export function progressOf(el) {
+  return Math.min(1, ...[...running].filter(({ elements }) => elements.includes(el)).map(({ tween }) => tween.progress()));
+}
 
 // An entrance is one timeline, so it can wait for the cloud that tows the old page away.
 let stage = null;
@@ -71,9 +79,12 @@ export function onStage(timeline, build) {
 /** Places a tween in the entrance being built, or delays it when it plays on its own. */
 export const add = (tween, at) => { if (stage) stage.add(tween, at); else if (at) tween.delay(at); return tween; };
 
-/** Visible, and not already moved by an animation of the site's theme. */
-export function free(el) {
-  return el.getClientRects().length > 0 && getComputedStyle(el).animationName === 'none';
+const FLOAT = /^community\w*Float$/;
+/** Visible, and not already moved by an animation of the site's theme. `loops` also allows the floating of SpeedCloud's own artwork. */
+export function free(el, loops = false) {
+  if (!el.getClientRects().length) return false;
+  const { animationName } = getComputedStyle(el);
+  return animationName === 'none' || (loops && FLOAT.test(animationName));
 }
 
 const PROPERTIES = {
@@ -95,10 +106,12 @@ function inlineProperties(...vars) {
 }
 
 // A press squeezes a control through the CSS `scale` property, which adds to its hover transform instead of replacing it.
-const presses = new WeakMap();
+/** @type {Map<HTMLElement, { now: number }>} */
+const presses = new Map();
 /** Squeezes a control to `to`, or lets it spring back when `to` is 1. */
 export function press(el, to) {
   settleOwn([el]);
+  if (!free(el) || (!presses.has(el) && el.style.scale)) return;
   const state = presses.get(el) || { now: 1 };
   presses.set(el, state);
   kit.gsap.to(state, {
@@ -168,7 +181,7 @@ function listOf(targets) {
  * `loops: true` is for artwork that floats in CSS: the loop waits and takes over where the entrance ends.
  */
 export function from(targets, vars, at = 0, { loops = false } = {}) {
-  const list = listOf(targets).filter((el) => (loops ? el.getClientRects().length : free(el)));
+  const list = listOf(targets).filter((el) => free(el, loops));
   if (!list.length) return null;
   settleOwn(list);
   const restore = borrow(list, inlineProperties(vars), { loops });
@@ -177,7 +190,7 @@ export function from(targets, vars, at = 0, { loops = false } = {}) {
 
 /** Like from(), with both ends given. */
 export function fromTo(targets, start, end, at = 0, { loops = false } = {}) {
-  const list = listOf(targets).filter((el) => (loops ? el.getClientRects().length : free(el)));
+  const list = listOf(targets).filter((el) => free(el, loops));
   if (!list.length) return null;
   settleOwn(list);
   const restore = borrow(list, inlineProperties(start, end), { loops });
@@ -194,7 +207,8 @@ export function letters(el, vars, at = 0) {
   if (!el || !free(el)) return null;
   const { stagger, ...rest } = vars;
   const text = el.textContent.trim();
-  if (!text || text.length > 48 || !kit.SplitText) return from(el, rest, at);
+  // Splitting writes the title's markup again afterwards, so a title that holds more than words moves as a whole.
+  if (!text || text.length > 48 || !kit.SplitText || el.querySelector(':not(br, span, em, strong, b, i, small)')) return from(el, rest, at);
   const { offsetHeight, offsetWidth } = el;
   const split = kit.SplitText.create(el, { type: 'words,chars', tag: 'span' });
   if (el.offsetHeight !== offsetHeight || Math.abs(el.offsetWidth - offsetWidth) > 2) {
@@ -315,29 +329,44 @@ export function confetti(x, y, count = 26) {
   }
 }
 
-/** Coins travel in an arc from one point to an element, then `land` runs. */
-export function coins(start, el, land, count = 5) {
-  const box = el.getBoundingClientRect();
-  if (!box.width || box.bottom < 0 || box.top > innerHeight) { land?.(); return; }
-  const end = { x: box.left + box.width / 2 - start.x, y: box.top + box.height / 2 - start.y };
-  const lift = Math.min(-60, end.y / 2 - 70);
+/** When the coin for each element arrives, in seconds. */
+export const COIN_LANDS = [.5, .55, .6, .65, .7];
+/** Coins travel in an arc from one point to the elements, at least one each, and `land(element)` runs as its first coin arrives. */
+export function coins(start, targets, land) {
   const source = document.querySelector('.icon[data-icon="coin"]')?.innerHTML || '';
-  for (let index = 0; index < count; index += 1) {
+  const list = targets.slice(0, COIN_LANDS.length);
+  targets.slice(COIN_LANDS.length).forEach((el) => kit.gsap.delayedCall(COIN_LANDS.at(-1), () => { if (el.isConnected) land(el); }));
+  COIN_LANDS.forEach((time, index) => {
+    const el = list[index % list.length];
+    const box = el.getBoundingClientRect();
+    const first = index < list.length;
+    if (!box.width || box.bottom < 0 || box.top > innerHeight) { if (first) land(el); return; }
+    const end = { x: box.left + box.width / 2 - start.x, y: box.top + box.height / 2 - start.y };
     const coin = sprite('motion-coin', { left: start.x, top: start.y }, source);
-    const tween = kit.gsap.timeline({ delay: index * .06 })
-      .fromTo(coin, { scale: .3, opacity: 0 }, { scale: 1, opacity: 1, duration: .14 })
-      .to(coin, { duration: .62, ease: 'power1.in', rotationY: 540, motionPath: { path: [{ x: 0, y: 0 }, { x: end.x * .45, y: lift - index * 9 }, { x: end.x, y: end.y }], curviness: 1.3 } }, 0)
+    const tween = kit.gsap.timeline({ delay: time - .5 })
+      .fromTo(coin, { scale: .3, opacity: 0 }, { scale: 1, opacity: 1, duration: .12 })
+      .to(coin, { duration: .5, ease: 'power1.in', rotationY: 540, motionPath: { path: [{ x: 0, y: 0 }, { x: end.x * .45, y: Math.min(-60, end.y / 2 - 70) - index * 9 }, { x: end.x, y: end.y }], curviness: 1.3 } }, 0)
       .to(coin, { scale: .2, opacity: 0, duration: .12 });
-    if (index === 0) tween.call(() => { if (el.isConnected) land?.(); }, null, .62);
+    if (first) tween.call(() => { if (el.isConnected) land(el); }, null, .5);
     fly(coin, tween);
-  }
+  });
+}
+
+/** @type {Map<IntersectionObserver, Set<Element>>} */
+const waiting = new Map();
+
+function stopWaiting(observer, elements, el) {
+  observer.unobserve(el);
+  elements.delete(el);
+  if (elements.size) return;
+  observer.disconnect();
+  waiting.delete(observer);
 }
 
 /**
  * Calls `play(element, true)` now for what is on screen, in order, and `play(element, false)` for the rest when it
  * scrolls into view. Nothing is hidden while it waits.
  */
-const waiting = new Map();
 export function whenSeen(elements, play) {
   const later = [];
   const now = [];
@@ -347,26 +376,27 @@ export function whenSeen(elements, play) {
     (box.top < innerHeight && box.bottom > 0 ? now : later).push(el);
   }
   if (later.length && 'IntersectionObserver' in window) {
+    const left = new Set(later);
     const observer = new IntersectionObserver((entries) => {
       for (const { isIntersecting, target } of entries) {
         if (!isIntersecting) continue;
-        observer.unobserve(target);
+        stopWaiting(observer, left, target);
         if (playing()) play(target, false);
       }
     });
     later.forEach((el) => observer.observe(el));
-    waiting.set(observer, later);
+    waiting.set(observer, left);
   }
   for (const el of now) play(el, true);
 }
 
 export function forgetWaiting(scope) {
-  for (const [observer, elements] of waiting) {
-    if (!scope || elements.some((el) => scope.contains(el) || !el.isConnected)) {
-      observer.disconnect();
-      waiting.delete(observer);
-    }
+  for (const [observer, elements] of [...waiting]) {
+    for (const el of [...elements]) if (!scope || scope.contains(el) || !el.isConnected) stopWaiting(observer, elements, el);
   }
 }
+
+/** Artwork that the loader is flying to. It has no entrance of its own. @type {WeakSet<Element>} */
+export const landing = new WeakSet();
 
 export const all = (scope, selector) => [...(scope.matches?.(selector) ? [scope] : []), ...scope.querySelectorAll(selector)];
