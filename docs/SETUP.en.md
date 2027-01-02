@@ -48,7 +48,7 @@ The last line gives the files to the `dash` account. Run every later `npm run` c
 
 If a line shows an error, start again from the `curl` line, even if the lines after it seem to work.
 
-`npm notice New major version of npm available!` is normal. It only says that a newer npm exists. It does not affect the installation, so you can ignore it. The npm that comes with Node.js is all Dash needs.
+Lines that start with `npm notice` and mention a new version of npm are normal. They do not affect the installation, so you can ignore them. The npm that comes with Node.js is all Dash needs.
 
 To check that the publisher signed the package, clone the repository on your own computer, download `dash.tar.gz` and `dash.tar.gz.sig` from the [latest release](https://github.com/speedtwcloud/SCResDash/releases/latest) into its folder, and run `npm run release:verify -- dash.tar.gz`.
 
